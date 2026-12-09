@@ -1,0 +1,45 @@
+{
+  "kind": "connector",
+  "sku": "CN-1105",
+  "part_number": "DIN-RLY-1C",
+  "manufacturer": "",
+  "description": "Relé DIN 1 contacto conmutado (genérico)",
+  "category": "DIN rail/Relés",
+  "color": "#37474f",
+  "image": "",
+  "terminal": "",
+  "terminal_desc": "",
+  "pins": [
+    "A1",
+    "A2",
+    "11",
+    "12",
+    "14"
+  ],
+  "footprint": {
+    "width": 16,
+    "height": 90,
+    "pads": {
+      "A1": [
+        4,
+        6
+      ],
+      "A2": [
+        12,
+        6
+      ],
+      "11": [
+        8,
+        84
+      ],
+      "12": [
+        3.5,
+        74
+      ],
+      "14": [
+        12.5,
+        74
+      ]
+    }
+  }
+}

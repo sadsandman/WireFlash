@@ -1,0 +1,36 @@
+{
+  "kind": "connector",
+  "sku": "CN-1101",
+  "part_number": "DIN-TB-4",
+  "manufacturer": "",
+  "description": "Bornera DIN simple 4 mm² (genérica)",
+  "category": "DIN rail/Borneras",
+  "color": "#9e9e9e",
+  "image": "",
+  "terminal": "",
+  "terminal_desc": "",
+  "pins": [
+    "1",
+    "2"
+  ],
+  "footprint": {
+    "width": 6.2,
+    "height": 60,
+    "pads": {
+      "1": [
+        3.1,
+        6
+      ],
+      "2": [
+        3.1,
+        54
+      ]
+    },
+    "bridges": [
+      [
+        "1",
+        "2"
+      ]
+    ]
+  }
+}

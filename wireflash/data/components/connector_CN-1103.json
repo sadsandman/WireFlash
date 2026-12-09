@@ -1,0 +1,40 @@
+{
+  "kind": "connector",
+  "sku": "CN-1103",
+  "part_number": "DIN-CB-2P",
+  "manufacturer": "",
+  "description": "Interruptor termomagnético 2P (genérico)",
+  "category": "DIN rail/Protección",
+  "color": "#eceff1",
+  "image": "",
+  "terminal": "",
+  "terminal_desc": "",
+  "pins": [
+    "1",
+    "3",
+    "2",
+    "4"
+  ],
+  "footprint": {
+    "width": 36,
+    "height": 85,
+    "pads": {
+      "1": [
+        9,
+        6
+      ],
+      "3": [
+        27,
+        6
+      ],
+      "2": [
+        9,
+        79
+      ],
+      "4": [
+        27,
+        79
+      ]
+    }
+  }
+}

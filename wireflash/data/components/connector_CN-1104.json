@@ -1,0 +1,65 @@
+{
+  "kind": "connector",
+  "sku": "CN-1104",
+  "part_number": "DIN-PSU-24V",
+  "manufacturer": "",
+  "description": "Fuente de alimentación DIN 24 VDC (genérica)",
+  "category": "DIN rail/Fuentes",
+  "color": "#4a90d9",
+  "image": "",
+  "terminal": "",
+  "terminal_desc": "",
+  "pins": [
+    "L",
+    "N",
+    "PE",
+    "+V",
+    "+V2",
+    "-V",
+    "-V2"
+  ],
+  "footprint": {
+    "width": 40,
+    "height": 125,
+    "pads": {
+      "L": [
+        8,
+        119
+      ],
+      "N": [
+        16,
+        119
+      ],
+      "PE": [
+        24,
+        119
+      ],
+      "+V": [
+        6,
+        6
+      ],
+      "+V2": [
+        14,
+        6
+      ],
+      "-V": [
+        24,
+        6
+      ],
+      "-V2": [
+        32,
+        6
+      ]
+    },
+    "bridges": [
+      [
+        "+V",
+        "+V2"
+      ],
+      [
+        "-V",
+        "-V2"
+      ]
+    ]
+  }
+}
