@@ -3,6 +3,10 @@
 Por cada ensamblaje: una o varias páginas de **BOM** y una página de
 **diagrama**. Cada hoja lleva el marco/cajetín de la plantilla elegida
 (genérica o SVG), con los datos del proyecto sobrescritos.
+
+Para el modo Instalación se genera además un **manual de instalación** por
+plancha: vista general con su lista de materiales y una hoja por paso de
+cableado (dibujo vectorial + tabla de hilos).
 """
 
 from __future__ import annotations
@@ -21,13 +25,16 @@ from PySide6.QtGui import (
     QPageSize,
     QPainter,
     QPdfWriter,
+    QPicture,
     QTextDocument,
 )
 
 from ..model import reports
+from ..model.install import install_bom, step_rows, wire_color_hex
 from ..view import buildsheet
 from ..view import crimpsheet
 from ..view import items
+from ..view.installdraw import fmt_length, paint_panel, panel_bounds
 from ..view.scene import HarnessScene
 from ..model.templates import PAGE_SIZES, FrameTemplate
 
@@ -443,6 +450,408 @@ def preview_pdf(parent, assemblies, fields_base: dict, *,
                                      include_cut=include_cut,
                                      include_build=include_build,
                                      include_crimp=include_crimp))
+    try:
+        dlg.resize(int(parent.width() * 0.8), int(parent.height() * 0.85))
+    except Exception:
+        pass
+    dlg.exec()
+
+
+# =====================================================================
+#  Manual de instalación (modo Instalación)
+# =====================================================================
+# fracción del área útil que ocupa el dibujo cuando le sigue una tabla
+_INSTALL_FIG_FRAC = 0.62
+_INSTALL_GAP_MM = 3.0       # separación vertical entre bloques
+_INSTALL_CAPTION_MM = 6.0   # alto reservado para el pie de figura
+
+# categorías de la BOM de instalación -> texto fuente (traducible)
+_INSTALL_CATEGORY = {"device": "Device", "rail": "Rail", "wire": "Wire",
+                     "terminal": "Terminal", "cable": "Cable"}
+
+
+def _install_bom_html(rows, continued_title: str = "") -> str:
+    body = []
+    for r in rows:
+        qty = f"{r.qty:g}" if isinstance(r.qty, float) else str(r.qty)
+        unit = _tr("pcs") if r.unit == "pcs" else r.unit
+        cat = _tr(_INSTALL_CATEGORY.get(r.category, r.category))
+        body.append(
+            "<tr>"
+            f"<td>{html.escape(cat)}</td>"
+            f"<td>{html.escape(r.part_number)}</td>"
+            f"<td>{html.escape(r.description)}</td>"
+            f"<td align='right'>{qty}</td>"
+            f"<td>{html.escape(unit)}</td>"
+            "</tr>")
+    head = ("<thead><tr><th>" + _tr("Category") + "</th><th>"
+            + _tr("Part number") + "</th><th>" + _tr("Description")
+            + "</th><th>" + _tr("Qty") + "</th><th>" + _tr("Unit")
+            + "</th></tr></thead>")
+    title = continued_title or _tr("Bill of materials")
+    return (f"<h3>{html.escape(title)}</h3>"
+            "<table border='1' cellspacing='0' cellpadding='3' width='100%'>"
+            f"{head}{''.join(body)}</table>")
+
+
+def _color_cell(code: str) -> str:
+    """Celda de color: muestra (cuadro relleno, o contorno si es muy claro)
+    seguida del código."""
+    c = QColor(wire_color_hex(code))
+    if c.lightness() > 225:
+        mark = "<font color='#9e9e9e'>&#9633;</font>"
+    else:
+        mark = f"<font color='{c.name()}'>&#9632;</font>"
+    return f"<td>{mark}&nbsp;{html.escape(code)}</td>"
+
+
+def _step_table_html(rows, continued_title: str = "") -> str:
+    body = []
+    for r in rows:
+        item = r.item or _tr("Wire")
+        length = fmt_length(r.length_mm).removesuffix(" cm")
+        body.append(
+            "<tr>"
+            f"<td align='right'>{r.index}</td>"
+            f"<td>{html.escape(item)}</td>"
+            f"{_color_cell(r.color)}"
+            f"<td align='right'>{html.escape(str(r.gauge))}</td>"
+            f"<td>{html.escape(r.from_label)}</td>"
+            f"<td>{html.escape(r.to_label)}</td>"
+            f"<td>{html.escape(r.terminal)}</td>"
+            f"<td>{html.escape(r.signal)}</td>"
+            f"<td align='right'>{html.escape(length)}</td>"
+            "</tr>")
+    head = ("<thead><tr><th>#</th><th>" + _tr("Item") + "</th><th>"
+            + _tr("Color") + "</th><th>AWG</th><th>" + _tr("From")
+            + "</th><th>" + _tr("To") + "</th><th>" + _tr("Terminal")
+            + "</th><th>" + _tr("Signal") + "</th><th>"
+            + _tr("Length (cm)") + "</th></tr></thead>")
+    pre = f"<h3>{html.escape(continued_title)}</h3>" if continued_title else ""
+    return (f"{pre}<table border='1' cellspacing='0' cellpadding='3' "
+            f"width='100%'>{head}{''.join(body)}</table>")
+
+
+def _layout_scale(dpi: float) -> float:
+    """Factor entre unidades de maquetación de QTextDocument (dpi lógico por
+    defecto de Qt, el mismo que reporta un QPicture) y el dispositivo de
+    destino. Las tablas se maquetan en esas unidades y se pintan escaladas:
+    así el texto en puntos sale a su tamaño físico real a cualquier dpi."""
+    return dpi / QPicture().logicalDpiY()
+
+
+def _flow_doc(text: str, width: float, pt: int, k: float) -> QTextDocument:
+    """Documento sin paginar de ``width`` px de dispositivo (``k`` =
+    ``_layout_scale``). Su alto en el dispositivo es ``size().height()*k``."""
+    doc = QTextDocument()
+    doc.setDefaultFont(QFont("Helvetica", pt))
+    doc.setHtml(text)
+    doc.setTextWidth(width / k)
+    return doc
+
+
+def _paged_doc(text: str, rect: QRectF, pt: int, k: float) -> QTextDocument:
+    """Documento paginado al tamaño de ``rect`` (en unidades de maquetación)."""
+    doc = QTextDocument()
+    doc.setDefaultFont(QFont("Helvetica", pt))
+    doc.setPageSize(QSizeF(rect.width() / k, rect.height() / k))
+    doc.setHtml(text)
+    return doc
+
+
+def _draw_scaled_doc(painter, doc: QTextDocument, x: float, y: float,
+                     k: float, page_index: int = -1) -> None:
+    """Pinta ``doc`` en (x, y) escalado por ``k``. Con ``page_index`` >= 0
+    pinta solo esa página de un documento paginado."""
+    painter.save()
+    painter.translate(x, y)
+    painter.scale(k, k)
+    if page_index >= 0:
+        ps = doc.pageSize()
+        painter.setClipRect(QRectF(0, 0, ps.width(), ps.height()))
+        painter.translate(0, -page_index * ps.height())
+    doc.drawContents(painter)
+    painter.restore()
+
+
+def _rows_that_fit(make_html, rows, width: float, height: float,
+                   pt: int, k: float) -> int:
+    """Cuántas filas (desde el principio) caben en ``height`` (búsqueda
+    binaria sobre el alto real de la tabla maquetada)."""
+    lo, hi = 0, len(rows)
+    while lo < hi:
+        mid = (lo + hi + 1) // 2
+        doc = _flow_doc(make_html(rows[:mid]), width, pt, k)
+        if doc.size().height() * k <= height:
+            lo = mid
+        else:
+            hi = mid - 1
+    return lo
+
+
+def _draw_panel_figure(painter, panel, area: QRectF, current, caption: str,
+                       dpi: float, zoom: float = 1.0) -> None:
+    """Dibuja la plancha (en mm) ajustada a ``area`` conservando la
+    proporción, con el pie de figura justo debajo. Es VECTORIAL: se graba en
+    un QPicture (las fuentes en puntos quedan proporcionadas a la plancha
+    como en el lienzo) y se reproduce escalado sobre el dispositivo."""
+    cap_h = _mm(_INSTALL_CAPTION_MM, dpi)
+    fig = QRectF(area.x(), area.y(), area.width(),
+                 max(1.0, area.height() - cap_h))
+    b = panel_bounds(panel)
+    s = min(fig.width() / b.width(), fig.height() / b.height()) * zoom
+    w, h = b.width() * s, b.height() * s
+    x = fig.x() + max(0.0, (fig.width() - w) / 2)
+    y = fig.y() + max(0.0, (fig.height() - h) / 2)
+
+    pic = QPicture()
+    pp = QPainter(pic)
+    paint_panel(pp, panel, current)
+    pp.end()
+
+    # drawPicture ya escala por la relación de dpi picture→dispositivo: se
+    # compensa para que 1 mm de la plancha mida exactamente ``s`` px
+    dev = painter.device()
+    rx = pic.logicalDpiX() / dev.logicalDpiX()
+    ry = pic.logicalDpiY() / dev.logicalDpiY()
+    painter.save()
+    painter.setClipRect(fig)
+    painter.translate(x, y)
+    painter.scale(s * rx, s * ry)
+    painter.translate(-b.x(), -b.y())
+    painter.drawPicture(0, 0, pic)
+    painter.restore()
+
+    painter.save()
+    f = QFont("Helvetica", 8)
+    f.setItalic(True)
+    painter.setFont(f)
+    painter.setPen(QColor("#424242"))
+    painter.drawText(QRectF(area.x(), min(y + h, fig.bottom()),
+                            area.width(), cap_h),
+                     Qt.AlignHCenter | Qt.AlignVCenter, caption)
+    painter.restore()
+
+
+def _install_pages(panel, content: QRectF, dpi: float, bom_pt: int = 9,
+                   first_figure: int = 1, include_bom: bool = True,
+                   diagram_scale: float = 1.0) -> list[tuple]:
+    """Páginas del manual de una plancha: ``[(nombre, dibujar(painter))]``.
+
+    1) Vista general: plancha completa + BOM de instalación debajo.
+    2) Una hoja por paso: encabezado (+ nota), dibujo con el paso resaltado
+       y lo anterior atenuado, pie de figura y tabla de hilos debajo.
+    Si una tabla no cabe bajo el dibujo, las filas restantes continúan en
+    hojas extra que usan toda el área útil (encabezado de tabla repetido).
+    Las figuras se numeran desde ``first_figure``."""
+    pages: list[tuple] = []
+    gap = _mm(_INSTALL_GAP_MM, dpi)
+    width = content.width()
+    k = _layout_scale(dpi)
+    bounds = panel_bounds(panel)
+    n_steps = len(panel.steps)
+
+    def add_sheet(heading_html, current, caption, rows, make_html,
+                  cont_title):
+        head = _flow_doc(heading_html, width, bom_pt, k)
+        top = content.y() + head.size().height() * k + gap
+        avail = content.bottom() - top
+        # alto que necesita el dibujo a todo el ancho (+ pie de figura): una
+        # plancha apaisada no llena el alto reservado y la tabla sube
+        natural = (width * bounds.height() / bounds.width() * diagram_scale
+                   + _mm(_INSTALL_CAPTION_MM, dpi))
+        first = None
+        if rows:
+            fig_h = min(avail * _INSTALL_FIG_FRAC, natural)
+            table_top = top + fig_h + gap
+            n_fit = _rows_that_fit(make_html, rows, width,
+                                   content.bottom() - table_top, bom_pt, k)
+            if n_fit:
+                first = _flow_doc(make_html(rows[:n_fit]), width, bom_pt, k)
+            if n_fit == len(rows):
+                # la tabla cabe entera: el dibujo aprovecha el espacio libre
+                fig_h = min(natural,
+                            avail - 2 * gap - first.size().height() * k)
+                table_top = top + fig_h + gap
+        else:
+            fig_h, table_top, n_fit = avail, content.bottom(), 0
+        fig = QRectF(content.x(), top, width, fig_h)
+
+        def draw(painter, head=head, fig=fig, first=first,
+                 table_top=table_top):
+            _draw_scaled_doc(painter, head, content.x(), content.y(), k)
+            _draw_panel_figure(painter, panel, fig, current, caption, dpi,
+                               diagram_scale)
+            if first is not None:
+                _draw_scaled_doc(painter, first, content.x(), table_top, k)
+        pages.append((panel.name, draw))
+
+        rest = rows[n_fit:]
+        if rest:
+            doc = _paged_doc(make_html(rest, cont_title), content, bom_pt, k)
+            for pi in range(max(1, doc.pageCount())):
+                pages.append((panel.name,
+                              lambda painter, doc=doc, pi=pi:
+                              _draw_scaled_doc(painter, doc, content.x(),
+                                               content.y(), k, pi)))
+
+    # ---- vista general -------------------------------------------------
+    title = f"{panel.name} — " + _tr("Overview")
+    bom = install_bom(panel) if include_bom else []
+    add_sheet(f"<h2>{html.escape(title)}</h2>", None,
+              _tr("Figure {0}: {1}").format(first_figure, _tr("Overview")),
+              bom,
+              lambda rs, ct="": _install_bom_html(rs, ct),
+              _tr("Bill of materials") + " " + _tr("(continued)"))
+
+    # ---- una hoja por paso ---------------------------------------------
+    for i, step in enumerate(panel.steps):
+        label = _tr("Wiring step {0} of {1}").format(i + 1, n_steps)
+        heading = f"<h2>{html.escape(label)}: {html.escape(step.title)}</h2>"
+        if step.note.strip():
+            note = html.escape(step.note.strip()).replace("\n", "<br>")
+            heading += f"<p>{note}</p>"
+        add_sheet(heading, i,
+                  _tr("Figure {0}: {1}").format(first_figure + 1 + i, label),
+                  step_rows(panel, step.id),
+                  lambda rs, ct="": _step_table_html(rs, ct),
+                  label + " " + _tr("(continued)"))
+    return pages
+
+
+def _install_descriptors(panels, content: QRectF, dpi: float, bom_pt: int,
+                         include_bom: bool, diagram_scale: float) -> list:
+    """Páginas de todas las planchas con la numeración de figuras corrida."""
+    out: list = []
+    fig = 1
+    for panel in panels:
+        out.extend(_install_pages(panel, content, dpi, bom_pt, fig,
+                                  include_bom, diagram_scale))
+        fig += 1 + len(panel.steps)
+    return out
+
+
+def _render_install_to_device(device, panels, fields_base: dict, *,
+                              template: FrameTemplate | None,
+                              bom_pt: int = 9, title_scale: float = 1.0,
+                              diagram_scale: float = 1.0,
+                              include_bom: bool = True) -> None:
+    """Pinta el manual de instalación en ``device`` (QPdfWriter o QPrinter),
+    con el mismo marco/cajetín que el resto de exportaciones."""
+    template = template or FrameTemplate.generic(fields_base.get("logo", ""))
+    dpi = device.resolution()
+    page = QRectF(0, 0, device.width(), device.height())
+    content = template.content_rect(page, dpi)
+    base = dict(fields_base)
+    base.setdefault("date", date.today().isoformat())
+
+    pages = _install_descriptors(panels, content, dpi, bom_pt, include_bom,
+                                 diagram_scale)
+    total = len(pages)
+    painter = QPainter(device)
+    painter.setRenderHint(QPainter.Antialiasing)
+    painter.setRenderHint(QPainter.TextAntialiasing)
+    painter.setRenderHint(QPainter.SmoothPixmapTransform)
+    try:
+        for idx, (pname, draw) in enumerate(pages):
+            if idx > 0:
+                device.newPage()
+            fields = dict(base)
+            fields.update(assembly=pname, page=idx + 1, pages=total)
+            template.draw(painter, page, dpi, fields, title_scale)
+            draw(painter)
+    finally:
+        painter.end()
+
+
+def export_install_pdf(panels, path: str, fields_base: dict, *,
+                       page_name: str = "A4", landscape: bool = False,
+                       template: FrameTemplate | None = None,
+                       bom_pt: int = 9, title_scale: float = 1.0,
+                       diagram_scale: float = 1.0,
+                       include_bom: bool = True, **_harness_opts) -> None:
+    """Genera el manual de instalación de ``panels`` en un único PDF.
+    Acepta las mismas opciones que ``export_pdf``; las propias de los
+    ensamblajes (tabla de corte, armado, crimpado) se ignoran."""
+    writer = QPdfWriter(path)
+    _apply_page(writer, page_name, landscape)
+    writer.setResolution(300)
+    _render_install_to_device(writer, panels, fields_base, template=template,
+                              bom_pt=bom_pt, title_scale=title_scale,
+                              diagram_scale=diagram_scale,
+                              include_bom=include_bom)
+
+
+def export_install_svg(panels, path: str, fields_base: dict, *,
+                       page_name: str = "A4", landscape: bool = False,
+                       template: FrameTemplate | None = None,
+                       bom_pt: int = 9, title_scale: float = 1.0,
+                       diagram_scale: float = 1.0,
+                       include_bom: bool = True,
+                       **_harness_opts) -> list[str]:
+    """Mismas hojas que ``export_install_pdf`` en SVG vectorial; con varias
+    hojas se numeran ``nombre-01.svg``, ``nombre-02.svg``… Devuelve las
+    rutas escritas."""
+    from PySide6.QtSvg import QSvgGenerator
+    from ..model.templates import page_size_mm
+
+    template = template or FrameTemplate.generic(fields_base.get("logo", ""))
+    dpi = _DESIGN_DPI
+    wmm, hmm = page_size_mm(page_name, landscape)
+    page = QRectF(0, 0, _mm(wmm, dpi), _mm(hmm, dpi))
+    content = template.content_rect(page, dpi)
+    base = dict(fields_base)
+    base.setdefault("date", date.today().isoformat())
+    pages = _install_descriptors(panels, content, dpi, bom_pt, include_bom,
+                                 diagram_scale)
+    total = len(pages)
+
+    root, ext = os.path.splitext(path)
+    ext = ext or ".svg"
+    files: list[str] = []
+    for idx, (pname, draw) in enumerate(pages):
+        fname = path if total == 1 else f"{root}-{idx + 1:02d}{ext}"
+        gen = QSvgGenerator()
+        gen.setFileName(fname)
+        gen.setResolution(int(dpi))
+        gen.setSize(QSize(int(page.width()), int(page.height())))
+        gen.setViewBox(page)
+        gen.setTitle(pname)
+        gen.setDescription(base.get("project", ""))
+        painter = QPainter(gen)
+        painter.setRenderHint(QPainter.Antialiasing)
+        painter.setRenderHint(QPainter.TextAntialiasing)
+        try:
+            fields = dict(base)
+            fields.update(assembly=pname, page=idx + 1, pages=total)
+            template.draw(painter, page, dpi, fields, title_scale)
+            draw(painter)
+        finally:
+            painter.end()
+        files.append(fname)
+    return files
+
+
+def preview_install_pdf(parent, panels, fields_base: dict, *,
+                        page_name: str = "A4", landscape: bool = False,
+                        template: FrameTemplate | None = None,
+                        bom_pt: int = 9, title_scale: float = 1.0,
+                        diagram_scale: float = 1.0,
+                        include_bom: bool = True, **_harness_opts) -> None:
+    """Vista previa de impresión del manual de instalación (mismas hojas
+    que el PDF)."""
+    from PySide6.QtPrintSupport import QPrinter, QPrintPreviewDialog
+
+    printer = QPrinter(QPrinter.HighResolution)
+    _apply_page(printer, page_name, landscape)
+
+    dlg = QPrintPreviewDialog(printer, parent)
+    dlg.setWindowTitle(_tr("Print preview"))
+    dlg.paintRequested.connect(
+        lambda pr: _render_install_to_device(
+            pr, panels, fields_base, template=template, bom_pt=bom_pt,
+            title_scale=title_scale, diagram_scale=diagram_scale,
+            include_bom=include_bom))
     try:
         dlg.resize(int(parent.width() * 0.8), int(parent.height() * 0.85))
     except Exception:

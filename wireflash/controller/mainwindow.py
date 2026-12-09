@@ -1093,6 +1093,11 @@ class MainWindow(QMainWindow):
         a = self._act(svg, self.tr("Current assembly…"),
                       QKeySequence("Ctrl+Shift+E"), self.export_assembly_svg)
         a.setWhatsThis(self.tr("Export assembly to SVG"))   # nombre en Atajos
+        inst = ex.addMenu(self.tr("Installation manual"))
+        self._act(inst, self.tr("Print preview…"), None,
+                  self.preview_install_manual)
+        self._act(inst, self.tr("PDF…"), None, self.export_install_pdf)
+        self._act(inst, self.tr("SVG (vector)…"), None, self.export_install_svg)
         csv = ex.addMenu(self.tr("CSV"))
         self._act(csv, self.tr("Purchasing BOM (totals)…"), None,
                   lambda: self._export(reports.purchase_bom_to_csv, "bom_compras"))
@@ -2997,6 +3002,67 @@ class MainWindow(QMainWindow):
         self.statusBar().showMessage(
             self.tr("PDF exported ({0} assembly/ies): {1}")
             .format(len(harnesses), path), 6000)
+
+    # ----- manual de instalación (modo Instalación) -------------------
+    def _install_panels(self):
+        panels = [p for p in self.project.panels
+                  if p.devices or p.wires or p.cables]
+        if not panels:
+            QMessageBox.information(
+                self, self.tr("Installation manual"),
+                self.tr("The project has no panel with devices or wiring "
+                        "yet. Create one in Installation mode (F6)."))
+        return panels
+
+    def _do_install(self, kind: str) -> None:
+        """Manual de fabricación de las planchas: vista general + BOM y una
+        hoja por paso de cableado (PDF, SVG o vista previa)."""
+        panels = self._install_panels()
+        if not panels:
+            return
+        res = self._pdf_options()
+        if not res:
+            return
+        o, template = res
+        kw = dict(page_name=o["page_name"], landscape=o["landscape"],
+                  template=template, **self._pdf_text_opts())
+        try:
+            if kind == "preview":
+                pdfexport.preview_install_pdf(self, panels,
+                                              self._pdf_fields_base(), **kw)
+                return
+            ext = ".pdf" if kind == "pdf" else ".svg"
+            flt = self.tr("PDF (*.pdf)") if kind == "pdf" else \
+                self.tr("SVG (*.svg)")
+            path, _ = QFileDialog.getSaveFileName(
+                self, self.tr("Export installation manual"),
+                f"{self.project.name} - {self.tr('installation')}{ext}", flt)
+            if not path:
+                return
+            if kind == "pdf":
+                pdfexport.export_install_pdf(panels, path,
+                                             self._pdf_fields_base(), **kw)
+                msg = path
+            else:
+                files = pdfexport.export_install_svg(
+                    panels, path, self._pdf_fields_base(), **kw)
+                msg = self.tr("{0} sheet/s: {1}").format(len(files), files[0])
+        except Exception as exc:
+            QMessageBox.critical(self, self.tr("Error"),
+                                 self.tr("Could not export the installation "
+                                         "manual:\n{0}").format(exc))
+            return
+        self.statusBar().showMessage(
+            self.tr("Installation manual exported: {0}").format(msg), 6000)
+
+    def preview_install_manual(self) -> None:
+        self._do_install("preview")
+
+    def export_install_pdf(self) -> None:
+        self._do_install("pdf")
+
+    def export_install_svg(self) -> None:
+        self._do_install("svg")
 
     def preview_assembly_pdf(self):
         """Vista previa de impresión del ensamblaje activo (mismas páginas que

@@ -43,6 +43,12 @@ STATE_HIDDEN = "hidden"    # pasos posteriores: no se dibuja
 _PIX_CACHE: dict[str, QPixmap | None] = {}
 
 
+def label_size(panel: Panel) -> float:
+    """Alto de letra (mm) de las etiquetas, proporcional a la plancha para
+    que se lean igual en pantalla y en una hoja impresa."""
+    return max(4.0, max(panel.width, panel.height) / 75.0)
+
+
 def wire_width(gauge: str) -> float:
     return _AWG_W.get(str(gauge).strip(), 2.4)
 
@@ -181,7 +187,7 @@ def _rotate_into(p: QPainter, dev: PanelDevice, w: float, h: float) -> None:
 
 def paint_device(p: QPainter, dev: PanelDevice, *, selected: bool = False,
                  hover_pin: str = "", used_pins: set | None = None,
-                 labels: bool = True) -> None:
+                 labels: bool = True, ref_mm: float = 4.2) -> None:
     """Dibuja un equipo en coordenadas de la plancha."""
     fp = dev.footprint.resolved(dev.pins)
     w, h = fp.width, fp.height
@@ -228,7 +234,7 @@ def paint_device(p: QPainter, dev: PanelDevice, *, selected: bool = False,
 
     bw, bh = dev.size()
     if labels:
-        _small_text(p, QPointF(bw / 2, bh / 2), dev.ref, 4.2, QColor("#263238"),
+        _small_text(p, QPointF(bw / 2, bh / 2), dev.ref, ref_mm, QColor("#263238"),
                     Qt.AlignCenter, bold=True, halo=True)
     if selected:
         _paint_selection(p, QRectF(0, 0, bw, bh))
@@ -362,7 +368,8 @@ def paint_length_label(p: QPainter, at: QPointF, text: str,
 
 def paint_wire_path(p: QPainter, pts, color_code: str, gauge: str, *,
                     terminal: str = "", state: str = STATE_FULL,
-                    label: str = "", selected: bool = False) -> None:
+                    label: str = "", selected: bool = False,
+                    label_mm: float = 4.0) -> None:
     if state == STATE_HIDDEN or len(pts) < 2:
         return
     p.save()
@@ -383,7 +390,7 @@ def paint_wire_path(p: QPainter, pts, color_code: str, gauge: str, *,
     if label and state in (STATE_CURRENT,):
         at = label_anchor(pts)
         if at is not None:
-            paint_length_label(p, at, label)
+            paint_length_label(p, at, label, label_mm)
     p.restore()
 
 
@@ -421,7 +428,8 @@ def paint_cable(p: QPainter, panel: Panel, c: PanelCable, *,
     if labels and state == STATE_CURRENT:
         at = label_anchor(pts)
         if at is not None:
-            paint_length_label(p, at, fmt_length(panel.cable_length(c)))
+            paint_length_label(p, at, fmt_length(panel.cable_length(c)),
+                               label_size(panel))
     p.restore()
 
 
@@ -451,7 +459,8 @@ def paint_panel(p: QPainter, panel: Panel, current: int | None = None,
         paint_rail(p, r)
     used = used_pins(panel)
     for d in panel.devices:
-        paint_device(p, d, used_pins=used.get(d.id, set()))
+        paint_device(p, d, used_pins=used.get(d.id, set()),
+                     ref_mm=label_size(panel))
     # primero lo atenuado, luego lo nuevo encima
     order = sorted(
         [("w", w, panel.step_index(w.step)) for w in panel.wires]
@@ -462,7 +471,8 @@ def paint_panel(p: QPainter, panel: Panel, current: int | None = None,
         if kind == "w":
             paint_wire_path(p, panel.wire_path(obj), obj.color, obj.gauge,
                             terminal=obj.terminal, state=st,
-                            label=fmt_length(panel.wire_length(obj)))
+                            label=fmt_length(panel.wire_length(obj)),
+                            label_mm=label_size(panel))
         else:
             paint_cable(p, panel, obj, state=st)
 
@@ -490,6 +500,6 @@ __all__ = [
     "STATE_HIDDEN", "clear_pixmap_cache", "device_pixmap",
     "fmt_length", "label_anchor", "paint_cable", "paint_device",
     "paint_length_label", "paint_panel", "paint_plate", "paint_rail",
-    "paint_wire_path", "panel_bounds", "rounded_path", "step_state",
+    "paint_wire_path", "panel_bounds", "label_size", "rounded_path", "step_state",
     "used_pins", "wire_width",
 ]

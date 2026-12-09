@@ -136,8 +136,11 @@ class DeviceItem(_MovableMixin, QGraphicsItem):
         p.setRenderHint(QPainter.Antialiasing, True)
         p.setRenderHint(QPainter.SmoothPixmapTransform, True)
         p.translate(-self.obj.x, -self.obj.y)
+        sc = self.scene()
+        ref_mm = D.label_size(sc.panel) if isinstance(sc, InstallScene) else 4.2
         D.paint_device(p, self.obj, selected=self.isSelected(),
-                       hover_pin=self.hover_pin, used_pins=self.used)
+                       hover_pin=self.hover_pin, used_pins=self.used,
+                       ref_mm=ref_mm)
 
     def pin_at(self, scene_pt: QPointF) -> str:
         best, best_d = "", PAD_HIT
@@ -373,7 +376,8 @@ class WireItem(_RouteItem):
         D.paint_wire_path(p, self.route(), w.color, w.gauge,
                           terminal=w.terminal, state=self.state,
                           label=D.fmt_length(self.panel.wire_length(w)),
-                          selected=self.isSelected())
+                          selected=self.isSelected(),
+                          label_mm=D.label_size(self.panel))
 
 
 class CableItem(_RouteItem):
