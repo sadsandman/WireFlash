@@ -48,6 +48,7 @@ from ..view import items
 from ..view import theme
 from ..view.buildsheet import BuildModeWidget
 from ..view.crimpsheet import CrimpModeWidget
+from ..view.installmode import InstallModeWidget
 from ..view.dialogs import (
     AssemblyBlockDialog,
     ComponentEditorDialog,
@@ -349,10 +350,20 @@ class MainWindow(QMainWindow):
         # 2 = Crimpado (hoja por puenteo, con imágenes de terminales)
         self.build_widget = BuildModeWidget()
         self.crimp_widget = CrimpModeWidget()
+        # 3 = Instalación: plancha / caja NEMA con equipos y pasos de cableado
+        self.install_widget = InstallModeWidget()
+        self.install_widget.find_component = self.find_component
+        self.install_widget.find_part = (
+            lambda lib, pn: self._find_part_for("connector", lib, pn))
+        self.install_widget.changed.connect(self._mark_dirty)
+        self.install_widget.status.connect(
+            lambda m: self.statusBar().showMessage(m, 6000))
+        self.install_widget.set_project(self.project)
         self._center = QStackedWidget()
         self._center.addWidget(self.view)
         self._center.addWidget(self.build_widget)
         self._center.addWidget(self.crimp_widget)
+        self._center.addWidget(self.install_widget)
         self.setCentralWidget(self._center)
 
         self._build_project_dock()
@@ -417,6 +428,10 @@ class MainWindow(QMainWindow):
         self.refresh_reports()
 
     def undo(self) -> None:
+        if self._in_install_mode():
+            if not self.install_widget.undo():
+                self.statusBar().showMessage(self.tr("Nothing to undo"), 2000)
+            return
         self._snap_timer.stop()
         self._commit_snapshot()        # captura cualquier cambio pendiente
         if not self._undo:
@@ -428,6 +443,10 @@ class MainWindow(QMainWindow):
         self.statusBar().showMessage(self.tr("Undone"), 1500)
 
     def redo(self) -> None:
+        if self._in_install_mode():
+            if not self.install_widget.redo():
+                self.statusBar().showMessage(self.tr("Nothing to redo"), 2000)
+            return
         if not self._redo:
             self.statusBar().showMessage(self.tr("Nothing to redo"), 2000)
             return
@@ -946,8 +965,16 @@ class MainWindow(QMainWindow):
             self.tr("Crimping view: one sheet per jumper, with connector and "
                     "terminal images (F9)"))
         self.act_mode_crimp.triggered.connect(lambda: self.set_mode(2))
+        self.act_mode_install = QAction(icons.install_icon(),
+                                        self.tr("Installation"), self)
+        self.act_mode_install.setCheckable(True)
+        self.act_mode_install.setShortcut("F6")
+        self.act_mode_install.setToolTip(
+            self.tr("Installation mode: devices on the panel / NEMA "
+                    "enclosure, wiring by steps (F6)"))
+        self.act_mode_install.triggered.connect(lambda: self.set_mode(3))
         for a in (self.act_mode_diagram, self.act_mode_build,
-                  self.act_mode_crimp):
+                  self.act_mode_crimp, self.act_mode_install):
             self._mode_group.addAction(a)
             tb.addAction(a)
         tb.addSeparator()
@@ -1098,7 +1125,7 @@ class MainWindow(QMainWindow):
             self.view.addAction(a)
         e.addSeparator()
         self._act(e, self.tr("Delete selection"), QKeySequence.Delete,
-                  lambda: self.scene.delete_selected())
+                  self.delete_selection)
         e.addSeparator()
         self._act(e, self.tr("Flip horizontal (X)"), None, self.flip_selected_h)
         self._act(e, self.tr("Flip vertical (Y)"), None, self.flip_selected_v)
@@ -1162,6 +1189,7 @@ class MainWindow(QMainWindow):
         v.addAction(self.act_mode_diagram)
         v.addAction(self.act_mode_build)
         v.addAction(self.act_mode_crimp)
+        v.addAction(self.act_mode_install)
         v.addSeparator()
         self._act(v, self.tr("Fit sheet in view (Space)"), None, self.fit_page)
 
@@ -1809,6 +1837,9 @@ class MainWindow(QMainWindow):
                     self._apply_part_to_instance(inst, part)
                     updated += 1
             h.prune_orphan_wires()   # limpia conexiones rotas por cambios de pines
+        # equipos de las planchas (modo Instalación): huella y bornes
+        self._sync_install_project()
+        updated += self.install_widget.sync_all_from_libraries()
         self.scene.rebuild()
         self.refresh_reports()
         msg = self.tr("{0} instance(s) synchronized with the "
@@ -2377,16 +2408,54 @@ class MainWindow(QMainWindow):
 
     # ----- reportes ---------------------------------------------------
     def set_mode(self, index: int) -> None:
-        """Cambia entre Diagrama (0), Armado (1) y Crimpado (2). Los modos
-        derivados se regeneran del diagrama al entrar (misma fuente de
-        verdad)."""
+        """Cambia entre Diagrama (0), Armado (1), Crimpado (2) e
+        Instalación (3). Armado y Crimpado se regeneran del diagrama al
+        entrar (misma fuente de verdad); Instalación es un documento propio
+        del proyecto que jala cables/conectores de los ensamblajes."""
+        prev = self._center.currentIndex()
         self._center.setCurrentIndex(index)
         (self.act_mode_diagram, self.act_mode_build,
-         self.act_mode_crimp)[index].setChecked(True)
+         self.act_mode_crimp, self.act_mode_install)[index].setChecked(True)
+        self._toggle_diagram_docks(index, prev)
         if index == 1:
             self.build_widget.set_harness(self.harness)
         elif index == 2:
             self.crimp_widget.set_harness(self.harness)
+        elif index == 3:
+            self._sync_install_project()
+            self.install_widget.ensure_panel()
+            self.install_widget.refresh_sources()
+            self.install_widget.view.setFocus()
+
+    def _toggle_diagram_docks(self, index: int, prev: int) -> None:
+        """En Instalación los paneles Propiedades/Reportes del diagrama no
+        aplican (el modo trae los suyos): se ocultan para dar espacio a la
+        plancha y se restauran como estaban al salir."""
+        docks = [d for d in (getattr(self, "_props_dock", None),
+                             getattr(self, "_reports_dock", None),
+                             getattr(self, "_preview_dock", None)) if d]
+        if index == 3 and prev != 3:
+            self._docks_before_install = {d: d.isVisible() for d in docks}
+            for d in docks:
+                d.hide()
+        elif prev == 3 and index != 3:
+            for d, vis in getattr(self, "_docks_before_install", {}).items():
+                d.setVisible(vis)
+
+    def _sync_install_project(self) -> None:
+        """El modo Instalación sigue al proyecto abierto (nuevo/abrir/
+        recuperar reemplazan el objeto ``Project``)."""
+        if self.install_widget.project is not self.project:
+            self.install_widget.set_project(self.project)
+
+    def _in_install_mode(self) -> bool:
+        return self._center.currentIndex() == 3
+
+    def delete_selection(self) -> None:
+        if self._in_install_mode():
+            self.install_widget.delete_selected()
+        else:
+            self.scene.delete_selected()
 
     def refresh_reports(self):
         if self._center.currentIndex() == 1:
@@ -2947,6 +3016,8 @@ class MainWindow(QMainWindow):
                                          "preview:\n{0}").format(exc))
 
     def _reload_scene(self):
+        if hasattr(self, "install_widget"):
+            self._sync_install_project()
         self._make_scene()
         self.scene.default_gauge = self.gauge_combo.currentText()
         self.scene.default_color = self.color_combo.currentText()

@@ -222,3 +222,27 @@ def build_icon() -> QIcon:
             p.drawLine(3, y, 9, y)
             p.drawLine(15, y, 21, y)
     return _make(d)
+
+
+def install_icon() -> QIcon:
+    def d(p):
+        # caja/tablero con riel DIN, dos equipos y un hilo
+        p.setPen(QPen(QColor("#8d5524"), 1.4))
+        p.setBrush(QBrush(QColor("#c87533")))
+        p.drawRoundedRect(QRectF(3, 2.5, 18, 19), 2, 2)
+        p.setPen(Qt.NoPen)
+        p.setBrush(QBrush(QColor("#e8dfb0")))
+        p.drawRect(QRectF(4.5, 10, 15, 4))
+        p.setBrush(QBrush(QColor("#f5f5f5")))
+        p.setPen(QPen(QColor("#616161"), 0.8))
+        p.drawRect(QRectF(6, 6.5, 4.5, 11))
+        p.drawRect(QRectF(12.5, 6.5, 4.5, 11))
+        p.setPen(QPen(QColor("#e53935"), 1.6, Qt.SolidLine, Qt.RoundCap,
+                      Qt.RoundJoin))
+        p.setBrush(Qt.NoBrush)
+        path = QPainterPath(QPointF(8.2, 17.5))
+        path.lineTo(8.2, 19.5)
+        path.lineTo(14.8, 19.5)
+        path.lineTo(14.8, 17.5)
+        p.drawPath(path)
+    return _make(d)
