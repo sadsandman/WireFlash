@@ -80,34 +80,73 @@ class RailItem(_MovableMixin, QGraphicsItem):
     def __init__(self, rail: Rail):
         super().__init__()
         self.obj = rail
+        self._carry: list = []          # equipos montados durante el arrastre
         self.setFlags(QGraphicsItem.ItemIsMovable | QGraphicsItem.ItemIsSelectable
                       | QGraphicsItem.ItemSendsGeometryChanges)
         self.setPos(rail.x, rail.y)
         self.setZValue(-50)
 
+    def refresh(self):
+        # valores escritos a mano: sin rejilla
+        sc = self.scene()
+        if isinstance(sc, InstallScene):
+            sc.snap_enabled = False
+        try:
+            self.prepareGeometryChange()
+            self.setPos(self.obj.x, self.obj.y)
+            self.update()
+        finally:
+            if isinstance(sc, InstallScene):
+                sc.snap_enabled = True
+
     def boundingRect(self) -> QRectF:
+        # incluye la cota (va del borde de la plancha al riel)
+        sc = self.scene()
         _, _, w, h = self.obj.rect()
-        return QRectF(-2, -2, w + 4, h + 4)
+        r = QRectF(-2, -2, w + 4, h + 4)
+        if isinstance(sc, InstallScene) and self.obj.show_dim:
+            pn = sc.panel
+            r = r.united(QRectF(-self.obj.x - 20, -self.obj.y - 20,
+                                pn.width + 40, pn.height + 40))
+        return r
+
+    def shape(self) -> QPainterPath:
+        _, _, w, h = self.obj.rect()
+        path = QPainterPath()
+        path.addRect(QRectF(0, 0, w, h))
+        return path
 
     def paint(self, p, opt, widget=None):
         p.setRenderHint(QPainter.Antialiasing, True)
         p.translate(-self.obj.x, -self.obj.y)
         D.paint_rail(p, self.obj, self.isSelected())
+        sc = self.scene()
+        if isinstance(sc, InstallScene):
+            D.paint_rail_dimension(p, sc.panel, self.obj,
+                                   D.label_size(sc.panel))
 
     def itemChange(self, change, value):
         if change == QGraphicsItem.ItemPositionChange and self.scene():
-            return QPointF(_snap(value.x()), _snap(value.y()))
+            sc = self.scene()
+            if isinstance(sc, InstallScene):
+                # al empezar a moverse, recuerda qué equipos lleva montados
+                self._carry = self.obj.mounted(sc.panel.devices)
+                if not sc.snap_enabled:
+                    return value
+            # rejilla sobre el EJE del riel (alturas redondas) y el inicio
+            h = self.obj.thickness / 2
+            if self.obj.vertical:
+                return QPointF(_snap(value.x() + h) - h, _snap(value.y()))
+            return QPointF(_snap(value.x()), _snap(value.y() + h) - h)
         if change == QGraphicsItem.ItemPositionHasChanged:
+            dx = self.pos().x() - self.obj.x
+            dy = self.pos().y() - self.obj.y
             self._sync_model_pos()
             sc = self.scene()
             if isinstance(sc, InstallScene):
+                sc.carry_devices(self._carry, dx, dy)
                 sc.node_moved()
         return super().itemChange(change, value)
-
-    def refresh(self):
-        self.prepareGeometryChange()
-        self.setPos(self.obj.x, self.obj.y)
-        self.update()
 
 
 class DeviceItem(_MovableMixin, QGraphicsItem):
@@ -532,6 +571,23 @@ class InstallScene(QGraphicsScene):
     def route_edited(self, item) -> None:
         self.changed.emit()
         self.selection_info.emit(item.obj)
+
+    def carry_devices(self, devices, dx: float, dy: float) -> None:
+        """Mueve los equipos montados junto con su riel."""
+        if not devices or (dx == 0 and dy == 0):
+            return
+        self.snap_enabled = False
+        try:
+            for d in devices:
+                d.x += dx
+                d.y += dy
+                it = self._items.get(d.id)
+                if it is not None:
+                    it.setFlag(QGraphicsItem.ItemSendsGeometryChanges, False)
+                    it.setPos(d.x, d.y)
+                    it.setFlag(QGraphicsItem.ItemSendsGeometryChanges, True)
+        finally:
+            self.snap_enabled = True
 
     def rail_snap_y(self, dev: PanelDevice, x: float, y: float) -> float:
         """Si el equipo queda sobre un riel DIN horizontal, centra su

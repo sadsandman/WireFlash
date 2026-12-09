@@ -37,6 +37,37 @@ DEFAULT_SLACK_MM = 30.0
 LENGTH_ROUND_MM = 10.0
 
 RAIL_KINDS = ("din", "duct")          # riel DIN 35 mm / canaleta
+
+# Tamaños de gabinete (genéricos, aproximados): nombre de la caja y medidas
+# de su plancha de montaje en mm (ancho x alto, vertical). Son valores de
+# referencia típicos del mercado; se pueden ajustar después a mano.
+PANEL_PRESETS = [
+    # (clave, etiqueta, ancho_mm, alto_mm)
+    ("nema-8x6", "NEMA 8×6 in", 121.0, 171.0),
+    ("nema-10x8", "NEMA 10×8 in", 171.0, 222.0),
+    ("nema-12x10", "NEMA 12×10 in", 222.0, 273.0),
+    ("nema-14x12", "NEMA 14×12 in", 273.0, 324.0),
+    ("nema-16x14", "NEMA 16×14 in", 279.0, 330.0),
+    ("nema-20x16", "NEMA 20×16 in", 330.0, 432.0),
+    ("nema-24x20", "NEMA 24×20 in", 432.0, 533.0),
+    ("nema-30x24", "NEMA 30×24 in", 533.0, 686.0),
+    ("nema-36x30", "NEMA 36×30 in", 686.0, 838.0),
+    ("nema-48x36", "NEMA 48×36 in", 838.0, 1143.0),
+    ("nema-60x36", "NEMA 60×36 in", 838.0, 1448.0),
+    ("nema-72x36", "NEMA 72×36 in", 838.0, 1753.0),
+    ("iec-300x200", "300×200 mm", 160.0, 250.0),
+    ("iec-400x300", "400×300 mm", 250.0, 350.0),
+    ("iec-500x400", "500×400 mm", 350.0, 450.0),
+    ("iec-600x400", "600×400 mm", 350.0, 550.0),
+    ("iec-600x600", "600×600 mm", 550.0, 550.0),
+    ("iec-800x600", "800×600 mm", 550.0, 750.0),
+    ("iec-1000x800", "1000×800 mm", 750.0, 950.0),
+    ("iec-1200x800", "1200×800 mm", 750.0, 1150.0),
+]
+
+
+def panel_preset(key: str):
+    return next((p for p in PANEL_PRESETS if p[0] == key), None)
 RAIL_WIDTH = {"din": 35.0, "duct": 40.0}
 
 
@@ -132,11 +163,54 @@ class Rail:
     y: float = 0.0
     length: float = 300.0
     vertical: bool = False
+    # cota de montaje: distancia del borde de referencia de la plancha al
+    # EJE del riel ("top"/"bottom"; en rieles verticales = izquierda/derecha)
+    dim_ref: str = "top"
+    show_dim: bool = True
     id: str = field(default_factory=_new_id)
 
     @property
     def thickness(self) -> float:
         return RAIL_WIDTH.get(self.kind, 35.0)
+
+    def axis(self) -> float:
+        """Coordenada del eje: Y del centro (horizontal) o X (vertical)."""
+        t = self.thickness / 2
+        return self.x + t if self.vertical else self.y + t
+
+    def height(self, panel: "Panel") -> float:
+        """Altura de montaje: del borde de referencia al eje del riel."""
+        edge = panel.width if self.vertical else panel.height
+        return edge - self.axis() if self.dim_ref == "bottom" else self.axis()
+
+    def set_height(self, value: float, panel: "Panel") -> tuple[float, float]:
+        """Ubica el eje a ``value`` mm del borde de referencia. Devuelve el
+        desplazamiento (dx, dy) aplicado."""
+        edge = panel.width if self.vertical else panel.height
+        axis = edge - value if self.dim_ref == "bottom" else value
+        delta = axis - self.axis()
+        if self.vertical:
+            self.x += delta
+            return delta, 0.0
+        self.y += delta
+        return 0.0, delta
+
+    def mounted(self, devices) -> list:
+        """Equipos montados en el riel: centrados en su eje (±1,5 mm) y
+        dentro de su largo."""
+        out = []
+        a = self.axis()
+        for d in devices:
+            w, h = d.size()
+            if self.vertical:
+                c, along = d.x + w / 2, d.y + h / 2
+                inside = self.y <= along <= self.y + self.length
+            else:
+                c, along = d.y + h / 2, d.x + w / 2
+                inside = self.x <= along <= self.x + self.length
+            if abs(c - a) <= 1.5 and inside:
+                out.append(d)
+        return out
 
     def rect(self) -> tuple[float, float, float, float]:
         t = self.thickness
@@ -346,6 +420,7 @@ class Panel:
         self.width = 400.0           # mm
         self.height = 500.0          # mm
         self.color = "#b5651d"       # plancha naranja/galvanizada
+        self.enclosure = ""          # clave de PANEL_PRESETS ("" = a medida)
         self.image = ""              # imagen de fondo opcional (ruta)
         self.slack_mm = DEFAULT_SLACK_MM
         self.rails: list[Rail] = []
@@ -598,7 +673,7 @@ class Panel:
         return {
             "name": self.name, "width": self.width, "height": self.height,
             "color": self.color, "image": self.image,
-            "slack_mm": self.slack_mm,
+            "enclosure": self.enclosure, "slack_mm": self.slack_mm,
             "rails": [r.to_dict() for r in self.rails],
             "devices": [d.to_dict() for d in self.devices],
             "wires": [w.to_dict() for w in self.wires],
@@ -613,6 +688,7 @@ class Panel:
         p.height = float(d.get("height", p.height))
         p.color = d.get("color", p.color)
         p.image = d.get("image", "")
+        p.enclosure = d.get("enclosure", "")
         p.slack_mm = float(d.get("slack_mm", DEFAULT_SLACK_MM))
         p.rails = [Rail.from_dict(r) for r in d.get("rails", [])]
         p.devices = [PanelDevice.from_dict(x) for x in d.get("devices", [])]

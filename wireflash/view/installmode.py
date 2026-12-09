@@ -22,12 +22,14 @@ from PySide6.QtCore import QPointF, Qt, QTimer, Signal
 from PySide6.QtGui import QAction, QColor, QKeySequence
 from PySide6.QtWidgets import (
     QAbstractItemView,
+    QCheckBox,
+    QDialog,
+    QDialogButtonBox,
     QComboBox,
     QDoubleSpinBox,
     QFileDialog,
     QFormLayout,
     QHBoxLayout,
-    QInputDialog,
     QLabel,
     QLineEdit,
     QListWidget,
@@ -49,6 +51,7 @@ from PySide6.QtWidgets import (
 
 from ..model.harness import AWG_SIZES, WIRE_COLORS
 from ..model.install import (
+    PANEL_PRESETS,
     RAIL_KINDS,
     PadRef,
     Panel,
@@ -58,6 +61,7 @@ from ..model.install import (
     Rail,
     apply_part_to_device,
     device_from_part,
+    panel_preset,
     pull_cable,
     sync_cable_ends,
 )
@@ -315,7 +319,13 @@ class InstallModeWidget(QWidget):
         img_row.addWidget(b_img)
         img_row.addWidget(b_noimg)
         f.addRow(QLabel("<b>" + self.tr("Panel") + "</b>"))
+        self.p_encl = QComboBox()
+        self._fill_enclosures(self.p_encl)
+        self.p_encl.setToolTip(self.tr(
+            "Enclosure size: sets the mounting plate to typical dimensions "
+            "(approximate; adjust width/height to your supplier's data)"))
         f.addRow(self.tr("Name"), self.p_name)
+        f.addRow(self.tr("Enclosure"), self.p_encl)
         f.addRow(self.tr("Width"), self.p_w)
         f.addRow(self.tr("Height"), self.p_h)
         f.addRow(self.tr("Plate color"), self.p_color)
@@ -326,6 +336,7 @@ class InstallModeWidget(QWidget):
         f.addRow(self.p_summary)
         self.p_name.editingFinished.connect(self._apply_panel_props)
         self.p_color.editingFinished.connect(self._apply_panel_props)
+        self.p_encl.currentIndexChanged.connect(self._on_enclosure_chosen)
         for s in (self.p_w, self.p_h, self.p_slack):
             s.editingFinished.connect(self._apply_panel_props)
         self.props.addWidget(pg)
@@ -412,13 +423,29 @@ class InstallModeWidget(QWidget):
         self.r_vert = QComboBox()
         self.r_vert.addItem(self.tr("Horizontal"), False)
         self.r_vert.addItem(self.tr("Vertical"), True)
+        self.r_height = self._mm_spin(0, 5000)
+        self.r_height.setToolTip(self.tr(
+            "Mounting height: distance from the reference edge of the plate "
+            "to the rail axis. Mounted devices move with the rail."))
+        self.r_ref = QComboBox()
+        self.r_start = self._mm_spin(-5000, 5000)
+        self.r_start.setToolTip(self.tr("Where the rail starts, from the "
+                                         "left (or top) edge of the plate"))
+        self.r_dim = QCheckBox(self.tr("Show dimension on the plate"))
         f.addRow(QLabel("<b>" + self.tr("Rail") + "</b>"))
         f.addRow(self.tr("Type"), self.r_kind)
-        f.addRow(self.tr("Length"), self.r_len)
         f.addRow(self.tr("Orientation"), self.r_vert)
+        f.addRow(self.tr("Length"), self.r_len)
+        f.addRow(self.tr("Height (axis)"), self.r_height)
+        f.addRow(self.tr("Measured from"), self.r_ref)
+        f.addRow(self.tr("Start"), self.r_start)
+        f.addRow(self.r_dim)
         self.r_kind.currentIndexChanged.connect(self._apply_rail_props)
         self.r_vert.currentIndexChanged.connect(self._apply_rail_props)
-        self.r_len.editingFinished.connect(self._apply_rail_props)
+        self.r_ref.currentIndexChanged.connect(self._apply_rail_props)
+        self.r_dim.toggled.connect(self._apply_rail_props)
+        for s in (self.r_len, self.r_height, self.r_start):
+            s.editingFinished.connect(self._apply_rail_props)
         self.props.addWidget(rg)
 
         # --- cable jalado --------------------------------------------------
@@ -553,12 +580,27 @@ class InstallModeWidget(QWidget):
     def new_panel(self) -> None:
         if self.project is None:
             return
-        name, ok = QInputDialog.getText(
-            self, self.tr("New panel"), self.tr("Name of the panel / enclosure:"),
-            text=self.tr("NEMA enclosure {0}").format(len(self.project.panels) + 1))
-        if not ok or not name.strip():
+        dlg = QDialog(self)
+        dlg.setWindowTitle(self.tr("New panel"))
+        form = QFormLayout(dlg)
+        e_name = QLineEdit(self.tr("NEMA enclosure {0}").format(
+            len(self.project.panels) + 1))
+        e_encl = QComboBox()
+        self._fill_enclosures(e_encl)
+        e_encl.setCurrentIndex(max(0, e_encl.findData("nema-24x20")))
+        form.addRow(self.tr("Name of the panel / enclosure:"), e_name)
+        form.addRow(self.tr("Enclosure"), e_encl)
+        bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        bb.accepted.connect(dlg.accept)
+        bb.rejected.connect(dlg.reject)
+        form.addRow(bb)
+        if dlg.exec() != QDialog.Accepted or not e_name.text().strip():
             return
-        p = Panel(name.strip())
+        p = Panel(e_name.text().strip())
+        pre = panel_preset(e_encl.currentData() or "")
+        if pre:
+            p.enclosure = pre[0]
+            p.width, p.height = pre[2], pre[3]
         self.project.panels.append(p)
         self._reload_panels(len(self.project.panels) - 1)
         self.changed.emit()
@@ -870,12 +912,15 @@ class InstallModeWidget(QWidget):
 
     def _load_panel(self) -> None:
         p = self.panel
-        for wdg in (self.p_name, self.p_w, self.p_h, self.p_slack,
-                    self.p_color):
+        for wdg in (self.p_name, self.p_encl, self.p_w, self.p_h,
+                    self.p_slack, self.p_color):
             wdg.setEnabled(p is not None)
         if p is None:
             return
         self.p_name.setText(p.name)
+        self.p_encl.blockSignals(True)
+        self.p_encl.setCurrentIndex(max(0, self.p_encl.findData(p.enclosure)))
+        self.p_encl.blockSignals(False)
         self.p_w.setValue(p.width)
         self.p_h.setValue(p.height)
         self.p_slack.setValue(p.slack_mm)
@@ -900,7 +945,11 @@ class InstallModeWidget(QWidget):
         if self._loading or p is None:
             return
         p.name = self.p_name.text().strip() or p.name
-        p.width, p.height = self.p_w.value(), self.p_h.value()
+        if (p.width, p.height) != (self.p_w.value(), self.p_h.value()):
+            pre = panel_preset(p.enclosure)
+            if pre and (pre[2], pre[3]) != (self.p_w.value(), self.p_h.value()):
+                p.enclosure = ""          # medidas a mano: ya no es el estándar
+            p.width, p.height = self.p_w.value(), self.p_h.value()
         p.slack_mm = self.p_slack.value()
         col = self.p_color.text().strip()
         if QColor(col).isValid():
@@ -909,6 +958,29 @@ class InstallModeWidget(QWidget):
         self.panel_combo.setItemText(i, p.name)
         self.scene.rebuild()
         self._on_scene_changed()
+
+    def _fill_enclosures(self, combo: QComboBox) -> None:
+        combo.addItem(self.tr("Custom size"), "")
+        for key, label, w, h in PANEL_PRESETS:
+            plate = self.tr("plate {0}×{1} mm").format(f"{w:g}", f"{h:g}")
+            combo.addItem(f"{label}  —  {plate}", key)
+
+    def _on_enclosure_chosen(self, *_) -> None:
+        p = self.panel
+        if self._loading or p is None:
+            return
+        key = self.p_encl.currentData() or ""
+        p.enclosure = key
+        pre = panel_preset(key)
+        if pre:
+            p.width, p.height = pre[2], pre[3]
+            self._loading = True
+            self.p_w.setValue(p.width)
+            self.p_h.setValue(p.height)
+            self._loading = False
+        self.scene.rebuild()
+        self._on_scene_changed()
+        self.view.fit()
 
     def _pick_panel_image(self) -> None:
         if self.panel is None:
@@ -1033,19 +1105,57 @@ class InstallModeWidget(QWidget):
             for c in p.cables:
                 c.ends = {k: v for k, v in c.ends.items() if ok(v)}
 
+    def _fill_rail_refs(self, vertical: bool) -> None:
+        self.r_ref.blockSignals(True)
+        self.r_ref.clear()
+        if vertical:
+            self.r_ref.addItem(self.tr("left edge"), "top")
+            self.r_ref.addItem(self.tr("right edge"), "bottom")
+        else:
+            self.r_ref.addItem(self.tr("top edge"), "top")
+            self.r_ref.addItem(self.tr("bottom edge"), "bottom")
+        self.r_ref.blockSignals(False)
+
     def _load_rail(self, r: Rail) -> None:
         self.r_kind.setCurrentIndex(max(0, self.r_kind.findData(r.kind)))
         self.r_len.setValue(r.length)
         self.r_vert.setCurrentIndex(1 if r.vertical else 0)
+        self._fill_rail_refs(r.vertical)
+        self.r_ref.setCurrentIndex(max(0, self.r_ref.findData(r.dim_ref)))
+        self.r_height.setValue(r.height(self.panel))
+        self.r_start.setValue(r.y if r.vertical else r.x)
+        self.r_dim.setChecked(r.show_dim)
 
     def _apply_rail_props(self, *_) -> None:
         r = getattr(self, "_sel", None)
         if self._loading or not isinstance(r, Rail):
             return
+        p = self.panel
+        mounted = r.mounted(p.devices)
+        old_x, old_y = r.x, r.y
         r.kind = self.r_kind.currentData()
         r.length = self.r_len.value()
-        r.vertical = bool(self.r_vert.currentData())
+        vertical = bool(self.r_vert.currentData())
+        new_ref = self.r_ref.currentData() or "top"
+        r.show_dim = self.r_dim.isChecked()
+        if vertical != r.vertical:
+            # al girar el riel la referencia cambia de sentido: se recarga
+            r.vertical = vertical
+            mounted = []
+        elif new_ref != r.dim_ref:
+            # cambiar la referencia no mueve el riel: solo cambia la cota
+            r.dim_ref = new_ref
+        else:
+            if r.vertical:
+                r.y = self.r_start.value()
+            else:
+                r.x = self.r_start.value()
+            r.set_height(self.r_height.value(), p)
+        self.scene.carry_devices(mounted, r.x - old_x, r.y - old_y)
         self.scene.refresh_object(r)
+        self._loading = True
+        self._load_rail(r)
+        self._loading = False
         self._on_scene_changed()
 
     def _pad_choices(self) -> list[tuple[str, PadRef | None]]:

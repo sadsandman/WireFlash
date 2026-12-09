@@ -176,6 +176,59 @@ def paint_rail(p: QPainter, rail: Rail, selected: bool = False) -> None:
     p.restore()
 
 
+def paint_rail_dimension(p: QPainter, panel: Panel, rail: Rail,
+                         size_mm: float = 4.0) -> None:
+    """Cota de montaje del riel: línea con flechas desde el borde de
+    referencia de la plancha hasta el eje del riel, con el valor en mm."""
+    if not rail.show_dim:
+        return
+    value = rail.height(panel)
+    axis = rail.axis()
+    p.save()
+    pen = QPen(QColor("#111111"), 0.6)
+    p.setPen(pen)
+    if rail.vertical:
+        edge = panel.width if rail.dim_ref == "bottom" else 0.0
+        y = max(8.0, rail.y - 10.0)
+        a, b = QPointF(edge, y), QPointF(axis, y)
+        # líneas de referencia
+        p.drawLine(QPointF(axis, y - 4), QPointF(axis, rail.y))
+    else:
+        edge = panel.height if rail.dim_ref == "bottom" else 0.0
+        x = max(8.0, rail.x - 10.0)
+        a, b = QPointF(x, edge), QPointF(x, axis)
+        p.drawLine(QPointF(x - 4, axis), QPointF(rail.x, axis))
+    p.drawLine(a, b)
+    _arrow(p, b, a)
+    _arrow(p, a, b)
+    mid = QPointF((a.x() + b.x()) / 2, (a.y() + b.y()) / 2)
+    text = f"{value:g} mm"
+    if rail.vertical:
+        paint_length_label(p, mid, text, size_mm)
+    else:
+        p.translate(mid)
+        p.rotate(-90)
+        paint_length_label(p, QPointF(0, 0), text, size_mm)
+    p.restore()
+
+
+def _arrow(p: QPainter, tip: QPointF, tail: QPointF, size: float = 3.0) -> None:
+    ang = math.atan2(tip.y() - tail.y(), tip.x() - tail.x())
+    left = QPointF(tip.x() - size * math.cos(ang - 0.4),
+                   tip.y() - size * math.sin(ang - 0.4))
+    right = QPointF(tip.x() - size * math.cos(ang + 0.4),
+                    tip.y() - size * math.sin(ang + 0.4))
+    path = QPainterPath(tip)
+    path.lineTo(left)
+    path.lineTo(right)
+    path.closeSubpath()
+    p.save()
+    p.setPen(Qt.NoPen)
+    p.setBrush(QColor("#111111"))
+    p.drawPath(path)
+    p.restore()
+
+
 def _paint_selection(p: QPainter, rect: QRectF) -> None:
     pen = QPen(QColor("#00b0ff"), 1.0, Qt.DashLine)
     p.setPen(pen)
@@ -476,6 +529,8 @@ def paint_panel(p: QPainter, panel: Panel, current: int | None = None,
     paint_plate(p, panel, background)
     for r in panel.rails:
         paint_rail(p, r)
+    for r in panel.rails:
+        paint_rail_dimension(p, panel, r, label_size(panel))
     used = used_pins(panel)
     for d in panel.devices:
         paint_device(p, d, used_pins=used.get(d.id, set()),
