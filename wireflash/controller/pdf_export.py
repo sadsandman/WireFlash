@@ -16,7 +16,7 @@ import os
 from datetime import date
 
 from PySide6.QtCore import (
-    QCoreApplication, QMarginsF, QRectF, QSize, QSizeF, Qt)
+    QCoreApplication, QMarginsF, QPointF, QRectF, QSize, QSizeF, Qt)
 from PySide6.QtGui import (
     QColor,
     QFont,
@@ -25,12 +25,14 @@ from PySide6.QtGui import (
     QPageSize,
     QPainter,
     QPdfWriter,
+    QPen,
     QPicture,
     QTextDocument,
 )
 
 from ..model import reports
-from ..model.install import install_bom, rows_for, step_rows, wire_color_hex
+from ..model.install import (
+    InstallRow, install_bom, rows_for, step_rows, wire_color_hex)
 from ..view import buildsheet
 from ..view import crimpsheet
 from ..view import items
@@ -467,7 +469,11 @@ _INSTALL_CAPTION_MM = 6.0   # alto reservado para el pie de figura
 
 # categorías de la BOM de instalación -> texto fuente (traducible)
 _INSTALL_CATEGORY = {"device": "Device", "rail": "Rail", "wire": "Wire",
-                     "terminal": "Terminal", "cable": "Cable"}
+                     "terminal": "Terminal", "jumper": "Jumper",
+                     "cable": "Cable"}
+_ZOOM_MARGIN = 0.20         # margen del recuadro ampliado de un paso
+_ZOOM_MIN_MM = 120.0        # lado mínimo del recuadro ampliado
+_ZOOM_MAX_FRAC = 0.60       # se amplía solo si el recuadro es menor que esto
 
 
 def _install_bom_html(rows, continued_title: str = "") -> str:
@@ -508,6 +514,19 @@ def _color_cell(code: str) -> str:
 def _step_table_html(rows, continued_title: str = "") -> str:
     body = []
     for r in rows:
+        if r.kind == "jumper":
+            # puente: sin color, calibre ni longitud; bornes en una celda
+            body.append(
+                "<tr>"
+                f"<td align='right'>{r.index}</td>"
+                f"<td>{html.escape(_tr('Jumper'))}</td>"
+                "<td></td><td></td>"
+                f"<td colspan='2'>{html.escape(r.from_label)}</td>"
+                f"<td>{html.escape(r.terminal)}</td>"
+                f"<td>{html.escape(r.signal)}</td>"
+                "<td></td>"
+                "</tr>")
+            continue
         item = r.item or _tr("Wire")
         length = fmt_length(r.length_mm).removesuffix(" cm")
         body.append(
@@ -530,6 +549,18 @@ def _step_table_html(rows, continued_title: str = "") -> str:
     pre = f"<h3>{html.escape(continued_title)}</h3>" if continued_title else ""
     return (f"{pre}<table border='1' cellspacing='0' cellpadding='3' "
             f"width='100%'>{head}{''.join(body)}</table>")
+
+
+def _jumper_rows(panel, jumpers, start: int) -> list[InstallRow]:
+    """Filas de tabla de los puentes (numeradas desde ``start`` + 1): los
+    bornes unidos van en «De/A» y el PN en la columna de terminal."""
+    rows = []
+    for n, j in enumerate(jumpers, start + 1):
+        pads = [panel.pad_label(pr) for pr in j.pads]
+        text = ", ".join(pads) if len(pads) <= 4 else f"{pads[0]} … {pads[-1]}"
+        rows.append(InstallRow(n, "jumper", "", "", "", text, "",
+                               j.label(), "", 0.0))
+    return rows
 
 
 def _layout_scale(dpi: float) -> float:
@@ -594,42 +625,219 @@ def _rows_that_fit(make_html, rows, width: float, height: float,
     return lo
 
 
+def _step_points(panel, sid: str) -> tuple[list, set]:
+    """Bornes y quiebres (mm) de los hilos, cables y puentes del paso
+    ``sid`` y los ids de los equipos que tocan."""
+    pts: list = []
+    touched: set = set()
+    wires, cables = panel.items_in_step(sid)
+    for w in wires:
+        pts += panel.wire_path(w)
+        touched |= {w.a.device, w.b.device}
+    for c in cables:
+        pts += panel.cable_path(c)
+        for pr in c.ends.values():
+            pos = panel.pad_pos(pr)
+            if pos is not None:
+                pts.append(pos)
+                touched.add(pr.device)
+    for j in panel.jumpers_in_step(sid):
+        for pr in j.pads:
+            pos = panel.pad_pos(pr)
+            if pos is not None:
+                pts.append(pos)
+                touched.add(pr.device)
+    return pts, touched
+
+
+def _step_view(panel, sid: str, bounds: QRectF) -> QRectF | None:
+    """Recuadro (mm) de lo que toca el paso ``sid``: sus puntos más los
+    equipos implicados, con margen y lado mínimo. ``None`` si el paso está
+    vacío o el recuadro no es bastante menor que la plancha (no vale la
+    pena ampliar)."""
+    pts, touched = _step_points(panel, sid)
+    if not pts:
+        return None
+    pts = list(pts)
+    for did in touched:
+        d = panel.device(did)
+        if d is not None:
+            dw, dh = d.size()
+            pts += [(d.x, d.y), (d.x + dw, d.y + dh)]
+    xs = [p[0] for p in pts]
+    ys = [p[1] for p in pts]
+    w = max((max(xs) - min(xs)) * (1 + _ZOOM_MARGIN), _ZOOM_MIN_MM)
+    h = max((max(ys) - min(ys)) * (1 + _ZOOM_MARGIN), _ZOOM_MIN_MM)
+    cx, cy = (max(xs) + min(xs)) / 2, (max(ys) + min(ys)) / 2
+    view = _clamp_rect(QRectF(cx - w / 2, cy - h / 2, w, h), bounds)
+    if (view.width() * view.height()
+            >= _ZOOM_MAX_FRAC * bounds.width() * bounds.height()):
+        return None
+    return view
+
+
+def _clamp_rect(r: QRectF, bounds: QRectF) -> QRectF:
+    """``r`` desplazado (y recortado si hace falta) para quedar dentro de
+    ``bounds``."""
+    w, h = min(r.width(), bounds.width()), min(r.height(), bounds.height())
+    x = min(max(r.center().x() - w / 2, bounds.left()), bounds.right() - w)
+    y = min(max(r.center().y() - h / 2, bounds.top()), bounds.bottom() - h)
+    return QRectF(x, y, w, h)
+
+
+def _fit_view(view: QRectF, box: QRectF, bounds: QRectF) -> QRectF:
+    """Amplía ``view`` a la proporción de ``box`` (más contexto alrededor
+    en vez de franjas vacías), sin salir de ``bounds``."""
+    ar = box.width() / max(box.height(), 1e-6)
+    w, h = view.width(), view.height()
+    if w / h < ar:
+        w = h * ar
+    else:
+        h = w / ar
+    c = view.center()
+    return _clamp_rect(QRectF(c.x() - w / 2, c.y() - h / 2, w, h), bounds)
+
+
+def _record_panel(panel, current, origin: QRectF,
+                  clip: bool = False) -> QPicture:
+    """Graba la plancha (en mm) en un QPicture con ``origin.topLeft()`` en
+    (0, 0) y, con ``clip``, recortada a ``origin``. El desplazamiento y el
+    recorte van DENTRO del picture: aplicados en el painter de destino no
+    se respetan al reproducirlo sobre un QPdfWriter."""
+    pic = QPicture()
+    pp = QPainter(pic)
+    try:
+        pp.translate(-origin.x(), -origin.y())
+        if clip:
+            pp.setClipRect(origin)
+        paint_panel(pp, panel, current)
+    finally:
+        pp.end()
+    return pic
+
+
+def _place_picture(painter, pic, x: float, y: float, s: float) -> None:
+    """Reproduce ``pic`` (grabado con ``_record_panel``) con su origen en
+    (x, y) y 1 mm = ``s`` px. drawPicture ya escala por la relación de dpi
+    picture→dispositivo: se compensa."""
+    dev = painter.device()
+    painter.translate(x, y)
+    painter.scale(s * pic.logicalDpiX() / dev.logicalDpiX(),
+                  s * pic.logicalDpiY() / dev.logicalDpiY())
+    painter.drawPicture(0, 0, pic)
+
+
+def _draw_locator(painter, panel, current, bounds: QRectF, src: QRectF,
+                  fig: QRectF, drawn: QRectF, focus: list, s: float,
+                  dpi: float) -> None:
+    """Miniatura de ubicación: la plancha completa en pequeño con un
+    rectángulo rojo en la zona ampliada. Va en el hueco lateral de la
+    figura si lo hay; si no, en la esquina que tape menos puntos del paso
+    (``focus``, en mm)."""
+    side = min(min(fig.width(), fig.height()) * 0.30, _mm(55, dpi))
+    sm = side / max(bounds.width(), bounds.height())
+    pad = _mm(1.2, dpi)
+    gap = _mm(2, dpi)
+    bw, bh = bounds.width() * sm + 2 * pad, bounds.height() * sm + 2 * pad
+    if fig.right() - drawn.right() >= bw + gap:
+        bx, by = drawn.right() + gap, drawn.top()
+    elif drawn.left() - fig.left() >= bw + gap:
+        bx, by = drawn.left() - gap - bw, drawn.top()
+    else:
+        inset = _mm(1, dpi)
+        on_page = [QPointF(drawn.x() + (px - src.x()) * s,
+                           drawn.y() + (py - src.y()) * s)
+                   for px, py in focus]
+        if on_page:
+            cx = sum(q.x() for q in on_page) / len(on_page)
+            cy = sum(q.y() for q in on_page) / len(on_page)
+        else:
+            cx, cy = drawn.center().x(), drawn.center().y()
+        best = None
+        for bx in (drawn.right() - inset - bw, drawn.left() + inset):
+            for by in (drawn.bottom() - inset - bh, drawn.top() + inset):
+                r = QRectF(bx, by, bw, bh).adjusted(-gap, -gap, gap, gap)
+                hidden = sum(1 for q in on_page if r.contains(q))
+                far = -abs(r.center().x() - cx) - abs(r.center().y() - cy)
+                key = (hidden, far)
+                if best is None or key < best[0]:
+                    best = (key, bx, by)
+        _, bx, by = best
+    box = QRectF(bx, by, bw, bh)
+    painter.save()
+    painter.setPen(QPen(QColor("#616161"), _mm(0.25, dpi)))
+    painter.setBrush(QColor("#ffffff"))
+    painter.drawRect(box)
+    painter.restore()
+
+    painter.save()
+    _place_picture(painter, _record_panel(panel, current, bounds),
+                   bx + pad, by + pad, sm)
+    painter.restore()
+
+    zone = QRectF(bx + pad + (src.x() - bounds.x()) * sm,
+                  by + pad + (src.y() - bounds.y()) * sm,
+                  src.width() * sm, src.height() * sm)
+    painter.save()
+    painter.setPen(QPen(QColor("#e53935"), _mm(0.5, dpi)))
+    painter.setBrush(Qt.NoBrush)
+    painter.drawRect(zone)
+    painter.restore()
+
+
 def _draw_panel_figure(painter, panel, area: QRectF, current, caption: str,
-                       dpi: float, zoom: float = 1.0) -> None:
+                       dpi: float, zoom: float = 1.0,
+                       view: QRectF | None = None,
+                       mark: QRectF | None = None,
+                       focus: list | None = None) -> None:
     """Dibuja la plancha (en mm) ajustada a ``area`` conservando la
     proporción, con el pie de figura justo debajo. Es VECTORIAL: se graba en
     un QPicture (las fuentes en puntos quedan proporcionadas a la plancha
-    como en el lienzo) y se reproduce escalado sobre el dispositivo."""
+    como en el lienzo) y se reproduce escalado sobre el dispositivo.
+
+    Con ``view`` (recuadro en mm) se amplía a esa zona, recortando el resto,
+    y se añade la miniatura de ubicación; el dispositivo debe respetar
+    recortes (QSvgGenerator no lo hace). ``mark`` resalta una zona con un
+    rectángulo rojo discontinuo sobre la vista completa."""
     cap_h = _mm(_INSTALL_CAPTION_MM, dpi)
     fig = QRectF(area.x(), area.y(), area.width(),
                  max(1.0, area.height() - cap_h))
     b = panel_bounds(panel)
+    src = _fit_view(view, fig, b) if view is not None else b
     # el factor de diagrama solo REDUCE: el dibujo nunca sale de su recuadro
     # (el SVG no admite recortes y taparía la tabla)
-    s = min(fig.width() / b.width(), fig.height() / b.height()) * min(zoom, 1.0)
-    w, h = b.width() * s, b.height() * s
+    s = min(fig.width() / src.width(),
+            fig.height() / src.height()) * min(zoom, 1.0)
+    w, h = src.width() * s, src.height() * s
     x = fig.x() + max(0.0, (fig.width() - w) / 2)
     y = fig.y() + max(0.0, (fig.height() - h) / 2)
+    drawn = QRectF(x, y, w, h)
 
-    pic = QPicture()
-    pp = QPainter(pic)
-    try:
-        paint_panel(pp, panel, current)
-    finally:
-        pp.end()
-
-    # drawPicture ya escala por la relación de dpi picture→dispositivo: se
-    # compensa para que 1 mm de la plancha mida exactamente ``s`` px
-    dev = painter.device()
-    rx = pic.logicalDpiX() / dev.logicalDpiX()
-    ry = pic.logicalDpiY() / dev.logicalDpiY()
     painter.save()
-    painter.setClipRect(fig)
-    painter.translate(x, y)
-    painter.scale(s * rx, s * ry)
-    painter.translate(-b.x(), -b.y())
-    painter.drawPicture(0, 0, pic)
+    if view is None:
+        painter.setClipRect(fig)
+    _place_picture(painter, _record_panel(panel, current, src, view is not None),
+                   x, y, s)
     painter.restore()
+
+    if view is not None:
+        painter.save()
+        painter.setPen(QPen(QColor("#9e9e9e"), _mm(0.25, dpi)))
+        painter.setBrush(Qt.NoBrush)
+        painter.drawRect(drawn)
+        painter.restore()
+        _draw_locator(painter, panel, current, b, src, fig, drawn,
+                      focus or [], s, dpi)
+    elif mark is not None:
+        painter.save()
+        pen = QPen(QColor("#e53935"), _mm(0.5, dpi))
+        pen.setStyle(Qt.DashLine)
+        painter.setPen(pen)
+        painter.setBrush(Qt.NoBrush)
+        painter.drawRect(QRectF(x + (mark.x() - b.x()) * s,
+                                y + (mark.y() - b.y()) * s,
+                                mark.width() * s, mark.height() * s))
+        painter.restore()
 
     painter.save()
     f = QFont("Helvetica", 8)
@@ -644,7 +852,9 @@ def _draw_panel_figure(painter, panel, area: QRectF, current, caption: str,
 
 def _install_pages(panel, content: QRectF, dpi: float, bom_pt: int = 9,
                    first_figure: int = 1, include_bom: bool = True,
-                   diagram_scale: float = 1.0) -> list[tuple]:
+                   diagram_scale: float = 1.0, term_wires=None,
+                   zoom_steps: bool = True,
+                   can_clip: bool = True) -> list[tuple]:
     """Páginas del manual de una plancha: ``[(nombre, dibujar(painter))]``.
 
     1) Vista general: plancha completa + BOM de instalación debajo.
@@ -652,7 +862,12 @@ def _install_pages(panel, content: QRectF, dpi: float, bom_pt: int = 9,
        y lo anterior atenuado, pie de figura y tabla de hilos debajo.
     Si una tabla no cabe bajo el dibujo, las filas restantes continúan en
     hojas extra que usan toda el área útil (encabezado de tabla repetido).
-    Las figuras se numeran desde ``first_figure``."""
+    Las figuras se numeran desde ``first_figure``.
+
+    Con ``zoom_steps`` la hoja de un paso que ocupa una zona pequeña de la
+    plancha se amplía a esa zona con una miniatura de ubicación. Si el
+    dispositivo no recorta (``can_clip`` = False, SVG) se dibuja la vista
+    completa con la zona marcada."""
     pages: list[tuple] = []
     gap = _mm(_INSTALL_GAP_MM, dpi)
     width = content.width()
@@ -678,8 +893,11 @@ def _install_pages(panel, content: QRectF, dpi: float, bom_pt: int = 9,
             cut = True
 
     def add_sheet(heading_html, current, caption, rows, make_html,
-                  cont_title, note=""):
+                  cont_title, note="", view=None, focus=None):
         head = heading_doc(heading_html, note)
+        mark = None
+        if view is not None and not can_clip:
+            view, mark = None, view
         top = content.y() + head.size().height() * k + gap
         avail = content.bottom() - top
         # alto que necesita el dibujo a todo el ancho (+ pie de figura): una
@@ -704,10 +922,10 @@ def _install_pages(panel, content: QRectF, dpi: float, bom_pt: int = 9,
         fig = QRectF(content.x(), top, width, max(1.0, fig_h))
 
         def draw(painter, head=head, fig=fig, first=first,
-                 table_top=table_top):
+                 table_top=table_top, view=view, mark=mark):
             _draw_scaled_doc(painter, head, content.x(), content.y(), k)
             _draw_panel_figure(painter, panel, fig, current, caption, dpi,
-                               diagram_scale)
+                               diagram_scale, view, mark, focus)
             if first is not None:
                 _draw_scaled_doc(painter, first, content.x(), table_top, k)
         pages.append((panel.name, draw))
@@ -723,7 +941,7 @@ def _install_pages(panel, content: QRectF, dpi: float, bom_pt: int = 9,
 
     # ---- vista general -------------------------------------------------
     title = f"{panel.name} — " + _tr("Overview")
-    bom = install_bom(panel) if include_bom else []
+    bom = install_bom(panel, term_wires) if include_bom else []
     add_sheet(f"<h2>{html.escape(title)}</h2>", None,
               _tr("Figure {0}: {1}").format(first_figure, _tr("Overview")),
               bom,
@@ -734,35 +952,47 @@ def _install_pages(panel, content: QRectF, dpi: float, bom_pt: int = 9,
     for i, step in enumerate(panel.steps):
         label = _tr("Wiring step {0} of {1}").format(i + 1, n_steps)
         heading = f"<h2>{html.escape(label)}: {html.escape(step.title)}</h2>"
-        add_sheet(heading, i,
-                  _tr("Figure {0}: {1}").format(first_figure + 1 + i, label),
-                  step_rows(panel, step.id),
+        rows = step_rows(panel, step.id)
+        rows += _jumper_rows(panel, panel.jumpers_in_step(step.id), len(rows))
+        view = _step_view(panel, step.id, bounds) if zoom_steps else None
+        caption = _tr("Figure {0}: {1}").format(first_figure + 1 + i, label)
+        if view is not None and can_clip:
+            caption += " " + _tr("(detail)")
+        add_sheet(heading, i, caption, rows,
                   lambda rs, ct="": _step_table_html(rs, ct),
-                  label + " " + _tr("(continued)"), step.note)
+                  label + " " + _tr("(continued)"), step.note, view,
+                  _step_points(panel, step.id)[0])
 
     # ---- hilos/cables sin paso: no se omiten del manual ------------------
     loose_w, loose_c = panel.unassigned()
-    if loose_w or loose_c:
+    loose_j = panel.unassigned_jumpers()
+    if loose_w or loose_c or loose_j:
         label = _tr("Wiring without step")
+        rows = rows_for(panel, loose_w, loose_c)
+        rows += _jumper_rows(panel, loose_j, len(rows))
         add_sheet(f"<h2>{html.escape(label)}</h2>", None,
                   _tr("Figure {0}: {1}").format(first_figure + 1 + n_steps,
                                                label),
-                  rows_for(panel, loose_w, loose_c),
+                  rows,
                   lambda rs, ct="": _step_table_html(rs, ct),
                   label + " " + _tr("(continued)"))
     return pages
 
 
 def _install_descriptors(panels, content: QRectF, dpi: float, bom_pt: int,
-                         include_bom: bool, diagram_scale: float) -> list:
+                         include_bom: bool, diagram_scale: float,
+                         term_wires=None, zoom_steps: bool = True,
+                         can_clip: bool = True) -> list:
     """Páginas de todas las planchas con la numeración de figuras corrida."""
     out: list = []
     fig = 1
     for panel in panels:
         out.extend(_install_pages(panel, content, dpi, bom_pt, fig,
-                                  include_bom, diagram_scale))
+                                  include_bom, diagram_scale, term_wires,
+                                  zoom_steps, can_clip))
         loose_w, loose_c = panel.unassigned()
-        fig += 1 + len(panel.steps) + (1 if (loose_w or loose_c) else 0)
+        loose = loose_w or loose_c or panel.unassigned_jumpers()
+        fig += 1 + len(panel.steps) + (1 if loose else 0)
     return out
 
 
@@ -770,7 +1000,8 @@ def _render_install_to_device(device, panels, fields_base: dict, *,
                               template: FrameTemplate | None,
                               bom_pt: int = 9, title_scale: float = 1.0,
                               diagram_scale: float = 1.0,
-                              include_bom: bool = True) -> None:
+                              include_bom: bool = True, term_wires=None,
+                              zoom_steps: bool = True) -> None:
     """Pinta el manual de instalación en ``device`` (QPdfWriter o QPrinter),
     con el mismo marco/cajetín que el resto de exportaciones."""
     template = template or FrameTemplate.generic(fields_base.get("logo", ""))
@@ -781,7 +1012,7 @@ def _render_install_to_device(device, panels, fields_base: dict, *,
     base.setdefault("date", date.today().isoformat())
 
     pages = _install_descriptors(panels, content, dpi, bom_pt, include_bom,
-                                 diagram_scale)
+                                 diagram_scale, term_wires, zoom_steps)
     total = len(pages)
     painter = QPainter(device)
     painter.setRenderHint(QPainter.Antialiasing)
@@ -804,17 +1035,21 @@ def export_install_pdf(panels, path: str, fields_base: dict, *,
                        template: FrameTemplate | None = None,
                        bom_pt: int = 9, title_scale: float = 1.0,
                        diagram_scale: float = 1.0,
-                       include_bom: bool = True, **_harness_opts) -> None:
+                       include_bom: bool = True, term_wires=None,
+                       zoom_steps: bool = True, **_harness_opts) -> None:
     """Genera el manual de instalación de ``panels`` en un único PDF.
     Acepta las mismas opciones que ``export_pdf``; las propias de los
-    ensamblajes (tabla de corte, armado, crimpado) se ignoran."""
+    ensamblajes (tabla de corte, armado, crimpado) se ignoran.
+    ``term_wires(pn) -> int`` (hilos por terminal) se pasa a ``install_bom``;
+    ``zoom_steps`` amplía las hojas de paso a la zona que tocan."""
     writer = QPdfWriter(path)
     _apply_page(writer, page_name, landscape)
     writer.setResolution(300)
     _render_install_to_device(writer, panels, fields_base, template=template,
                               bom_pt=bom_pt, title_scale=title_scale,
                               diagram_scale=diagram_scale,
-                              include_bom=include_bom)
+                              include_bom=include_bom, term_wires=term_wires,
+                              zoom_steps=zoom_steps)
 
 
 def export_install_svg(panels, path: str, fields_base: dict, *,
@@ -822,11 +1057,13 @@ def export_install_svg(panels, path: str, fields_base: dict, *,
                        template: FrameTemplate | None = None,
                        bom_pt: int = 9, title_scale: float = 1.0,
                        diagram_scale: float = 1.0,
-                       include_bom: bool = True,
+                       include_bom: bool = True, term_wires=None,
+                       zoom_steps: bool = True,
                        **_harness_opts) -> list[str]:
     """Mismas hojas que ``export_install_pdf`` en SVG vectorial; con varias
     hojas se numeran ``nombre-01.svg``, ``nombre-02.svg``… Devuelve las
-    rutas escritas."""
+    rutas escritas. QSvgGenerator no escribe recortes: en vez de ampliar un
+    paso se dibuja la plancha completa con su zona marcada en rojo."""
     from PySide6.QtSvg import QSvgGenerator
     from ..model.templates import page_size_mm
 
@@ -838,7 +1075,8 @@ def export_install_svg(panels, path: str, fields_base: dict, *,
     base = dict(fields_base)
     base.setdefault("date", date.today().isoformat())
     pages = _install_descriptors(panels, content, dpi, bom_pt, include_bom,
-                                 diagram_scale)
+                                 diagram_scale, term_wires, zoom_steps,
+                                 can_clip=False)
     total = len(pages)
 
     root, ext = os.path.splitext(path)
@@ -872,7 +1110,8 @@ def preview_install_pdf(parent, panels, fields_base: dict, *,
                         template: FrameTemplate | None = None,
                         bom_pt: int = 9, title_scale: float = 1.0,
                         diagram_scale: float = 1.0,
-                        include_bom: bool = True, **_harness_opts) -> None:
+                        include_bom: bool = True, term_wires=None,
+                        zoom_steps: bool = True, **_harness_opts) -> None:
     """Vista previa de impresión del manual de instalación (mismas hojas
     que el PDF)."""
     from PySide6.QtPrintSupport import QPrinter, QPrintPreviewDialog
@@ -886,7 +1125,8 @@ def preview_install_pdf(parent, panels, fields_base: dict, *,
         lambda pr: _render_install_to_device(
             pr, panels, fields_base, template=template, bom_pt=bom_pt,
             title_scale=title_scale, diagram_scale=diagram_scale,
-            include_bom=include_bom))
+            include_bom=include_bom, term_wires=term_wires,
+            zoom_steps=zoom_steps))
     try:
         dlg.resize(int(parent.width() * 0.8), int(parent.height() * 0.85))
     except Exception:

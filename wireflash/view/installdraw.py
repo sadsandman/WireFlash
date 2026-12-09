@@ -48,7 +48,7 @@ _PIX_CACHE: dict[str, QPixmap | None] = {}
 def label_size(panel: Panel) -> float:
     """Alto de letra (mm) de las etiquetas, proporcional a la plancha para
     que se lean igual en pantalla y en una hoja impresa."""
-    return max(4.0, max(panel.width, panel.height) / 75.0)
+    return min(9.0, max(4.0, max(panel.width, panel.height) / 75.0))
 
 
 def wire_width(gauge: str) -> float:
@@ -291,23 +291,52 @@ def paint_device(p: QPainter, dev: PanelDevice, *, selected: bool = False,
         if loc is None:
             continue
         c = QPointF(*loc)
+        used = pin in used_pins
         p.setPen(QPen(QColor("#616161"), 0.5))
-        p.setBrush(QColor("#ffca28") if pin == hover_pin else QColor("#bdbdbd"))
+        if pin == hover_pin:
+            p.setBrush(QColor("#ffca28"))
+        else:
+            p.setBrush(QColor("#9ccc65") if used else QColor("#bdbdbd"))
         p.drawEllipse(c, PAD_R, PAD_R)
         # ranura en cruz del tornillo
         p.setPen(QPen(QColor("#eeeeee"), 0.7))
         p.drawLine(QPointF(c.x() - 1.4, c.y()), QPointF(c.x() + 1.4, c.y()))
         p.drawLine(QPointF(c.x(), c.y() - 1.4), QPointF(c.x(), c.y() + 1.4))
-        if labels and pin not in used_pins:
-            _small_text(p, c + QPointF(0, -PAD_R - 0.8), str(pin), 2.6,
-                        QColor("#37474f"), Qt.AlignHCenter | Qt.AlignBottom)
+        if labels:
+            # el número del borne siempre visible (los usados, más tenue)
+            _small_text(p, c + QPointF(0, -PAD_R - 0.6), str(pin), 2.4,
+                        QColor("#78909c") if used else QColor("#37474f"),
+                        Qt.AlignHCenter | Qt.AlignBottom)
 
     bw, bh = dev.size()
     if labels:
-        _small_text(p, QPointF(bw / 2, bh / 2), dev.ref, ref_mm, QColor("#263238"),
-                    Qt.AlignCenter, bold=True, halo=True)
+        _paint_ref(p, dev.ref, bw, bh, ref_mm)
     if selected:
         _paint_selection(p, QRectF(0, 0, bw, bh))
+    p.restore()
+
+
+def _paint_ref(p: QPainter, ref: str, bw: float, bh: float,
+               ref_mm: float) -> None:
+    """Referencia del equipo: horizontal si cabe; si no (borneras de 5–6 mm),
+    en vertical a lo largo del cuerpo, reduciendo la letra si hace falta."""
+    f = QFont()
+    f.setBold(True)
+    f.setPointSizeF(max(0.5, ref_mm))
+    tw = QFontMetricsF(f).horizontalAdvance(ref)
+    if tw <= bw * 1.05:
+        _small_text(p, QPointF(bw / 2, bh / 2), ref, ref_mm,
+                    QColor("#263238"), Qt.AlignCenter, bold=True, halo=True)
+        return
+    size = ref_mm
+    if tw > bh * 0.6:
+        size = max(1.2, ref_mm * bh * 0.6 / tw)
+    size = min(size, max(1.2, bw / 1.4))
+    p.save()
+    p.translate(bw / 2, bh / 2)
+    p.rotate(-90)
+    _small_text(p, QPointF(0, 0), ref, size, QColor("#263238"),
+                Qt.AlignCenter, bold=True, halo=True)
     p.restore()
 
 
@@ -379,6 +408,130 @@ def _stroke(p: QPainter, path: QPainterPath, color: QColor,
     p.drawPath(path)
 
 
+# buscador de terminales de la librería: pn -> TermSpec | None (lo fija la
+# ventana principal al cargar librerías; sin él se dibuja una puntera genérica)
+_TERM_LOOKUP = None
+
+_TERM_COLORS = {"RD": "#e53935", "BU": "#283fd8", "YE": "#fdd835",
+                "BK": "#212121", "WH": "#fafafa", "GY": "#9e9e9e",
+                "GN": "#43a047", "OG": "#ef9a2c", "OR": "#ef9a2c",
+                "BN": "#795548", "VT": "#8e24aa"}
+# color DIN 46228 aproximado de las punteras por calibre (AWG)
+_FERRULE_BY_AWG = {"22": "#00acc1", "20": "#fafafa", "18": "#9e9e9e",
+                   "16": "#e53935", "14": "#283fd8", "12": "#757575",
+                   "10": "#fdd835", "8": "#e53935"}
+
+
+def set_terminal_lookup(fn) -> None:
+    global _TERM_LOOKUP
+    _TERM_LOOKUP = fn
+
+
+def terminal_spec(pn: str):
+    if not pn or _TERM_LOOKUP is None:
+        return None
+    try:
+        return _TERM_LOOKUP(pn)
+    except Exception:
+        return None
+
+
+def paint_terminal(p: QPainter, at, toward, pn: str, width: float) -> None:
+    """Dibuja el terminal ``pn`` en la punta del hilo según su tipo
+    (puntera, ojo, horquilla, pin, faston); nada si no hay terminal."""
+    pn = (pn or "").strip()
+    if not pn:
+        return
+    t = terminal_spec(pn)
+    kind = t.type if t is not None else "ferrule"
+    if t is not None and t.color:
+        color = QColor(_TERM_COLORS.get(t.color.upper(), t.color))
+        if not color.isValid():
+            color = ferrule_color(pn)
+    elif t is not None and kind == "ferrule":
+        color = QColor(_FERRULE_BY_AWG.get(t.awg_from or t.awg_to,
+                                           "#283fd8"))
+    else:
+        color = ferrule_color(pn)
+    if kind in ("ferrule", "contact", "pin", ""):
+        twin = t is not None and t.wires > 1
+        _ferrule(p, at, toward, color, width + (1.4 if twin else 0.0))
+        return
+    ax, ay = at
+    tx, ty = toward
+    ang = math.degrees(math.atan2(ty - ay, tx - ax))
+    p.save()
+    p.translate(ax, ay)
+    p.rotate(ang)
+    pen = QPen(color.darker(170), 0.5)
+    p.setPen(pen)
+    if kind == "ring":
+        # ojo alrededor del perno + caña aislada
+        p.setBrush(QColor("#cfd8dc"))
+        p.drawEllipse(QPointF(0, 0), 3.2, 3.2)
+        p.setBrush(QColor("#ffffff"))
+        p.drawEllipse(QPointF(0, 0), 1.5, 1.5)
+        p.setBrush(color)
+        p.drawRoundedRect(QRectF(2.6, -(width + 2) / 2, 5.0, width + 2),
+                          1.2, 1.2)
+    elif kind == "fork":
+        p.setBrush(QColor("#cfd8dc"))
+        path = QPainterPath()
+        path.moveTo(-3.0, -3.0)
+        path.lineTo(2.8, -3.0)
+        path.lineTo(2.8, 3.0)
+        path.lineTo(-3.0, 3.0)
+        path.lineTo(-3.0, 1.2)
+        path.lineTo(0.6, 1.2)
+        path.lineTo(0.6, -1.2)
+        path.lineTo(-3.0, -1.2)
+        path.closeSubpath()
+        p.drawPath(path)
+        p.setBrush(color)
+        p.drawRoundedRect(QRectF(2.6, -(width + 2) / 2, 5.0, width + 2),
+                          1.2, 1.2)
+    else:   # faston / lengüeta
+        p.setBrush(color)
+        p.drawRoundedRect(QRectF(0.0, -2.6, 7.0, 5.2), 0.8, 0.8)
+    p.restore()
+
+
+def paint_jumper(p: QPainter, panel: Panel, j, *, state: str = STATE_FULL,
+                 selected: bool = False) -> None:
+    """Puente enchufable (peine): barra que une los bornes en orden."""
+    if state == STATE_HIDDEN:
+        return
+    pts = [panel.pad_pos(pr) for pr in j.pads]
+    pts = [pt for pt in pts if pt is not None]
+    if len(pts) < 2:
+        return
+    horiz = (max(x for x, _ in pts) - min(x for x, _ in pts)
+             >= max(y for _, y in pts) - min(y for _, y in pts))
+    pts.sort(key=lambda t: t[0] if horiz else t[1])
+    p.save()
+    if state == STATE_FADED:
+        p.setOpacity(FADE_OPACITY)
+    path = QPainterPath(QPointF(*pts[0]))
+    for pt in pts[1:]:
+        path.lineTo(QPointF(*pt))
+    if selected:
+        p.setPen(QPen(QColor(0, 176, 255, 140), 6.5, Qt.SolidLine,
+                      Qt.RoundCap, Qt.RoundJoin))
+        p.drawPath(path)
+    p.setBrush(Qt.NoBrush)
+    p.setPen(QPen(QColor("#7f0000"), 3.4, Qt.SolidLine, Qt.RoundCap,
+                  Qt.RoundJoin))
+    p.drawPath(path)
+    p.setPen(QPen(QColor("#e53935"), 2.4, Qt.SolidLine, Qt.RoundCap,
+                  Qt.RoundJoin))
+    p.drawPath(path)
+    p.setPen(QPen(QColor("#7f0000"), 0.4))
+    p.setBrush(QColor("#ffcdd2"))
+    for pt in pts:
+        p.drawEllipse(QPointF(*pt), 1.3, 1.3)
+    p.restore()
+
+
 def _ferrule(p: QPainter, at, toward, color: QColor, width: float) -> None:
     """Terminal (tubular) en la punta del hilo, orientado hacia el hilo."""
     ax, ay = at
@@ -437,7 +590,8 @@ def paint_length_label(p: QPainter, at: QPointF, text: str,
 
 
 def paint_wire_path(p: QPainter, pts, color_code: str, gauge: str, *,
-                    terminal: str = "", state: str = STATE_FULL,
+                    terminal: str = "", terminal_b: str | None = None,
+                    state: str = STATE_FULL,
                     label: str = "", selected: bool = False,
                     label_mm: float = 4.0) -> None:
     if state == STATE_HIDDEN or len(pts) < 2:
@@ -453,10 +607,10 @@ def paint_wire_path(p: QPainter, pts, color_code: str, gauge: str, *,
                       Qt.RoundCap, Qt.RoundJoin))
         p.drawPath(path)
     _stroke(p, path, color, width)
-    if terminal.strip():
-        fc = ferrule_color(terminal)
-        _ferrule(p, pts[0], pts[1], fc, width)
-        _ferrule(p, pts[-1], pts[-2], fc, width)
+    # ``terminal`` = extremo A (y B si no se da ``terminal_b``)
+    tb = terminal if terminal_b is None else terminal_b
+    paint_terminal(p, pts[0], pts[1], terminal, width)
+    paint_terminal(p, pts[-1], pts[-2], tb, width)
     if label and state in (STATE_CURRENT,):
         at = label_anchor(pts)
         if at is not None:
@@ -485,7 +639,7 @@ def paint_cable(p: QPainter, panel: Panel, c: PanelCable, *,
             mid = (x0, y1) if abs(y1 - y0) > abs(x1 - x0) else (x1, y0)
             _stroke(p, rounded_path([(x0, y0), mid, (x1, y1)], 3.0),
                     QColor(wire_color_hex(code)), w)
-            _ferrule(p, (x1, y1), mid, ferrule_color(c.gauge), w)
+            paint_terminal(p, (x1, y1), mid, c.terminal_at(i, side), w)
     path = rounded_path(pts, 14.0)
     if selected:
         p.setPen(QPen(QColor(0, 176, 255, 140), CABLE_W + 4, Qt.SolidLine,
@@ -538,15 +692,19 @@ def paint_panel(p: QPainter, panel: Panel, current: int | None = None,
     # primero lo atenuado, luego lo nuevo encima
     order = sorted(
         [("w", w, panel.step_index(w.step)) for w in panel.wires]
-        + [("c", c, panel.step_index(c.step)) for c in panel.cables],
+        + [("c", c, panel.step_index(c.step)) for c in panel.cables]
+        + [("j", j, panel.step_index(j.step)) for j in panel.jumpers],
         key=lambda t: step_state(t[2], current) == STATE_CURRENT)
     for kind, obj, si in order:
         st = step_state(si, current)
         if kind == "w":
             paint_wire_path(p, panel.wire_path(obj), obj.color, obj.gauge,
-                            terminal=obj.terminal, state=st,
+                            terminal=obj.terminal_a,
+                            terminal_b=obj.terminal_b, state=st,
                             label=fmt_length(panel.wire_length(obj)),
                             label_mm=label_size(panel))
+        elif kind == "j":
+            paint_jumper(p, panel, obj, state=st)
         else:
             paint_cable(p, panel, obj, state=st)
 
@@ -582,6 +740,7 @@ __all__ = [
     "FADE_OPACITY", "STATE_CURRENT", "STATE_FADED", "STATE_FULL",
     "STATE_HIDDEN", "clear_pixmap_cache", "device_pixmap",
     "fmt_length", "label_anchor", "paint_cable", "paint_device",
+    "paint_jumper", "paint_terminal", "set_terminal_lookup", "terminal_spec",
     "paint_length_label", "paint_panel", "paint_plate", "paint_rail",
     "paint_wire_path", "panel_bounds", "label_size", "rounded_path", "step_state",
     "used_pins", "wire_width",

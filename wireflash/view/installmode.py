@@ -19,10 +19,12 @@ import copy
 import os
 
 from PySide6.QtCore import QPointF, Qt, QTimer, Signal
-from PySide6.QtGui import QAction, QColor, QKeySequence
+from PySide6.QtGui import QAction, QColor, QCursor, QKeySequence
 from PySide6.QtWidgets import (
     QAbstractItemView,
+    QApplication,
     QCheckBox,
+    QColorDialog,
     QDialog,
     QDialogButtonBox,
     QComboBox,
@@ -30,16 +32,19 @@ from PySide6.QtWidgets import (
     QFileDialog,
     QFormLayout,
     QHBoxLayout,
+    QInputDialog,
     QLabel,
     QLineEdit,
     QListWidget,
     QListWidgetItem,
+    QMenu,
     QMessageBox,
     QPlainTextEdit,
     QPushButton,
     QScrollArea,
     QSplitter,
     QStackedWidget,
+    QStyledItemDelegate,
     QTableWidget,
     QTableWidgetItem,
     QToolBar,
@@ -57,6 +62,7 @@ from ..model.install import (
     Panel,
     PanelCable,
     PanelDevice,
+    PanelJumper,
     PanelWire,
     Rail,
     apply_part_to_device,
@@ -71,6 +77,32 @@ from . import installdraw as D
 from .installscene import InstallScene, InstallView
 
 _ROLE = Qt.UserRole
+_TITLE_ROLE = Qt.UserRole + 1     # título del paso sin el prefijo "N. "
+
+
+class _StepDelegate(QStyledItemDelegate):
+    """Edita solo el título del paso (la lista muestra "N. título")."""
+
+    def setEditorData(self, editor, index):
+        title = index.data(_TITLE_ROLE)
+        if title is not None and hasattr(editor, "setText"):
+            editor.setText(title)
+        else:
+            super().setEditorData(editor, index)
+
+    def setModelData(self, editor, model, index):
+        if hasattr(editor, "text"):
+            model.setData(index, editor.text().strip(), _TITLE_ROLE)
+        super().setModelData(editor, model, index)
+
+
+def _term_value(cb: QComboBox) -> str:
+    """PN elegido en un combo de terminales (o el texto libre escrito)."""
+    text = cb.currentText().strip()
+    i = cb.findText(text)
+    if i >= 0 and cb.itemData(i) is not None:
+        return str(cb.itemData(i))
+    return text
 
 
 def _color_swatch_icon(code: str):
@@ -114,6 +146,8 @@ class InstallModeWidget(QWidget):
 
     changed = Signal()          # el proyecto cambió (marcar sucio)
     status = Signal(str)        # mensajes para la barra de estado
+    edit_part_requested = Signal(str, str)   # (librería, part number)
+    drc_requested = Signal()
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -121,6 +155,8 @@ class InstallModeWidget(QWidget):
         self.panel: Panel | None = None
         self.find_component = None     # callable(spec) -> Part | None
         self.find_part = None          # callable(library, pn) -> Part | None
+        self.list_terminals = None     # callable() -> [TerminalPart]
+        self._clip: dict | None = None  # portapapeles interno de la plancha
         self._undo: dict[int, list] = {}
         self._redo: dict[int, list] = {}
         self._last: dict | None = None
@@ -132,6 +168,13 @@ class InstallModeWidget(QWidget):
         self.scene = InstallScene(Panel())
         self.view = InstallView(self.scene)
         self.view.part_dropped.connect(self._on_drop)
+        # estado vacío: sin planchas, un botón grande para crear la primera
+        self.empty_btn = QPushButton(self.tr("Create panel / enclosure…"),
+                                     self.view.viewport())
+        self.empty_btn.setMinimumSize(260, 48)
+        self.empty_btn.setStyleSheet("font-size: 12pt")
+        self.empty_btn.clicked.connect(self.new_panel)
+        self.empty_btn.hide()
 
         root = QVBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
@@ -172,7 +215,11 @@ class InstallModeWidget(QWidget):
                                   lambda: self.set_tool("wire"),
                                   self.tr("Draw a wire from terminal to "
                                           "terminal (W)"), "W")
-        for a in (self.act_select, self.act_wire):
+        self.act_jumper = self._act(tb, self.tr("Jumper"),
+                                    lambda: self.set_tool("jumper"),
+                                    self.tr("Plug-in jumper (comb) across "
+                                            "neighbouring terminals (J)"), "J")
+        for a in (self.act_select, self.act_wire, self.act_jumper):
             a.setCheckable(True)
         self.act_select.setChecked(True)
         self._act(tb, self.tr("DIN rail"), lambda: self.add_rail("din"),
@@ -187,7 +234,44 @@ class InstallModeWidget(QWidget):
         tb.addSeparator()
         self._act(tb, self.tr("Fit"), lambda: self.view.fit(),
                   self.tr("Fit the panel in the view"))
+        tb.addSeparator()
+        self._act(tb, self.tr("DRC"), lambda: self.drc_requested.emit(),
+                  self.tr("Design Rules Checker: terminals vs wire gauge, "
+                          "terminal types, studs, wires per terminal… "
+                          "(Ctrl+Shift+D)"))
         return tb
+
+    def _term_combo(self) -> QComboBox:
+        cb = QComboBox()
+        cb.setEditable(True)
+        cb.setInsertPolicy(QComboBox.NoInsert)
+        self._fill_terms(cb)
+        return cb
+
+    def _fill_terms(self, cb: QComboBox) -> None:
+        cur = _term_value(cb) if cb.count() else ""
+        cb.blockSignals(True)
+        cb.clear()
+        cb.addItem("", "")
+        parts = self.list_terminals() if self.list_terminals else []
+        for t in sorted(parts, key=lambda t: t.part_number):
+            cb.addItem(t.part_number, t.part_number)
+            cb.setItemData(cb.count() - 1, t.description, Qt.ToolTipRole)
+        self._set_term(cb, cur)
+        cb.blockSignals(False)
+
+    @staticmethod
+    def _set_term(cb: QComboBox, pn: str) -> None:
+        i = cb.findData(pn)
+        if i >= 0:
+            cb.setCurrentIndex(i)
+        else:
+            cb.setEditText(pn)
+
+    def refresh_terminals(self) -> None:
+        """Recarga los combos de terminales (tras cambiar librerías)."""
+        for cb in (self.def_term, self.w_term_a, self.w_term_b, self.c_term):
+            self._fill_terms(cb)
 
     def _build_wire_bar(self) -> QToolBar:
         """Segunda fila: valores de los hilos nuevos."""
@@ -202,14 +286,18 @@ class InstallModeWidget(QWidget):
         self.def_gauge.setCurrentText("14")
         self.def_gauge.setToolTip(self.tr("AWG of new wires"))
         tb.addWidget(self.def_gauge)
-        self.def_term = QLineEdit()
-        self.def_term.setPlaceholderText(self.tr("Terminal (e.g. ferrule)"))
-        self.def_term.setMaximumWidth(150)
+        tb.addWidget(QLabel(" " + self.tr("Terminal:") + " "))
+        self.def_term = self._term_combo()
+        self.def_term.setMinimumWidth(150)
+        self.def_term.setToolTip(self.tr("Terminal crimped on both ends of "
+                                         "new wires (from the libraries or "
+                                         "free text)"))
         tb.addWidget(self.def_term)
         for w in (self.def_color, self.def_gauge):
             w.currentIndexChanged.connect(self._sync_wire_defaults)
         self.def_color.editTextChanged.connect(self._sync_wire_defaults)
-        self.def_term.textChanged.connect(self._sync_wire_defaults)
+        self.def_term.currentIndexChanged.connect(self._sync_wire_defaults)
+        self.def_term.editTextChanged.connect(self._sync_wire_defaults)
         hint = QLabel("   " + self.tr("Wire tool: click a terminal, bends on "
                                       "the plate, another terminal to finish "
                                       "· Shift = free angle · Esc cancels"))
@@ -239,8 +327,10 @@ class InstallModeWidget(QWidget):
         self.step_list = QListWidget()
         self.step_list.setEditTriggers(QAbstractItemView.DoubleClicked
                                        | QAbstractItemView.EditKeyPressed)
+        self.step_list.setItemDelegate(_StepDelegate(self.step_list))
         self.step_list.currentRowChanged.connect(self._on_step_row)
         self.step_list.itemChanged.connect(self._on_step_renamed)
+        self.step_list.itemClicked.connect(self._on_step_clicked)
         lay.addWidget(self.step_list, 1)
         b_auto = QPushButton(self.tr("Group by connections"))
         b_auto.setToolTip(self.tr(
@@ -290,7 +380,6 @@ class InstallModeWidget(QWidget):
         lay2.addWidget(b_pull)
         box.addWidget(proj)
         box.setSizes([420, 300])
-        box.setMaximumWidth(320)
         return box
 
     def _build_props(self) -> QWidget:
@@ -305,6 +394,13 @@ class InstallModeWidget(QWidget):
         self.p_slack = self._mm_spin(0, 500)
         self.p_color = QLineEdit()
         self.p_color.setPlaceholderText("#b5651d")
+        self.p_color_btn = QPushButton()
+        self.p_color_btn.setFixedWidth(30)
+        self.p_color_btn.setToolTip(self.tr("Choose the plate color"))
+        self.p_color_btn.clicked.connect(self._pick_plate_color)
+        color_row = QHBoxLayout()
+        color_row.addWidget(self.p_color, 1)
+        color_row.addWidget(self.p_color_btn)
         img_row = QHBoxLayout()
         self.p_image = QLineEdit()
         self.p_image.setReadOnly(True)
@@ -328,7 +424,7 @@ class InstallModeWidget(QWidget):
         f.addRow(self.tr("Enclosure"), self.p_encl)
         f.addRow(self.tr("Width"), self.p_w)
         f.addRow(self.tr("Height"), self.p_h)
-        f.addRow(self.tr("Plate color"), self.p_color)
+        f.addRow(self.tr("Plate color"), color_row)
         f.addRow(self.tr("Background"), img_row)
         f.addRow(self.tr("Wire slack"), self.p_slack)
         self.p_summary = QLabel()
@@ -349,9 +445,12 @@ class InstallModeWidget(QWidget):
         _fill_color_combo(self.w_color)
         self.w_gauge = QComboBox()
         self.w_gauge.addItems(AWG_SIZES)
-        self.w_term = QLineEdit()
+        self.w_term_a = self._term_combo()
+        self.w_term_b = self._term_combo()
+        self.w_term_hint = QLabel()
+        self.w_term_hint.setWordWrap(True)
         self.w_signal = QLineEdit()
-        self.w_len = self._mm_spin(0, 100000)
+        self.w_len = self._cm_spin(0, 10000)
         self.w_len.setSpecialValueText(self.tr("Auto"))
         self.w_measured = QLabel()
         self.w_step = QComboBox()
@@ -359,7 +458,9 @@ class InstallModeWidget(QWidget):
         f.addRow(self.w_label)
         f.addRow(self.tr("Color"), self.w_color)
         f.addRow("AWG", self.w_gauge)
-        f.addRow(self.tr("Terminal"), self.w_term)
+        f.addRow(self.tr("Terminal A"), self.w_term_a)
+        f.addRow(self.tr("Terminal B"), self.w_term_b)
+        f.addRow(self.w_term_hint)
         f.addRow(self.tr("Signal"), self.w_signal)
         f.addRow(self.tr("Cut length"), self.w_len)
         f.addRow(self.w_measured)
@@ -373,8 +474,10 @@ class InstallModeWidget(QWidget):
         self.w_color.lineEdit().editingFinished.connect(self._apply_wire_props)
         self.w_gauge.currentIndexChanged.connect(self._apply_wire_props)
         self.w_step.currentIndexChanged.connect(self._apply_wire_props)
-        for e in (self.w_term, self.w_signal):
-            e.editingFinished.connect(self._apply_wire_props)
+        for cb in (self.w_term_a, self.w_term_b):
+            cb.activated.connect(self._apply_wire_props)
+            cb.lineEdit().editingFinished.connect(self._apply_wire_props)
+        self.w_signal.editingFinished.connect(self._apply_wire_props)
         self.w_len.editingFinished.connect(self._apply_wire_props)
         self.props.addWidget(wg)
 
@@ -456,10 +559,14 @@ class InstallModeWidget(QWidget):
         v.addWidget(self.c_info)
         cf = QFormLayout()
         self.c_step = QComboBox()
-        self.c_len = self._mm_spin(0, 100000)
+        self.c_len = self._cm_spin(0, 10000)
         self.c_len.setSpecialValueText(self.tr("Auto"))
+        self.c_term = self._term_combo()
+        self.c_term.setToolTip(self.tr("Terminal of the conductors landed on "
+                                       "the panel"))
         cf.addRow(self.tr("Step"), self.c_step)
         cf.addRow(self.tr("Length"), self.c_len)
+        cf.addRow(self.tr("Terminal"), self.c_term)
         v.addLayout(cf)
         v.addWidget(QLabel(self.tr("Conductor ends (terminal per side):")))
         self.c_ends = QTableWidget(0, 3)
@@ -473,14 +580,41 @@ class InstallModeWidget(QWidget):
         v.addWidget(b_land)
         self.c_step.currentIndexChanged.connect(self._apply_cable_props)
         self.c_len.editingFinished.connect(self._apply_cable_props)
+        self.c_term.activated.connect(self._apply_cable_props)
+        self.c_term.lineEdit().editingFinished.connect(self._apply_cable_props)
         self.props.addWidget(cg)
+
+        # --- puente enchufable ---------------------------------------------
+        jg = QWidget()
+        f = QFormLayout(jg)
+        self.j_info = QLabel()
+        self.j_info.setWordWrap(True)
+        self.j_pn = QLineEdit()
+        self.j_pn.setPlaceholderText(self.tr("e.g. JMP-4P (automatic if empty)"))
+        self.j_step = QComboBox()
+        f.addRow(QLabel("<b>" + self.tr("Jumper") + "</b>"))
+        f.addRow(self.j_info)
+        f.addRow(self.tr("Part number"), self.j_pn)
+        f.addRow(self.tr("Step"), self.j_step)
+        self.j_pn.editingFinished.connect(self._apply_jumper_props)
+        self.j_step.currentIndexChanged.connect(self._apply_jumper_props)
+        self.props.addWidget(jg)
 
         sc = QScrollArea()
         sc.setWidgetResizable(True)
+        sc.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         sc.setWidget(self.props)
-        sc.setMinimumWidth(240)
-        sc.setMaximumWidth(340)
+        sc.setMinimumWidth(260)
         return sc
+
+    @staticmethod
+    def _cm_spin(lo: float, hi: float) -> QDoubleSpinBox:
+        s = QDoubleSpinBox()
+        s.setRange(lo, hi)
+        s.setDecimals(0)
+        s.setSuffix(" cm")
+        s.setSingleStep(1)
+        return s
 
     @staticmethod
     def _mm_spin(lo: float, hi: float) -> QDoubleSpinBox:
@@ -554,6 +688,7 @@ class InstallModeWidget(QWidget):
             self._show_panel(panels[index])
         else:
             self._show_panel(None)
+        self._update_empty_state()
 
     def _on_panel_changed(self, index: int) -> None:
         if self._loading or self.project is None:
@@ -623,9 +758,26 @@ class InstallModeWidget(QWidget):
         if self.project is None:
             return None
         if not self.project.panels:
-            self.project.panels.append(Panel(self.tr("NEMA enclosure 1")))
-            self._reload_panels(0)
-        return self.panel
+            self.new_panel()          # pide nombre y tamaño de gabinete
+        return self.panel if self.project.panels else None
+
+    def _update_empty_state(self) -> None:
+        empty = self.project is not None and not self.project.panels
+        self.empty_btn.setVisible(empty)
+        if empty:
+            vp = self.view.viewport().rect()
+            self.empty_btn.adjustSize()
+            self.empty_btn.move(vp.center().x() - self.empty_btn.width() // 2,
+                                vp.center().y() - self.empty_btn.height() // 2)
+            self.empty_btn.raise_()
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        self._update_empty_state()
+
+    def showEvent(self, e):
+        super().showEvent(e)
+        self._update_empty_state()
 
     # ===============================================================
     #  Escena
@@ -634,6 +786,7 @@ class InstallModeWidget(QWidget):
         self.scene.changed.connect(self._on_scene_changed)
         self.scene.selection_info.connect(self._show_props)
         self.scene.status.connect(self.status.emit)
+        self.scene.context_requested.connect(self._context_menu)
         self._sync_wire_defaults()
 
     def _on_scene_changed(self) -> None:
@@ -646,7 +799,8 @@ class InstallModeWidget(QWidget):
         self.scene.set_tool(tool)
         self.act_select.setChecked(tool == "select")
         self.act_wire.setChecked(tool == "wire")
-        if tool == "wire":
+        self.act_jumper.setChecked(tool == "jumper")
+        if tool in ("wire", "jumper"):
             self.view.setDragMode(self.view.DragMode.NoDrag)
         else:
             self.view.setDragMode(self.view.DragMode.RubberBandDrag)
@@ -655,7 +809,7 @@ class InstallModeWidget(QWidget):
         self.scene.wire_defaults = {
             "color": _combo_value(self.def_color) or "BK",
             "gauge": self.def_gauge.currentText() or "14",
-            "terminal": self.def_term.text().strip(),
+            "terminal": _term_value(self.def_term),
         }
 
     def add_rail(self, kind: str) -> None:
@@ -686,13 +840,28 @@ class InstallModeWidget(QWidget):
                                      "on the panel; cables are pulled from "
                                      "the diagram"))
             return
-        ref = self.panel.next_device_ref(_ref_prefix(part))
-        dev = device_from_part(part, ref)
-        w, h = dev.size()
-        dev.x, dev.y = round(pos.x() - w / 2), round(pos.y() - h / 2)
-        dev.y = self.scene.rail_snap_y(dev, dev.x, dev.y)
-        self.scene.add_device(dev)
+        count = 1
+        if QApplication.keyboardModifiers() & Qt.ShiftModifier:
+            count, ok = QInputDialog.getInt(
+                self, self.tr("Place several"),
+                self.tr("How many {0} side by side?").format(part.part_number),
+                10, 1, 200)
+            if not ok:
+                return
+        x = pos.x()
+        for _ in range(count):
+            ref = self.panel.next_device_ref(_ref_prefix(part))
+            dev = device_from_part(part, ref)
+            w, h = dev.size()
+            dev.x, dev.y = round(x - w / 2, 2), round(pos.y() - h / 2)
+            dev.y = self.scene.rail_snap_y(dev, dev.x, dev.y)
+            dev.x = self.scene.neighbor_snap_x(dev, dev.x, dev.y)
+            self.scene.add_device(dev)
+            x = dev.x + w + w / 2          # el siguiente, pegado a la derecha
         self.refresh_sources()
+        if count > 1:
+            self.status.emit(self.tr("{0} × {1} placed").format(
+                count, part.part_number))
 
     def pull_selected(self) -> None:
         it = self.src_tree.currentItem()
@@ -719,8 +888,17 @@ class InstallModeWidget(QWidget):
             self.scene.add_cable(pc)
             landed = len(pc.ends)
             total = 2 * len(pc.conductor_colors)
-            self.status.emit(self.tr("Cable {0} pulled: {1} of {2} conductor "
-                                     "ends landed").format(pc.ref, landed, total))
+            missing = self._unlinked_connectors(h, obj)
+            if landed < total and missing:
+                msg = self.tr("Cable {0} pulled: {1} of {2} ends landed. Not "
+                              "on the panel: {3} — pull those connectors or "
+                              "set 'Diagram link' on a device, then press "
+                              "'Land ends from the diagram'.").format(
+                    pc.ref, landed, total, ", ".join(missing))
+            else:
+                msg = self.tr("Cable {0} pulled: {1} of {2} conductor ends "
+                              "landed").format(pc.ref, landed, total)
+            self.status.emit(msg)
         else:
             self._place_linked_connector(h, obj, center)
         self.refresh_sources()
@@ -744,7 +922,21 @@ class InstallModeWidget(QWidget):
         dev.link_ref = con.ref
         w, hh = dev.size()
         dev.x, dev.y = round(center.x() - w / 2), round(center.y() - hh / 2)
+        dev.y = self.scene.rail_snap_y(dev, dev.x, dev.y)
         self.scene.add_device(dev)
+
+    def _unlinked_connectors(self, h, cable) -> list[str]:
+        """Conectores del diagrama unidos al cable que no están en la plancha."""
+        refs: list[str] = []
+        for w in h.wires:
+            for ep, other in ((w.a, w.b), (w.b, w.a)):
+                if ep.kind == "cable" and ep.node == cable.id \
+                        and other.kind == "conn":
+                    con = h.connector_by_id(other.node)
+                    if con and con.ref not in refs:
+                        refs.append(con.ref)
+        on_panel = {d.link_ref or d.ref for d in self.panel.devices}
+        return [r for r in refs if r not in on_panel]
 
     # ===============================================================
     #  Pasos
@@ -767,11 +959,15 @@ class InstallModeWidget(QWidget):
                                       len(ws), len(cs)))
                 it.setText(f"{i + 1}. {s.title}" if s.title
                            else self.tr("Step {0}").format(i + 1))
+                it.setData(_TITLE_ROLE, s.title)
                 self.step_list.addItem(it)
             uw, uc = self.panel.unassigned()
-            if uw or uc:
+            uj = self.panel.unassigned_jumpers()
+            if uw or uc or uj:
                 un = QListWidgetItem(self.tr("⚠ {0} without step").format(
-                    len(uw) + len(uc)))
+                    len(uw) + len(uc) + len(uj)))
+                un.setToolTip(self.tr("Click to select them on the panel"))
+                un.setData(_ROLE, "__unassigned__")
                 un.setFlags(Qt.ItemIsEnabled)
                 un.setForeground(QColor("#e65100"))
                 self.step_list.addItem(un)
@@ -783,7 +979,24 @@ class InstallModeWidget(QWidget):
 
     def _current_step_id(self) -> str:
         it = self.step_list.currentItem()
-        return it.data(_ROLE) if it is not None and it.data(_ROLE) else ""
+        sid = it.data(_ROLE) if it is not None else None
+        return sid if sid and sid != "__unassigned__" else ""
+
+    def _on_step_clicked(self, it: QListWidgetItem) -> None:
+        if it.data(_ROLE) != "__unassigned__" or self.panel is None:
+            return
+        # vista general + selección de todo lo que no tiene paso
+        self.step_list.setCurrentRow(0)
+        uw, uc = self.panel.unassigned()
+        ids = {x.id for x in (*uw, *uc, *self.panel.unassigned_jumpers())}
+        self.scene.clearSelection()
+        for i in ids:
+            item = self.scene.item_for(i)
+            if item is not None:
+                item.setSelected(True)
+        self.status.emit(self.tr("{0} items without step selected: choose a "
+                                 "step and use 'Assign selection', or "
+                                 "right-click ▸ Move to step").format(len(ids)))
 
     def _on_step_row(self, row: int) -> None:
         sid = self._current_step_id()
@@ -798,13 +1011,19 @@ class InstallModeWidget(QWidget):
 
     def _on_step_renamed(self, it: QListWidgetItem) -> None:
         sid = it.data(_ROLE)
+        if sid == "__unassigned__":
+            return
         step = self.panel.step(sid) if (self.panel and sid) else None
         if step is None:
             return
-        # quita SOLO el prefijo "N. " que pone la lista (un número que el
-        # usuario escriba en el título se respeta)
+        # el delegado guarda el título limpio; si no (edición por código) se
+        # quita SOLO el prefijo "N. " que pone la lista
         prefix = f"{self.panel.step_index(sid) + 1}. "
-        step.title = it.text().strip().removeprefix(prefix)
+        title = it.data(_TITLE_ROLE)
+        text = it.text().strip()
+        if title is None or text.removeprefix(prefix) != title:
+            title = text.removeprefix(prefix)
+        step.title = title.strip()
         self._on_scene_changed()
 
     def _on_step_note(self) -> None:
@@ -864,17 +1083,21 @@ class InstallModeWidget(QWidget):
         if not sid:
             self.status.emit(self.tr("Select a step first"))
             return
-        n = 0
-        for obj in self.scene.selected_objects():
-            if isinstance(obj, (PanelWire, PanelCable)):
-                obj.step = sid
-                n += 1
+        n = self._move_to_step(self.scene.selected_objects(), sid)
         self.scene.apply_step()
         self._on_scene_changed()
         self.status.emit(self.tr("{0} items assigned to the step").format(n))
 
+    def _move_to_step(self, objs, sid: str) -> int:
+        n = 0
+        for obj in objs:
+            if isinstance(obj, (PanelWire, PanelCable, PanelJumper)):
+                obj.step = sid
+                n += 1
+        return n
+
     def _refresh_step_combos(self) -> None:
-        for cb in (self.w_step, self.c_step):
+        for cb in (self.w_step, self.c_step, self.j_step):
             cur = cb.currentData()
             cb.blockSignals(True)
             cb.clear()
@@ -903,6 +1126,9 @@ class InstallModeWidget(QWidget):
             elif isinstance(obj, PanelCable):
                 self._load_cable(obj)
                 self.props.setCurrentIndex(4)
+            elif isinstance(obj, PanelJumper):
+                self._load_jumper(obj)
+                self.props.setCurrentIndex(5)
             else:
                 self._load_panel()
                 self.props.setCurrentIndex(0)
@@ -925,6 +1151,7 @@ class InstallModeWidget(QWidget):
         self.p_h.setValue(p.height)
         self.p_slack.setValue(p.slack_mm)
         self.p_color.setText(p.color)
+        self.p_color_btn.setStyleSheet(f"background: {p.color}")
         self.p_image.setText(p.image)
         self._update_summary()
 
@@ -958,6 +1185,16 @@ class InstallModeWidget(QWidget):
         self.panel_combo.setItemText(i, p.name)
         self.scene.rebuild()
         self._on_scene_changed()
+
+    def _pick_plate_color(self) -> None:
+        if self.panel is None:
+            return
+        c = QColorDialog.getColor(QColor(self.panel.color), self,
+                                  self.tr("Plate color"))
+        if c.isValid():
+            self.p_color.setText(c.name())
+            self._apply_panel_props()
+            self.p_color_btn.setStyleSheet(f"background: {c.name()}")
 
     def _fill_enclosures(self, combo: QComboBox) -> None:
         combo.addItem(self.tr("Custom size"), "")
@@ -1015,9 +1252,11 @@ class InstallModeWidget(QWidget):
                              f"<b>{p.pad_label(w.b)}</b>")
         _set_combo(self.w_color, w.color)
         self.w_gauge.setCurrentText(w.gauge)
-        self.w_term.setText(w.terminal)
+        self._set_term(self.w_term_a, w.terminal_a)
+        self._set_term(self.w_term_b, w.terminal_b)
+        self.w_term_hint.setText(self._term_hint(w))
         self.w_signal.setText(w.signal)
-        self.w_len.setValue(w.length_mm)
+        self.w_len.setValue(w.length_mm / 10.0)
         self.w_measured.setText(self.tr("Measured {0} + slack → {1}").format(
             D.fmt_length(p.measured_length(w)), D.fmt_length(p.wire_length(w))))
         self._refresh_step_combos()
@@ -1029,15 +1268,35 @@ class InstallModeWidget(QWidget):
             return
         w.color = _combo_value(self.w_color) or w.color
         w.gauge = self.w_gauge.currentText()
-        w.terminal = self.w_term.text().strip()
+        w.terminal_a = _term_value(self.w_term_a)
+        w.terminal_b = _term_value(self.w_term_b)
         w.signal = self.w_signal.text().strip()
-        w.length_mm = self.w_len.value()
+        w.length_mm = self.w_len.value() * 10.0
         w.step = self.w_step.currentData() or ""
         self.scene.refresh_object(w)
         self._loading = True
         self._load_wire(w)
         self._loading = False
         self._on_scene_changed()
+
+    def _term_hint(self, w: PanelWire) -> str:
+        """Resumen de los terminales del hilo con aviso si no cuadran con el
+        calibre (el detalle completo está en el DRC)."""
+        from ..model.terminals import awg_in_range, fmt_awg_range
+        lines = []
+        for side, pn in (("A", w.terminal_a), ("B", w.terminal_b)):
+            t = D.terminal_spec(pn)
+            if t is None:
+                continue
+            rng = fmt_awg_range(t.awg_from, t.awg_to)
+            txt = f"{side}: {t.description or pn}"
+            if awg_in_range(w.gauge, t.range) is False:
+                lines.append("<span style='color:#c62828'>⚠ " + self.tr(
+                    "{0} is for {1} AWG, the wire is {2} AWG").format(
+                    pn, rng, w.gauge) + "</span>")
+            else:
+                lines.append(f"<span style='color:gray'>{txt}</span>")
+        return "<br>".join(lines)
 
     def _load_device(self, d: PanelDevice) -> None:
         self.d_info.setText(f"<b>{d.part_number or '—'}</b><br>"
@@ -1173,7 +1432,8 @@ class InstallModeWidget(QWidget):
                 c.assembly, D.fmt_length(p.cable_length(c))))
         self._refresh_step_combos()
         self.c_step.setCurrentIndex(max(0, self.c_step.findData(c.step)))
-        self.c_len.setValue(c.length_mm)
+        self.c_len.setValue(c.length_mm / 10.0)
+        self._set_term(self.c_term, c.terminal)
         choices = self._pad_choices()
         self.c_ends.setRowCount(len(c.conductor_colors))
         for i, code in enumerate(c.conductor_colors):
@@ -1213,9 +1473,168 @@ class InstallModeWidget(QWidget):
         if self._loading or not isinstance(c, PanelCable):
             return
         c.step = self.c_step.currentData() or ""
-        c.length_mm = self.c_len.value()
+        c.length_mm = self.c_len.value() * 10.0
+        c.terminal = _term_value(self.c_term)
         self.scene.refresh_object(c)
         self._on_scene_changed()
+
+    def _load_jumper(self, j: PanelJumper) -> None:
+        p = self.panel
+        labels = [p.pad_label(pr) for pr in j.pads]
+        self.j_info.setText(self.tr("{0} poles: {1}").format(
+            j.poles, ", ".join(labels)))
+        self.j_pn.setText(j.part_number)
+        self._refresh_step_combos()
+        self.j_step.setCurrentIndex(max(0, self.j_step.findData(j.step)))
+
+    def _apply_jumper_props(self, *_) -> None:
+        j = getattr(self, "_sel", None)
+        if self._loading or not isinstance(j, PanelJumper):
+            return
+        j.part_number = self.j_pn.text().strip()
+        j.step = self.j_step.currentData() or ""
+        self.scene.refresh_object(j)
+        self._on_scene_changed()
+
+    # ===============================================================
+    #  Menú contextual del lienzo
+    # ===============================================================
+    def _context_menu(self, screen_pos) -> None:
+        if self.panel is None:
+            return
+        objs = self.scene.selected_objects()
+        m = QMenu(self)
+        devs = [o for o in objs if isinstance(o, PanelDevice)]
+        routable = [o for o in objs
+                    if isinstance(o, (PanelWire, PanelCable, PanelJumper))]
+        if routable:
+            sub = m.addMenu(self.tr("Move to step"))
+            for i, s in enumerate(self.panel.steps):
+                a = sub.addAction(f"{i + 1}. {s.title}" if s.title
+                                  else self.tr("Step {0}").format(i + 1))
+                a.triggered.connect(
+                    lambda _=False, sid=s.id: self._ctx_move(routable, sid))
+            if self.panel.steps:
+                sub.addSeparator()
+            sub.addAction(self.tr("New step"),
+                          lambda: self._ctx_move(routable, None))
+            sub.addAction(self.tr("No step"),
+                          lambda: self._ctx_move(routable, ""))
+        if devs or any(isinstance(o, Rail) for o in objs):
+            m.addAction(self.tr("Rotate 90°") + "\tR", self.rotate_selected)
+        if devs:
+            if len(devs) == 1:
+                m.addAction(self.tr("Edit component…"),
+                            lambda: self.edit_part_requested.emit(
+                                devs[0].library, devs[0].part_number))
+            m.addAction(self.tr("Update from library"),
+                        self._sync_device_from_library)
+        if objs:
+            m.addSeparator()
+            m.addAction(self.tr("Copy") + "\tCtrl+C", self.copy_selection)
+            m.addAction(self.tr("Cut") + "\tCtrl+X", self.cut_selection)
+        if self._clip:
+            m.addAction(self.tr("Paste") + "\tCtrl+V", self.paste)
+        if objs:
+            m.addSeparator()
+            m.addAction(self.tr("Delete") + "\tDel", self.delete_selected)
+        if m.isEmpty():
+            m.addAction(self.tr("Add DIN rail"), lambda: self.add_rail("din"))
+            m.addAction(self.tr("Add duct"), lambda: self.add_rail("duct"))
+        m.exec(screen_pos if screen_pos is not None else QCursor.pos())
+
+    def _ctx_move(self, objs, sid) -> None:
+        if sid is None:
+            sid = self.panel.add_step().id
+        n = self._move_to_step(objs, sid)
+        self.refresh_steps(keep_row=True)
+        self.scene.apply_step()
+        self._on_scene_changed()
+        self.status.emit(self.tr("{0} items moved").format(n))
+
+    # ===============================================================
+    #  Copiar / cortar / pegar (dentro de las planchas)
+    # ===============================================================
+    def has_selection(self) -> bool:
+        return bool(self.scene.selected_objects())
+
+    def copy_selection(self) -> int:
+        objs = self.scene.selected_objects()
+        devs = [o for o in objs if isinstance(o, PanelDevice)]
+        ids = {d.id for d in devs}
+        # hilos/puentes cuyos dos extremos están en equipos copiados
+        wires = [w for w in self.panel.wires
+                 if w.a.device in ids and w.b.device in ids]
+        jumpers = [j for j in self.panel.jumpers
+                   if all(pr.device in ids for pr in j.pads)]
+        rails = [o for o in objs if isinstance(o, Rail)]
+        if not (devs or rails):
+            return 0
+        self._clip = {"devices": [d.to_dict() for d in devs],
+                      "wires": [w.to_dict() for w in wires],
+                      "jumpers": [j.to_dict() for j in jumpers],
+                      "rails": [r.to_dict() for r in rails]}
+        n = len(devs) + len(rails)
+        self.status.emit(self.tr("{0} items copied").format(n))
+        return n
+
+    def cut_selection(self) -> None:
+        if self.copy_selection():
+            self.scene.delete_selected()
+
+    def paste(self) -> None:
+        if not self._clip or self.ensure_panel() is None:
+            return
+        import uuid
+        p = self.panel
+        off = 20.0
+        idmap: dict = {}
+        new_ids: list[str] = []
+        for dd in self._clip["devices"]:
+            d = PanelDevice.from_dict(copy.deepcopy(dd))
+            old = d.id
+            d.id = uuid.uuid4().hex[:12]
+            idmap[old] = d.id
+            d.x += off
+            d.y += off
+            d.ref = p.next_device_ref(_ref_prefix_text(d.ref))
+            d.link_ref = ""
+            p.add_device(d)
+            new_ids.append(d.id)
+        for rd in self._clip["rails"]:
+            r = Rail.from_dict(copy.deepcopy(rd))
+            r.id = uuid.uuid4().hex[:12]
+            r.y += off
+            p.add_rail(r)
+            new_ids.append(r.id)
+        for wd in self._clip["wires"]:
+            w = PanelWire.from_dict(copy.deepcopy(wd))
+            if w is None:
+                continue
+            w.id = uuid.uuid4().hex[:12]
+            w.a.device, w.b.device = idmap[w.a.device], idmap[w.b.device]
+            w.points = [[x + off, y + off] for x, y in w.points]
+            w.step = ""
+            p.add_wire(w)
+            new_ids.append(w.id)
+        for jd in self._clip["jumpers"]:
+            j = PanelJumper.from_dict(copy.deepcopy(jd))
+            if j is None:
+                continue
+            j.id = uuid.uuid4().hex[:12]
+            for pr in j.pads:
+                pr.device = idmap[pr.device]
+            j.step = ""
+            p.add_jumper(j)
+            new_ids.append(j.id)
+        self.scene.rebuild()
+        self.scene.clearSelection()
+        for i in new_ids:
+            it = self.scene.item_for(i)
+            if it is not None:
+                it.setSelected(True)
+        self._on_scene_changed()
+        self.status.emit(self.tr("{0} items pasted").format(len(new_ids)))
 
     def _reland_cable(self) -> None:
         c = getattr(self, "_sel", None)
@@ -1282,6 +1701,16 @@ class InstallModeWidget(QWidget):
         self._undo.setdefault(self._key(), []).append(self.panel.to_dict())
         self._restore(stack.pop())
         return True
+
+
+def _ref_prefix_text(ref: str) -> str:
+    """Prefijo de letras de una referencia: "X12" -> "X"."""
+    out = ""
+    for ch in ref:
+        if ch.isdigit():
+            break
+        out += ch
+    return out or "A"
 
 
 def _ref_prefix(part) -> str:

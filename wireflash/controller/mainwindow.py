@@ -6,7 +6,8 @@ import os
 import uuid
 
 from PySide6.QtCore import (
-    QByteArray, QMimeData, QSize, Qt, QTimer, QT_TRANSLATE_NOOP)
+    QByteArray, QCoreApplication, QMimeData, QRectF, QSize, Qt, QTimer,
+    QT_TRANSLATE_NOOP)
 from PySide6.QtGui import (
     QAction, QActionGroup, QBrush, QColor, QCursor, QDrag, QFont, QIcon,
     QKeySequence)
@@ -49,6 +50,11 @@ from ..view import theme
 from ..view.buildsheet import BuildModeWidget
 from ..view.crimpsheet import CrimpModeWidget
 from ..view.installmode import InstallModeWidget
+from ..view.drcdialog import DrcDialog
+from ..view import installdraw
+from ..model import drc as drcmod
+from ..model.terminals import TermSpec
+from ..model.install import PadRef
 from ..view.dialogs import (
     AssemblyBlockDialog,
     ComponentEditorDialog,
@@ -356,10 +362,18 @@ class MainWindow(QMainWindow):
         self.install_widget.find_component = self.find_component
         self.install_widget.find_part = (
             lambda lib, pn: self._find_part_for("connector", lib, pn))
+        self.install_widget.list_terminals = self._all_terminals
+        self.install_widget.refresh_terminals()
         self.install_widget.changed.connect(self._mark_dirty)
+        self.install_widget.changed.connect(self._drc_live_refresh)
         self.install_widget.status.connect(
             lambda m: self.statusBar().showMessage(m, 6000))
+        self.install_widget.edit_part_requested.connect(
+            self._edit_part_from_install)
+        self.install_widget.drc_requested.connect(self.open_drc)
         self.install_widget.set_project(self.project)
+        self._drc_dialog = None
+        self._drc_marks: list = []
         self._center = QStackedWidget()
         self._center.addWidget(self.view)
         self._center.addWidget(self.build_widget)
@@ -1029,6 +1043,7 @@ class MainWindow(QMainWindow):
             lambda v: setattr(self.scene, "default_color", v))
         tb.addWidget(self.color_combo)
         self.addToolBar(tb)
+        self._diagram_tb = tb
 
     def _tb_action(self, tb, icon, text, slot, tip):
         a = QAction(icon, text, self)
@@ -1170,6 +1185,9 @@ class MainWindow(QMainWindow):
         self._act(en, self.tr("Remove assembly from project"), None,
                   lambda: self.remove_assembly(self._active))
 
+        insp = self.menuBar().addMenu(self.tr("&Inspect"))
+        self._act(insp, self.tr("Design Rules Checker (DRC)…"),
+                  QKeySequence("Ctrl+Shift+D"), self.open_drc)
         lib = self.menuBar().addMenu(self.tr("&Library"))
         self._act(lib, self.tr("Library manager…"), None,
                   lambda: self.open_settings(page="libraries"))
@@ -1532,11 +1550,10 @@ class MainWindow(QMainWindow):
         estándar embebida → tabla del PROYECTO → tabla GLOBAL → rutas heredadas
         del gestor → autodescubrimiento de ``librerias/``. El primer apodo gana,
         así la tabla del proyecto manda sobre el autodescubrimiento."""
-        builtin = ComponentLibrary.load_builtin()
-        libs: list[ComponentLibrary] = [builtin]
-        seen_dirs: set[str] = (
-            {os.path.abspath(builtin.directory)} if builtin.directory else set())
-        seen_nicks: set[str] = {builtin.name}
+        libs: list[ComponentLibrary] = ComponentLibrary.load_builtins()
+        seen_dirs: set[str] = {os.path.abspath(b.directory) for b in libs
+                               if b.directory}
+        seen_nicks: set[str] = {b.name for b in libs}
         proj_dir = self._project_dir()
 
         # entradas con apodo EXPLÍCITO: proyecto (prioridad) + global
@@ -1573,6 +1590,9 @@ class MainWindow(QMainWindow):
 
         self.libraries = libs
         register_libraries(libs)   # mapa nickname->carpeta para resolver imágenes
+        installdraw.set_terminal_lookup(self._terminal_spec)
+        if hasattr(self, "install_widget"):
+            self.install_widget.refresh_terminals()
         if hasattr(self, "part_tree"):
             self.part_tree.libraries = self.libraries
             self.part_tree.populate()
@@ -1614,9 +1634,9 @@ class MainWindow(QMainWindow):
                         "file.").format(PROJECT_EXT))
             return
         table = LibraryTable(source_path=project_table_path(proj_dir))
-        builtin_name = ComponentLibrary.load_builtin().name
+        builtin_names = ComponentLibrary.builtin_names()
         for lib in self.libraries:
-            if lib.name == builtin_name or not lib.directory:
+            if lib.name in builtin_names or not lib.directory:
                 continue   # la estándar va embebida; no se tabula
             table.add(lib.name,
                       portable_table_path(lib.directory, project_dir=proj_dir))
@@ -2434,8 +2454,9 @@ class MainWindow(QMainWindow):
             self.crimp_widget.set_harness(self.harness)
         elif index == 3:
             self._sync_install_project()
-            self.install_widget.ensure_panel()
+            self.install_widget._update_empty_state()
             self.install_widget.refresh_sources()
+            self._push_drc_marks()
             self.install_widget.view.setFocus()
 
     def _toggle_diagram_docks(self, index: int, prev: int) -> None:
@@ -2445,6 +2466,10 @@ class MainWindow(QMainWindow):
         docks = [d for d in (getattr(self, "_props_dock", None),
                              getattr(self, "_reports_dock", None),
                              getattr(self, "_preview_dock", None)) if d]
+        # la barra del diagrama (hilo suelto, girar, alinear…) no aplica
+        tb = getattr(self, "_diagram_tb", None)
+        if tb is not None:
+            tb.setVisible(index != 3)
         if index == 3 and prev != 3:
             self._docks_before_install = {d: d.isVisible() for d in docks}
             for d in docks:
@@ -2785,6 +2810,8 @@ class MainWindow(QMainWindow):
 
     # ----- copiar / cortar / pegar (nodos) ---------------------------
     def copy_selection(self) -> bool:
+        if self._in_install_mode():
+            return bool(self.install_widget.copy_selection())
         nodes: list[tuple] = []
         node_ids: set[str] = set()
         for it in self.scene.selectedItems():
@@ -2808,6 +2835,9 @@ class MainWindow(QMainWindow):
         return True
 
     def cut_selection(self) -> None:
+        if self._in_install_mode():
+            self.install_widget.cut_selection()
+            return
         if self.copy_selection():
             self.scene.delete_selected()
 
@@ -2821,6 +2851,9 @@ class MainWindow(QMainWindow):
         return self.view.mapToScene(vp.rect().center())
 
     def paste_clipboard(self) -> None:
+        if self._in_install_mode():
+            self.install_widget.paste()
+            return
         cb = self._clipboard
         if not cb or not cb.get("nodes"):
             return
@@ -3025,11 +3058,170 @@ class MainWindow(QMainWindow):
                         "yet. Create one in Installation mode (F6)."))
         return panels
 
+    # ----- terminales / DRC ---------------------------------------------
+    def _all_terminals(self) -> list:
+        seen, out = set(), []
+        for lib in self.libraries:
+            for t in lib.terminals:
+                if t.part_number not in seen:
+                    seen.add(t.part_number)
+                    out.append(t)
+        return out
+
+    def _find_terminal(self, pn: str):
+        for lib in self.libraries:
+            t = lib.find_terminal(pn)
+            if t is not None:
+                return t
+        return None
+
+    def _terminal_spec(self, pn: str):
+        t = self._find_terminal(pn)
+        return TermSpec.from_part(t) if t is not None else None
+
+    def _run_drc(self) -> list:
+        return drcmod.check_project(
+            self.project, self._find_terminal,
+            lambda c: self._find_part_for("connector", c.library,
+                                          c.part_number))
+
+    def open_drc(self) -> None:
+        """Verificación de reglas (DRC) en un diálogo no modal, como KiCad."""
+        if self._drc_dialog is None:
+            dlg = DrcDialog(self)
+            dlg.run_checks = self._run_drc
+            dlg.navigate.connect(self._drc_navigate)
+            dlg.results_changed.connect(self._on_drc_results)
+            dlg.settings_changed.connect(self._mark_dirty)
+            self._drc_dialog = dlg
+        dlg = self._drc_dialog
+        if dlg.project is not self.project:
+            dlg.set_project(self.project)
+        dlg.show()
+        dlg.raise_()
+        dlg.activateWindow()
+        dlg.run()
+
+    def _on_drc_results(self, issues: list) -> None:
+        self._drc_marks = issues
+        self._push_drc_marks()
+
+    def _push_drc_marks(self) -> None:
+        iw = self.install_widget
+        panel = iw.panel
+        marks = []
+        for i in getattr(self, "_drc_marks", []):
+            if (panel is not None and i.scope_kind == "panel"
+                    and i.scope == panel.name
+                    and i.severity in (drcmod.ERROR, drcmod.WARNING)):
+                marks += [(tuple(k), i.severity) for k in i.pads]
+        iw.scene.set_drc_marks(marks)
+
+    def _drc_live_refresh(self) -> None:
+        # con el diálogo abierto, los resultados siguen a los cambios
+        dlg = getattr(self, "_drc_dialog", None)
+        if dlg is not None and dlg.isVisible() and dlg.issues:
+            QTimer.singleShot(400, dlg.run)
+
+    def _drc_navigate(self, issue) -> None:
+        ids = {tid for _, tid in issue.targets}
+        if issue.scope_kind == "panel":
+            idx = next((k for k, p in enumerate(self.project.panels)
+                        if p.name == issue.scope), -1)
+            if idx < 0:
+                return
+            self.set_mode(3)
+            iw = self.install_widget
+            if iw.panel_combo.currentIndex() != idx:
+                iw.panel_combo.setCurrentIndex(idx)
+            iw.step_list.setCurrentRow(0)          # vista general
+            iw.scene.clearSelection()
+            rect = None
+            for i in ids:
+                it = iw.scene.item_for(i)
+                if it is not None:
+                    it.setSelected(True)
+                    r = it.sceneBoundingRect()
+                    rect = r if rect is None else rect.united(r)
+            for did, pin in issue.pads:
+                pos = iw.panel.pad_pos(PadRef(did, pin))
+                if pos is not None:
+                    r = QRectF(pos[0] - 15, pos[1] - 15, 30, 30)
+                    rect = r if rect is None else rect.united(r)
+            if rect is not None:
+                iw.view.fitInView(rect.adjusted(-40, -40, 40, 40),
+                                  Qt.KeepAspectRatio)
+            self._push_drc_marks()
+            return
+        idx = next((k for k, h in enumerate(self.project.assemblies)
+                    if h.name == issue.scope), -1)
+        if idx < 0:
+            return
+        self.set_mode(0)
+        if idx != self._active:
+            self._switch_assembly(idx)
+            self._refresh_assembly_list()
+        self.scene.clearSelection()
+        rect = None
+        for it in self.scene.items():
+            for attr in ("connector", "cable", "splice", "wire"):
+                obj = getattr(it, attr, None)
+                if obj is not None and getattr(obj, "id", None) in ids:
+                    it.setSelected(True)
+                    r = it.sceneBoundingRect()
+                    rect = r if rect is None else rect.united(r)
+        if rect is not None:
+            self.view.ensureVisible(rect, 60, 60)
+
+    def _drc_gate(self, panels) -> bool:
+        """Antes de exportar el manual: si el DRC de las planchas tiene
+        errores, avisa (como el DRC previo a fabricar en KiCad)."""
+        settings = getattr(self.project, "drc_settings", {}) or {}
+        excl = set(settings.get("exclusions", []))
+        issues = []
+        for p in panels:
+            issues += drcmod.check_panel(p, self._find_terminal)
+        issues = [i for i in drcmod.apply_settings(issues, settings)
+                  if i.severity == drcmod.ERROR and i.key() not in excl]
+        if not issues:
+            return True
+        first = "\n".join("• " + i.text(lambda t: QCoreApplication.translate(
+            "drc", t)) for i in issues[:6])
+        more = "\n…" if len(issues) > 6 else ""
+        box = QMessageBox(self)
+        box.setIcon(QMessageBox.Warning)
+        box.setWindowTitle(self.tr("Design Rules Checker"))
+        box.setText(self.tr("The DRC found {0} error(s) in the panels:")
+                    .format(len(issues)))
+        box.setInformativeText(first + more)
+        b_open = box.addButton(self.tr("Open DRC"), QMessageBox.AcceptRole)
+        b_go = box.addButton(self.tr("Export anyway"),
+                             QMessageBox.DestructiveRole)
+        box.addButton(QMessageBox.Cancel)
+        box.exec()
+        if box.clickedButton() is b_open:
+            self.open_drc()
+            return False
+        return box.clickedButton() is b_go
+
+    def _edit_part_from_install(self, library: str, pn: str) -> None:
+        part = self._find_part_for("connector", library, pn)
+        lib = next((lb for lb in self.libraries
+                    if part is not None and part in lb.connectors), None)
+        if part is None or lib is None:
+            self.statusBar().showMessage(
+                self.tr("{0} is not in the loaded libraries").format(pn), 5000)
+            return
+        self.edit_library_component(lib, part)
+        self.install_widget.sync_all_from_libraries()
+
     def _do_install(self, kind: str) -> None:
         """Manual de fabricación de las planchas: vista general + BOM y una
         hoja por paso de cableado (PDF, SVG o vista previa)."""
         panels = self._install_panels()
         if not panels:
+            return
+        if kind != "preview" and not self._drc_gate(panels):
             return
         res = self._pdf_options()
         if not res:
@@ -3037,6 +3229,8 @@ class MainWindow(QMainWindow):
         o, template = res
         kw = dict(page_name=o["page_name"], landscape=o["landscape"],
                   template=template, **self._pdf_text_opts())
+        kw["term_wires"] = lambda pn: (self._terminal_spec(pn).wires
+                                       if self._terminal_spec(pn) else 1)
         try:
             if kind == "preview":
                 pdfexport.preview_install_pdf(self, panels,

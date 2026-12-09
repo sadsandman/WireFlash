@@ -17,7 +17,14 @@ from __future__ import annotations
 import math
 
 from PySide6.QtCore import QCoreApplication, QPointF, QRectF, Qt, Signal
-from PySide6.QtGui import QColor, QPainter, QPainterPath, QPainterPathStroker, QPen
+from PySide6.QtGui import (
+    QColor,
+    QPainter,
+    QPainterPath,
+    QPainterPathStroker,
+    QPen,
+    QTransform,
+)
 from PySide6.QtWidgets import (
     QGraphicsItem,
     QGraphicsObject,
@@ -26,12 +33,21 @@ from PySide6.QtWidgets import (
     QGraphicsView,
 )
 
-from ..model.install import PadRef, Panel, PanelCable, PanelDevice, PanelWire, Rail
+from ..model.install import (
+    PadRef,
+    Panel,
+    PanelCable,
+    PanelDevice,
+    PanelJumper,
+    PanelWire,
+    Rail,
+)
 from . import installdraw as D
 
 GRID = 5.0          # rejilla de la plancha (mm)
 PAD_HIT = 4.5       # radio de captura de un borne (mm)
 RAIL_SNAP = 22.0    # distancia (mm) a la que un equipo se "engancha" al riel
+NEIGHBOR_SNAP = 3.0  # imán (mm) contra el borde del equipo vecino en el riel
 
 
 def _tr(text: str) -> str:
@@ -215,6 +231,7 @@ class DeviceItem(_MovableMixin, QGraphicsItem):
             x, y = _snap(value.x(), 1.0), _snap(value.y(), 1.0)
             if isinstance(sc, InstallScene) and sc.snap_enabled:
                 y = sc.rail_snap_y(self.obj, x, y)
+                x = sc.neighbor_snap_x(self.obj, value.x(), y)
             return QPointF(x, y)
         if change == QGraphicsItem.ItemPositionHasChanged:
             self._sync_model_pos()
@@ -413,7 +430,8 @@ class WireItem(_RouteItem):
         p.setRenderHint(QPainter.Antialiasing, True)
         w = self.obj
         D.paint_wire_path(p, self.route(), w.color, w.gauge,
-                          terminal=w.terminal, state=self.state,
+                          terminal=w.terminal_a, terminal_b=w.terminal_b,
+                          state=self.state,
                           label=D.fmt_length(self.panel.wire_length(w)),
                           selected=self.isSelected(),
                           label_mm=D.label_size(self.panel))
@@ -470,13 +488,86 @@ class CableItem(_RouteItem):
 # ===================================================================
 #  Escena
 # ===================================================================
+class JumperItem(QGraphicsItem):
+    """Puente enchufable: seleccionable y borrable; se mueve con los
+    equipos (su forma sale de las posiciones de los bornes)."""
+
+    def __init__(self, panel: Panel, jumper: PanelJumper):
+        super().__init__()
+        self.panel = panel
+        self.obj = jumper
+        self.state = D.STATE_FULL
+        self.setFlags(QGraphicsItem.ItemIsSelectable)
+        self.setZValue(40)
+
+    def _pts(self):
+        return [pt for pt in (self.panel.pad_pos(pr) for pr in self.obj.pads)
+                if pt is not None]
+
+    def boundingRect(self) -> QRectF:
+        pts = self._pts()
+        if not pts:
+            return QRectF()
+        xs, ys = [x for x, _ in pts], [y for _, y in pts]
+        return QRectF(min(xs) - 5, min(ys) - 5, max(xs) - min(xs) + 10,
+                      max(ys) - min(ys) + 10)
+
+    def shape(self) -> QPainterPath:
+        pts = self._pts()
+        if len(pts) < 2:
+            return QPainterPath()
+        pts.sort()
+        return _stroke_shape(pts, 5.0)
+
+    def refresh(self):
+        self.prepareGeometryChange()
+        self.update()
+
+    def paint(self, p, opt, widget=None):
+        p.setRenderHint(QPainter.Antialiasing, True)
+        D.paint_jumper(p, self.panel, self.obj, state=self.state,
+                       selected=self.isSelected())
+
+
+class DrcOverlay(QGraphicsItem):
+    """Anillos rojos (error) / naranjas (aviso) sobre los bornes con
+    problemas del DRC."""
+
+    def __init__(self, panel: Panel):
+        super().__init__()
+        self.panel = panel
+        self.marks: list[tuple[tuple, str]] = []   # ((dev_id, pin), sev)
+        self.setZValue(70)
+        self.setAcceptedMouseButtons(Qt.NoButton)
+
+    def boundingRect(self) -> QRectF:
+        return D.panel_bounds(self.panel).adjusted(-20, -20, 20, 20)
+
+    def paint(self, p, opt, widget=None):
+        if not self.marks:
+            return
+        p.setRenderHint(QPainter.Antialiasing, True)
+        for (did, pin), sev in self.marks:
+            pos = self.panel.pad_pos(PadRef(did, pin))
+            if pos is None:
+                continue
+            col = QColor("#d50000") if sev == "error" else QColor("#ff9100")
+            p.setBrush(Qt.NoBrush)
+            p.setPen(QPen(col, 1.2))
+            p.drawEllipse(QPointF(*pos), 5.2, 5.2)
+            p.setPen(QPen(col, 0.6, Qt.DashLine))
+            p.drawEllipse(QPointF(*pos), 7.0, 7.0)
+
+
 class InstallScene(QGraphicsScene):
     changed = Signal()                 # cambio del modelo (para guardar/undo)
     selection_info = Signal(object)    # objeto del modelo seleccionado o None
     status = Signal(str)               # mensajes para la barra de estado
+    context_requested = Signal(object)  # QPoint de pantalla (menú contextual)
 
     TOOL_SELECT = "select"
     TOOL_WIRE = "wire"
+    TOOL_JUMPER = "jumper"
 
     def __init__(self, panel: Panel):
         super().__init__()
@@ -489,6 +580,9 @@ class InstallScene(QGraphicsScene):
         self.default_step = ""
         self._items: dict[str, QGraphicsItem] = {}
         self._drawing: dict | None = None
+        self._jumper_start: PadRef | None = None
+        self._drc_marks: list = []
+        self._drc = None
         self._rubber = QGraphicsPathItem()
         self._rubber.setZValue(60)
         self._rubber.setPen(QPen(QColor("#00b0ff"), 1.2, Qt.DashLine))
@@ -498,6 +592,7 @@ class InstallScene(QGraphicsScene):
     # ----- construcción ------------------------------------------------
     def rebuild(self) -> None:
         self._drawing = None
+        self._jumper_start = None
         sel = {k for k, it in self._items.items() if it.isSelected()}
         self.blockSignals(True)
         self.clear()
@@ -515,6 +610,11 @@ class InstallScene(QGraphicsScene):
             self._add(w.id, WireItem(self.panel, w))
         for c in self.panel.cables:
             self._add(c.id, CableItem(self.panel, c))
+        for j in self.panel.jumpers:
+            self._add(j.id, JumperItem(self.panel, j))
+        self._drc = DrcOverlay(self.panel)
+        self._drc.marks = list(self._drc_marks)
+        self.addItem(self._drc)
         self.blockSignals(False)
         for k in sel:
             if k in self._items:
@@ -550,8 +650,22 @@ class InstallScene(QGraphicsScene):
         self.current_step = index
         self.apply_step()
 
+    def set_drc_marks(self, marks) -> None:
+        """``marks``: [((device_id, pin), severidad), …] de esta plancha."""
+        self._drc_marks = list(marks)
+        if self._drc is not None:
+            self._drc.marks = list(marks)
+            self._drc.update()
+
     def apply_step(self) -> None:
         for it in self._items.values():
+            if isinstance(it, JumperItem):
+                si = self.panel.step_index(it.obj.step)
+                st = D.step_state(si, self.current_step)
+                it.state = st
+                it.setVisible(st != D.STATE_HIDDEN)
+                it.update()
+                continue
             if isinstance(it, _RouteItem):
                 si = self.panel.step_index(it.obj.step)
                 st = D.step_state(si, self.current_step)
@@ -564,8 +678,10 @@ class InstallScene(QGraphicsScene):
     # ----- notificaciones de items ---------------------------------------
     def node_moved(self) -> None:
         for it in self._items.values():
-            if isinstance(it, _RouteItem):
+            if isinstance(it, (_RouteItem, JumperItem)):
                 it.refresh()
+        if self._drc is not None:
+            self._drc.update()
         self.changed.emit()
 
     def route_edited(self, item) -> None:
@@ -588,6 +704,39 @@ class InstallScene(QGraphicsScene):
                     it.setFlag(QGraphicsItem.ItemSendsGeometryChanges, True)
         finally:
             self.snap_enabled = True
+
+    def neighbor_snap_x(self, dev: PanelDevice, x: float, y: float) -> float:
+        """En la misma fila (riel), pega el equipo al borde del vecino si
+        queda a menos de NEIGHBOR_SNAP mm y evita solaparlo."""
+        w, h = dev.size()
+        best = None
+        for o in self.panel.devices:
+            if o is dev:
+                continue
+            ow, oh = o.size()
+            # misma fila: se solapan en vertical
+            if min(y + h, o.y + oh) - max(y, o.y) <= 0.5:
+                continue
+            for cand in (o.x + ow, o.x - w):      # a su derecha / izquierda
+                d = abs(x - cand)
+                if d <= NEIGHBOR_SNAP and (best is None or d < best[0]):
+                    best = (d, cand)
+        if best is not None:
+            x = best[1]
+        else:
+            x = _snap(x, 1.0)
+        # sin solapes con equipos de la misma fila
+        for o in self.panel.devices:
+            if o is dev:
+                continue
+            ow, oh = o.size()
+            if min(y + h, o.y + oh) - max(y, o.y) <= 0.5:
+                continue
+            if min(x + w, o.x + ow) - max(x, o.x) > 0.05:
+                # se empuja al lado más cercano
+                left, right = o.x - w, o.x + ow
+                x = left if abs(x - left) < abs(x - right) else right
+        return round(x, 2)
 
     def rail_snap_y(self, dev: PanelDevice, x: float, y: float) -> float:
         """Si el equipo queda sobre un riel DIN horizontal, centra su
@@ -658,6 +807,8 @@ class InstallScene(QGraphicsScene):
                 self.panel.remove_cable(obj.id)
             elif isinstance(obj, Rail):
                 self.panel.remove_rail(obj.id)
+            elif isinstance(obj, PanelJumper):
+                self.panel.remove_jumper(obj.id)
         if objs:
             self.rebuild()
             self.changed.emit()
@@ -682,7 +833,7 @@ class InstallScene(QGraphicsScene):
         if it is not None and hasattr(it, "refresh"):
             it.refresh()
         for other in self._items.values():
-            if isinstance(other, _RouteItem):
+            if isinstance(other, (_RouteItem, JumperItem)):
                 other.refresh()
         self.apply_step()
         self._update_used()
@@ -691,6 +842,7 @@ class InstallScene(QGraphicsScene):
     # ----- herramienta Hilo ------------------------------------------------
     def set_tool(self, tool: str) -> None:
         self.cancel_drawing()
+        self._jumper_start = None
         self.tool = tool
         for it in self._items.values():
             if isinstance(it, (DeviceItem, RailItem)):
@@ -700,6 +852,10 @@ class InstallScene(QGraphicsScene):
                                  "to add bends (Shift = free angle), click "
                                  "another terminal to finish · Backspace "
                                  "undoes a bend · Esc cancels"))
+        elif tool == self.TOOL_JUMPER:
+            self.status.emit(_tr("Jumper: click the first terminal and then "
+                                 "the last one of the row; every terminal in "
+                                 "between is bridged · Esc cancels"))
 
     def pad_at(self, pt: QPointF) -> PadRef | None:
         for it in self.items(QRectF(pt.x() - PAD_HIT, pt.y() - PAD_HIT,
@@ -712,7 +868,56 @@ class InstallScene(QGraphicsScene):
 
     def cancel_drawing(self) -> None:
         self._drawing = None
+        self._jumper_start = None
         self._rubber.setPath(QPainterPath())
+
+    def pads_between(self, a: PadRef, b: PadRef) -> list[PadRef]:
+        """Bornes alineados entre ``a`` y ``b`` (uno por equipo, el más
+        cercano a la línea), en orden: los que une un puente peine."""
+        pa, pb = self.panel.pad_pos(a), self.panel.pad_pos(b)
+        if pa is None or pb is None:
+            return []
+        dx, dy = pb[0] - pa[0], pb[1] - pa[1]
+        L = math.hypot(dx, dy)
+        if L < 1e-6:
+            return [a]
+        ux, uy = dx / L, dy / L
+        best: dict = {}
+        for d in self.panel.devices:
+            for pin in d.pins:
+                pos = d.pad_pos(pin)
+                if pos is None:
+                    continue
+                vx, vy = pos[0] - pa[0], pos[1] - pa[1]
+                t = vx * ux + vy * uy
+                off = abs(vx * uy - vy * ux)
+                if -0.5 <= t <= L + 0.5 and off <= 2.0:
+                    cur = best.get(d.id)
+                    if cur is None or off < cur[0]:
+                        best[d.id] = (off, t, PadRef(d.id, pin))
+        out = sorted(best.values(), key=lambda v: v[1])
+        return [v[2] for v in out]
+
+    def _finish_jumper(self, end: PadRef) -> None:
+        start = self._jumper_start
+        self.cancel_drawing()
+        if start is None:
+            return
+        pads = self.pads_between(start, end)
+        if len(pads) < 2:
+            self.status.emit(_tr("A jumper needs at least two aligned "
+                                 "terminals on different devices"))
+            return
+        j = PanelJumper(pads=pads, step=self.default_step)
+        self.panel.add_jumper(j)
+        self._add(j.id, JumperItem(self.panel, j))
+        self.apply_step()
+        self._update_used()
+        self.select_object(j.id)
+        self.changed.emit()
+        self.status.emit(_tr("Jumper {0}: {1} → {2}").format(
+            j.label(), self.panel.pad_label(pads[0]),
+            self.panel.pad_label(pads[-1])))
 
     def _next_point(self, pt: QPointF, free: bool) -> tuple[float, float]:
         x, y = _snap(pt.x()), _snap(pt.y())
@@ -738,6 +943,28 @@ class InstallScene(QGraphicsScene):
         self._rubber.setPath(path)
 
     def mousePressEvent(self, e):
+        # clic derecho mientras se dibuja = cancelar
+        if e.button() == Qt.RightButton and (self._drawing is not None
+                                             or self._jumper_start is not None):
+            self.cancel_drawing()
+            self.status.emit(_tr("Cancelled"))
+            e.accept()
+            return
+        if self.tool == self.TOOL_JUMPER and e.button() == Qt.LeftButton:
+            pad = self.pad_at(e.scenePos())
+            if pad is None:
+                self.status.emit(_tr("Click on a terminal"))
+                return
+            if self._jumper_start is None:
+                self._jumper_start = pad
+                pos = self.panel.pad_pos(pad)
+                self._drawing = None
+                path = QPainterPath(QPointF(*pos))
+                self._rubber.setPath(path)
+                return
+            if pad.key() != self._jumper_start.key():
+                self._finish_jumper(pad)
+            return
         if self.tool != self.TOOL_WIRE or e.button() != Qt.LeftButton:
             super().mousePressEvent(e)
             return
@@ -760,7 +987,26 @@ class InstallScene(QGraphicsScene):
         self._drawing["points"].append(list(self._next_point(pt, free)))
         self._update_rubber(pt)
 
+    def contextMenuEvent(self, e):
+        if self._drawing is not None or self._jumper_start is not None:
+            e.accept()
+            return
+        it = self.itemAt(e.scenePos(), QTransform())
+        while it is not None and getattr(it, "obj", None) is None:
+            it = it.parentItem()
+        if it is not None and not it.isSelected():
+            self.clearSelection()
+            it.setSelected(True)
+        self.context_requested.emit(e.screenPos())
+        e.accept()
+
     def mouseMoveEvent(self, e):
+        if self._jumper_start is not None:
+            a = self.panel.pad_pos(self._jumper_start)
+            if a is not None:
+                path = QPainterPath(QPointF(*a))
+                path.lineTo(e.scenePos())
+                self._rubber.setPath(path)
         if self.tool == self.TOOL_WIRE and self._drawing is not None:
             free = bool(e.modifiers() & Qt.ShiftModifier)
             x, y = self._next_point(e.scenePos(), free)
@@ -779,7 +1025,8 @@ class InstallScene(QGraphicsScene):
         w = PanelWire(a=d["start"], b=end, points=d["points"],
                       color=self.wire_defaults.get("color", "BK"),
                       gauge=self.wire_defaults.get("gauge", "14"),
-                      terminal=self.wire_defaults.get("terminal", ""),
+                      terminal_a=self.wire_defaults.get("terminal", ""),
+                      terminal_b=self.wire_defaults.get("terminal", ""),
                       step=self.default_step)
         self.panel.add_wire(w)
         self._add(w.id, WireItem(self.panel, w))
@@ -794,12 +1041,16 @@ class InstallScene(QGraphicsScene):
     def mouseDoubleClickEvent(self, e):
         # con la herramienta Hilo el doble clic no debe editar otros hilos
         # (agregar/quitar quiebres): se trata como un clic más
-        if self.tool == self.TOOL_WIRE:
+        if self.tool in (self.TOOL_WIRE, self.TOOL_JUMPER):
             self.mousePressEvent(e)
             return
         super().mouseDoubleClickEvent(e)
 
     def keyPressEvent(self, e):
+        if self._jumper_start is not None and e.key() == Qt.Key_Escape:
+            self.cancel_drawing()
+            e.accept()
+            return
         if self.tool == self.TOOL_WIRE and self._drawing is not None:
             if e.key() == Qt.Key_Escape:
                 self.cancel_drawing()
@@ -836,6 +1087,7 @@ class InstallView(QGraphicsView):
         self.setAcceptDrops(True)
         self.setMouseTracking(True)
         self._pan = None
+        self._space = False
         self._fitted = False
 
     def fit(self) -> None:
@@ -853,8 +1105,26 @@ class InstallView(QGraphicsView):
         f = 1.15 if e.angleDelta().y() > 0 else 1 / 1.15
         self.scale(f, f)
 
+    def keyPressEvent(self, e):
+        if e.key() == Qt.Key_Space and not e.isAutoRepeat():
+            self._space = True
+            self.setCursor(Qt.OpenHandCursor)
+            e.accept()
+            return
+        super().keyPressEvent(e)
+
+    def keyReleaseEvent(self, e):
+        if e.key() == Qt.Key_Space and not e.isAutoRepeat():
+            self._space = False
+            if self._pan is None:
+                self.unsetCursor()
+            e.accept()
+            return
+        super().keyReleaseEvent(e)
+
     def mousePressEvent(self, e):
-        if e.button() == Qt.MiddleButton:
+        if e.button() == Qt.MiddleButton or (
+                self._space and e.button() == Qt.LeftButton):
             self._pan = e.position()
             self.setCursor(Qt.ClosedHandCursor)
             e.accept()
@@ -874,9 +1144,13 @@ class InstallView(QGraphicsView):
         super().mouseMoveEvent(e)
 
     def mouseReleaseEvent(self, e):
-        if e.button() == Qt.MiddleButton and self._pan is not None:
+        if self._pan is not None and e.button() in (Qt.MiddleButton,
+                                                    Qt.LeftButton):
             self._pan = None
-            self.unsetCursor()
+            if self._space:
+                self.setCursor(Qt.OpenHandCursor)
+            else:
+                self.unsetCursor()
             e.accept()
             return
         super().mouseReleaseEvent(e)

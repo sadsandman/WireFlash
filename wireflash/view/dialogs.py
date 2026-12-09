@@ -50,8 +50,15 @@ _FIELD_DEFS = [
     ("description", QT_TRANSLATE_NOOP("ComponentEditorDialog", "Description")),
 ]
 
+from ..model.harness import AWG_SIZES
 from ..model.library import CablePart, ComponentLibrary, Part, TerminalPart
-from .footprint_editor import FootprintEditorWidget, pick_image_file
+from ..model.terminals import (STUD_TERMS, TERM_BARE, TERM_BLADE, TERM_CONTACT,
+                               TERM_FERRULE, TERM_FORK, TERM_PIN, TERM_RING)
+from .footprint_editor import STUD_SIZES, FootprintEditorWidget, pick_image_file
+
+# colores de aislante habituales de terminales (combo editable)
+_TERM_COLORS = ["", "RD", "BU", "YE", "BK", "WH", "GY", "GN", "OR", "VT",
+                "BN", "PK"]
 
 
 class ProjectInfoDialog(QDialog):
@@ -913,7 +920,8 @@ class ComponentEditorDialog(QDialog):
         cbtn = QPushButton(self.tr("Color…")); cbtn.clicked.connect(self._pick_color)
         color_row.addWidget(self.color); color_row.addWidget(cbtn)
         self.color_row_w = _wrap(color_row)
-        form.addRow(self.tr("Color"), self.color_row_w)
+        self.color_label = QLabel(self.tr("Color"))
+        form.addRow(self.color_label, self.color_row_w)
         self.pins = QLineEdit(
             " ".join(component.pins) if isinstance(component, Part) else "")
         self.pins.setPlaceholderText(
@@ -983,6 +991,8 @@ class ComponentEditorDialog(QDialog):
             self.orient.setCurrentIndex(0 if component.orientation == "h" else 1)
         self.orient_label = QLabel(self.tr("Orientation"))
         form.addRow(self.orient_label, self.orient)
+        self.elec_box = self._build_electrical_box(
+            component if isinstance(component, TerminalPart) else None)
 
         # --- tabla de campos (estilo KiCad): nombre + valor editables ---
         # Filas fijas (SKU/Fabricante/Descripción): se puede renombrar su nombre
@@ -1021,6 +1031,7 @@ class ComponentEditorDialog(QDialog):
         general = QWidget()
         glay = QVBoxLayout(general)
         glay.addLayout(form)
+        glay.addWidget(self.elec_box)
         hint = QLabel(self.tr("Valid colors: BK RD BU GN YE WH OR VT GY BN PK"))
         hint.setStyleSheet("color:#90a4ae;")
         glay.addWidget(hint)
@@ -1052,7 +1063,7 @@ class ComponentEditorDialog(QDialog):
         is_conn = kind == "connector"
         is_cable = kind == "cable"
         is_term = kind == "terminal"
-        self.color_row_w.setVisible(is_conn)
+        self.color_row_w.setVisible(is_conn); self.color_label.setVisible(is_conn)
         self.pins.setVisible(is_conn); self.pins_label.setVisible(is_conn)
         self.compat_terms_w.setVisible(is_conn); self.compat_terms_label.setVisible(is_conn)
         self.def_term.setVisible(is_conn); self.def_term_label.setVisible(is_conn)
@@ -1061,6 +1072,7 @@ class ComponentEditorDialog(QDialog):
         self.conductors.setVisible(is_cable)
         self.cond_label.setVisible(is_cable)
         self.orient.setVisible(is_term); self.orient_label.setVisible(is_term)
+        self.elec_box.setVisible(is_term)
         self.tabs.setTabVisible(self.fp_tab, is_conn)
         # la tabla de campos (SKU/Fabricante/Descripción + personalizados) aplica
         # a todos los tipos, así que siempre visible.
@@ -1071,6 +1083,66 @@ class ComponentEditorDialog(QDialog):
             self.cat.setText("Cables")
         elif is_conn and not self.editing and self.cat.text().strip() in ("", "Terminales", "Cables"):
             self.cat.setText("General")
+
+    def _build_electrical_box(self, tp: TerminalPart | None) -> QGroupBox:
+        """Datos físicos del terminal que usa el DRC (tipo, AWG, perno…)."""
+        box = QGroupBox(self.tr("Electrical data"))
+        f = QFormLayout(box)
+        self.term_type = QComboBox()
+        for label, val in ((self.tr("None (bare wire)"), TERM_BARE),
+                           (self.tr("Ferrule"), TERM_FERRULE),
+                           (self.tr("Ring"), TERM_RING),
+                           (self.tr("Fork"), TERM_FORK),
+                           (self.tr("Pin"), TERM_PIN),
+                           (self.tr("Faston (blade)"), TERM_BLADE),
+                           (self.tr("Connector contact"), TERM_CONTACT)):
+            self.term_type.addItem(label, val)
+        f.addRow(self.tr("Type"), self.term_type)
+
+        def awg_combo() -> QComboBox:
+            cb = QComboBox(); cb.setEditable(True)
+            cb.addItems([""] + list(AWG_SIZES))
+            return cb
+        self.term_awg_from = awg_combo()
+        self.term_awg_to = awg_combo()
+        awg_row = QHBoxLayout()
+        awg_row.addWidget(self.term_awg_from, 1)
+        awg_row.addWidget(QLabel("–"))
+        awg_row.addWidget(self.term_awg_to, 1)
+        f.addRow(self.tr("Wire range (AWG)"), _wrap(awg_row))
+
+        self.term_stud = QComboBox(); self.term_stud.setEditable(True)
+        self.term_stud.addItems(STUD_SIZES)
+        self.term_stud.setToolTip(self.tr("Stud size for ring and fork terminals."))
+        f.addRow(self.tr("Stud"), self.term_stud)
+
+        self.term_wires = QComboBox()
+        self.term_wires.addItem(self.tr("1 (single)"), 1)
+        self.term_wires.addItem(self.tr("2 (twin)"), 2)
+        self.term_wires.addItem(self.tr("3 (triple)"), 3)
+        self.term_wires.setToolTip(
+            self.tr("Wires crimped in one terminal (twin/triple ferrules)."))
+        f.addRow(self.tr("Wires per terminal"), self.term_wires)
+
+        self.term_color = QComboBox(); self.term_color.setEditable(True)
+        self.term_color.addItems(_TERM_COLORS)
+        f.addRow(self.tr("Insulation color"), self.term_color)
+
+        if tp is not None:
+            i = self.term_type.findData(tp.term_type or TERM_BARE)
+            self.term_type.setCurrentIndex(i if i >= 0 else 0)
+            self.term_awg_from.setCurrentText(tp.awg_from)
+            self.term_awg_to.setCurrentText(tp.awg_to)
+            self.term_stud.setCurrentText(tp.stud)
+            i = self.term_wires.findData(int(tp.wires or 1))
+            self.term_wires.setCurrentIndex(i if i >= 0 else 0)
+            self.term_color.setCurrentText(tp.term_color)
+        self.term_type.currentIndexChanged.connect(self._update_stud_enabled)
+        self._update_stud_enabled()
+        return box
+
+    def _update_stud_enabled(self, *_a) -> None:
+        self.term_stud.setEnabled(self.term_type.currentData() in STUD_TERMS)
 
     def _pick_color(self):
         col = QColorDialog.getColor()
@@ -1250,7 +1322,15 @@ class ComponentEditorDialog(QDialog):
                         footprint=footprint, **common)
         elif kind == "terminal":
             common["category"] = self.cat.text().strip() or "Terminales"
+            ttype = self.term_type.currentData() or TERM_BARE
             comp = TerminalPart(orientation=self.orient.currentData(),
+                                term_type=ttype,
+                                awg_from=self.term_awg_from.currentText().strip(),
+                                awg_to=self.term_awg_to.currentText().strip(),
+                                stud=(self.term_stud.currentText().strip()
+                                      if ttype in STUD_TERMS else ""),
+                                wires=int(self.term_wires.currentData() or 1),
+                                term_color=self.term_color.currentText().strip().upper(),
                                 params=params, field_labels=field_labels, **common)
         else:
             cond = self._parse_list(self.conductors.text())

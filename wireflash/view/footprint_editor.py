@@ -15,9 +15,13 @@ from PySide6.QtCore import QCoreApplication, QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (
     QAbstractItemView,
+    QCheckBox,
+    QComboBox,
     QDoubleSpinBox,
     QFileDialog,
     QFormLayout,
+    QGridLayout,
+    QGroupBox,
     QHBoxLayout,
     QLabel,
     QLineEdit,
@@ -25,13 +29,21 @@ from PySide6.QtWidgets import (
     QListWidgetItem,
     QPushButton,
     QSizePolicy,
+    QSpinBox,
     QSplitter,
     QVBoxLayout,
     QWidget,
 )
 
+from ..model.harness import AWG_SIZES
 from ..model.install import Footprint
 from ..model.library import resolve_image
+from ..model.terminals import (PAD_ANY, PAD_SCREW, PAD_SPRING, PAD_STUD,
+                               PAD_TAB, PadSpec)
+
+# medidas de perno habituales (combo editable)
+STUD_SIZES = ["", "M2.5", "M3", "M3.5", "M4", "M5", "M6", "M8", "M10",
+              "#6", "#8", "#10"]
 
 SNAP_MM = 0.5          # paso de ajuste al colocar/arrastrar bornes
 MAX_SIZE_MM = 2000.0   # límite de los campos de tamaño
@@ -263,6 +275,10 @@ class FootprintEditorWidget(QWidget):
         self._pads: dict[str, list[float]] = {}   # vacío = distribución genérica
         self._base_dir = ""
         self._loading = False
+        # especificación de bornes: por defecto + excepciones por pin
+        self._spec: dict = {}
+        self._pad_specs: dict[str, dict] = {}
+        self._spec_pin = ""        # pin cuya excepción se edita ("" = todos)
 
         lay = QVBoxLayout(self)
         lay.setContentsMargins(4, 4, 4, 4)
@@ -357,6 +373,8 @@ class FootprintEditorWidget(QWidget):
         split.setSizes([150, 350])
         lay.addWidget(split, 1)
 
+        lay.addWidget(self._build_spec_group())
+
         self._refresh()
 
     # ----- helpers de construcción ----------------------------------
@@ -366,6 +384,81 @@ class FootprintEditorWidget(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         w.setLayout(layout)
         return w
+
+    def _build_spec_group(self) -> QGroupBox:
+        """Grupo «conexión del borne» (tipo, calibre, perno, entradas)."""
+        box = QGroupBox(self.tr("Terminal connection (for DRC)"))
+        g = QGridLayout(box)
+        g.setContentsMargins(8, 6, 8, 6)
+        g.setHorizontalSpacing(8)
+        g.setVerticalSpacing(4)
+
+        self.conn_combo = QComboBox()
+        for label, val in ((self.tr("Not specified"), PAD_ANY),
+                           (self.tr("Screw"), PAD_SCREW),
+                           (self.tr("Spring - push-in"), PAD_SPRING),
+                           (self.tr("Stud"), PAD_STUD),
+                           (self.tr("Tab (faston)"), PAD_TAB)):
+            self.conn_combo.addItem(label, val)
+        self.conn_combo.setToolTip(
+            self.tr("How wires are connected to the terminals. The DRC "
+                    "checks that the wire terminations are compatible."))
+
+        self.awg_from = self._awg_combo()
+        self.awg_to = self._awg_combo()
+        awg_row = QHBoxLayout()
+        awg_row.addWidget(self.awg_from, 1)
+        awg_row.addWidget(QLabel("–"))
+        awg_row.addWidget(self.awg_to, 1)
+
+        self.stud_combo = QComboBox()
+        self.stud_combo.setEditable(True)
+        self.stud_combo.addItems(STUD_SIZES)
+        self.stud_combo.setToolTip(
+            self.tr("Stud size, e.g. M4. Ring and fork terminals must match."))
+
+        self.max_spin = QSpinBox()
+        self.max_spin.setRange(0, 6)
+        self.max_spin.setSpecialValueText(self.tr("no limit"))
+        self.max_spin.setToolTip(
+            self.tr("Maximum wires/terminals per terminal. A twin or triple "
+                    "ferrule counts as one."))
+
+        g.addWidget(QLabel(self.tr("Connection")), 0, 0)
+        g.addWidget(self.conn_combo, 0, 1)
+        g.addWidget(QLabel(self.tr("Max. wires/terminals per terminal")), 0, 2)
+        g.addWidget(self.max_spin, 0, 3)
+        g.addWidget(QLabel(self.tr("Wire range (AWG)")), 1, 0)
+        g.addWidget(self._wrap(awg_row), 1, 1)
+        g.addWidget(QLabel(self.tr("Stud")), 1, 2)
+        g.addWidget(self.stud_combo, 1, 3)
+        self.override_chk = QCheckBox(self.tr("Override for selected pin"))
+        self.override_chk.setToolTip(
+            self.tr("When checked, the fields above apply only to the "
+                    "selected pin (exception). Otherwise they apply to all "
+                    "terminals."))
+        self.override_chk.toggled.connect(self._on_override_toggled)
+        self.spec_scope = QLabel()
+        self.spec_scope.setStyleSheet("color:#90a4ae;")
+        g.addWidget(self.override_chk, 2, 0, 1, 2)
+        g.addWidget(self.spec_scope, 2, 2, 1, 2)
+        g.setColumnStretch(1, 1)
+        g.setColumnStretch(3, 1)
+
+        self.conn_combo.currentIndexChanged.connect(self._on_spec_edited)
+        self.awg_from.currentTextChanged.connect(self._on_spec_edited)
+        self.awg_to.currentTextChanged.connect(self._on_spec_edited)
+        self.stud_combo.currentTextChanged.connect(self._on_spec_edited)
+        self.max_spin.valueChanged.connect(self._on_spec_edited)
+        return box
+
+    @staticmethod
+    def _awg_combo() -> QComboBox:
+        cb = QComboBox()
+        cb.setEditable(True)
+        cb.addItems([""] + list(AWG_SIZES))
+        cb.setMinimumWidth(60)
+        return cb
 
     def _size_spin(self) -> QDoubleSpinBox:
         sp = QDoubleSpinBox()
@@ -393,6 +486,9 @@ class FootprintEditorWidget(QWidget):
         for g in fp.bridges:
             self._append_bridge_item(g)
         self.bridge_list.blockSignals(False)
+        self._spec = PadSpec.from_dict(fp.spec).to_dict()
+        self._pad_specs = {k: PadSpec.from_dict(v).to_dict()
+                           for k, v in fp.pad_specs.items()}
         self._loading = False
         self._reload_pin_list()
         self._validate_bridges()
@@ -421,10 +517,12 @@ class FootprintEditorWidget(QWidget):
                 if k in pins}
         bridges = self._bridges(valid_only=True)
         image = self.image.text().strip()
-        if not (w or image or pads or bridges):
+        spec, pad_specs = self._specs_for_pins()
+        if not (w or image or pads or bridges or spec or pad_specs):
             return {}
         return Footprint(width=w, height=h, image=image, pads=pads,
-                         bridges=bridges).to_dict()
+                         bridges=bridges, spec=spec,
+                         pad_specs=pad_specs).to_dict()
 
     def resolved(self) -> Footprint:
         """Huella efectiva (con tamaño y bornes genéricos donde falten)."""
@@ -435,7 +533,16 @@ class FootprintEditorWidget(QWidget):
         fp = Footprint(width=w, height=h, image=self.image.text().strip(),
                        pads={k: v for k, v in self._pads.items() if k in pins},
                        bridges=self._bridges(valid_only=True))
+        fp.spec, fp.pad_specs = self._specs_for_pins()
         return fp.resolved(self._pins)
+
+    def _specs_for_pins(self) -> tuple[dict, dict]:
+        """Spec por defecto y excepciones (solo de pines existentes y no
+        vacías)."""
+        pins = set(self._pins)
+        ps = {k: dict(v) for k, v in self._pad_specs.items()
+              if k in pins and v}
+        return dict(self._spec), ps
 
     # ----- pines ----------------------------------------------------
     def _reload_pin_list(self) -> None:
@@ -447,10 +554,12 @@ class FootprintEditorWidget(QWidget):
             it.setData(Qt.UserRole, pin)
             self.pin_list.addItem(it)
         self.pin_list.blockSignals(False)
+        self._mark_overrides()
         if cur in self._pins:
             self._select_pin(cur)
         else:
             self.canvas.set_active("")
+        self._load_spec_fields()
 
     def _current_pin(self) -> str:
         it = self.pin_list.currentItem()
@@ -464,7 +573,88 @@ class FootprintEditorWidget(QWidget):
 
     def _on_pin_current(self, cur, _prev) -> None:
         self.canvas.set_active(cur.data(Qt.UserRole) if cur is not None else "")
+        self._load_spec_fields()
         self._update_status()
+
+    # ----- especificación de bornes ---------------------------------
+    def _mark_overrides(self) -> None:
+        """Marca con «*» los pines que tienen su propia especificación."""
+        for i in range(self.pin_list.count()):
+            it = self.pin_list.item(i)
+            pin = it.data(Qt.UserRole)
+            has = pin in self._pad_specs
+            it.setText(f"{pin} *" if has else pin)
+            f = it.font()
+            f.setBold(has)
+            it.setFont(f)
+
+    def _load_spec_fields(self) -> None:
+        """Muestra en los campos la spec general o la excepción del pin
+        seleccionado (valores efectivos)."""
+        pin = self._current_pin()
+        has = bool(pin) and pin in self._pad_specs
+        self._spec_pin = pin if has else ""
+        base = PadSpec.from_dict(self._spec)
+        ps = base.merged(PadSpec.from_dict(self._pad_specs[pin])) if has else base
+        self._loading = True
+        self.override_chk.setEnabled(bool(pin))
+        self.override_chk.setChecked(has)
+        self.override_chk.setText(
+            self.tr("Override for pin {0}").format(pin) if pin
+            else self.tr("Override for selected pin"))
+        i = self.conn_combo.findData(ps.type)
+        self.conn_combo.setCurrentIndex(i if i >= 0 else 0)
+        self.awg_from.setCurrentText(ps.awg_from)
+        self.awg_to.setCurrentText(ps.awg_to)
+        self.stud_combo.setCurrentText(ps.stud)
+        self.max_spin.setValue(min(ps.max_entries, self.max_spin.maximum()))
+        self._loading = False
+        self._update_spec_ui()
+
+    def _update_spec_ui(self) -> None:
+        self.stud_combo.setEnabled(self.conn_combo.currentData() == PAD_STUD)
+        if self._spec_pin:
+            self.spec_scope.setText(
+                self.tr("Editing: pin {0} only").format(self._spec_pin))
+        else:
+            self.spec_scope.setText(self.tr("Editing: all terminals"))
+
+    def _fields_spec(self) -> PadSpec:
+        typ = self.conn_combo.currentData() or PAD_ANY
+        return PadSpec(type=typ,
+                       awg_from=self.awg_from.currentText().strip(),
+                       awg_to=self.awg_to.currentText().strip(),
+                       stud=(self.stud_combo.currentText().strip()
+                             if typ == PAD_STUD else ""),
+                       max_entries=self.max_spin.value())
+
+    def _on_spec_edited(self, *_a) -> None:
+        if self._loading:
+            return
+        ps = self._fields_spec()
+        if self._spec_pin:
+            # la excepción guarda solo lo que difiere de la spec general
+            base = PadSpec.from_dict(self._spec).to_dict()
+            self._pad_specs[self._spec_pin] = {
+                k: v for k, v in ps.to_dict().items() if base.get(k) != v}
+        else:
+            self._spec = ps.to_dict()
+        self._update_spec_ui()
+        self.changed.emit()
+
+    def _on_override_toggled(self, checked: bool) -> None:
+        if self._loading:
+            return
+        pin = self._current_pin()
+        if not pin:
+            return
+        if checked:
+            self._pad_specs.setdefault(pin, {})
+        else:
+            self._pad_specs.pop(pin, None)
+        self._mark_overrides()
+        self._load_spec_fields()
+        self.changed.emit()
 
     def _materialize_pads(self) -> None:
         """Fija la posición actual de todos los bornes, para que al mover
