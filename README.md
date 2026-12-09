@@ -20,7 +20,44 @@ Construido con Python + PySide6 (Qt).
 - **Exportar PDF** (BOM + diagrama) por proyecto o por ensamblaje, en A4/A3/A2/A1
   vertical u horizontal, con **plantilla de hoja** (marco + cajetín) genérica o
   importada desde **SVG**.
+- **Cuatro modos** sobre el mismo proyecto (como esquema/PCB en KiCad):
+  **Diagrama** (F7), **Armado** (F8, una hoja de fabricación por cable),
+  **Crimpado** (F9, una hoja por red con imágenes de terminales) e
+  **Instalación** (F6, caja NEMA / tablero con cableado por pasos).
+- **Multiidioma** (inglés / español) con Qt Linguist.
 - **Temas** claro/oscuro y más.
+
+## Modo Instalación (caja NEMA / tablero)
+
+Representa la plancha de montaje en milímetros reales y genera un **manual de
+fabricación paso a paso**, como los de un gabinete de control:
+
+1. **Plancha**: *Nueva plancha* (tamaño, color, imagen de fondo opcional) y
+   rieles **DIN 35 mm** o **canaletas**.
+2. **Equipos**: se arrastran desde el panel de componentes (conectores de
+   librería). Cada componente puede tener una **huella física** (editor de
+   componentes ▸ pestaña *Física (instalación)*): tamaño, imagen frontal,
+   posición de cada borne y **puentes internos** (p. ej. entrada/salida de una
+   bornera). Sin huella propia se usa una genérica. Se enganchan solos al riel
+   DIN; `R` rota.
+3. **Hilos**: herramienta *Hilo* (`W`): clic en un borne, quiebres en ángulo
+   recto sobre la plancha (`Mayús` = libre) y clic en otro borne. La longitud
+   de corte se mide sobre la ruta + holgura y se redondea al centímetro (o se
+   fija a mano). Color, AWG, terminal y señal por hilo.
+4. **Jalar del diagrama**: los cables de los ensamblajes se traen a la plancha
+   con *Jalar a la plancha*; sus conductores se **aterrizan solos** en los
+   equipos enlazados al conector del diagrama (misma referencia o campo
+   *Enlace al diagrama*), por número de pin. Los extremos se pueden reasignar.
+5. **Pasos**: *Agrupar por conexiones* propone un paso por cada grupo de hilos
+   unidos por bornes en común (incluidos los puentes internos) y un paso por
+   cable. Se pueden renombrar, ordenar, anotar y reasignar. Al elegir un paso,
+   lo anterior se ve atenuado y lo nuevo a color con su longitud.
+6. **Exportar ▸ Manual de instalación** (PDF, SVG o vista previa): hoja general
+   con la lista de materiales y una hoja por paso con su figura y tabla.
+
+La librería estándar incluye equipos **genéricos** de riel DIN (borneras,
+interruptor 2P, fuente 24 VDC, relé) para empezar; los equipos propios se
+crean como componentes de una librería.
 
 ## Ejecutar (desarrollo)
 
@@ -74,12 +111,10 @@ el diagrama. Ejemplo completo en `plantillas/generica.svg`.
 
 | Ruta | Rol |
 |---|---|
-| `wireflash/` | paquete de la aplicación |
-| `wireflash/model.py` | modelo (Project, Harness, Connector, Cable, Wire, Terminal) + netlist |
-| `wireflash/library.py` | librerías de componentes y de ensamblajes |
-| `wireflash/reports.py` | BOM, tabla de corte y netlist (puro, CSV) |
-| `wireflash/pdfexport.py`, `wireflash/templates.py` | exportación PDF + plantillas |
-| `wireflash/scene.py`, `items.py`, `view.py`, `mainwindow.py`, `dialogs.py`, `app.py`, `theme.py` | GUI |
+| `wireflash/model/` | modelo: `harness.py` (proyecto, ensamblajes, netlist), `install.py` (planchas del modo Instalación), `library.py`, `reports.py`, `templates.py` |
+| `wireflash/view/` | lienzo del diagrama (`scene.py`, `items.py`, `canvas.py`), modos Armado/Crimpado (`buildsheet.py`, `crimpsheet.py`), modo Instalación (`installmode.py`, `installscene.py`, `installdraw.py`), diálogos y editor de huella (`dialogs.py`, `footprint_editor.py`), `theme.py`, `icons.py` |
+| `wireflash/controller/` | `mainwindow.py` (ventana, menús, modos) y `pdf_export.py` (PDF/SVG y manual de instalación) |
+| `wireflash/i18n.py`, `i18n/wireflash_es.ts` | idiomas (fuente `.ts`; compilado en `wireflash/data/i18n/`) |
 | `wireflash/data/components/` | librería estándar (un JSON por componente) |
 | `librerias/`, `plantillas/`, `ejemplo_arnes.json` | datos de ejemplo |
 | `WireFlash.spec`, `build.bat`, `build-appimage.sh`, `packaging/` | empaquetado |
