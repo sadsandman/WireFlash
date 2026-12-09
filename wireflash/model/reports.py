@@ -1,6 +1,8 @@
 """Reportes derivados del modelo: BOM, tabla de corte y netlist.
 
-Funciones puras sobre un Harness, sin dependencias de la GUI.
+Funciones puras sobre un Harness, sin dependencias de la GUI (QtCore no es
+GUI: se usa solo para traducir las etiquetas visibles de los reportes; sin
+traductor instalado devuelven el texto fuente en inglés).
 """
 
 from __future__ import annotations
@@ -8,9 +10,17 @@ from __future__ import annotations
 import csv
 import io
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+
+from PySide6.QtCore import QCoreApplication
 
 from .harness import Harness
+
+
+def _tr(text: str) -> str:
+    """Traduce una etiqueta de reporte (contexto "reports"; los marcadores
+    para lupdate viven en i18n.py)."""
+    return QCoreApplication.translate("reports", text)
 
 
 @dataclass
@@ -29,10 +39,11 @@ def bill_of_materials(h: Harness) -> list[BomRow]:
 
     # conectores: un renglón por instancia + terminales como subitems
     for c in sorted(h.connectors, key=lambda x: x.ref):
-        pn = c.part_number or "(sin PN)"
+        pn = c.part_number or _tr("(no PN)")
         item_label = f"{c.ref}  —  {pn}"
         desc = " · ".join(x for x in (c.manufacturer, c.description) if x)
-        rows.append(BomRow("Conector", c.sku, item_label, desc, 1, "ud", level=0))
+        rows.append(BomRow(_tr("Connector"), c.sku, item_label, desc, 1,
+                           _tr("pc"), level=0))
         term_sub: dict[tuple[str, str], int] = defaultdict(int)
         for p in c.pins:
             term = c.pin_terminal(p)
@@ -41,7 +52,8 @@ def bill_of_materials(h: Harness) -> list[BomRow]:
                 tdesc = c.terminal_desc if is_default else ""
                 term_sub[(term, tdesc)] += 1
         for (term, tdesc), qty in sorted(term_sub.items()):
-            rows.append(BomRow("  ↳ Terminal", "", term, tdesc, qty, "ud", level=1))
+            rows.append(BomRow("  ↳ " + _tr("Terminal"), "", term, tdesc, qty,
+                               _tr("pc"), level=1))
 
     rows += _cable_wire_rows(h)
     return rows
@@ -55,14 +67,15 @@ def _cable_wire_rows(h: Harness) -> list[BomRow]:
     cab_len: dict[tuple, float] = defaultdict(float)
     cab_desc: dict[tuple, str] = {}
     for c in h.cables:
-        key = (c.sku, c.part_number or "(cable sin PN)")
+        key = (c.sku, c.part_number or _tr("(cable without PN)"))
         cab_qty[key] += 1
         cab_len[key] += c.length_mm
-        cab_desc[key] = f"{c.conductor_count} hilos AWG{c.gauge} · {c.description}".strip()
+        cab_desc[key] = _tr("{0} wires AWG{1} · {2}").format(
+            c.conductor_count, c.gauge, c.description).strip()
     for (sku, pn), qty in sorted(cab_qty.items()):
         length = cab_len[(sku, pn)]
         desc = f"{qty}x · {cab_desc.get((sku, pn), '')}".strip()
-        rows.append(BomRow("Cable", sku, pn, desc,
+        rows.append(BomRow(_tr("Cable"), sku, pn, desc,
                            round(length / 1000.0, 3), "m"))
 
     # hilos sueltos / puenteos
@@ -102,12 +115,13 @@ def _cable_wire_rows(h: Harness) -> list[BomRow]:
         src_cuts[src] += 1
     for src, length in sorted(src_len.items()):
         rows.append(BomRow(
-            "Cable (a corte)", "", src,
-            f"{src_cuts[src]} corte(s) · {src_conductors[src]} conductores",
+            _tr("Cable (to cut)"), "", src,
+            _tr("{0} cut(s) · {1} conductors").format(
+                src_cuts[src], src_conductors[src]),
             round(length / 1000.0, 3), "m"))
     for (g, col), length in sorted(loose_len.items()):
-        rows.append(BomRow("Hilo suelto", "", f"AWG {g} {col}",
-                           f"{loose_qty[(g, col)]} tramos",
+        rows.append(BomRow(_tr("Loose wire"), "", f"AWG {g} {col}",
+                           _tr("{0} piece(s)").format(loose_qty[(g, col)]),
                            round(length / 1000.0, 3), "m"))
     return rows
 
@@ -121,11 +135,12 @@ def purchase_bom(h: Harness) -> list[BomRow]:
     conn_qty: dict[tuple, int] = defaultdict(int)
     conn_desc: dict[tuple, str] = {}
     for c in h.connectors:
-        key = (c.sku, c.part_number or "(sin PN)")
+        key = (c.sku, c.part_number or _tr("(no PN)"))
         conn_qty[key] += 1
         conn_desc[key] = " · ".join(x for x in (c.manufacturer, c.description) if x)
     for (sku, pn), qty in sorted(conn_qty.items()):
-        rows.append(BomRow("Conector", sku, pn, conn_desc[(sku, pn)], qty, "ud"))
+        rows.append(BomRow(_tr("Connector"), sku, pn, conn_desc[(sku, pn)],
+                           qty, _tr("pc")))
 
     # terminales totalizados por PN (de los pines de los conectores)
     term_qty: dict[str, int] = defaultdict(int)
@@ -139,7 +154,8 @@ def purchase_bom(h: Harness) -> list[BomRow]:
             if not p.terminal.strip() and term not in term_desc:
                 term_desc[term] = c.terminal_desc
     for pn, qty in sorted(term_qty.items()):
-        rows.append(BomRow("Terminal", "", pn, term_desc.get(pn, ""), qty, "ud"))
+        rows.append(BomRow(_tr("Terminal"), "", pn, term_desc.get(pn, ""),
+                           qty, _tr("pc")))
 
     rows += _cable_wire_rows(h)
     return rows
@@ -232,7 +248,7 @@ def cut_list(h: Harness) -> list[CutRow]:
         if not w.is_loose:
             continue
         g, col = h.wire_style(w)
-        cable = w.source_cable or ("PUENTEO" if w.is_jumper else "")
+        cable = w.source_cable or (_tr("JUMPER") if w.is_jumper else "")
         signal = w.signal
         if w.is_jumper and w.extra_length_mm:
             signal = (signal + " " if signal else "") + f"(+{w.extra_length_mm:.0f}mm)"
@@ -263,12 +279,282 @@ def netlist(h: Harness) -> list[tuple[str, list[str]]]:
     return out
 
 
+# ----- hojas de armado (modo Armado, una por cable) --------------------
+
+@dataclass
+class BuildEnd:
+    """Un extremo de conductor en la hoja de armado."""
+    label: str = ""          # "J1:1" (vacío = conductor sin conectar)
+    terminal: str = ""       # PN efectivo del terminal/contacto (o vacío)
+
+
+@dataclass
+class BuildRow:
+    index: int               # número de conductor (1-based) o correlativo
+    color: str
+    gauge: str
+    signal: str
+    length_mm: float
+    a: BuildEnd
+    b: BuildEnd
+    origin: str = ""         # hilos sueltos: cable de origen o "JUMPER"
+
+
+@dataclass
+class BuildSheet:
+    """Instrucción de fabricación de UN cable físico (o de los hilos
+    sueltos/puenteos del ensamblaje). Se genera del diagrama: misma fuente
+    de verdad, otra representación (como esquema→PCB)."""
+    kind: str                # "cable" | "loose"
+    ref: str = ""            # "C1" (vacío en la hoja de sueltos)
+    cable_type: str = ""
+    gauge: str = ""
+    length_mm: float = 0.0
+    rows: list[BuildRow] = field(default_factory=list)
+
+
+def _end_info(h: Harness, ep) -> BuildEnd:
+    if ep is None:
+        return BuildEnd()
+    if ep.kind == "conn":
+        c = h.connector_by_id(ep.node)
+        p = c.pin_by_id(ep.port) if c else None
+        term = c.pin_terminal(p) if (c and p) else ""
+        return BuildEnd(label=h.endpoint_label(ep), terminal=term)
+    return BuildEnd(label=h.endpoint_label(ep))
+
+
+def build_sheets(h: Harness) -> list[BuildSheet]:
+    """Una hoja por cable colocado (con al menos un conductor conectado) más,
+    si los hay, una hoja final con los hilos sueltos/puenteos."""
+    sheets: list[BuildSheet] = []
+
+    for cab in h.cables:
+        rows: list[BuildRow] = []
+        connected = False
+        for i in range(cab.conductor_count):
+            left = h.counterpart(cab.id, f"{i}:L")
+            right = h.counterpart(cab.id, f"{i}:R")
+            connected = connected or bool(left or right)
+            signal = ""
+            for side in ("L", "R"):
+                for w in h.wires_on_port(cab.id, f"{i}:{side}"):
+                    signal = signal or w.signal
+            rows.append(BuildRow(
+                index=i + 1, color=cab.conductor_color(i), gauge=cab.gauge,
+                signal=signal, length_mm=cab.length_mm,
+                a=_end_info(h, left), b=_end_info(h, right)))
+        if connected:
+            sheets.append(BuildSheet(
+                kind="cable", ref=cab.ref, cable_type=cab.cable_type,
+                gauge=cab.gauge, length_mm=cab.length_mm, rows=rows))
+
+    loose: list[BuildRow] = []
+    for w in h.wires:
+        if not w.is_loose:
+            continue
+        g, col = h.wire_style(w)
+        origin = w.source_cable or (_tr("JUMPER") if w.is_jumper else "")
+        loose.append(BuildRow(
+            index=len(loose) + 1, color=col, gauge=g, signal=w.signal,
+            length_mm=w.total_length_mm,
+            a=_end_info(h, w.a), b=_end_info(h, w.b), origin=origin))
+    if loose:
+        sheets.append(BuildSheet(kind="loose", rows=loose))
+    return sheets
+
+
+# ----- hojas de crimpado (una por puenteo / red electrica) -------------
+
+@dataclass
+class CrimpTerm:
+    """Extremo a crimpear: pin de conector con su terminal efectivo. Lleva los
+    datos de catálogo del conector (imagen por nickname+ruta relativa) para
+    que la vista pueda dibujarlo; la imagen del TERMINAL se resuelve por PN
+    desde las librerías registradas (solo se muestra en esta vista)."""
+    conn_ref: str
+    pin: str
+    pin_name: str = ""
+    terminal: str = ""        # PN efectivo del terminal ("" = sin terminal)
+    conn_pn: str = ""
+    conn_desc: str = ""
+    conn_library: str = ""
+    conn_image: str = ""
+
+
+@dataclass
+class CrimpSeg:
+    """Tramo físico de un ramal: un hilo suelto o un conductor de cable."""
+    kind: str                 # "wire" | "cable"
+    color: str
+    gauge: str
+    length_mm: float
+    ref: str = ""             # cable: "W1" (vacío en hilos sueltos)
+    detail: str = ""          # cable: tipo legible; hilo: cable de origen
+
+
+@dataclass
+class CrimpBranch:
+    """Ramal desde la zona de empalmes hacia un extremo."""
+    segs: list[CrimpSeg] = field(default_factory=list)
+    end: CrimpTerm | None = None   # None = ramal que muere sin conector
+
+
+@dataclass
+class CrimpSheet:
+    """Instrucción de crimpado de UNA red eléctrica (puenteo): sus extremos
+    con conector+terminal y los tramos que los unen. ``splices`` vacío =
+    red en cadena (se dibuja lineal con ``chain``); con empalmes se dibujan
+    ``branches`` alrededor de la zona de empalmes."""
+    title: str
+    signal: str = ""
+    splices: list[str] = field(default_factory=list)
+    chain: list = field(default_factory=list)      # CrimpTerm|None y CrimpSeg alternados
+    branches: list[CrimpBranch] = field(default_factory=list)
+
+
+def _crimp_term(h: Harness, key) -> CrimpTerm | None:
+    _, node, port = key
+    c = h.connector_by_id(node)
+    p = c.pin_by_id(port) if c else None
+    if not c or not p:
+        return None
+    return CrimpTerm(
+        conn_ref=c.ref, pin=p.number, pin_name=p.name,
+        terminal=c.pin_terminal(p), conn_pn=c.part_number,
+        conn_desc=c.description, conn_library=c.library, conn_image=c.image)
+
+
+def _net_edges(h: Harness, keys: set) -> list[tuple]:
+    """Aristas físicas de la red: (key_a, key_b, CrimpSeg)."""
+    edges: list[tuple] = []
+    for w in h.wires:
+        ka, kb = w.a.key(), w.b.key()
+        if ka in keys and kb in keys:
+            g, col = h.wire_style(w)
+            edges.append((ka, kb, CrimpSeg(
+                "wire", col, g, w.total_length_mm, "", w.source_cable)))
+    for cab in h.cables:
+        for i in range(cab.conductor_count):
+            kl = ("cable", cab.id, f"{i}:L")
+            kr = ("cable", cab.id, f"{i}:R")
+            if kl in keys and kr in keys:
+                edges.append((kl, kr, CrimpSeg(
+                    "cable", cab.conductor_color(i), cab.gauge,
+                    cab.length_mm, cab.ref, cab.type_label())))
+    return edges
+
+
+def crimp_sheets(h: Harness) -> list[CrimpSheet]:
+    """Una hoja por red eléctrica con al menos un pin de conector: el detalle
+    de crimpado de cada puenteo (extremos, terminales, tramos y empalmes).
+    Se genera del diagrama, como las hojas de armado (misma fuente de
+    verdad). Redes sin empalme salen como CADENA (extremo·tramos·extremo,
+    con pines intermedios si un pin encadena dos hilos); redes con empalme
+    salen como RAMALES desde la zona de empalmes."""
+    from .harness import Endpoint
+
+    sheets: list[CrimpSheet] = []
+    for i, net in enumerate(h.nets(), start=1):
+        keys = set(net)
+        if not any(k[0] == "conn" for k in keys):
+            continue
+        edges = _net_edges(h, keys)
+        if not edges:
+            continue
+
+        adj: dict[tuple, list[int]] = defaultdict(list)
+        for ei, (ka, kb, _seg) in enumerate(edges):
+            adj[ka].append(ei)
+            adj[kb].append(ei)
+
+        def other_end(ei: int, k):
+            ka, kb, _ = edges[ei]
+            return kb if k == ka else ka
+
+        # nombre de la red: primera señal encontrada (hilo o pin) o NET n
+        signal = ""
+        for w in h.wires:
+            if w.a.key() in keys and w.signal:
+                signal = w.signal
+                break
+        if not signal:
+            for k in sorted(k for k in keys if k[0] == "conn"):
+                c = h.connector_by_id(k[1])
+                p = c.pin_by_id(k[2]) if c else None
+                if p and p.name:
+                    signal = p.name
+                    break
+        title = signal or f"NET{i}"
+
+        splice_keys = sorted(
+            (k for k in keys if k[0] == "splice"),
+            key=lambda k: h.endpoint_label(Endpoint(*k)))
+        splice_refs = [h.endpoint_label(Endpoint(*k)) for k in splice_keys]
+        visited: set[int] = set()
+
+        def walk(start_key, first_edge: int):
+            """Recorre desde ``start_key`` por ``first_edge`` hasta un pin de
+            conector, otro empalme o un extremo muerto. Devuelve (segs, key
+            final o None)."""
+            segs: list[CrimpSeg] = []
+            cur = start_key
+            ei = first_edge
+            while True:
+                visited.add(ei)
+                segs.append(edges[ei][2])
+                cur = other_end(ei, cur)
+                if cur[0] in ("conn", "splice"):
+                    return segs, cur
+                nxt = [e for e in adj[cur] if e not in visited]
+                if not nxt:
+                    return segs, None
+                ei = nxt[0]
+
+        if splice_keys:
+            branches: list[CrimpBranch] = []
+            for sk in splice_keys:
+                for ei in adj[sk]:
+                    if ei in visited:
+                        continue
+                    segs, endk = walk(sk, ei)
+                    if endk is not None and endk[0] == "splice":
+                        continue    # unión interna entre empalmes: dentro de la zona
+                    end = _crimp_term(h, endk) if endk else None
+                    branches.append(CrimpBranch(segs=segs, end=end))
+            branches.sort(key=lambda b: (b.end is None,
+                                         (b.end.conn_ref, b.end.pin) if b.end else ("", "")))
+            sheets.append(CrimpSheet(title=title, signal=signal,
+                                     splices=splice_refs, branches=branches))
+            continue
+
+        # red en cadena: arrancar en un pin con UNA sola arista (o cualquiera)
+        conn_keys = sorted((k for k in keys if k[0] == "conn"),
+                           key=lambda k: h.endpoint_label(Endpoint(*k)))
+        start = next((k for k in conn_keys if len(adj[k]) == 1), conn_keys[0])
+        chain: list = [_crimp_term(h, start)]
+        cur = start
+        while True:
+            nxt = [e for e in adj[cur] if e not in visited]
+            if not nxt:
+                break
+            segs, endk = walk(cur, nxt[0])
+            chain.extend(segs)
+            chain.append(_crimp_term(h, endk) if endk else None)
+            if endk is None:
+                break
+            cur = endk
+        sheets.append(CrimpSheet(title=title, signal=signal, chain=chain))
+    return sheets
+
+
 # ----- exportadores CSV ------------------------------------------------
 
 def bom_to_csv(h: Harness) -> str:
     buf = io.StringIO()
     w = csv.writer(buf)
-    w.writerow(["Categoria", "SKU", "Item", "Descripcion", "Cantidad", "Unidad"])
+    w.writerow([_tr("Category"), "SKU", _tr("Item"), _tr("Description"),
+                _tr("Quantity"), _tr("Unit")])
     for r in bill_of_materials(h):
         w.writerow([r.category, r.sku, r.item, r.description, r.qty, r.unit])
     return buf.getvalue()
@@ -277,7 +563,8 @@ def bom_to_csv(h: Harness) -> str:
 def purchase_bom_to_csv(h: Harness) -> str:
     buf = io.StringIO()
     w = csv.writer(buf)
-    w.writerow(["Categoria", "SKU", "PartNumber", "Descripcion", "Cantidad", "Unidad"])
+    w.writerow([_tr("Category"), "SKU", "PartNumber", _tr("Description"),
+                _tr("Quantity"), _tr("Unit")])
     for r in purchase_bom(h):
         w.writerow([r.category, r.sku, r.item, r.description, r.qty, r.unit])
     return buf.getvalue()
@@ -286,7 +573,8 @@ def purchase_bom_to_csv(h: Harness) -> str:
 def cut_list_to_csv(h: Harness) -> str:
     buf = io.StringIO()
     w = csv.writer(buf)
-    w.writerow(["Cable", "Senal", "AWG", "Color", "Longitud(mm)", "Desde", "Hasta"])
+    w.writerow([_tr("Cable"), _tr("Signal"), "AWG", _tr("Color"),
+                _tr("Length(mm)"), _tr("From"), _tr("To")])
     for r in cut_list(h):
         w.writerow([r.cable, r.signal, r.gauge, r.color, r.length_mm,
                     r.from_end, r.to_end])
@@ -296,7 +584,7 @@ def cut_list_to_csv(h: Harness) -> str:
 def netlist_to_csv(h: Harness) -> str:
     buf = io.StringIO()
     w = csv.writer(buf)
-    w.writerow(["Net", "Pines"])
+    w.writerow(["Net", _tr("Pins")])
     for name, labels in netlist(h):
         w.writerow([name, " , ".join(labels)])
     return buf.getvalue()

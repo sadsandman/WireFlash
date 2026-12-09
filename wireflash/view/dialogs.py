@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import QRectF, Qt
+from PySide6.QtCore import QCoreApplication, QRectF, Qt, QT_TRANSLATE_NOOP
 from PySide6.QtGui import QColor, QFont, QPainter
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -35,13 +35,18 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+from ..i18n import LANGUAGES, SYSTEM
 from ..model import ASSEMBLY_FIELDS, Cable, Connector, Pin
 from . import items, theme
 
 # Campos fijos descriptivos que viven en la tabla de campos del editor:
 # (atributo del modelo, etiqueta por defecto). El nombre es renombrable.
-_FIELD_DEFS = [("sku", "SKU"), ("manufacturer", "Fabricante"),
-               ("description", "Descripción")]
+# Las etiquetas se traducen al mostrarse (contexto ComponentEditorDialog).
+_FIELD_DEFS = [
+    ("sku", QT_TRANSLATE_NOOP("ComponentEditorDialog", "SKU")),
+    ("manufacturer", QT_TRANSLATE_NOOP("ComponentEditorDialog", "Manufacturer")),
+    ("description", QT_TRANSLATE_NOOP("ComponentEditorDialog", "Description")),
+]
 
 from ..model.library import CablePart, ComponentLibrary, Part, TerminalPart
 
@@ -51,25 +56,26 @@ class ProjectInfoDialog(QDialog):
 
     def __init__(self, project, parent=None) -> None:
         super().__init__(parent)
-        self.setWindowTitle("Datos del proyecto")
+        self.setWindowTitle(self.tr("Project information"))
         self.resize(440, 220)
         self.project = project
         lay = QVBoxLayout(self)
         form = QFormLayout()
         self.name = QLineEdit(project.name)
-        form.addRow("Nombre del proyecto", self.name)
+        form.addRow(self.tr("Project name"), self.name)
         self.author = QLineEdit(project.author)
-        form.addRow("Autor", self.author)
+        form.addRow(self.tr("Author"), self.author)
         self.version = QLineEdit(project.version)
-        self.version.setPlaceholderText("p.ej. 1.0, Rev A")
-        form.addRow("Versión", self.version)
+        self.version.setPlaceholderText(self.tr("e.g. 1.0, Rev A"))
+        form.addRow(self.tr("Version"), self.version)
         logo_row = QHBoxLayout()
         self.logo = QLineEdit(project.logo)
-        self.logo.setPlaceholderText("ruta a logo (PNG/JPG) para el cajetín genérico")
-        lbtn = QPushButton("Examinar…"); lbtn.clicked.connect(self._pick_logo)
+        self.logo.setPlaceholderText(
+            self.tr("path to a logo (PNG/JPG) for the generic title block"))
+        lbtn = QPushButton(self.tr("Browse…")); lbtn.clicked.connect(self._pick_logo)
         logo_row.addWidget(self.logo); logo_row.addWidget(lbtn)
         w = QWidget(); w.setLayout(logo_row)
-        form.addRow("Logo", w)
+        form.addRow(self.tr("Logo"), w)
         lay.addLayout(form)
         bb = QDialogButtonBox(QDialogButtonBox.Save | QDialogButtonBox.Cancel)
         bb.accepted.connect(self._save); bb.rejected.connect(self.reject)
@@ -77,7 +83,8 @@ class ProjectInfoDialog(QDialog):
 
     def _pick_logo(self):
         path, _ = QFileDialog.getOpenFileName(
-            self, "Logo", "", "Imágenes (*.png *.jpg *.jpeg *.bmp *.svg)")
+            self, self.tr("Logo"), "",
+            self.tr("Images (*.png *.jpg *.jpeg *.bmp *.svg)"))
         if path:
             self.logo.setText(path)
 
@@ -96,7 +103,7 @@ class PdfExportDialog(QDialog):
     def __init__(self, parent=None, page_name: str = "A4",
                  landscape: bool = False) -> None:
         super().__init__(parent)
-        self.setWindowTitle("Exportar PDF")
+        self.setWindowTitle(self.tr("Export PDF"))
         self.resize(440, 220)
         lay = QVBoxLayout(self)
         form = QFormLayout()
@@ -104,26 +111,27 @@ class PdfExportDialog(QDialog):
         # preseleccionar el tamaño/orientación de hoja ya configurados
         if page_name in ("A4", "A3", "A2", "A1"):
             self.size.setCurrentText(page_name)
-        form.addRow("Tamaño de hoja", self.size)
+        form.addRow(self.tr("Page size"), self.size)
         self.orient = QComboBox()
-        self.orient.addItem("Vertical", False)
-        self.orient.addItem("Horizontal", True)
+        self.orient.addItem(self.tr("Portrait"), False)
+        self.orient.addItem(self.tr("Landscape"), True)
         self.orient.setCurrentIndex(1 if landscape else 0)
-        form.addRow("Orientación", self.orient)
+        form.addRow(self.tr("Orientation"), self.orient)
         self.template = QComboBox()
-        self.template.addItem("Genérica (marco + cajetín)", "generic")
-        self.template.addItem("Plantilla SVG…", "svg")
+        self.template.addItem(self.tr("Generic (frame + title block)"), "generic")
+        self.template.addItem(self.tr("SVG template…"), "svg")
         self.template.currentIndexChanged.connect(self._update)
-        form.addRow("Plantilla", self.template)
+        form.addRow(self.tr("Template"), self.template)
         svg_row = QHBoxLayout()
-        self.svg = QLineEdit(); self.svg.setPlaceholderText("ruta a plantilla .svg")
-        sbtn = QPushButton("Examinar…"); sbtn.clicked.connect(self._pick_svg)
+        self.svg = QLineEdit()
+        self.svg.setPlaceholderText(self.tr("path to an .svg template"))
+        sbtn = QPushButton(self.tr("Browse…")); sbtn.clicked.connect(self._pick_svg)
         svg_row.addWidget(self.svg); svg_row.addWidget(sbtn)
         self.svg_w = QWidget(); self.svg_w.setLayout(svg_row)
-        form.addRow("Archivo SVG", self.svg_w)
+        form.addRow(self.tr("SVG file"), self.svg_w)
         lay.addLayout(form)
-        hint = QLabel("La plantilla SVG admite {{project}} {{assembly}} {{author}} "
-                      "{{version}} {{date}} {{page}} {{pages}}.")
+        hint = QLabel(self.tr("The SVG template supports {{project}} {{assembly}} "
+                              "{{author}} {{version}} {{date}} {{page}} {{pages}}."))
         hint.setWordWrap(True); hint.setStyleSheet("color:#90a4ae;")
         lay.addWidget(hint)
         bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
@@ -135,7 +143,8 @@ class PdfExportDialog(QDialog):
         self.svg_w.setEnabled(self.template.currentData() == "svg")
 
     def _pick_svg(self):
-        path, _ = QFileDialog.getOpenFileName(self, "Plantilla SVG", "", "SVG (*.svg)")
+        path, _ = QFileDialog.getOpenFileName(
+            self, self.tr("SVG template"), "", self.tr("SVG (*.svg)"))
         if path:
             self.svg.setText(path)
 
@@ -176,7 +185,7 @@ class _ColorButton(QPushButton):
         # stylesheet con su color de fondo y el QColorDialog lo heredaría
         # (salía todo el diálogo pintado de ese color).
         c = QColorDialog.getColor(QColor(self._color), self.window(),
-                                  "Elegir color")
+                                  self.tr("Choose color"))
         if c.isValid():
             self.set_color(c.name())
 
@@ -242,7 +251,7 @@ class PreferencesDialog(QDialog):
 
     def __init__(self, values: dict, on_apply=None, parent=None) -> None:
         super().__init__(parent)
-        self.setWindowTitle("Preferencias")
+        self.setWindowTitle(self.tr("Preferences"))
         self.resize(860, 580)
         self._v = values
         self._on_apply = on_apply
@@ -256,22 +265,21 @@ class PreferencesDialog(QDialog):
         split.addWidget(self._pages, 1)
         lay.addLayout(split, 1)
 
-        self._add_page("General", self._page_general())
-        self._add_page("Apariencia", self._page_appearance())
-        self._add_page("Colores", self._page_colors())
-        self._add_page("Impresión y exportación", self._page_pdf())
-        self._add_page("Librerías", self._page_libraries())
-        self._add_page("Atajos de teclado", self._page_shortcuts())
+        self._page_keys: list[str] = []
+        self._add_page("general", self.tr("General"), self._page_general())
+        self._add_page("appearance", self.tr("Appearance"), self._page_appearance())
+        self._add_page("colors", self.tr("Colors"), self._page_colors())
+        self._add_page("pdf", self.tr("Printing and export"), self._page_pdf())
+        self._add_page("libraries", self.tr("Libraries"), self._page_libraries())
+        self._add_page("shortcuts", self.tr("Keyboard shortcuts"),
+                       self._page_shortcuts())
         self._cats.currentRowChanged.connect(self._pages.setCurrentIndex)
         self._cats.setCurrentRow(0)
 
         bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel
                               | QDialogButtonBox.Apply)
         bb.accepted.connect(self.accept); bb.rejected.connect(self.reject)
-        bb.button(QDialogButtonBox.Ok).setText("Aceptar")
-        bb.button(QDialogButtonBox.Cancel).setText("Cancelar")
         apply_btn = bb.button(QDialogButtonBox.Apply)
-        apply_btn.setText("Aplicar")
         apply_btn.clicked.connect(self._apply)
         lay.addWidget(bb)
 
@@ -280,16 +288,16 @@ class PreferencesDialog(QDialog):
         if self._on_apply is not None:
             self._on_apply(self.result_values())
 
-    def _add_page(self, title: str, page: QWidget) -> None:
+    def _add_page(self, key: str, title: str, page: QWidget) -> None:
+        self._page_keys.append(key)
         self._cats.addItem(QListWidgetItem(title))
         self._pages.addWidget(page)
 
-    def show_page(self, title: str) -> None:
-        """Abre el diálogo directamente en la categoría indicada."""
-        for i in range(self._cats.count()):
-            if self._cats.item(i).text() == title:
-                self._cats.setCurrentRow(i)
-                return
+    def show_page(self, key: str) -> None:
+        """Abre el diálogo directamente en la categoría indicada (por clave
+        estable, independiente del idioma: "general", "pdf", "libraries"…)."""
+        if key in self._page_keys:
+            self._cats.setCurrentRow(self._page_keys.index(key))
 
     @staticmethod
     def _hint(text: str) -> QLabel:
@@ -297,40 +305,55 @@ class PreferencesDialog(QDialog):
         lbl.setWordWrap(True); lbl.setStyleSheet("color:#90a4ae;")
         return lbl
 
-    # ----- página: General (fuente y autoguardado) --------------------
+    # ----- página: General (idioma, fuente y autoguardado) -------------
     def _page_general(self) -> QWidget:
         v = self._v
         page = QWidget(); lay = QVBoxLayout(page)
 
-        grp = QGroupBox("Fuente del texto")
+        lgrp = QGroupBox(self.tr("Language"))
+        lf = QFormLayout(lgrp)
+        self.lang_combo = QComboBox()
+        self.lang_combo.addItem(self.tr("System default"), SYSTEM)
+        for code, label in LANGUAGES.items():
+            self.lang_combo.addItem(label, code)
+        idx = self.lang_combo.findData(v.get("language", SYSTEM))
+        if idx >= 0:
+            self.lang_combo.setCurrentIndex(idx)
+        lf.addRow(self.tr("Interface language"), self.lang_combo)
+        lay.addWidget(lgrp)
+        lay.addWidget(self._hint(
+            self.tr("The language change takes effect after restarting the "
+                    "application.")))
+
+        grp = QGroupBox(self.tr("Text font"))
         gf = QFormLayout(grp)
         self.font_combo = QFontComboBox()
         self.font_combo.setEditable(False)   # droplist simple, sin campo de texto
         self.font_combo.setCurrentFont(
             QFont(v["font_family"] or v["sys_font_family"]))
-        gf.addRow("Familia", self.font_combo)
+        gf.addRow(self.tr("Family"), self.font_combo)
         self.font_pt = QSpinBox()
         self.font_pt.setRange(theme.MIN_UI_PT, theme.MAX_UI_PT)
         self.font_pt.setSuffix(" pt")
         self.font_pt.setValue(v["font_pt"] or v["sys_font_pt"])
-        gf.addRow("Tamaño", self.font_pt)
+        gf.addRow(self.tr("Size"), self.font_pt)
         # estado inicial del selector: si el usuario no lo toca y ya venía en
         # "fuente del sistema", se mantiene así (sin fijar una explícita)
         self._font_was_system = not (v["font_family"] or v["font_pt"])
         self._font_init = (self.font_combo.currentFont().family(),
                            self.font_pt.value())
-        rst = QPushButton("Usar fuente del sistema")
+        rst = QPushButton(self.tr("Use system font"))
         rst.clicked.connect(self._reset_font)
         gf.addRow("", rst)
         lay.addWidget(grp)
         lay.addWidget(self._hint(
-            "La familia se aplica a toda la interfaz y también al texto del "
-            "diagrama. El tamaño afecta a menús, paneles y diálogos (el texto "
-            "del lienzo se controla con la escala de gráficos)."))
+            self.tr("The family applies to the whole interface and also to the "
+                    "diagram text. The size affects menus, panels and dialogs "
+                    "(canvas text is controlled by the graphics scale).")))
 
-        agrp = QGroupBox("Autoguardado / recuperación")
+        agrp = QGroupBox(self.tr("Autosave / recovery"))
         av = QVBoxLayout(agrp)
-        self.autosave_cb = QCheckBox("Autoguardado (recuperación ante cuelgues)")
+        self.autosave_cb = QCheckBox(self.tr("Autosave (crash recovery)"))
         self.autosave_cb.setChecked(v["autosave_enabled"])
         av.addWidget(self.autosave_cb)
         arow = QHBoxLayout()
@@ -338,15 +361,16 @@ class PreferencesDialog(QDialog):
         self.autosave_spin.setRange(theme.MIN_AUTOSAVE_MIN, theme.MAX_AUTOSAVE_MIN)
         self.autosave_spin.setSuffix(" min")
         self.autosave_spin.setValue(v["autosave_min"])
-        arow.addWidget(QLabel("Guardar copia cada"))
+        arow.addWidget(QLabel(self.tr("Save a copy every")))
         arow.addWidget(self.autosave_spin)
         arow.addStretch(1)
         av.addLayout(arow)
         self.autosave_cb.toggled.connect(self.autosave_spin.setEnabled)
         self.autosave_spin.setEnabled(v["autosave_enabled"])
         av.addWidget(self._hint(
-            "Guarda una copia de recuperación en segundo plano. Si el programa "
-            "se cierra por un cuelgue, al reabrir se ofrece restaurar."))
+            self.tr("Saves a recovery copy in the background. If the program "
+                    "closes after a crash, restoring it is offered on the next "
+                    "start.")))
         lay.addWidget(agrp)
         lay.addStretch(1)
         return page
@@ -360,18 +384,18 @@ class PreferencesDialog(QDialog):
         v = self._v
         page = QWidget(); lay = QVBoxLayout(page)
 
-        grp = QGroupBox("Tema de la interfaz")
+        grp = QGroupBox(self.tr("Interface theme"))
         gf = QFormLayout(grp)
         self.theme_combo = QComboBox()
-        for name, spec in theme.THEMES.items():
-            self.theme_combo.addItem(spec["label"], name)
+        for name in theme.THEMES:
+            self.theme_combo.addItem(theme.theme_label(name), name)
         idx = self.theme_combo.findData(v["theme"])
         if idx >= 0:
             self.theme_combo.setCurrentIndex(idx)
-        gf.addRow("Tema", self.theme_combo)
+        gf.addRow(self.tr("Theme"), self.theme_combo)
         lay.addWidget(grp)
 
-        sgrp = QGroupBox("Lienzo")
+        sgrp = QGroupBox(self.tr("Canvas"))
         sf = QFormLayout(sgrp)
         row = QHBoxLayout()
         self.scale_slider = QSlider(Qt.Horizontal)
@@ -388,20 +412,20 @@ class PreferencesDialog(QDialog):
         self.scale_spin.valueChanged.connect(self.scale_slider.setValue)
         row.addWidget(self.scale_slider, 1)
         row.addWidget(self.scale_spin)
-        sf.addRow("Escala de gráficos", _wrap(row))
+        sf.addRow(self.tr("Graphics scale"), _wrap(row))
         lay.addWidget(sgrp)
         lay.addWidget(self._hint(
-            "La escala afecta a todo lo dibujado (conectores, cables, "
-            "terminales). La hoja mantiene su tamaño físico: con una escala "
-            "menor caben más componentes."))
+            self.tr("The scale affects everything drawn (connectors, wires, "
+                    "terminals). The sheet keeps its physical size: with a "
+                    "smaller scale more components fit.")))
 
-        rgrp = QGroupBox("Reportes")
+        rgrp = QGroupBox(self.tr("Reports"))
         rf = QFormLayout(rgrp)
         self.report_spin = QSpinBox()
         self.report_spin.setRange(theme.MIN_REPORT_PT, theme.MAX_REPORT_PT)
         self.report_spin.setSuffix(" pt")
         self.report_spin.setValue(v["report_pt"])
-        rf.addRow("Texto de las tablas (BOM/corte/netlist)", self.report_spin)
+        rf.addRow(self.tr("Table text (BOM/cut list/netlist)"), self.report_spin)
         lay.addWidget(rgrp)
         lay.addStretch(1)
         return page
@@ -417,17 +441,18 @@ class PreferencesDialog(QDialog):
         def_screen, def_print = theme.default_palettes()
         tabs.addTab(self._palette_tab(
             self._v["palette_screen"], def_screen, self.screen_btns,
-            self._pv_screen), "Visualización")
+            self._pv_screen), self.tr("Display"))
         tabs.addTab(self._palette_tab(
             self._v["palette_print"], def_print, self.print_btns,
-            self._pv_print), "Impresión (PDF)")
+            self._pv_print), self.tr("Printing (PDF)"))
         lay.addWidget(tabs, 1)
         lay.addWidget(self._hint(
-            "Colores por rol de los componentes del diagrama. «Visualización» "
-            "se usa en el lienzo; «Impresión» al exportar/previsualizar el PDF. "
-            "La muestra de la derecha se actualiza en vivo; con «Aplicar» se "
-            "ve en el proyecto sin cerrar. El color de cada conector viene de "
-            "su componente; el de los hilos, de su código de color."))
+            self.tr("Per-role colors of the diagram components. “Display” is "
+                    "used on the canvas; “Printing” when exporting/previewing "
+                    "the PDF. The sample on the right updates live; “Apply” "
+                    "shows it on the project without closing. Each connector's "
+                    "color comes from its component; wire colors, from their "
+                    "color code.")))
         self._refresh_previews()
         return page
 
@@ -440,20 +465,20 @@ class PreferencesDialog(QDialog):
             btn = _ColorButton(current.get(key, defaults[key]),
                                on_change=self._refresh_previews)
             btns[key] = btn
-            form.addRow(theme.PALETTE_LABELS[key], btn)
+            form.addRow(theme.palette_label(key), btn)
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setWidget(inner)
         left.addWidget(scroll, 1)
         row = QHBoxLayout()
-        rst = QPushButton("Restablecer predeterminados")
+        rst = QPushButton(self.tr("Reset to defaults"))
         rst.clicked.connect(
             lambda: [b.set_color(defaults[k]) for k, b in btns.items()])
         row.addWidget(rst); row.addStretch(1)
         left.addLayout(row)
         split.addLayout(left, 1)
         pv = QVBoxLayout()
-        pv.addWidget(QLabel("Muestra:"))
+        pv.addWidget(QLabel(self.tr("Preview:")))
         pv.addWidget(preview, 1)
         split.addLayout(pv, 1)
         return tab
@@ -471,45 +496,54 @@ class PreferencesDialog(QDialog):
         v = self._v
         page = QWidget(); lay = QVBoxLayout(page)
 
-        sgrp = QGroupBox("Hojas a incluir (PDF, SVG y vistas previas)")
+        sgrp = QGroupBox(self.tr("Sheets to include (PDF, SVG and previews)"))
         sv = QVBoxLayout(sgrp)
         self.include_bom_cb = QCheckBox(
-            "BOM de compras (hoja inicial de lista de materiales)")
+            self.tr("Purchasing BOM (initial bill of materials sheet)"))
         self.include_bom_cb.setChecked(v.get("pdf_include_bom", True))
         sv.addWidget(self.include_bom_cb)
-        self.include_cut_cb = QCheckBox("Tabla de corte (hilos y longitudes)")
+        self.include_cut_cb = QCheckBox(self.tr("Cut list (wires and lengths)"))
         self.include_cut_cb.setChecked(v.get("pdf_include_cut", False))
         sv.addWidget(self.include_cut_cb)
+        self.include_build_cb = QCheckBox(
+            self.tr("Build sheets (one per cable, from Build mode)"))
+        self.include_build_cb.setChecked(v.get("pdf_include_build", False))
+        sv.addWidget(self.include_build_cb)
+        self.include_crimp_cb = QCheckBox(
+            self.tr("Crimping sheets (one per jumper, from Crimping view)"))
+        self.include_crimp_cb.setChecked(v.get("pdf_include_crimp", False))
+        sv.addWidget(self.include_crimp_cb)
         sv.addWidget(self._hint(
-            "El diagrama se incluye siempre. Cada ensamblaje exporta sus "
-            "hojas en este orden: BOM · tabla de corte · diagrama."))
+            self.tr("The diagram is always included. Each assembly exports its "
+                    "sheets in this order: BOM · cut list · diagram · build "
+                    "sheets · crimping sheets.")))
         lay.addWidget(sgrp)
 
-        grp = QGroupBox("Texto del PDF exportado")
+        grp = QGroupBox(self.tr("Exported PDF text"))
         gf = QFormLayout(grp)
         self.pdf_bom_spin = QSpinBox()
         self.pdf_bom_spin.setRange(theme.MIN_PDF_BOM_PT, theme.MAX_PDF_BOM_PT)
         self.pdf_bom_spin.setSuffix(" pt")
         self.pdf_bom_spin.setValue(v["pdf_bom_pt"])
-        gf.addRow("Tablas (BOM)", self.pdf_bom_spin)
+        gf.addRow(self.tr("Tables (BOM)"), self.pdf_bom_spin)
         self.pdf_title_spin = QSpinBox()
         self.pdf_title_spin.setRange(theme.MIN_PDF_PCT, theme.MAX_PDF_PCT)
         self.pdf_title_spin.setSuffix(" %")
         self.pdf_title_spin.setSingleStep(10)
         self.pdf_title_spin.setValue(v["pdf_title_pct"])
-        gf.addRow("Cajetín", self.pdf_title_spin)
+        gf.addRow(self.tr("Title block"), self.pdf_title_spin)
         self.pdf_diagram_spin = QSpinBox()
         self.pdf_diagram_spin.setRange(theme.MIN_PDF_PCT, theme.MAX_PDF_PCT)
         self.pdf_diagram_spin.setSuffix(" %")
         self.pdf_diagram_spin.setSingleStep(10)
         self.pdf_diagram_spin.setValue(v["pdf_diagram_pct"])
-        gf.addRow("Diagrama (conectores)", self.pdf_diagram_spin)
+        gf.addRow(self.tr("Diagram (connectors)"), self.pdf_diagram_spin)
         lay.addWidget(grp)
         lay.addWidget(self._hint(
-            "Afecta al PDF y a su vista previa. El diagrama se imprime tal "
-            "cual la hoja del diseño (mismas posiciones y tamaños); el % "
-            "actúa como zoom. Los colores de impresión se cambian en la "
-            "categoría «Colores»."))
+            self.tr("Affects the PDF and its preview. The diagram prints "
+                    "exactly as laid out on the design sheet (same positions "
+                    "and sizes); the % acts as a zoom. Printing colors are "
+                    "changed in the “Colors” category.")))
         lay.addStretch(1)
         return page
 
@@ -517,7 +551,7 @@ class PreferencesDialog(QDialog):
     def _page_shortcuts(self) -> QWidget:
         page = QWidget(); lay = QVBoxLayout(page)
         table = QTableWidget(0, 2)
-        table.setHorizontalHeaderLabels(["Acción", "Atajo"])
+        table.setHorizontalHeaderLabels([self.tr("Action"), self.tr("Shortcut")])
         table.setEditTriggers(QTableWidget.NoEditTriggers)
         table.verticalHeader().setVisible(False)
         table.horizontalHeader().setStretchLastSection(True)
@@ -532,8 +566,8 @@ class PreferencesDialog(QDialog):
         table.sortItems(0)
         lay.addWidget(table, 1)
         lay.addWidget(self._hint(
-            "Referencia de los comandos rápidos disponibles (por ahora no "
-            "son editables). Los de una sola tecla actúan sobre el lienzo."))
+            self.tr("Reference of the available quick commands (not editable "
+                    "for now). Single-key ones act on the canvas.")))
         return page
 
     # ----- página: Librerías (rutas externas) --------------------------
@@ -541,23 +575,25 @@ class PreferencesDialog(QDialog):
         v = self._v
         page = QWidget(); lay = QVBoxLayout(page)
         lay.addWidget(self._hint(
-            "Las librerías de la carpeta estándar se cargan solas:\n"
-            f"{v.get('libraries_root', '')}\n"
-            "Aquí puedes añadir carpetas EXTERNAS adicionales (cada carpeta "
-            "es una librería). Se recuerdan entre sesiones."))
+            self.tr("Libraries in the standard folder are loaded "
+                    "automatically:\n{0}\nHere you can add extra EXTERNAL "
+                    "folders (each folder is one library). They are remembered "
+                    "between sessions.").format(v.get("libraries_root", ""))))
         self.paths_list = QListWidget()
         for p in v["library_paths"]:
             self.paths_list.addItem(QListWidgetItem(p))
         lay.addWidget(self.paths_list, 1)
         row = QHBoxLayout()
-        add = QPushButton("Añadir carpeta…"); add.clicked.connect(self._add_path)
-        rem = QPushButton("Quitar seleccionada"); rem.clicked.connect(self._remove_path)
+        add = QPushButton(self.tr("Add folder…"))
+        add.clicked.connect(self._add_path)
+        rem = QPushButton(self.tr("Remove selected"))
+        rem.clicked.connect(self._remove_path)
         row.addWidget(add); row.addWidget(rem); row.addStretch(1)
         lay.addLayout(row)
         return page
 
     def _add_path(self) -> None:
-        d = QFileDialog.getExistingDirectory(self, "Carpeta de librería")
+        d = QFileDialog.getExistingDirectory(self, self.tr("Library folder"))
         if not d:
             return
         existing = {self.paths_list.item(i).text()
@@ -582,6 +618,7 @@ class PreferencesDialog(QDialog):
             family, pt = "", 0
         return {
             "theme": self.theme_combo.currentData(),
+            "language": self.lang_combo.currentData(),
             "font_family": family,
             "font_pt": pt,
             "scale_pct": self.scale_spin.value(),
@@ -593,6 +630,8 @@ class PreferencesDialog(QDialog):
             "pdf_diagram_pct": self.pdf_diagram_spin.value(),
             "pdf_include_bom": self.include_bom_cb.isChecked(),
             "pdf_include_cut": self.include_cut_cb.isChecked(),
+            "pdf_include_build": self.include_build_cb.isChecked(),
+            "pdf_include_crimp": self.include_crimp_cb.isChecked(),
             "palette_screen": {k: b.color() for k, b in self.screen_btns.items()},
             "palette_print": {k: b.color() for k, b in self.print_btns.items()},
             "library_paths": [self.paths_list.item(i).text()
@@ -608,17 +647,17 @@ class FieldTemplatesDialog(QDialog):
 
     def __init__(self, fields: list[str], parent=None) -> None:
         super().__init__(parent)
-        self.setWindowTitle("Campos generales de componentes")
+        self.setWindowTitle(self.tr("General component fields"))
         self.resize(460, 360)
         self.renames: dict[str, str] = {}   # nombre_viejo -> nombre_nuevo
         lay = QVBoxLayout(self)
 
-        info = QLabel(
-            "Cada nombre de esta lista aparece como un campo (vacío por "
-            "defecto) en TODOS los conectores y cables del proyecto, además "
-            "de los campos que traiga cada componente de su librería. Se "
-            "rellenan por instancia en Propiedades y sirven como columnas "
-            "del cajetín.")
+        info = QLabel(self.tr(
+            "Every name on this list appears as a field (empty by default) on "
+            "ALL connectors and cables of the project, in addition to the "
+            "fields each component brings from its library. They are filled "
+            "per instance in Properties and can be used as title block "
+            "columns."))
         info.setWordWrap(True); info.setStyleSheet("color:#90a4ae;")
         lay.addWidget(info)
 
@@ -628,17 +667,15 @@ class FieldTemplatesDialog(QDialog):
         lay.addWidget(self.list, 1)
 
         row = QHBoxLayout()
-        add = QPushButton("Añadir…"); add.clicked.connect(self._add)
-        ren = QPushButton("Renombrar…"); ren.clicked.connect(self._rename)
-        rem = QPushButton("Quitar"); rem.clicked.connect(self._remove)
+        add = QPushButton(self.tr("Add…")); add.clicked.connect(self._add)
+        ren = QPushButton(self.tr("Rename…")); ren.clicked.connect(self._rename)
+        rem = QPushButton(self.tr("Remove")); rem.clicked.connect(self._remove)
         row.addWidget(add); row.addWidget(ren); row.addWidget(rem)
         row.addStretch(1)
         lay.addLayout(row)
 
         bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         bb.accepted.connect(self.accept); bb.rejected.connect(self.reject)
-        bb.button(QDialogButtonBox.Ok).setText("Aceptar")
-        bb.button(QDialogButtonBox.Cancel).setText("Cancelar")
         lay.addWidget(bb)
 
     def _names(self) -> list[str]:
@@ -647,12 +684,13 @@ class FieldTemplatesDialog(QDialog):
     def _ask_name(self, title: str, current: str = "") -> str:
         from PySide6.QtWidgets import QInputDialog
         text, ok = QInputDialog.getText(
-            self, title, "Nombre del campo (p.ej. Nº de plano, Estación):",
+            self, title,
+            self.tr("Field name (e.g. Drawing no., Station):"),
             text=current)
         return text.strip() if ok else ""
 
     def _add(self) -> None:
-        name = self._ask_name("Añadir campo general")
+        name = self._ask_name(self.tr("Add general field"))
         if name and name not in self._names():
             self.list.addItem(QListWidgetItem(name))
 
@@ -661,7 +699,7 @@ class FieldTemplatesDialog(QDialog):
         if it is None:
             return
         old = it.text()
-        name = self._ask_name("Renombrar campo", old)
+        name = self._ask_name(self.tr("Rename field"), old)
         if not name or name == old or name in self._names():
             return
         it.setText(name)
@@ -683,12 +721,13 @@ class TextNoteDialog(QDialog):
 
     def __init__(self, textnote, parent=None) -> None:
         super().__init__(parent)
-        self.setWindowTitle("Texto")
+        self.setWindowTitle(self.tr("Text"))
         self.resize(420, 300)
         lay = QVBoxLayout(self)
 
         self.text = QPlainTextEdit(textnote.text)
-        self.text.setPlaceholderText("Texto de la anotación (admite varias líneas)")
+        self.text.setPlaceholderText(
+            self.tr("Annotation text (multiple lines allowed)"))
         lay.addWidget(self.text, 1)
 
         form = QFormLayout()
@@ -696,13 +735,13 @@ class TextNoteDialog(QDialog):
         self.pt.setRange(4, 72)
         self.pt.setSuffix(" pt")
         self.pt.setValue(textnote.pt)
-        form.addRow("Tamaño", self.pt)
-        self.bold = QCheckBox("Negrita")
+        form.addRow(self.tr("Size"), self.pt)
+        self.bold = QCheckBox(self.tr("Bold"))
         self.bold.setChecked(textnote.bold)
         form.addRow("", self.bold)
 
         frow = QHBoxLayout()
-        self.custom_font = QCheckBox("Fuente propia")
+        self.custom_font = QCheckBox(self.tr("Custom font"))
         self.custom_font.setChecked(bool(textnote.family))
         self.font_combo = QFontComboBox()
         self.font_combo.setEditable(False)
@@ -711,37 +750,36 @@ class TextNoteDialog(QDialog):
         self.font_combo.setEnabled(bool(textnote.family))
         self.custom_font.toggled.connect(self.font_combo.setEnabled)
         frow.addWidget(self.custom_font); frow.addWidget(self.font_combo, 1)
-        form.addRow("Fuente", _wrap(frow))
+        form.addRow(self.tr("Font"), _wrap(frow))
 
         self.orient = QComboBox()
-        self.orient.addItem("Horizontal", 0)
-        self.orient.addItem("Vertical ↓ (90°)", 90)
-        self.orient.addItem("Vertical ↑ (270°)", 270)
+        self.orient.addItem(self.tr("Horizontal"), 0)
+        self.orient.addItem(self.tr("Vertical ↓ (90°)"), 90)
+        self.orient.addItem(self.tr("Vertical ↑ (270°)"), 270)
         idx = self.orient.findData(textnote.angle)
         self.orient.setCurrentIndex(idx if idx >= 0 else 0)
-        form.addRow("Orientación", self.orient)
+        form.addRow(self.tr("Orientation"), self.orient)
 
         crow = QHBoxLayout()
-        self.custom_color = QCheckBox("Color propio")
+        self.custom_color = QCheckBox(self.tr("Custom color"))
         self.custom_color.setChecked(bool(textnote.color))
         self.color_btn = _ColorButton(textnote.color or "#000000")
         self.color_btn.setEnabled(bool(textnote.color))
         self.custom_color.toggled.connect(self.color_btn.setEnabled)
         crow.addWidget(self.custom_color); crow.addWidget(self.color_btn)
         crow.addStretch(1)
-        form.addRow("Color", _wrap(crow))
+        form.addRow(self.tr("Color"), _wrap(crow))
         lay.addLayout(form)
 
-        hint = QLabel("Sin color propio, el texto usa el color de la paleta "
-                      "(claro en pantalla, oscuro al imprimir); sin fuente "
-                      "propia, la de la aplicación.")
+        hint = QLabel(self.tr("Without a custom color, the text uses the "
+                              "palette color (light on screen, dark when "
+                              "printing); without a custom font, the "
+                              "application's."))
         hint.setWordWrap(True); hint.setStyleSheet("color:#90a4ae;")
         lay.addWidget(hint)
 
         bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         bb.accepted.connect(self.accept); bb.rejected.connect(self.reject)
-        bb.button(QDialogButtonBox.Ok).setText("Aceptar")
-        bb.button(QDialogButtonBox.Cancel).setText("Cancelar")
         lay.addWidget(bb)
 
     def result_cfg(self) -> dict:
@@ -768,12 +806,12 @@ class TerminalPickerDialog(QDialog):
     def __init__(self, choices: list[tuple[str, str]],
                  preselected: set[str], parent=None) -> None:
         super().__init__(parent)
-        self.setWindowTitle("Seleccionar terminales compatibles")
+        self.setWindowTitle(self.tr("Select compatible terminals"))
         self.resize(440, 480)
         lay = QVBoxLayout(self)
 
         self.search = QLineEdit()
-        self.search.setPlaceholderText("Buscar por PN o descripción…")
+        self.search.setPlaceholderText(self.tr("Search by PN or description…"))
         self.search.textChanged.connect(self._filter)
         lay.addWidget(self.search)
 
@@ -786,7 +824,7 @@ class TerminalPickerDialog(QDialog):
             self.list.addItem(it)
         lay.addWidget(self.list)
 
-        hint = QLabel("Marca los terminales válidos para este conector.")
+        hint = QLabel(self.tr("Check the terminals valid for this connector."))
         hint.setStyleSheet("color:#90a4ae;")
         lay.addWidget(hint)
 
@@ -818,8 +856,8 @@ class ComponentEditorDialog(QDialog):
                  component=None, edit_library: ComponentLibrary | None = None) -> None:
         super().__init__(parent)
         self.editing = component is not None and edit_library is not None
-        self.setWindowTitle("Editar componente" if self.editing
-                            else "Nuevo componente")
+        self.setWindowTitle(self.tr("Edit component") if self.editing
+                            else self.tr("New component"))
         self.libraries = libraries
         self.original = component
         self.edit_library = edit_library
@@ -831,15 +869,15 @@ class ComponentEditorDialog(QDialog):
         form = QFormLayout()
 
         self.type_combo = QComboBox()
-        self.type_combo.addItem("Conector", "connector")
-        self.type_combo.addItem("Cable", "cable")
-        self.type_combo.addItem("Terminal", "terminal")
+        self.type_combo.addItem(self.tr("Connector"), "connector")
+        self.type_combo.addItem(self.tr("Cable"), "cable")
+        self.type_combo.addItem(self.tr("Terminal"), "terminal")
         if component is not None:
             self.type_combo.setCurrentIndex(
                 {"connector": 0, "cable": 1, "terminal": 2}[component.kind])
             self.type_combo.setEnabled(False)
         self.type_combo.currentIndexChanged.connect(self._update_visibility)
-        form.addRow("Tipo", self.type_combo)
+        form.addRow(self.tr("Type"), self.type_combo)
 
         self.lib_combo = QComboBox()
         for lib in libraries:
@@ -849,33 +887,35 @@ class ComponentEditorDialog(QDialog):
             if idx >= 0:
                 self.lib_combo.setCurrentIndex(idx)
             self.lib_combo.setEnabled(False)
-        form.addRow("Guardar en", self.lib_combo)
+        form.addRow(self.tr("Save to"), self.lib_combo)
 
         self.pn = QLineEdit(getattr(component, "part_number", "") if component else "")
-        form.addRow("Part number*", self.pn)
+        form.addRow(self.tr("Part number*"), self.pn)
         self.cat = QLineEdit(getattr(component, "category", "") if component else "General")
-        self.cat.setPlaceholderText('Usa "/" para subcategorías: Molex/MicroFit')
-        form.addRow("Categoría", self.cat)
+        self.cat.setPlaceholderText(
+            self.tr('Use "/" for subcategories: Molex/MicroFit'))
+        form.addRow(self.tr("Category"), self.cat)
 
         img_row = QHBoxLayout()
         self.image = QLineEdit(getattr(component, "image", "") if component else "")
-        self.image.setPlaceholderText("ruta a PNG/JPG (opcional)")
-        ibtn = QPushButton("Examinar…"); ibtn.clicked.connect(self._pick_image)
+        self.image.setPlaceholderText(self.tr("path to PNG/JPG (optional)"))
+        ibtn = QPushButton(self.tr("Browse…")); ibtn.clicked.connect(self._pick_image)
         img_row.addWidget(self.image); img_row.addWidget(ibtn)
-        form.addRow("Imagen", _wrap(img_row))
+        form.addRow(self.tr("Image"), _wrap(img_row))
 
         # --- campos de conector ---
         color_row = QHBoxLayout()
         self.color = QLineEdit(getattr(component, "color", "#37474f")
                                if isinstance(component, Part) else "#37474f")
-        cbtn = QPushButton("Color…"); cbtn.clicked.connect(self._pick_color)
+        cbtn = QPushButton(self.tr("Color…")); cbtn.clicked.connect(self._pick_color)
         color_row.addWidget(self.color); color_row.addWidget(cbtn)
         self.color_row_w = _wrap(color_row)
-        form.addRow("Color", self.color_row_w)
+        form.addRow(self.tr("Color"), self.color_row_w)
         self.pins = QLineEdit(
             " ".join(component.pins) if isinstance(component, Part) else "")
-        self.pins.setPlaceholderText('Ej: "1 2 3 4"  o un número como "8"')
-        self.pins_label = QLabel("Pines")
+        self.pins.setPlaceholderText(
+            self.tr('e.g. "1 2 3 4"  or a number like "8"'))
+        self.pins_label = QLabel(self.tr("Pins"))
         form.addRow(self.pins_label, self.pins)
         # Terminales: SOLO se asocian desde la librería de terminales (no se
         # escribe texto libre). Lista de compatibles + un terminal por defecto
@@ -893,21 +933,22 @@ class ComponentEditorDialog(QDialog):
         self.compat_view.setMaximumHeight(96)
         compat_box.addWidget(self.compat_view)
         cbtn_row = QHBoxLayout()
-        add_btn = QPushButton("Agregar de la librería…")
+        add_btn = QPushButton(self.tr("Add from library…"))
         add_btn.clicked.connect(self._pick_terminals)
-        del_btn = QPushButton("Quitar")
+        del_btn = QPushButton(self.tr("Remove"))
         del_btn.clicked.connect(self._remove_terminal)
         cbtn_row.addWidget(add_btn); cbtn_row.addWidget(del_btn); cbtn_row.addStretch(1)
         compat_box.addLayout(cbtn_row)
         self.compat_terms_w = _wrap(compat_box)
-        self.compat_terms_label = QLabel("Terminales compatibles")
+        self.compat_terms_label = QLabel(self.tr("Compatible terminals"))
         form.addRow(self.compat_terms_label, self.compat_terms_w)
         # terminal por defecto del conector: combo restringido a los compatibles
         self.def_term = QComboBox()
-        self.def_term.setToolTip("Terminal por defecto de todos los pines. Solo se "
-                                 "puede elegir entre los terminales compatibles\n"
-                                 "(agrégalos arriba desde la librería de terminales).")
-        self.def_term_label = QLabel("Terminal por defecto")
+        self.def_term.setToolTip(
+            self.tr("Default terminal for all pins. It can only be chosen "
+                    "among the compatible terminals\n(add them above from the "
+                    "terminal library)."))
+        self.def_term_label = QLabel(self.tr("Default terminal"))
         form.addRow(self.def_term_label, self.def_term)
         self._refresh_compat_view()
         self._refresh_default_term()
@@ -915,27 +956,29 @@ class ComponentEditorDialog(QDialog):
         # --- campos de cable ---
         self.ctype = QLineEdit(getattr(component, "cable_type", "")
                                if isinstance(component, CablePart) else "")
-        self.ctype.setPlaceholderText("Ej: 4H 22AWG · 2+2AWG 120OHMS  (vacío = auto)")
-        self.ctype_label = QLabel("Tipo")
+        self.ctype.setPlaceholderText(
+            self.tr("e.g. 4H 22AWG · 2+2AWG 120OHMS  (empty = auto)"))
+        self.ctype_label = QLabel(self.tr("Type"))
         form.addRow(self.ctype_label, self.ctype)
         self.gauge = QLineEdit(getattr(component, "gauge", "22")
                                if isinstance(component, CablePart) else "22")
-        self.gauge_label = QLabel("Calibre AWG")
+        self.gauge_label = QLabel(self.tr("AWG gauge"))
         form.addRow(self.gauge_label, self.gauge)
         self.conductors = QLineEdit(
             " ".join(component.conductor_colors)
             if isinstance(component, CablePart) else "")
-        self.conductors.setPlaceholderText("Códigos de color: RD BK WH GN …")
-        self.cond_label = QLabel("Conductores")
+        self.conductors.setPlaceholderText(
+            self.tr("Color codes: RD BK WH GN …"))
+        self.cond_label = QLabel(self.tr("Conductors"))
         form.addRow(self.cond_label, self.conductors)
 
         # --- campos de terminal ---
         self.orient = QComboBox()
-        self.orient.addItem("Horizontal (⟷)", "h")
-        self.orient.addItem("Vertical (↕)", "v")
+        self.orient.addItem(self.tr("Horizontal (⟷)"), "h")
+        self.orient.addItem(self.tr("Vertical (↕)"), "v")
         if isinstance(component, TerminalPart):
             self.orient.setCurrentIndex(0 if component.orientation == "h" else 1)
-        self.orient_label = QLabel("Orientación")
+        self.orient_label = QLabel(self.tr("Orientation"))
         form.addRow(self.orient_label, self.orient)
 
         # --- tabla de campos (estilo KiCad): nombre + valor editables ---
@@ -945,7 +988,8 @@ class ComponentEditorDialog(QDialog):
         # (son estructurales: identidad y agrupación del árbol).
         fbox = QVBoxLayout(); fbox.setContentsMargins(0, 0, 0, 0)
         self.fields_table = QTableWidget(0, 2)
-        self.fields_table.setHorizontalHeaderLabels(["Campo", "Valor"])
+        self.fields_table.setHorizontalHeaderLabels(
+            [self.tr("Field"), self.tr("Value")])
         self.fields_table.horizontalHeader().setSectionResizeMode(0, QHeaderView.Stretch)
         self.fields_table.horizontalHeader().setSectionResizeMode(1, QHeaderView.Stretch)
         self.fields_table.verticalHeader().setVisible(False)
@@ -953,22 +997,24 @@ class ComponentEditorDialog(QDialog):
         self.fields_table.setFixedHeight(160)
         fbox.addWidget(self.fields_table)
         frow = QHBoxLayout()
-        addf = QPushButton("+ Fila"); addf.clicked.connect(lambda: self._add_field_row())
-        delf = QPushButton("Quitar fila"); delf.clicked.connect(self._remove_field_row)
+        addf = QPushButton(self.tr("+ Row"))
+        addf.clicked.connect(lambda: self._add_field_row())
+        delf = QPushButton(self.tr("Remove row"))
+        delf.clicked.connect(self._remove_field_row)
         frow.addWidget(addf); frow.addWidget(delf); frow.addStretch(1)
         fbox.addLayout(frow)
         self.fields_w = _wrap(fbox)
-        form.addRow(QLabel("Campos\n(nombre / valor)"), self.fields_w)
+        form.addRow(QLabel(self.tr("Fields\n(name / value)")), self.fields_w)
         flabels = getattr(component, "field_labels", {}) if component else {}
         for key, deflabel in _FIELD_DEFS:
-            name = flabels.get(key, deflabel)
+            name = flabels.get(key, self.tr(deflabel))
             value = getattr(component, key, "") if component else ""
             self._add_field_row(name, value, key=key)
         for k, v in (getattr(component, "params", {}) or {}).items():
             self._add_field_row(k, str(v), key="")
 
         lay.addLayout(form)
-        hint = QLabel("Colores válidos: BK RD BU GN YE WH OR VT GY BN PK")
+        hint = QLabel(self.tr("Valid colors: BK RD BU GN YE WH OR VT GY BN PK"))
         hint.setStyleSheet("color:#90a4ae;")
         lay.addWidget(hint)
 
@@ -1009,8 +1055,8 @@ class ComponentEditorDialog(QDialog):
 
     def _pick_image(self):
         path, _ = QFileDialog.getOpenFileName(
-            self, "Seleccionar imagen", "",
-            "Imágenes (*.png *.jpg *.jpeg *.bmp *.svg)")
+            self, self.tr("Select image"), "",
+            self.tr("Images (*.png *.jpg *.jpeg *.bmp *.svg)"))
         if path:
             self.image.setText(path)
 
@@ -1027,7 +1073,7 @@ class ComponentEditorDialog(QDialog):
     def _terminal_label(self, pn: str) -> str:
         d = self._term_desc.get(pn)
         if d is None:
-            return f"{pn}  (fuera de librería)"
+            return self.tr("{0}  (not in library)").format(pn)
         return f"{pn} — {d}" if d else pn
 
     def _terminal_choices(self) -> list[tuple[str, str]]:
@@ -1048,7 +1094,7 @@ class ComponentEditorDialog(QDialog):
                 else self._initial_term)
         self.def_term.blockSignals(True)
         self.def_term.clear()
-        self.def_term.addItem("(ninguno)", "")
+        self.def_term.addItem(self.tr("(none)"), "")
         for pn in self._compat:
             self.def_term.addItem(self._terminal_label(pn), pn)
         idx = self.def_term.findData(prev or "")
@@ -1064,9 +1110,9 @@ class ComponentEditorDialog(QDialog):
                 choices.append((pn, self._terminal_label(pn)))
         if not choices:
             QMessageBox.information(
-                self, "Sin terminales",
-                "No hay terminales en las librerías cargadas.\n"
-                "Crea componentes de tipo «Terminal» y vuelve a intentarlo.")
+                self, self.tr("No terminals"),
+                self.tr("There are no terminals in the loaded libraries.\n"
+                        "Create components of type “Terminal” and try again."))
             return
         dlg = TerminalPickerDialog(choices, set(self._compat), self)
         if dlg.exec():
@@ -1112,7 +1158,7 @@ class ComponentEditorDialog(QDialog):
         builtin = {"sku": "", "manufacturer": "", "description": ""}
         params: dict = {}
         field_labels: dict = {}
-        defmap = dict(_FIELD_DEFS)
+        defmap = {k: self.tr(lbl) for k, lbl in _FIELD_DEFS}
         for r in range(self.fields_table.rowCount()):
             n_item = self.fields_table.item(r, 0)
             v_item = self.fields_table.item(r, 1)
@@ -1130,11 +1176,13 @@ class ComponentEditorDialog(QDialog):
     def _on_save(self):
         pn = self.pn.text().strip()
         if not pn:
-            QMessageBox.warning(self, "Falta dato", "El part number es obligatorio.")
+            QMessageBox.warning(self, self.tr("Missing data"),
+                                self.tr("The part number is required."))
             return
         lib: ComponentLibrary = self.lib_combo.currentData()
         if lib is None:
-            QMessageBox.warning(self, "Falta librería", "Selecciona una librería.")
+            QMessageBox.warning(self, self.tr("Missing library"),
+                                self.tr("Select a library."))
             return
         # copia la imagen DENTRO de la librería (relativa, sin referencias externas)
         image = lib.import_image(self.image.text().strip())
@@ -1148,7 +1196,8 @@ class ComponentEditorDialog(QDialog):
         if kind == "connector":
             pins = self._parse_list(self.pins.text())
             if not pins:
-                QMessageBox.warning(self, "Falta dato", "Indica al menos un pin.")
+                QMessageBox.warning(self, self.tr("Missing data"),
+                                    self.tr("Enter at least one pin."))
                 return
             compat = list(self._compat)
             def_term = (self.def_term.currentData() or "").strip()
@@ -1165,7 +1214,8 @@ class ComponentEditorDialog(QDialog):
         else:
             cond = self._parse_list(self.conductors.text())
             if not cond:
-                QMessageBox.warning(self, "Falta dato", "Indica los conductores.")
+                QMessageBox.warning(self, self.tr("Missing data"),
+                                    self.tr("Enter the conductors."))
                 return
             comp = CablePart(cable_type=self.ctype.text().strip(),
                              gauge=self.gauge.text().strip() or "22",
@@ -1191,21 +1241,23 @@ class AssemblyBlockDialog(QDialog):
 
     def __init__(self, note, options=None, parent=None) -> None:
         super().__init__(parent)
-        self.setWindowTitle("Cajetín de ensamblaje")
+        self.setWindowTitle(self.tr("Assembly title block"))
         self.resize(460, 460)
         # opciones = lista de (clave, etiqueta_por_defecto)
         self._options = list(options) if options else list(ASSEMBLY_FIELDS)
         lay = QVBoxLayout(self)
         form = QFormLayout()
         self.title = QLineEdit(note.title)
-        form.addRow("Título", self.title)
+        form.addRow(self.tr("Title"), self.title)
         lay.addLayout(form)
 
-        lay.addWidget(QLabel("Columnas (marca para incluir · edita el nombre "
-                             "de la columna):"))
+        lay.addWidget(QLabel(self.tr("Columns (check to include · edit the "
+                                     "column name):")))
         self._checks: dict[str, QCheckBox] = {}
         self._labels: dict[str, tuple] = {}
         for key, deflabel in self._options:
+            # las etiquetas por defecto del modelo se muestran traducidas
+            deflabel = QCoreApplication.translate("model", deflabel)
             row = QHBoxLayout(); row.setContentsMargins(0, 0, 0, 0)
             cb = QCheckBox(key); cb.setChecked(key in note.fields)
             le = QLineEdit(note.labels.get(key, deflabel))
@@ -1216,9 +1268,10 @@ class AssemblyBlockDialog(QDialog):
             holder = QWidget(); holder.setLayout(row)
             lay.addWidget(holder)
 
-        lay.addWidget(QLabel("Comentarios:"))
+        lay.addWidget(QLabel(self.tr("Comments:")))
         self.comment = QPlainTextEdit(note.comment)
-        self.comment.setPlaceholderText("Notas de armado, observaciones, revisión…")
+        self.comment.setPlaceholderText(
+            self.tr("Assembly notes, remarks, revision…"))
         lay.addWidget(self.comment)
 
         bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
@@ -1228,8 +1281,9 @@ class AssemblyBlockDialog(QDialog):
 
     def _on_ok(self):
         if not any(cb.isChecked() for cb in self._checks.values()):
-            QMessageBox.warning(self, "Sin columnas",
-                                "Selecciona al menos un campo para el cajetín.")
+            QMessageBox.warning(
+                self, self.tr("No columns"),
+                self.tr("Select at least one field for the title block."))
             return
         self.accept()
 
@@ -1241,7 +1295,7 @@ class AssemblyBlockDialog(QDialog):
             if txt and txt != deflabel:
                 labels[k] = txt
         return {
-            "title": self.title.text().strip() or "Ensamblaje",
+            "title": self.title.text().strip() or self.tr("Assembly"),
             "fields": fields,
             "labels": labels,
             "comment": self.comment.toPlainText(),

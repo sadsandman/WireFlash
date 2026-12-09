@@ -177,16 +177,41 @@ class Cable:
 
 
 # ===================================================================
+#  Empalme (union electrica de varios hilos)
+# ===================================================================
+@dataclass
+class Splice:
+    """Punto de empalme colocado en el arnes: une electricamente todos los
+    hilos que llegan a el (soldadura/termocontraible). Es un nodo del lienzo
+    con UN solo puerto ("0"): varios hilos pueden conectarse al mismo punto."""
+
+    ref: str
+    label: str = ""                  # detalle opcional: "soldado", "termo", etc.
+    x: float = 0.0
+    y: float = 0.0
+    id: str = field(default_factory=_new_id)
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+    @classmethod
+    def from_dict(cls, d: dict) -> "Splice":
+        return cls(**_filter(cls, d))
+
+
+# ===================================================================
 #  Cajetin de ensamblaje (anotacion colocable en la hoja)
 # ===================================================================
 # Columnas opcionales "de fábrica" del cajetin: (clave, etiqueta por defecto).
 # Además se pueden elegir parámetros personalizados de los componentes. La
 # columna "Ítem" (conector / terminal indentado / cable) va siempre primero.
+# etiquetas en el idioma fuente (inglés); la vista las traduce al mostrarlas
+# con el contexto "model" (ver items.py / dialogs.py)
 ASSEMBLY_FIELDS = [
     ("sku", "SKU"),
     ("pn", "PN"),
-    ("desc", "Descripción"),
-    ("cant", "Cant."),
+    ("desc", "Description"),
+    ("cant", "Qty"),
 ]
 DEFAULT_NOTE_FIELDS = ["pn", "cant"]
 
@@ -244,9 +269,9 @@ class TextNote:
 # ===================================================================
 @dataclass
 class Endpoint:
-    kind: str        # "conn" | "cable"
-    node: str        # Connector.id o Cable.id
-    port: str        # conn: pin.id ; cable: "<idx>:L" | "<idx>:R"
+    kind: str        # "conn" | "cable" | "splice"
+    node: str        # Connector.id, Cable.id o Splice.id
+    port: str        # conn: pin.id ; cable: "<idx>:L" | "<idx>:R" ; splice: "0"
 
     def key(self) -> tuple[str, str, str]:
         return (self.kind, self.node, self.port)
@@ -287,8 +312,10 @@ class Wire:
 
     @property
     def is_loose(self) -> bool:
-        """Hilo suelto: ambos extremos en conectores (no toca un cable)."""
-        return self.a.kind == "conn" and self.b.kind == "conn"
+        """Hilo suelto: ningun extremo en un cable (conector o empalme). Es un
+        trozo fisico de hilo propio, asi que entra al BOM y a la tabla de
+        corte con su longitud."""
+        return self.a.kind != "cable" and self.b.kind != "cable"
 
     @property
     def total_length_mm(self) -> float:
@@ -343,6 +370,7 @@ class Harness:
         self.name = name
         self.connectors: list[Connector] = []
         self.cables: list[Cable] = []
+        self.splices: list[Splice] = []
         self.wires: list[Wire] = []
         self.notes: list[Note] = []        # cajetines de ensamblaje en la hoja
         self.texts: list[TextNote] = []    # anotaciones de texto libre
@@ -403,8 +431,27 @@ class Harness:
         self.cables = [c for c in self.cables if c.id != cid]
         self.wires = [w for w in self.wires if not w.touches(cid)]
 
+    # ----- empalmes -----------------------------------------------------
+    def next_splice_ref(self) -> str:
+        existing = {s.ref for s in self.splices}
+        for n in itertools.count(1):
+            if f"E{n}" not in existing:
+                return f"E{n}"
+
+    def add_splice(self, s: Splice) -> Splice:
+        self.splices.append(s)
+        return s
+
+    def splice_by_id(self, sid: str) -> Optional[Splice]:
+        return next((s for s in self.splices if s.id == sid), None)
+
+    def remove_splice(self, sid: str) -> None:
+        self.splices = [s for s in self.splices if s.id != sid]
+        self.wires = [w for w in self.wires if not w.touches(sid)]
+
     def node_by_id(self, node_id: str):
-        return self.connector_by_id(node_id) or self.cable_by_id(node_id)
+        return (self.connector_by_id(node_id) or self.cable_by_id(node_id)
+                or self.splice_by_id(node_id))
 
     def valid_ports_for(self, node) -> Optional[set[str]]:
         """Puertos válidos de un nodo (None si el tipo no acota sus puertos)."""
@@ -416,6 +463,8 @@ class Harness:
                 ports.add(f"{i}:L")
                 ports.add(f"{i}:R")
             return ports
+        if isinstance(node, Splice):
+            return {"0"}
         return None
 
     def prune_orphan_wires(self) -> int:
@@ -488,6 +537,9 @@ class Harness:
                 return "?"
             p = c.pin_by_id(ep.port)
             return f"{c.ref}:{p.number}" if p else f"{c.ref}:?"
+        if ep.kind == "splice":
+            s = self.splice_by_id(ep.node)
+            return s.ref if s else "?"
         cab = self.cable_by_id(ep.node)
         if not cab:
             return "?"
@@ -531,6 +583,7 @@ class Harness:
             "name": self.name,
             "connectors": [c.to_dict() for c in self.connectors],
             "cables": [c.to_dict() for c in self.cables],
+            "splices": [s.to_dict() for s in self.splices],
             "wires": [w.to_dict() for w in self.wires],
             "notes": [n.to_dict() for n in self.notes],
             "texts": [t.to_dict() for t in self.texts],
@@ -549,6 +602,7 @@ class Harness:
         h = cls(d.get("name", "Arnes"))
         h.connectors = [Connector.from_dict(c) for c in d.get("connectors", [])]
         h.cables = [Cable.from_dict(c) for c in d.get("cables", [])]
+        h.splices = [Splice.from_dict(s) for s in d.get("splices", [])]
         # los terminales como nodos del lienzo ya no existen: los archivos
         # viejos se migran ignorándolos (y sus conexiones tipo dock)
         h.wires = [Wire.from_dict(w) for w in d.get("wires", [])

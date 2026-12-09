@@ -24,12 +24,12 @@ from .harness import Cable, Connector, Pin
 _FROZEN = getattr(sys, "frozen", False)
 _PKG_DIR = os.path.dirname(__file__)
 # Este módulo vive en un subpaquete (model/), así que anclamos las rutas al
-# paquete de nivel superior (rapidharness/) subiendo tantos niveles como
-# puntos tenga __package__ ("rapidharness.model" -> 1).
+# paquete de nivel superior (wireflash/) subiendo tantos niveles como
+# puntos tenga __package__ ("wireflash.model" -> 1).
 _TOP_PKG_DIR = _PKG_DIR
 for _ in range((__package__ or "").count(".")):
     _TOP_PKG_DIR = os.path.dirname(_TOP_PKG_DIR)
-# nombre del paquete (rapidharness / wireflash): sirve para el data dir
+# nombre del paquete (wireflash / wireflash): sirve para el data dir
 # empaquetado y para la carpeta de datos de usuario, sin fijar la marca.
 _PKG_NAME = (__package__ or os.path.basename(_TOP_PKG_DIR)).split(".")[0]
 
@@ -112,6 +112,9 @@ def resolve_image(image: str, base_dir: str) -> str:
 # proyecto/ensamblaje sea portable entre PCs: basta tener una librería con el
 # mismo nombre cargada.
 _LIBRARY_REGISTRY: dict[str, str] = {}
+
+# objetos de librería registrados en esta sesión (mismo orden de prioridad)
+_LIBRARY_OBJECTS: list = []
 # Carpeta del proyecto abierto: permite que la resolución de imágenes caiga al
 # caché del proyecto (<project>/cache/<nickname>/) aunque la librería no esté.
 _PROJECT_DIR: str = ""
@@ -125,11 +128,34 @@ def set_project_dir(path: str) -> None:
 
 def register_libraries(libs) -> None:
     """Reconstruye el registro nickname -> carpeta a partir de las librerías
-    cargadas. El primer nickname gana (la estándar/embebida tiene prioridad)."""
+    cargadas. El primer nickname gana (la estándar/embebida tiene prioridad).
+    También conserva los objetos de librería para consultas globales por PN
+    (p.ej. la imagen de un terminal en la vista de crimpado)."""
     _LIBRARY_REGISTRY.clear()
+    _LIBRARY_OBJECTS.clear()
     for lib in libs:
+        _LIBRARY_OBJECTS.append(lib)
         if lib.name and lib.directory:
             _LIBRARY_REGISTRY.setdefault(lib.name, os.path.abspath(lib.directory))
+
+
+def find_terminal_part(part_number: str):
+    """Busca un terminal por PN en TODAS las librerías registradas (None si
+    no está). La instancia solo guarda el PN del terminal; sus datos de
+    catálogo (imagen, descripción) viven en la librería."""
+    if not part_number:
+        return None
+    for lib in _LIBRARY_OBJECTS:
+        t = lib.find_terminal(part_number)
+        if t is not None:
+            return t
+    return None
+
+
+def terminal_image_path(part_number: str) -> str:
+    """Ruta absoluta de la imagen del terminal con ese PN ("" si no tiene)."""
+    t = find_terminal_part(part_number)
+    return t.image_abs() if t is not None else ""
 
 
 def library_directory(nickname: str) -> str | None:

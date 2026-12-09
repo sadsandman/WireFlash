@@ -1,0 +1,128 @@
+"""Idioma de la interfaz.
+
+El idioma fuente del código es el inglés; las traducciones compiladas (.qm)
+viven en ``data/i18n/`` dentro del paquete (igual que la librería estándar),
+por lo que viajan con el ejecutable sin tocar el empaquetado. La elección se
+guarda con ``QSettings``; ``"system"`` sigue el idioma del sistema operativo.
+"""
+
+from __future__ import annotations
+
+import os
+import sys
+
+from PySide6.QtCore import (
+    QLibraryInfo, QLocale, QSettings, QTranslator, QT_TRANSLATE_NOOP)
+
+_FROZEN = getattr(sys, "frozen", False)
+_PKG_DIR = os.path.dirname(__file__)
+_PKG_NAME = (__package__ or os.path.basename(_PKG_DIR)).split(".")[0]
+
+if _FROZEN and hasattr(sys, "_MEIPASS"):
+    _I18N_DIR = os.path.join(sys._MEIPASS, _PKG_NAME, "data", "i18n")
+else:
+    _I18N_DIR = os.path.join(_PKG_DIR, "data", "i18n")
+
+# código -> nombre nativo (el inglés es el idioma fuente, sin .qm propio)
+LANGUAGES = {"en": "English", "es": "Español"}
+SYSTEM = "system"
+DEFAULT = SYSTEM
+
+
+def _settings() -> QSettings:
+    return QSettings("WireFlash", "WireFlash")
+
+
+def saved_language() -> str:
+    code = str(_settings().value("language", DEFAULT))
+    return code if code == SYSTEM or code in LANGUAGES else DEFAULT
+
+
+def save_language(code: str) -> None:
+    if code == SYSTEM or code in LANGUAGES:
+        _settings().setValue("language", code)
+
+
+# Marcadores para lupdate: etiquetas por defecto que viven en el modelo
+# (harness.py, sin dependencia de Qt) y se traducen en la vista con
+# QCoreApplication.translate("model", ...).
+_MODEL_LABELS = (
+    QT_TRANSLATE_NOOP("model", "SKU"),
+    QT_TRANSLATE_NOOP("model", "PN"),
+    QT_TRANSLATE_NOOP("model", "Description"),
+    QT_TRANSLATE_NOOP("model", "Qty"),
+    QT_TRANSLATE_NOOP("model", "Item"),
+)
+
+# Marcadores para lupdate: etiquetas de los reportes (BOM/corte/netlist) y del
+# PDF exportado, traducidas vía el helper _tr de reports.py / pdf_export.py.
+_REPORT_LABELS = (
+    QT_TRANSLATE_NOOP("reports", "(no PN)"),
+    QT_TRANSLATE_NOOP("reports", "(cable without PN)"),
+    QT_TRANSLATE_NOOP("reports", "Connector"),
+    QT_TRANSLATE_NOOP("reports", "Terminal"),
+    QT_TRANSLATE_NOOP("reports", "Cable"),
+    QT_TRANSLATE_NOOP("reports", "Cable (to cut)"),
+    QT_TRANSLATE_NOOP("reports", "Loose wire"),
+    QT_TRANSLATE_NOOP("reports", "pc"),
+    QT_TRANSLATE_NOOP("reports", "{0} wires AWG{1} · {2}"),
+    QT_TRANSLATE_NOOP("reports", "{0} cut(s) · {1} conductors"),
+    QT_TRANSLATE_NOOP("reports", "{0} piece(s)"),
+    QT_TRANSLATE_NOOP("reports", "JUMPER"),
+    QT_TRANSLATE_NOOP("reports", "Category"),
+    QT_TRANSLATE_NOOP("reports", "Item"),
+    QT_TRANSLATE_NOOP("reports", "Description"),
+    QT_TRANSLATE_NOOP("reports", "Quantity"),
+    QT_TRANSLATE_NOOP("reports", "Qty"),
+    QT_TRANSLATE_NOOP("reports", "Unit"),
+    QT_TRANSLATE_NOOP("reports", "Signal"),
+    QT_TRANSLATE_NOOP("reports", "Color"),
+    QT_TRANSLATE_NOOP("reports", "Length(mm)"),
+    QT_TRANSLATE_NOOP("reports", "Length (mm)"),
+    QT_TRANSLATE_NOOP("reports", "From"),
+    QT_TRANSLATE_NOOP("reports", "To"),
+    QT_TRANSLATE_NOOP("reports", "Pins"),
+    QT_TRANSLATE_NOOP("reports", "Cut list"),
+    QT_TRANSLATE_NOOP("reports", "Bill of materials — Purchasing (totals)"),
+    QT_TRANSLATE_NOOP("reports", "Diagram"),
+    QT_TRANSLATE_NOOP("reports", "Print preview"),
+)
+
+# etiquetas de las hojas de armado (modo Armado y export), traducidas vía el
+# helper _tr de view/buildsheet.py
+_BUILDSHEET_LABELS = (
+    QT_TRANSLATE_NOOP("buildsheet", "Jumpers / loose wires"),
+    QT_TRANSLATE_NOOP("buildsheet", "Cable {0}"),
+    QT_TRANSLATE_NOOP("buildsheet", "Color"),
+    QT_TRANSLATE_NOOP("buildsheet", "From"),
+    QT_TRANSLATE_NOOP("buildsheet", "Term."),
+    QT_TRANSLATE_NOOP("buildsheet", "To"),
+    QT_TRANSLATE_NOOP("buildsheet", "Signal"),
+    QT_TRANSLATE_NOOP("buildsheet", "Cut from"),
+    QT_TRANSLATE_NOOP("buildsheet", "Length (mm)"),
+    QT_TRANSLATE_NOOP("buildsheet", "No cables to build in this assembly"),
+)
+
+# etiquetas de las hojas de crimpado (vista de crimpado y export), traducidas
+# vía el helper _tr de view/crimpsheet.py
+_CRIMPSHEET_LABELS = (
+    QT_TRANSLATE_NOOP("crimpsheet", "Crimping — {0}"),
+    QT_TRANSLATE_NOOP("crimpsheet", "SPLICES"),
+    QT_TRANSLATE_NOOP("crimpsheet", "(unconnected)"),
+    QT_TRANSLATE_NOOP("crimpsheet", "No connections to crimp in this assembly"),
+)
+
+# referencias vivas: Qt no retiene los QTranslator instalados
+_translators: list[QTranslator] = []
+
+
+def install_translators(app) -> None:
+    """Carga las traducciones (de Qt y de la app) según la preferencia."""
+    code = saved_language()
+    locale = QLocale() if code == SYSTEM else QLocale(code)
+    qt_dir = QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath)
+    for prefix, directory in (("qtbase", qt_dir), (_PKG_NAME, _I18N_DIR)):
+        tr = QTranslator(app)
+        if tr.load(locale, prefix, "_", directory):
+            app.installTranslator(tr)
+            _translators.append(tr)

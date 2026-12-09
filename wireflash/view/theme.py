@@ -8,7 +8,7 @@ sesiones.
 
 from __future__ import annotations
 
-from PySide6.QtCore import QSettings
+from PySide6.QtCore import QCoreApplication, QSettings, QT_TRANSLATE_NOOP
 
 
 def _qss(p: dict) -> str:
@@ -86,13 +86,14 @@ _CANVAS = {
     "contrast": ("#000000", "#333333"),
 }
 
+# etiquetas en el idioma fuente; se traducen al mostrarse (theme_label)
 _LABELS = {
-    "dark": "Oscuro",
-    "light": "Claro",
-    "nord": "Nord",
-    "solarized": "Solarized",
-    "sepia": "Sepia",
-    "contrast": "Alto contraste",
+    "dark": QT_TRANSLATE_NOOP("theme", "Dark"),
+    "light": QT_TRANSLATE_NOOP("theme", "Light"),
+    "nord": QT_TRANSLATE_NOOP("theme", "Nord"),
+    "solarized": QT_TRANSLATE_NOOP("theme", "Solarized"),
+    "sepia": QT_TRANSLATE_NOOP("theme", "Sepia"),
+    "contrast": QT_TRANSLATE_NOOP("theme", "High contrast"),
 }
 
 THEMES: dict[str, dict] = {
@@ -180,6 +181,8 @@ def save_autosave_minutes(v: int) -> None:
 # --- hojas incluidas al imprimir/exportar (PDF, SVG y vista previa) -------
 DEFAULT_PDF_BOM = True     # hoja(s) inicial(es) de BOM de compras
 DEFAULT_PDF_CUT = False    # hoja de tabla de corte
+DEFAULT_PDF_BUILD = False  # hojas de armado (una por cable)
+DEFAULT_PDF_CRIMP = False  # hojas de crimpado (una por puenteo/red)
 
 
 def _saved_bool(key: str, default: bool) -> bool:
@@ -203,6 +206,22 @@ def saved_pdf_include_cut() -> bool:
 
 def save_pdf_include_cut(on: bool) -> None:
     _settings().setValue("pdf_include_cut", bool(on))
+
+
+def saved_pdf_include_build() -> bool:
+    return _saved_bool("pdf_include_build", DEFAULT_PDF_BUILD)
+
+
+def save_pdf_include_build(on: bool) -> None:
+    _settings().setValue("pdf_include_build", bool(on))
+
+
+def saved_pdf_include_crimp() -> bool:
+    return _saved_bool("pdf_include_crimp", DEFAULT_PDF_CRIMP)
+
+
+def save_pdf_include_crimp(on: bool) -> None:
+    _settings().setValue("pdf_include_crimp", bool(on))
 
 
 # --- tamaños de texto del PDF exportado ----------------------------------
@@ -255,26 +274,36 @@ def save_pdf_diagram_pct(v: int) -> None:
 # sin color de impresión (None) solo existe en pantalla (puertos, selección).
 # Los valores por defecto son los colores históricos de la app.
 PALETTE_ROLES: list[tuple[str, str, str, str | None]] = [
-    ("outline",         "Borde y líneas de componentes", "#0d1b22", "#37474f"),
-    ("body",            "Fondo de cables y terminales",  "#212b33", "#ffffff"),
-    ("note_bg",         "Fondo del cajetín",             "#16202a", "#ffffff"),
-    ("header",          "Encabezado de cables y cajetín", "#37474f", "#37474f"),
-    ("text",            "Texto principal",               "#eceff1", "#1b2730"),
-    ("text_muted",      "Texto atenuado (sin terminal)", "#546e7a", "#1b2730"),
-    ("text_soft",       "Texto secundario",              "#b0bec5", "#546e7a"),
-    ("pin_name",        "Nombre de pin",                 "#80deea", "#00695c"),
-    ("pin_name_muted",  "Nombre de pin sin terminal",    "#455a64", "#5a6b73"),
-    ("gold",            "Acento de terminal asignado",   "#c8a960", "#c8a960"),
-    ("contact",         "Contacto / unión a terminal",   "#78909c", "#78909c"),
-    ("table_grid",      "Rejilla del cajetín",           "#26323c", "#cfd8dc"),
-    ("image_bg",        "Fondo de banda de imagen",      "#11181d", "#11181d"),
-    ("port",            "Puerto libre",                  "#cfd8dc", None),
-    ("port_on",         "Puerto conectado",              "#26c6da", None),
-    ("port_hover",      "Puerto bajo el cursor",         "#ffd54f", None),
-    ("selection",       "Selección",                     "#ffb300", None),
+    ("outline",         QT_TRANSLATE_NOOP("theme", "Component outline and lines"), "#0d1b22", "#37474f"),
+    ("body",            QT_TRANSLATE_NOOP("theme", "Wire and terminal background"), "#212b33", "#ffffff"),
+    ("note_bg",         QT_TRANSLATE_NOOP("theme", "Title block background"),      "#16202a", "#ffffff"),
+    ("header",          QT_TRANSLATE_NOOP("theme", "Wire and title block header"), "#37474f", "#37474f"),
+    ("text",            QT_TRANSLATE_NOOP("theme", "Primary text"),                "#eceff1", "#1b2730"),
+    ("text_muted",      QT_TRANSLATE_NOOP("theme", "Muted text (no terminal)"),    "#546e7a", "#1b2730"),
+    ("text_soft",       QT_TRANSLATE_NOOP("theme", "Secondary text"),              "#b0bec5", "#546e7a"),
+    ("pin_name",        QT_TRANSLATE_NOOP("theme", "Pin name"),                    "#80deea", "#00695c"),
+    ("pin_name_muted",  QT_TRANSLATE_NOOP("theme", "Pin name without terminal"),   "#455a64", "#5a6b73"),
+    ("gold",            QT_TRANSLATE_NOOP("theme", "Assigned terminal accent"),    "#c8a960", "#c8a960"),
+    ("contact",         QT_TRANSLATE_NOOP("theme", "Contact / terminal splice"),   "#78909c", "#78909c"),
+    ("table_grid",      QT_TRANSLATE_NOOP("theme", "Title block grid"),            "#26323c", "#cfd8dc"),
+    ("image_bg",        QT_TRANSLATE_NOOP("theme", "Image band background"),       "#11181d", "#11181d"),
+    ("port",            QT_TRANSLATE_NOOP("theme", "Free port"),                   "#cfd8dc", None),
+    ("port_on",         QT_TRANSLATE_NOOP("theme", "Connected port"),              "#26c6da", None),
+    ("port_hover",      QT_TRANSLATE_NOOP("theme", "Port under cursor"),           "#ffd54f", None),
+    ("selection",       QT_TRANSLATE_NOOP("theme", "Selection"),                   "#ffb300", None),
 ]
 
 PALETTE_LABELS = {k: lbl for k, lbl, _, _ in PALETTE_ROLES}
+
+
+def theme_label(name: str) -> str:
+    """Etiqueta traducida de un tema."""
+    return QCoreApplication.translate("theme", _LABELS.get(name, name))
+
+
+def palette_label(key: str) -> str:
+    """Etiqueta traducida de un rol de la paleta del diagrama."""
+    return QCoreApplication.translate("theme", PALETTE_LABELS.get(key, key))
 
 
 def default_palettes() -> tuple[dict[str, str], dict[str, str]]:

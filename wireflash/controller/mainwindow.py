@@ -5,7 +5,8 @@ from __future__ import annotations
 import os
 import uuid
 
-from PySide6.QtCore import QByteArray, QMimeData, QSize, Qt, QTimer
+from PySide6.QtCore import (
+    QByteArray, QMimeData, QSize, Qt, QTimer, QT_TRANSLATE_NOOP)
 from PySide6.QtGui import (
     QAction, QActionGroup, QBrush, QColor, QCursor, QDrag, QFont, QIcon,
     QKeySequence)
@@ -28,6 +29,7 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QPushButton,
     QSpinBox,
+    QStackedWidget,
     QTabWidget,
     QTableWidget,
     QTableWidgetItem,
@@ -39,10 +41,13 @@ from PySide6.QtWidgets import (
 )
 
 from . import pdf_export as pdfexport
+from .. import i18n
 from ..model import reports
 from ..view import icons
 from ..view import items
 from ..view import theme
+from ..view.buildsheet import BuildModeWidget
+from ..view.crimpsheet import CrimpModeWidget
 from ..view.dialogs import (
     AssemblyBlockDialog,
     ComponentEditorDialog,
@@ -72,15 +77,19 @@ from ..model.library import (
     project_table_path,
     portable_table_path,
 )
-from ..view.items import CableItem, ConnectorItem, NoteItem, TextItem
+from ..view.items import (
+    CableItem, ConnectorItem, NoteItem, SpliceItem, TextItem)
 from ..model import (
     AWG_SIZES, ASSEMBLY_EXT, Cable, Connector, Endpoint, Harness, Note, Project,
-    PROJECT_EXT, TextNote, WIRE_COLORS, Wire)
+    PROJECT_EXT, Splice, TextNote, WIRE_COLORS, Wire)
 from ..view.scene import HarnessScene
 from ..view.canvas import HarnessView
 
-SIDE_LABELS = [("Derecha", "right"), ("Izquierda", "left"),
-               ("Arriba", "top"), ("Abajo", "bottom")]
+# etiquetas en el idioma fuente; se traducen al mostrarse (contexto MainWindow)
+SIDE_LABELS = [(QT_TRANSLATE_NOOP("MainWindow", "Right"), "right"),
+               (QT_TRANSLATE_NOOP("MainWindow", "Left"), "left"),
+               (QT_TRANSLATE_NOOP("MainWindow", "Top"), "top"),
+               (QT_TRANSLATE_NOOP("MainWindow", "Bottom"), "bottom")]
 _SIDE_VALUES = [v for _, v in SIDE_LABELS]
 
 
@@ -118,12 +127,12 @@ class PartTree(QTreeWidget):
             ln.setData(0, _LIBNODE_ROLE, True)
             self.addTopLevelItem(ln)
             if lib.connectors:
-                cg = QTreeWidgetItem(["Conectores"])
+                cg = QTreeWidgetItem([self.tr("Connectors")])
                 ln.addChild(cg)
                 self._fill_group(cg, lib, lib.connectors, "connector")
                 cg.setExpanded(True)
             if lib.cables:
-                kg = QTreeWidgetItem(["Cables"])
+                kg = QTreeWidgetItem([self.tr("Cables")])
                 ln.addChild(kg)
                 self._fill_group(kg, lib, lib.cables, "cable")
                 kg.setExpanded(True)
@@ -228,10 +237,10 @@ class PartTree(QTreeWidget):
                 self._library_menu(pos, win, lib)
             return
         menu = QMenu(self)
-        a_edit = menu.addAction("Editar componente…")
-        a_dup = menu.addAction("Duplicar…")
+        a_edit = menu.addAction(self.tr("Edit component…"))
+        a_dup = menu.addAction(self.tr("Duplicate…"))
         menu.addSeparator()
-        a_del = menu.addAction("Eliminar de la librería…")
+        a_del = menu.addAction(self.tr("Remove from library…"))
         act = menu.exec(self.viewport().mapToGlobal(pos))
         if act == a_edit:
             win.edit_library_component(lib, comp)
@@ -242,8 +251,8 @@ class PartTree(QTreeWidget):
 
     def _category_menu(self, pos, win, lib, kind, cat):
         menu = QMenu(self)
-        a_ren = menu.addAction("Renombrar subgrupo…")
-        a_del = menu.addAction("Eliminar subgrupo…")
+        a_ren = menu.addAction(self.tr("Rename subgroup…"))
+        a_del = menu.addAction(self.tr("Delete subgroup…"))
         act = menu.exec(self.viewport().mapToGlobal(pos))
         if act == a_ren:
             win.rename_library_category(lib, kind, cat)
@@ -252,9 +261,9 @@ class PartTree(QTreeWidget):
 
     def _library_menu(self, pos, win, lib):
         menu = QMenu(self)
-        a_new = menu.addAction("Nuevo componente aquí…")
+        a_new = menu.addAction(self.tr("New component here…"))
         menu.addSeparator()
-        a_del = menu.addAction("Eliminar librería…")
+        a_del = menu.addAction(self.tr("Delete library…"))
         act = menu.exec(self.viewport().mapToGlobal(pos))
         if act == a_new:
             win.open_component_editor()
@@ -276,7 +285,7 @@ class PartTree(QTreeWidget):
 class MainWindow(QMainWindow):
     def __init__(self) -> None:
         super().__init__()
-        self.setWindowTitle("WireFlash — editor local de arneses")
+        self.setWindowTitle(self.tr("WireFlash — local harness editor"))
         self.resize(1500, 920)
         _icon = app_icon_path()
         if _icon:
@@ -292,8 +301,8 @@ class MainWindow(QMainWindow):
         self._report_pt: int = theme.saved_report_pt()
         self.libraries: list[ComponentLibrary] = []
         self._load_all_libraries()
-        self.project = Project("Proyecto sin titulo")
-        self.project.add_assembly(Harness("Ensamblaje 1"))
+        self.project = Project(self.tr("Untitled project"))
+        self.project.add_assembly(Harness(self.tr("Assembly 1")))
         self._active = 0
         self.harness = self.project.assemblies[0]
         self.current_path: str | None = None
@@ -335,7 +344,16 @@ class MainWindow(QMainWindow):
         self._make_scene()
         self._apply_page_to_scene()
         self.view = HarnessView(self.scene)
-        self.setCentralWidget(self.view)
+        # tres modos sobre el mismo proyecto (como esquema/PCB en KiCad):
+        # 0 = Diagrama (lienzo), 1 = Armado (hojas de fabricación por cable),
+        # 2 = Crimpado (hoja por puenteo, con imágenes de terminales)
+        self.build_widget = BuildModeWidget()
+        self.crimp_widget = CrimpModeWidget()
+        self._center = QStackedWidget()
+        self._center.addWidget(self.view)
+        self._center.addWidget(self.build_widget)
+        self._center.addWidget(self.crimp_widget)
+        self.setCentralWidget(self._center)
 
         self._build_project_dock()
         self._build_library_dock()
@@ -345,8 +363,9 @@ class MainWindow(QMainWindow):
         self._build_toolbar()
         self._build_menu()
         self.statusBar().showMessage(
-            "Arrastra conectores y cables al lienzo · clic en un puerto y luego "
-            "en otro para conectar · Supr borra · rueda=zoom")
+            self.tr("Drag connectors and cables onto the canvas · click one "
+                    "port and then another to connect · Del deletes · "
+                    "wheel=zoom"))
         self.refresh_reports()
         self.set_theme(theme.saved_theme())
 
@@ -401,21 +420,21 @@ class MainWindow(QMainWindow):
         self._snap_timer.stop()
         self._commit_snapshot()        # captura cualquier cambio pendiente
         if not self._undo:
-            self.statusBar().showMessage("Nada que deshacer", 2000)
+            self.statusBar().showMessage(self.tr("Nothing to undo"), 2000)
             return
         self._redo.append(self._last_snapshot)
         self._last_snapshot = self._undo.pop()
         self._restore_state(self._last_snapshot)
-        self.statusBar().showMessage("Deshecho", 1500)
+        self.statusBar().showMessage(self.tr("Undone"), 1500)
 
     def redo(self) -> None:
         if not self._redo:
-            self.statusBar().showMessage("Nada que rehacer", 2000)
+            self.statusBar().showMessage(self.tr("Nothing to redo"), 2000)
             return
         self._undo.append(self._last_snapshot)
         self._last_snapshot = self._redo.pop()
         self._restore_state(self._last_snapshot)
-        self.statusBar().showMessage("Rehecho", 1500)
+        self.statusBar().showMessage(self.tr("Redone"), 1500)
 
     # ----- docks ------------------------------------------------------
     def _build_project_dock(self) -> None:
@@ -427,11 +446,11 @@ class MainWindow(QMainWindow):
         self._switching = False
 
         btns = QHBoxLayout(); btns.setContentsMargins(0, 0, 0, 0); btns.setSpacing(4)
-        b_new = QPushButton("＋ Nuevo")
-        b_new.setToolTip("Añadir un ensamblaje vacío al proyecto")
+        b_new = QPushButton(self.tr("＋ New"))
+        b_new.setToolTip(self.tr("Add an empty assembly to the project"))
         b_new.clicked.connect(self.add_assembly)
-        b_lib = QPushButton("Desde librería…")
-        b_lib.setToolTip("Insertar un ensamblaje ya armado de la librería")
+        b_lib = QPushButton(self.tr("From library…"))
+        b_lib.setToolTip(self.tr("Insert a ready-made assembly from the library"))
         b_lib.clicked.connect(self.add_assembly_from_library)
         btns.addWidget(b_new); btns.addWidget(b_lib)
 
@@ -440,7 +459,8 @@ class MainWindow(QMainWindow):
         self.project_label.setStyleSheet("font-weight:bold; font-size:13px;")
         self.project_label.setWordWrap(True)
         edit_btn = QPushButton("✎")
-        edit_btn.setToolTip("Datos del proyecto (nombre, autor, versión, logo)")
+        edit_btn.setToolTip(
+            self.tr("Project information (name, author, version, logo)"))
         edit_btn.setFixedWidth(28)
         edit_btn.clicked.connect(self.edit_project_info)
         name_row.addWidget(self.project_label, 1)
@@ -448,13 +468,13 @@ class MainWindow(QMainWindow):
 
         wrap = QWidget(); v = QVBoxLayout(wrap)
         v.setContentsMargins(4, 4, 4, 4); v.setSpacing(4)
-        v.addWidget(QLabel("Proyecto:"))
+        v.addWidget(QLabel(self.tr("Project:")))
         v.addLayout(name_row)
-        v.addWidget(QLabel("Ensamblajes del proyecto:"))
+        v.addWidget(QLabel(self.tr("Project assemblies:")))
         v.addWidget(self.assembly_list)
         v.addLayout(btns)
 
-        dock = QDockWidget("Proyecto", self)
+        dock = QDockWidget(self.tr("Project"), self)
         dock.setWidget(wrap)
         self.addDockWidget(Qt.LeftDockWidgetArea, dock)
         self._refresh_assembly_list()
@@ -497,11 +517,11 @@ class MainWindow(QMainWindow):
             return
         row = self.assembly_list.row(item)
         menu = QMenu(self)
-        a_ren = menu.addAction("Renombrar ensamblaje…")
-        a_dup = menu.addAction("Duplicar ensamblaje")
-        a_libsave = menu.addAction("Guardar en librería de ensamblajes…")
+        a_ren = menu.addAction(self.tr("Rename assembly…"))
+        a_dup = menu.addAction(self.tr("Duplicate assembly"))
+        a_libsave = menu.addAction(self.tr("Save to assembly library…"))
         menu.addSeparator()
-        a_del = menu.addAction("Quitar del proyecto")
+        a_del = menu.addAction(self.tr("Remove from project"))
         act = menu.exec(self.assembly_list.viewport().mapToGlobal(pos))
         if act == a_ren:
             self.rename_assembly(row)
@@ -514,18 +534,19 @@ class MainWindow(QMainWindow):
 
     # ----- gestión de ensamblajes ------------------------------------
     def add_assembly(self):
-        name = self.project.unique_name("Ensamblaje")
+        name = self.project.unique_name(self.tr("Assembly"))
         h = self.project.add_assembly(Harness(name))
         self._active = len(self.project.assemblies) - 1
         self.harness = h
         self._refresh_assembly_list()
         self._reload_scene()
-        self.statusBar().showMessage(f"Ensamblaje «{name}» añadido.", 4000)
+        self.statusBar().showMessage(
+            self.tr("Assembly “{0}” added.").format(name), 4000)
 
     def rename_assembly(self, row: int):
         h = self.project.assemblies[row]
         name, ok = QInputDialog.getText(
-            self, "Renombrar ensamblaje", "Nombre:", text=h.name)
+            self, self.tr("Rename assembly"), self.tr("Name:"), text=h.name)
         if ok and name.strip():
             h.name = name.strip()
             self._refresh_assembly_list()
@@ -534,7 +555,8 @@ class MainWindow(QMainWindow):
     def duplicate_assembly(self, row: int):
         import copy
         clone = copy.deepcopy(self.project.assemblies[row])
-        clone.name = self.project.unique_name(f"{clone.name} copia")
+        clone.name = self.project.unique_name(
+            self.tr("{0} copy").format(clone.name))
         self.project.assemblies.insert(row + 1, clone)
         self._active = row + 1
         self.harness = clone
@@ -544,14 +566,15 @@ class MainWindow(QMainWindow):
     def remove_assembly(self, row: int):
         if len(self.project.assemblies) <= 1:
             QMessageBox.information(
-                self, "No se puede", "El proyecto debe tener al menos un ensamblaje.")
+                self, self.tr("Not allowed"),
+                self.tr("The project must have at least one assembly."))
             return
         h = self.project.assemblies[row]
         if QMessageBox.question(
-                self, "Quitar ensamblaje",
-                f"¿Quitar «{h.name}» del proyecto?\n"
-                "(No borra el que esté guardado en la librería de ensamblajes.)"
-                ) != QMessageBox.Yes:
+                self, self.tr("Remove assembly"),
+                self.tr("Remove “{0}” from the project?\n(This does not "
+                        "delete the copy saved in the assembly library.)")
+                .format(h.name)) != QMessageBox.Yes:
             return
         self.project.assemblies.pop(row)
         self._active = max(0, min(self._active, len(self.project.assemblies) - 1))
@@ -562,8 +585,8 @@ class MainWindow(QMainWindow):
     def save_assembly_to_library(self, row: int):
         h = self.project.assemblies[row]
         name, ok = QInputDialog.getText(
-            self, "Guardar en librería de ensamblajes",
-            "Nombre del ensamblaje en la librería:", text=h.name)
+            self, self.tr("Save to assembly library"),
+            self.tr("Name of the assembly in the library:"), text=h.name)
         if not ok or not name.strip():
             return
         import copy
@@ -571,33 +594,35 @@ class MainWindow(QMainWindow):
         to_save.name = name.strip()
         path = assembly_path_for(name.strip())
         if os.path.exists(path) and QMessageBox.question(
-                self, "Ya existe",
-                f"Ya hay un ensamblaje «{name.strip()}» en la librería. "
-                "¿Reemplazarlo?") != QMessageBox.Yes:
+                self, self.tr("Already exists"),
+                self.tr("There is already an assembly “{0}” in the library. "
+                        "Replace it?").format(name.strip())) != QMessageBox.Yes:
             return
         to_save.save(path)
         self.statusBar().showMessage(
-            f"Ensamblaje guardado en la librería: {os.path.basename(path)}", 5000)
+            self.tr("Assembly saved to the library: {0}").format(
+                os.path.basename(path)), 5000)
 
     def add_assembly_from_library(self):
         items = discover_assemblies()
         if not items:
             QMessageBox.information(
-                self, "Librería vacía",
-                "No hay ensamblajes guardados todavía.\n"
-                "Guarda uno con clic derecho ▸ «Guardar en librería de ensamblajes».")
+                self, self.tr("Empty library"),
+                self.tr("There are no saved assemblies yet.\nSave one with "
+                        "right click ▸ “Save to assembly library”."))
             return
         names = [n for n, _ in items]
         name, ok = QInputDialog.getItem(
-            self, "Añadir ensamblaje desde librería",
-            "Ensamblaje:", names, 0, False)
+            self, self.tr("Add assembly from library"),
+            self.tr("Assembly:"), names, 0, False)
         if not ok or not name:
             return
         path = dict(items)[name]
         try:
             h = Harness.load(path)            # copia independiente en el proyecto
         except Exception as exc:
-            QMessageBox.critical(self, "Error", f"No se pudo cargar:\n{exc}")
+            QMessageBox.critical(self, self.tr("Error"),
+                                 self.tr("Could not load:\n{0}").format(exc))
             return
         h.name = self.project.unique_name(h.name or name)
         self._hydrate_assemblies([h])    # el archivo viene sin catálogo
@@ -606,7 +631,8 @@ class MainWindow(QMainWindow):
         self.harness = h
         self._refresh_assembly_list()
         self._reload_scene()
-        self.statusBar().showMessage(f"Ensamblaje «{h.name}» insertado.", 4000)
+        self.statusBar().showMessage(
+            self.tr("Assembly “{0}” inserted.").format(h.name), 4000)
 
     def _build_library_dock(self) -> None:
         self.part_tree = PartTree(self.libraries)
@@ -614,14 +640,14 @@ class MainWindow(QMainWindow):
 
         search = QLineEdit()
         search.setClearButtonEnabled(True)
-        search.setPlaceholderText("🔎 Buscar por tipo o número de parte…")
+        search.setPlaceholderText(self.tr("🔎 Search by type or part number…"))
         search.textChanged.connect(self.part_tree.apply_filter)
 
         wrap = QWidget(); v = QVBoxLayout(wrap)
         v.setContentsMargins(4, 4, 4, 4); v.setSpacing(4)
         v.addWidget(search); v.addWidget(self.part_tree)
 
-        dock = QDockWidget("Componentes", self)
+        dock = QDockWidget(self.tr("Components"), self)
         dock.setWidget(wrap)
         self.addDockWidget(Qt.LeftDockWidgetArea, dock)
 
@@ -630,7 +656,7 @@ class MainWindow(QMainWindow):
         self.props_layout = QVBoxLayout(self.props)
         self.props_layout.setAlignment(Qt.AlignTop)
         self.show_properties(None)
-        dock = QDockWidget("Propiedades", self)
+        dock = QDockWidget(self.tr("Properties"), self)
         dock.setWidget(self.props)
         self.addDockWidget(Qt.RightDockWidgetArea, dock)
         self._props_dock = dock
@@ -643,21 +669,22 @@ class MainWindow(QMainWindow):
         for t in (self.bom_table, self.cut_table, self.net_table):
             t.setEditTriggers(QTableWidget.NoEditTriggers)
             t.horizontalHeader().setStretchLastSection(True)
-        self.tabs.addTab(self.bom_table, "BOM")
-        self.tabs.addTab(self.cut_table, "Tabla de corte")
-        self.tabs.addTab(self.net_table, "Netlist")
+        self.tabs.addTab(self.bom_table, self.tr("BOM"))
+        self.tabs.addTab(self.cut_table, self.tr("Cut list"))
+        self.tabs.addTab(self.net_table, self.tr("Netlist"))
 
         # barra superior: control de tamaño de letra de los reportes (sobre todo
         # para el BOM, donde a veces el texto no se alcanza a leer).
         bar = QWidget()
         hb = QHBoxLayout(bar)
         hb.setContentsMargins(6, 2, 6, 2)
-        hb.addWidget(QLabel("Texto:"))
+        hb.addWidget(QLabel(self.tr("Text:")))
         self.report_pt_spin = QSpinBox()
         self.report_pt_spin.setRange(theme.MIN_REPORT_PT, theme.MAX_REPORT_PT)
         self.report_pt_spin.setValue(self._report_pt)
         self.report_pt_spin.setSuffix(" pt")
-        self.report_pt_spin.setToolTip("Tamaño de letra de las tablas de reporte")
+        self.report_pt_spin.setToolTip(
+            self.tr("Font size of the report tables"))
         self.report_pt_spin.valueChanged.connect(self._set_report_pt)
         hb.addWidget(self.report_pt_spin)
         hb.addStretch(1)
@@ -669,7 +696,7 @@ class MainWindow(QMainWindow):
         v.addWidget(bar)
         v.addWidget(self.tabs)
 
-        dock = QDockWidget("Reportes", self)
+        dock = QDockWidget(self.tr("Reports"), self)
         dock.setWidget(wrap)
         self._reports_dock = dock
         self.addDockWidget(Qt.RightDockWidgetArea, dock)
@@ -691,21 +718,21 @@ class MainWindow(QMainWindow):
         bar = QWidget(); hb = QHBoxLayout(bar)
         hb.setContentsMargins(6, 3, 6, 3); hb.setSpacing(4)
         b_prev = QPushButton("◀"); b_prev.setFixedWidth(30)
-        b_prev.setToolTip("Hoja anterior"); b_prev.clicked.connect(self._preview_prev)
+        b_prev.setToolTip(self.tr("Previous sheet")); b_prev.clicked.connect(self._preview_prev)
         b_next = QPushButton("▶"); b_next.setFixedWidth(30)
-        b_next.setToolTip("Hoja siguiente"); b_next.clicked.connect(self._preview_next)
+        b_next.setToolTip(self.tr("Next sheet")); b_next.clicked.connect(self._preview_next)
         self._pv_page = QLabel("—")
         b_zout = QPushButton("－"); b_zout.setFixedWidth(30)
         b_zout.clicked.connect(self._preview.zoomOut)
         b_zin = QPushButton("＋"); b_zin.setFixedWidth(30)
         b_zin.clicked.connect(self._preview.zoomIn)
-        b_fit = QPushButton("Ajustar"); b_fit.clicked.connect(self._preview.fitInView)
+        b_fit = QPushButton(self.tr("Fit")); b_fit.clicked.connect(self._preview.fitInView)
         b_ref = QPushButton("⟳"); b_ref.setFixedWidth(30)
-        b_ref.setToolTip("Actualizar la vista previa")
+        b_ref.setToolTip(self.tr("Refresh the preview"))
         b_ref.clicked.connect(self.refresh_preview)
-        self._pv_all = QCheckBox("Todo el proyecto")
+        self._pv_all = QCheckBox(self.tr("Whole project"))
         self._pv_all.toggled.connect(lambda _=False: self.refresh_preview())
-        b_pdf = QPushButton("Guardar PDF…"); b_pdf.clicked.connect(self._preview_save_pdf)
+        b_pdf = QPushButton(self.tr("Save PDF…")); b_pdf.clicked.connect(self._preview_save_pdf)
         for wdg in (b_prev, b_next, self._pv_page):
             hb.addWidget(wdg)
         hb.addSpacing(10)
@@ -718,7 +745,7 @@ class MainWindow(QMainWindow):
         v.setContentsMargins(0, 0, 0, 0); v.setSpacing(0)
         v.addWidget(bar); v.addWidget(self._preview, 1)
 
-        dock = QDockWidget("Vista previa PDF", self)
+        dock = QDockWidget(self.tr("PDF preview"), self)
         dock.setWidget(wrap)
         self._preview_dock = dock
         self.addDockWidget(Qt.RightDockWidgetArea, dock)
@@ -736,7 +763,8 @@ class MainWindow(QMainWindow):
                 template=FrameTemplate.generic(self.project.logo),
                 **self._pdf_text_opts())
         except Exception as exc:
-            self.statusBar().showMessage(f"No se pudo previsualizar: {exc}", 5000)
+            self.statusBar().showMessage(
+                self.tr("Could not generate the preview: {0}").format(exc), 5000)
 
     def refresh_preview(self) -> None:
         if not hasattr(self, "_preview"):
@@ -769,7 +797,8 @@ class MainWindow(QMainWindow):
         whole = self._pv_all.isChecked()
         assemblies = self.project.assemblies if whole else [self.harness]
         name = f"{self.project.name if whole else self.harness.name}.pdf"
-        path, _ = QFileDialog.getSaveFileName(self, "Guardar PDF", name, "PDF (*.pdf)")
+        path, _ = QFileDialog.getSaveFileName(
+            self, self.tr("Save PDF"), name, self.tr("PDF (*.pdf)"))
         if not path:
             return
         try:
@@ -779,9 +808,12 @@ class MainWindow(QMainWindow):
                 template=FrameTemplate.generic(self.project.logo),
                 **self._pdf_text_opts())
         except Exception as exc:
-            QMessageBox.critical(self, "Error", f"No se pudo exportar el PDF:\n{exc}")
+            QMessageBox.critical(
+                self, self.tr("Error"),
+                self.tr("Could not export the PDF:\n{0}").format(exc))
             return
-        self.statusBar().showMessage(f"PDF exportado: {path}", 6000)
+        self.statusBar().showMessage(
+            self.tr("PDF exported: {0}").format(path), 6000)
 
     def _apply_report_font(self) -> None:
         f = QFont()
@@ -802,41 +834,43 @@ class MainWindow(QMainWindow):
         El atajo real solo se registra UNA vez (menú Edición); las copias del
         menú contextual lo muestran como texto para no duplicarlo."""
         if register_shortcut:
-            self._act(menu, "Por pines conectados (cables rectos)",
+            self._act(menu, self.tr("By connected pins (straight wires)"),
                       QKeySequence("Ctrl+L"), self.align_connected_nodes)
         else:
-            menu.addAction("Por pines conectados (cables rectos)\tCtrl+L")\
+            menu.addAction(self.tr("By connected pins (straight wires)")
+                           + "\tCtrl+L")\
                 .triggered.connect(self.align_connected_nodes)
         menu.addSeparator()
-        for label, mode in (("Bordes superiores", "top"),
-                            ("Bordes inferiores", "bottom"),
-                            ("Bordes izquierdos", "left"),
-                            ("Bordes derechos", "right"),
-                            ("Centros en horizontal", "vcenter"),
-                            ("Centros en vertical", "hcenter")):
+        for label, mode in ((self.tr("Top edges"), "top"),
+                            (self.tr("Bottom edges"), "bottom"),
+                            (self.tr("Left edges"), "left"),
+                            (self.tr("Right edges"), "right"),
+                            (self.tr("Horizontal centers"), "vcenter"),
+                            (self.tr("Vertical centers"), "hcenter")):
             menu.addAction(label).triggered.connect(
                 lambda _=False, m=mode: self.align_edge_nodes(m))
         menu.addSeparator()
-        menu.addAction("Distribuir en horizontal").triggered.connect(
+        menu.addAction(self.tr("Distribute horizontally")).triggered.connect(
             lambda: self.align_edge_nodes("hdist"))
-        menu.addAction("Distribuir en vertical").triggered.connect(
+        menu.addAction(self.tr("Distribute vertically")).triggered.connect(
             lambda: self.align_edge_nodes("vdist"))
 
     def align_connected_nodes(self) -> None:
         moved = self.scene.align_connected()
         if moved:
             self.statusBar().showMessage(
-                f"{moved} nodo(s) alineado(s) por sus pines conectados", 4000)
+                self.tr("{0} node(s) aligned by their connected pins")
+                .format(moved), 4000)
         else:
             self.statusBar().showMessage(
-                "Selecciona 2+ nodos unidos por hilos para alinearlos", 4000)
+                self.tr("Select 2+ nodes joined by wires to align them"), 4000)
 
     def align_edge_nodes(self, mode: str) -> None:
         n = self.scene.align_edge(mode)
         if not n:
             self.statusBar().showMessage(
-                "Selecciona al menos 2 nodos para alinear "
-                "(3 para distribuir)", 4000)
+                self.tr("Select at least 2 nodes to align (3 to distribute)"),
+                4000)
 
     def show_canvas_menu(self, global_pos, scene_pos) -> None:
         """Menú contextual del lienzo (clic derecho): operaciones comunes
@@ -845,85 +879,122 @@ class MainWindow(QMainWindow):
         movable = [it for it in sel if hasattr(it, "node_id")]
         menu = QMenu(self)
 
-        a = menu.addAction("Editar…\tE")
+        a = menu.addAction(self.tr("Edit…") + "\tE")
         a.triggered.connect(self.edit_selected)
         a.setEnabled(len(sel) == 1)
         menu.addSeparator()
 
-        a = menu.addAction("Copiar\tCtrl+C")
+        a = menu.addAction(self.tr("Copy") + "\tCtrl+C")
         a.triggered.connect(self.copy_selection); a.setEnabled(bool(movable))
-        a = menu.addAction("Cortar\tCtrl+X")
+        a = menu.addAction(self.tr("Cut") + "\tCtrl+X")
         a.triggered.connect(self.cut_selection); a.setEnabled(bool(movable))
-        a = menu.addAction("Pegar\tCtrl+V")
+        a = menu.addAction(self.tr("Paste") + "\tCtrl+V")
         a.triggered.connect(self.paste_clipboard)
         a.setEnabled(bool(self._clipboard))
         menu.addSeparator()
 
-        a = menu.addAction("Voltear horizontal\tX")
+        a = menu.addAction(self.tr("Flip horizontal") + "\tX")
         a.triggered.connect(self.flip_selected_h); a.setEnabled(bool(sel))
-        a = menu.addAction("Voltear vertical\tY")
+        a = menu.addAction(self.tr("Flip vertical") + "\tY")
         a.triggered.connect(self.flip_selected_v); a.setEnabled(bool(sel))
-        al = menu.addMenu("Alinear")
+        al = menu.addMenu(self.tr("Align"))
         self._fill_align_menu(al)
         al.setEnabled(len(movable) >= 2)
         menu.addSeparator()
 
-        col = menu.addMenu("Colocar aquí")
-        col.addAction("Texto libre…").triggered.connect(
+        col = menu.addMenu(self.tr("Place here"))
+        col.addAction(self.tr("Free text…")).triggered.connect(
             lambda: self.add_text_note(scene_pos))
-        col.addAction("Cajetín de ensamblaje…").triggered.connect(
+        col.addAction(self.tr("Assembly title block…")).triggered.connect(
             lambda: self.add_assembly_note(scene_pos))
+        col.addAction(self.tr("Splice (wire junction)")).triggered.connect(
+            lambda: self.add_splice_node(scene_pos))
         menu.addSeparator()
 
-        a = menu.addAction("Eliminar\tSupr")
+        a = menu.addAction(self.tr("Delete") + "\tDel")
         a.triggered.connect(self.scene.delete_selected)
         a.setEnabled(bool(sel))
         menu.exec(global_pos)
 
     # ----- toolbar / menu --------------------------------------------
     def _build_toolbar(self) -> None:
-        tb = QToolBar("Acciones")
+        tb = QToolBar(self.tr("Actions"))
         tb.setIconSize(QSize(22, 22))
+        # modos Diagrama / Armado (excluyentes, como esquema/PCB en KiCad)
+        self._mode_group = QActionGroup(self)
+        self._mode_group.setExclusive(True)
+        self.act_mode_diagram = QAction(icons.diagram_icon(),
+                                        self.tr("Diagram"), self)
+        self.act_mode_diagram.setCheckable(True)
+        self.act_mode_diagram.setChecked(True)
+        self.act_mode_diagram.setShortcut("F7")
+        self.act_mode_diagram.setToolTip(
+            self.tr("Diagram mode: full layout of the assembly (F7)"))
+        self.act_mode_diagram.triggered.connect(lambda: self.set_mode(0))
+        self.act_mode_build = QAction(icons.build_icon(),
+                                      self.tr("Build"), self)
+        self.act_mode_build.setCheckable(True)
+        self.act_mode_build.setShortcut("F8")
+        self.act_mode_build.setToolTip(
+            self.tr("Build mode: one fabrication sheet per cable (F8)"))
+        self.act_mode_build.triggered.connect(lambda: self.set_mode(1))
+        self.act_mode_crimp = QAction(icons.crimp_icon(),
+                                      self.tr("Crimping"), self)
+        self.act_mode_crimp.setCheckable(True)
+        self.act_mode_crimp.setShortcut("F9")
+        self.act_mode_crimp.setToolTip(
+            self.tr("Crimping view: one sheet per jumper, with connector and "
+                    "terminal images (F9)"))
+        self.act_mode_crimp.triggered.connect(lambda: self.set_mode(2))
+        for a in (self.act_mode_diagram, self.act_mode_build,
+                  self.act_mode_crimp):
+            self._mode_group.addAction(a)
+            tb.addAction(a)
+        tb.addSeparator()
         # acciones principales con icono (estilo KiCad). Se irán agregando más
         # iconos conforme avance el proyecto.
-        self._tb_action(tb, icons.new_icon(), "Nuevo", self.new_file,
-                        "Nuevo proyecto")
-        self._tb_action(tb, icons.open_icon(), "Abrir", self.open_file,
-                        "Abrir proyecto / arnés")
-        self._tb_action(tb, icons.save_icon(), "Guardar", self.save_file,
-                        "Guardar proyecto (Ctrl+S)")
-        self._tb_action(tb, icons.preview_icon(), "Vista previa",
+        self._tb_action(tb, icons.new_icon(), self.tr("New"), self.new_file,
+                        self.tr("New project"))
+        self._tb_action(tb, icons.open_icon(), self.tr("Open"), self.open_file,
+                        self.tr("Open project / harness"))
+        self._tb_action(tb, icons.save_icon(), self.tr("Save"), self.save_file,
+                        self.tr("Save project (Ctrl+S)"))
+        self._tb_action(tb, icons.preview_icon(), self.tr("Preview"),
                         self.toggle_preview,
-                        "Vista previa PDF en panel lateral (Ctrl+P)")
-        self._tb_action(tb, icons.pdf_icon(), "PDF", self.export_assembly_pdf,
-                        "Exportar ensamblaje a PDF")
-        self._tb_action(tb, icons.svg_icon(), "SVG", self.export_assembly_svg,
-                        "Exportar ensamblaje a SVG (vectorial)")
+                        self.tr("PDF preview in side panel (Ctrl+P)"))
+        self._tb_action(tb, icons.pdf_icon(), self.tr("PDF"),
+                        self.export_assembly_pdf,
+                        self.tr("Export assembly to PDF"))
+        self._tb_action(tb, icons.svg_icon(), self.tr("SVG"),
+                        self.export_assembly_svg,
+                        self.tr("Export assembly to SVG (vector)"))
         tb.addSeparator()
-        self._tb_action(tb, icons.text_icon(), "Texto", self.add_text_note,
-                        "Agregar texto libre (anotación en la hoja)")
+        self._tb_action(tb, icons.text_icon(), self.tr("Text"),
+                        self.add_text_note,
+                        self.tr("Add free text (annotation on the sheet)"))
         tb.addSeparator()
-        self._tb_action(tb, icons.sync_icon(), "Actualizar",
+        self._tb_action(tb, icons.sync_icon(), self.tr("Update"),
                         self.update_from_libraries,
-                        "Actualizar componentes desde las librerías "
-                        "(pines, imágenes, catálogo)")
+                        self.tr("Update components from the libraries "
+                                "(pins, images, catalog)"))
         tb.addSeparator()
-        self._tb_action(tb, icons.flip_h_icon(), "Voltear H",
+        self._tb_action(tb, icons.flip_h_icon(), self.tr("Flip H"),
                         self.flip_selected_h,
-                        "Voltear selección izquierda↔derecha (tecla X)")
-        self._tb_action(tb, icons.flip_v_icon(), "Voltear V",
+                        self.tr("Flip selection left↔right (X key)"))
+        self._tb_action(tb, icons.flip_v_icon(), self.tr("Flip V"),
                         self.flip_selected_v,
-                        "Voltear selección arriba↔abajo (tecla Y)")
-        self._tb_action(tb, icons.fit_icon(), "Encajar hoja", self.fit_page,
-                        "Encajar la hoja en la vista (Espacio)")
+                        self.tr("Flip selection top↔bottom (Y key)"))
+        self._tb_action(tb, icons.fit_icon(), self.tr("Fit sheet"),
+                        self.fit_page,
+                        self.tr("Fit the sheet in the view (Space)"))
         tb.addSeparator()
-        tb.addWidget(QLabel(" Hilo suelto — AWG: "))
+        tb.addWidget(QLabel(self.tr(" Loose wire — AWG: ")))
         self.gauge_combo = QComboBox(); self.gauge_combo.addItems(AWG_SIZES)
         self.gauge_combo.setCurrentText(self.scene.default_gauge)
         self.gauge_combo.currentTextChanged.connect(
             lambda v: setattr(self.scene, "default_gauge", v))
         tb.addWidget(self.gauge_combo)
-        tb.addWidget(QLabel("  Color: "))
+        tb.addWidget(QLabel(self.tr("  Color: ")))
         self.color_combo = QComboBox(); self.color_combo.addItems(list(WIRE_COLORS))
         self.color_combo.setCurrentText(self.scene.default_color)
         self.color_combo.currentTextChanged.connect(
@@ -939,24 +1010,27 @@ class MainWindow(QMainWindow):
         return a
 
     def _build_menu(self) -> None:
-        m = self.menuBar().addMenu("&Archivo")
-        self._act(m, "Nuevo proyecto", QKeySequence.New, self.new_file)
-        self._act(m, "Abrir proyecto / arnés…", QKeySequence.Open, self.open_file)
-        self._act(m, "Guardar proyecto", QKeySequence.Save, self.save_file)
-        self._act(m, "Guardar proyecto como…", QKeySequence.SaveAs, self.save_file_as)
+        m = self.menuBar().addMenu(self.tr("&File"))
+        self._act(m, self.tr("New project"), QKeySequence.New, self.new_file)
+        self._act(m, self.tr("Open project / harness…"), QKeySequence.Open,
+                  self.open_file)
+        self._act(m, self.tr("Save project"), QKeySequence.Save, self.save_file)
+        self._act(m, self.tr("Save project as…"), QKeySequence.SaveAs,
+                  self.save_file_as)
         m.addSeparator()
-        self._act(m, "Datos del proyecto (autor, versión, logo)…", None,
-                  self.edit_project_info)
-        self._act(m, "Campos generales de componentes…", None,
+        self._act(m, self.tr("Project information (author, version, logo)…"),
+                  None, self.edit_project_info)
+        self._act(m, self.tr("General component fields…"), None,
                   self.edit_field_templates)
         # configuración de hoja (documento/impresión)
-        hoja = m.addMenu("Configurar hoja")
-        self._frame_act = QAction("Mostrar marco y cajetín", self, checkable=True)
+        hoja = m.addMenu(self.tr("Sheet setup"))
+        self._frame_act = QAction(self.tr("Show frame and title block"), self,
+                                  checkable=True)
         self._frame_act.setChecked(self.show_frame)
         self._frame_act.triggered.connect(self._toggle_frame)
         hoja.addAction(self._frame_act); self.addAction(self._frame_act)
         hoja.addSeparator()
-        smenu = hoja.addMenu("Tamaño")
+        smenu = hoja.addMenu(self.tr("Size"))
         self._page_size_group = QActionGroup(self)
         self._page_size_group.setExclusive(True)
         for nm in ("A4", "A3", "A2", "A1"):
@@ -964,10 +1038,11 @@ class MainWindow(QMainWindow):
             a.setChecked(nm == self.page_name)
             a.triggered.connect(lambda _=False, n=nm: self._set_page_size(n))
             self._page_size_group.addAction(a); smenu.addAction(a)
-        omenu = hoja.addMenu("Orientación")
+        omenu = hoja.addMenu(self.tr("Orientation"))
         self._page_orient_group = QActionGroup(self)
         self._page_orient_group.setExclusive(True)
-        for label, land in (("Vertical", False), ("Horizontal", True)):
+        for label, land in ((self.tr("Portrait"), False),
+                            (self.tr("Landscape"), True)):
             a = QAction(label, self, checkable=True)
             a.setChecked(land == self.landscape)
             a.triggered.connect(lambda _=False, l=land: self._set_page_orient(l))
@@ -975,44 +1050,46 @@ class MainWindow(QMainWindow):
         m.addSeparator()
         # exportar agrupado: PDF + SVG + CSV (las hojas incluidas se eligen
         # en Preferencias ▸ Impresión y exportación)
-        ex = m.addMenu("Exportar")
-        pdf = ex.addMenu("PDF")
-        self._act(pdf, "Vista previa PDF (panel)…", QKeySequence.Print,
+        ex = m.addMenu(self.tr("Export"))
+        pdf = ex.addMenu(self.tr("PDF"))
+        self._act(pdf, self.tr("PDF preview (panel)…"), QKeySequence.Print,
                   self.toggle_preview)
-        self._act(pdf, "Vista previa de impresión (diálogo)…", None,
+        self._act(pdf, self.tr("Print preview (dialog)…"), None,
                   self.preview_assembly_pdf)
         pdf.addSeparator()
-        self._act(pdf, "Proyecto completo…", None, self.export_project_pdf)
-        a = self._act(pdf, "Ensamblaje actual…", QKeySequence("Ctrl+Shift+P"),
-                      self.export_assembly_pdf)
-        a.setWhatsThis("Exportar ensamblaje a PDF")   # nombre en Atajos
-        svg = ex.addMenu("SVG (vectorial)")
-        self._act(svg, "Proyecto completo…", None, self.export_project_svg)
-        a = self._act(svg, "Ensamblaje actual…", QKeySequence("Ctrl+Shift+E"),
-                      self.export_assembly_svg)
-        a.setWhatsThis("Exportar ensamblaje a SVG")   # nombre en Atajos
-        csv = ex.addMenu("CSV")
-        self._act(csv, "BOM compras (totales)…", None,
+        self._act(pdf, self.tr("Whole project…"), None, self.export_project_pdf)
+        a = self._act(pdf, self.tr("Current assembly…"),
+                      QKeySequence("Ctrl+Shift+P"), self.export_assembly_pdf)
+        a.setWhatsThis(self.tr("Export assembly to PDF"))   # nombre en Atajos
+        svg = ex.addMenu(self.tr("SVG (vector)"))
+        self._act(svg, self.tr("Whole project…"), None, self.export_project_svg)
+        a = self._act(svg, self.tr("Current assembly…"),
+                      QKeySequence("Ctrl+Shift+E"), self.export_assembly_svg)
+        a.setWhatsThis(self.tr("Export assembly to SVG"))   # nombre en Atajos
+        csv = ex.addMenu(self.tr("CSV"))
+        self._act(csv, self.tr("Purchasing BOM (totals)…"), None,
                   lambda: self._export(reports.purchase_bom_to_csv, "bom_compras"))
-        self._act(csv, "BOM armado (qué va con qué)…", None,
+        self._act(csv, self.tr("Assembly BOM (what goes with what)…"), None,
                   lambda: self._export(reports.bom_to_csv, "bom_armado"))
-        self._act(csv, "Tabla de corte…", None, lambda: self._export(reports.cut_list_to_csv, "cutlist"))
-        self._act(csv, "Netlist…", None, lambda: self._export(reports.netlist_to_csv, "netlist"))
+        self._act(csv, self.tr("Cut list…"), None,
+                  lambda: self._export(reports.cut_list_to_csv, "cutlist"))
+        self._act(csv, self.tr("Netlist…"), None,
+                  lambda: self._export(reports.netlist_to_csv, "netlist"))
         ex.addSeparator()
-        self._act(ex, "Configurar impresión…", None,
-                  lambda: self.open_settings(page="Impresión y exportación"))
+        self._act(ex, self.tr("Print settings…"), None,
+                  lambda: self.open_settings(page="pdf"))
 
-        e = self.menuBar().addMenu("&Edición")
-        self._act(e, "Deshacer", QKeySequence.Undo, self.undo)
-        a_redo = self._act(e, "Rehacer", QKeySequence.Redo, self.redo)
+        e = self.menuBar().addMenu(self.tr("&Edit"))
+        self._act(e, self.tr("Undo"), QKeySequence.Undo, self.undo)
+        a_redo = self._act(e, self.tr("Redo"), QKeySequence.Redo, self.redo)
         a_redo.setShortcuts([QKeySequence("Ctrl+Y"), QKeySequence("Ctrl+Shift+Z")])
         e.addSeparator()
         # atajos acotados al lienzo para no pisar el copiar/pegar de los
         # campos de texto del panel de propiedades
         for text, seq, slot in (
-                ("Copiar", QKeySequence.Copy, self.copy_selection),
-                ("Cortar", QKeySequence.Cut, self.cut_selection),
-                ("Pegar", QKeySequence.Paste, self.paste_clipboard)):
+                (self.tr("Copy"), QKeySequence.Copy, self.copy_selection),
+                (self.tr("Cut"), QKeySequence.Cut, self.cut_selection),
+                (self.tr("Paste"), QKeySequence.Paste, self.paste_clipboard)):
             a = QAction(text, self)
             a.setShortcut(seq)
             a.setShortcutContext(Qt.WidgetWithChildrenShortcut)
@@ -1020,69 +1097,78 @@ class MainWindow(QMainWindow):
             e.addAction(a)
             self.view.addAction(a)
         e.addSeparator()
-        self._act(e, "Borrar selección", QKeySequence.Delete,
+        self._act(e, self.tr("Delete selection"), QKeySequence.Delete,
                   lambda: self.scene.delete_selected())
         e.addSeparator()
-        self._act(e, "Voltear horizontal (X)", None, self.flip_selected_h)
-        self._act(e, "Voltear vertical (Y)", None, self.flip_selected_v)
+        self._act(e, self.tr("Flip horizontal (X)"), None, self.flip_selected_h)
+        self._act(e, self.tr("Flip vertical (Y)"), None, self.flip_selected_v)
         e.addSeparator()
-        self._act(e, "Cancelar conexión (Esc)", None,
+        self._act(e, self.tr("Cancel connection (Esc)"), None,
                   lambda: self.scene.cancel_pending())
 
         e.addSeparator()
-        alinear = e.addMenu("Alinear")
+        alinear = e.addMenu(self.tr("Align"))
         self._fill_align_menu(alinear, register_shortcut=True)
 
         # menú Colocar (estilo KiCad): lo que se agrega a la hoja
-        col = self.menuBar().addMenu("&Colocar")
-        self._act(col, "Cajetín de ensamblaje…", QKeySequence("Ctrl+B"),
+        col = self.menuBar().addMenu(self.tr("&Place"))
+        self._act(col, self.tr("Assembly title block…"), QKeySequence("Ctrl+B"),
                   self.add_assembly_note)
-        self._act(col, "Texto libre…", QKeySequence("Ctrl+T"),
+        self._act(col, self.tr("Free text…"), QKeySequence("Ctrl+T"),
                   self.add_text_note)
+        self._act(col, self.tr("Splice (wire junction)"),
+                  QKeySequence("Ctrl+J"), self.add_splice_node)
 
-        en = self.menuBar().addMenu("&Ensamblaje")
-        self._act(en, "Nuevo ensamblaje", QKeySequence("Ctrl+Shift+N"),
+        en = self.menuBar().addMenu(self.tr("&Assembly"))
+        self._act(en, self.tr("New assembly"), QKeySequence("Ctrl+Shift+N"),
                   self.add_assembly)
-        self._act(en, "Renombrar ensamblaje…", None,
+        self._act(en, self.tr("Rename assembly…"), None,
                   lambda: self.rename_assembly(self._active))
-        self._act(en, "Duplicar ensamblaje", QKeySequence("Ctrl+D"),
+        self._act(en, self.tr("Duplicate assembly"), QKeySequence("Ctrl+D"),
                   lambda: self.duplicate_assembly(self._active))
         en.addSeparator()
-        self._act(en, "Guardar ensamblaje actual…", None,
+        self._act(en, self.tr("Save current assembly…"), None,
                   self.save_current_assembly)
-        self._act(en, "Añadir desde librería de ensamblajes…", None,
+        self._act(en, self.tr("Add from assembly library…"), None,
                   self.add_assembly_from_library)
-        self._act(en, "Guardar ensamblaje en librería…", None,
+        self._act(en, self.tr("Save assembly to library…"), None,
                   lambda: self.save_assembly_to_library(self._active))
         en.addSeparator()
-        self._act(en, "Quitar ensamblaje del proyecto", None,
+        self._act(en, self.tr("Remove assembly from project"), None,
                   lambda: self.remove_assembly(self._active))
 
-        lib = self.menuBar().addMenu("&Librería")
-        self._act(lib, "Gestor de librerías…", None,
-                  lambda: self.open_settings(page="Librerías"))
+        lib = self.menuBar().addMenu(self.tr("&Library"))
+        self._act(lib, self.tr("Library manager…"), None,
+                  lambda: self.open_settings(page="libraries"))
         lib.addSeparator()
-        self._act(lib, "Nueva librería…", None, self.new_library)
-        self._act(lib, "Importar librería (carpeta)…", None, self.import_library)
-        self._act(lib, "Agregar librería con apodo (tabla)…", None,
+        self._act(lib, self.tr("New library…"), None, self.new_library)
+        self._act(lib, self.tr("Import library (folder)…"), None,
+                  self.import_library)
+        self._act(lib, self.tr("Add library with nickname (table)…"), None,
                   self.add_library_with_nickname)
-        self._act(lib, "Guardar tabla de librerías en el proyecto…", None,
+        self._act(lib, self.tr("Save library table to the project…"), None,
                   self.save_library_table_to_project)
-        self._act(lib, "Nuevo componente…", None, self.open_component_editor)
+        self._act(lib, self.tr("New component…"), None,
+                  self.open_component_editor)
         lib.addSeparator()
-        self._act(lib, "Actualizar componentes desde librerías…",
+        self._act(lib, self.tr("Update components from libraries…"),
                   QKeySequence("F5"), self.update_from_libraries)
-        self._act(lib, "Empaquetar imágenes en el proyecto (portátil)…", None,
-                  self.package_project_images)
-        self._act(lib, "Abrir carpeta de librerías…", None, self.reveal_libraries_root)
+        self._act(lib, self.tr("Package images into the project (portable)…"),
+                  None, self.package_project_images)
+        self._act(lib, self.tr("Open libraries folder…"), None,
+                  self.reveal_libraries_root)
 
-        v = self.menuBar().addMenu("&Ver")
-        self._act(v, "Encajar hoja en la vista (Espacio)", None, self.fit_page)
+        v = self.menuBar().addMenu(self.tr("&View"))
+        v.addAction(self.act_mode_diagram)
+        v.addAction(self.act_mode_build)
+        v.addAction(self.act_mode_crimp)
+        v.addSeparator()
+        self._act(v, self.tr("Fit sheet in view (Space)"), None, self.fit_page)
 
         # menú de preferencias (estilo KiCad): todas las opciones en un solo
         # diálogo con categorías; el tema y demás ajustes viven ahí
-        pr = self.menuBar().addMenu("&Preferencias")
-        self._act(pr, "Preferencias…", QKeySequence("Ctrl+,"),
+        pr = self.menuBar().addMenu(self.tr("&Preferences"))
+        self._act(pr, self.tr("Preferences…"), QKeySequence("Ctrl+,"),
                   lambda: self.open_settings())
 
     def _act(self, menu, text, shortcut, slot):
@@ -1174,13 +1260,13 @@ class MainWindow(QMainWindow):
                          a.shortcut().toString(QKeySequence.NativeText)))
         # teclas manejadas directamente por el lienzo (canvas.keyPressEvent)
         rows += [
-            ("Encajar hoja en la vista", "Espacio"),
-            ("Voltear selección horizontal", "X"),
-            ("Voltear selección vertical", "Y"),
-            ("Editar elemento seleccionado", "E"),
-            ("Borrar selección (lienzo)", "Supr / Retroceso"),
-            ("Cancelar conexión en curso", "Esc"),
-            ("Zoom del lienzo", "Rueda del ratón"),
+            (self.tr("Fit sheet in view"), self.tr("Space")),
+            (self.tr("Flip selection horizontally"), "X"),
+            (self.tr("Flip selection vertically"), "Y"),
+            (self.tr("Edit selected element"), "E"),
+            (self.tr("Delete selection (canvas)"), self.tr("Del / Backspace")),
+            (self.tr("Cancel pending connection"), "Esc"),
+            (self.tr("Canvas zoom"), self.tr("Mouse wheel")),
         ]
         return rows
 
@@ -1189,6 +1275,7 @@ class MainWindow(QMainWindow):
         scr, prn = theme.saved_palettes()
         dlg = PreferencesDialog({
             "theme": theme.saved_theme(),
+            "language": i18n.saved_language(),
             "font_family": fam,
             "font_pt": pt,
             "sys_font_family": self._sys_font[0],
@@ -1202,6 +1289,8 @@ class MainWindow(QMainWindow):
             "pdf_diagram_pct": theme.saved_pdf_diagram_pct(),
             "pdf_include_bom": theme.saved_pdf_include_bom(),
             "pdf_include_cut": theme.saved_pdf_include_cut(),
+            "pdf_include_build": theme.saved_pdf_include_build(),
+            "pdf_include_crimp": theme.saved_pdf_include_crimp(),
             "palette_screen": scr,
             "palette_print": prn,
             "library_paths": list(self.library_paths),
@@ -1216,6 +1305,12 @@ class MainWindow(QMainWindow):
     def _apply_preferences(self, r: dict) -> None:
         """Aplica y persiste los valores del diálogo de preferencias (se usa
         tanto al aceptar como con el botón «Aplicar», sin cerrar)."""
+        # idioma (se aplica al reiniciar)
+        if r.get("language") and r["language"] != i18n.saved_language():
+            i18n.save_language(r["language"])
+            self.statusBar().showMessage(
+                self.tr("The language will change after restarting the "
+                        "application"), 6000)
         # apariencia y fuente
         self.set_theme(r["theme"])
         theme.save_ui_font(r["font_family"], r["font_pt"])
@@ -1237,13 +1332,16 @@ class MainWindow(QMainWindow):
         theme.save_pdf_diagram_pct(r["pdf_diagram_pct"])
         theme.save_pdf_include_bom(r["pdf_include_bom"])
         theme.save_pdf_include_cut(r["pdf_include_cut"])
+        theme.save_pdf_include_build(r["pdf_include_build"])
+        theme.save_pdf_include_crimp(r["pdf_include_crimp"])
         # librerías externas
         if r["library_paths"] != self.library_paths:
             self.library_paths = r["library_paths"]
             theme.save_library_paths(self.library_paths)
             self._load_all_libraries()
             self.statusBar().showMessage(
-                f"Librerías recargadas ({len(self.libraries)} en total)", 5000)
+                self.tr("Libraries reloaded ({0} in total)")
+                .format(len(self.libraries)), 5000)
         self.refresh_preview()   # refleja tamaños y colores en la previa
 
     def set_graphics_scale(self, scale: float) -> None:
@@ -1292,7 +1390,8 @@ class MainWindow(QMainWindow):
             pos = self.view.mapToScene(self.view.viewport().rect().center())
         self.scene.add_note(note, pos)
         self.statusBar().showMessage(
-            "Cajetín agregado · arrástralo a su sitio · doble clic para editar", 5000)
+            self.tr("Title block added · drag it into place · double-click "
+                    "to edit"), 5000)
 
     def edit_note(self, note) -> None:
         opts = reports.assembly_field_options(self.harness,
@@ -1327,7 +1426,21 @@ class MainWindow(QMainWindow):
             pos = self.view.mapToScene(self.view.viewport().rect().center())
         self.scene.add_text(t, pos)
         self.statusBar().showMessage(
-            "Texto agregado · arrástralo a su sitio · doble clic para editar", 5000)
+            self.tr("Text added · drag it into place · double-click to edit"),
+            5000)
+
+    # ----- empalmes -----------------------------------------------------
+    def add_splice_node(self, pos=None) -> None:
+        """Coloca un empalme en la hoja: un punto al que pueden llegar varios
+        hilos (quedan unidos eléctricamente). Sale en la vista de crimpado
+        como zona de empalmes."""
+        # pos viene del menú contextual ("Colocar aquí"); False = señal de menú
+        if pos is None or isinstance(pos, bool):
+            pos = self.view.mapToScene(self.view.viewport().rect().center())
+        s = self.scene.add_splice(pos)
+        self.statusBar().showMessage(
+            self.tr("Splice {0} added · connect wires to its center port · "
+                    "drag it into place").format(s.ref), 5000)
 
     def edit_text_note(self, textnote) -> None:
         dlg = TextNoteDialog(textnote, self)
@@ -1368,8 +1481,9 @@ class MainWindow(QMainWindow):
             self.edit_library_component(lib, part)
         else:
             QMessageBox.information(
-                self, "Sin librería",
-                f"«{pn}» no está en una librería cargada; no se puede editar.")
+                self, self.tr("No library"),
+                self.tr("“{0}” is not in a loaded library; it cannot be "
+                        "edited.").format(pn))
 
     # ----- librerias --------------------------------------------------
     def _project_dir(self) -> str:
@@ -1433,13 +1547,13 @@ class MainWindow(QMainWindow):
         """Agrega una librería a la tabla GLOBAL con un apodo explícito (estilo
         KiCad): la carpeta puede llamarse distinto al apodo y vivir donde sea."""
         d = QFileDialog.getExistingDirectory(
-            self, "Carpeta de la librería (cualquier ubicación)")
+            self, self.tr("Library folder (any location)"))
         if not d:
             return
-        default = os.path.basename(d.rstrip("/\\")) or "Librería"
+        default = os.path.basename(d.rstrip("/\\")) or self.tr("Library")
         nick, ok = QInputDialog.getText(
-            self, "Apodo de la librería",
-            "Apodo (nickname) con el que se referenciará en los proyectos:",
+            self, self.tr("Library nickname"),
+            self.tr("Nickname used to reference it in projects:"),
             text=default)
         if not ok or not nick.strip():
             return
@@ -1450,7 +1564,8 @@ class MainWindow(QMainWindow):
         self._load_all_libraries()
         self.scene.rebuild()
         self.statusBar().showMessage(
-            f"Librería «{nick}» agregada a la tabla global.", 5000)
+            self.tr("Library “{0}” added to the global table.").format(nick),
+            5000)
 
     def save_library_table_to_project(self):
         """Escribe la tabla de librerías DENTRO de la carpeta del proyecto, con
@@ -1459,9 +1574,10 @@ class MainWindow(QMainWindow):
         proj_dir = self._project_dir()
         if not proj_dir:
             QMessageBox.information(
-                self, "Tabla de librerías",
-                f"Primero guarda el proyecto como carpeta ({PROJECT_EXT}).\n\n"
-                f"La tabla por proyecto se guarda junto al {PROJECT_EXT}.")
+                self, self.tr("Library table"),
+                self.tr("First save the project as a folder ({0}).\n\nThe "
+                        "per-project table is stored next to the {0} "
+                        "file.").format(PROJECT_EXT))
             return
         table = LibraryTable(source_path=project_table_path(proj_dir))
         builtin_name = ComponentLibrary.load_builtin().name
@@ -1472,31 +1588,34 @@ class MainWindow(QMainWindow):
                       portable_table_path(lib.directory, project_dir=proj_dir))
         table.save()
         QMessageBox.information(
-            self, "Tabla de librerías",
-            f"Tabla guardada en el proyecto ({len(table.entries)} librería/s):\n"
-            f"{table.source_path}\n\n"
-            "Al abrir el proyecto en otra PC, las librerías se resolverán por "
-            "apodo según esta tabla.")
+            self, self.tr("Library table"),
+            self.tr("Table saved in the project ({0} library/ies):\n{1}\n\n"
+                    "When opening the project on another PC, libraries will "
+                    "be resolved by nickname using this table.")
+            .format(len(table.entries), table.source_path))
 
     def load_library(self):
-        d = QFileDialog.getExistingDirectory(self, "Carpeta de librería externa")
+        d = QFileDialog.getExistingDirectory(
+            self, self.tr("External library folder"))
         if d:
             self.libraries.append(ComponentLibrary.load(d))
             register_libraries(self.libraries)   # registra nickname->carpeta
             self.part_tree.populate()
             self.scene.rebuild()                  # ya resuelve imágenes nuevas
-            self.statusBar().showMessage(f"Librería cargada: {d}", 4000)
+            self.statusBar().showMessage(
+                self.tr("Library loaded: {0}").format(d), 4000)
 
     def new_library(self):
-        name, ok = QInputDialog.getText(self, "Nueva librería",
-                                        "Nombre de la librería:")
+        name, ok = QInputDialog.getText(self, self.tr("New library"),
+                                        self.tr("Library name:"))
         if not ok or not name.strip():
             return
         std = ensure_libraries_root()
         # elegir DÓNDE crearla (por defecto, la carpeta estándar; puede ser
         # cualquier carpeta, p.ej. una que hayas agregado en el gestor).
         parent = QFileDialog.getExistingDirectory(
-            self, "Carpeta donde crear la librería (por defecto, la estándar)", std)
+            self, self.tr("Folder where the library will be created "
+                          "(default: the standard one)"), std)
         if not parent:
             return
         from ..model.library import _slug
@@ -1510,38 +1629,43 @@ class MainWindow(QMainWindow):
                 self.library_paths.append(path)
                 theme.save_library_paths(self.library_paths)
         self._load_all_libraries()
-        self.statusBar().showMessage(f"Librería creada: {path}", 6000)
+        self.statusBar().showMessage(
+            self.tr("Library created: {0}").format(path), 6000)
 
     def import_library(self):
         d = QFileDialog.getExistingDirectory(
-            self, "Carpeta de librería a importar (se copiará a librerias/)")
+            self, self.tr("Library folder to import (it will be copied into "
+                          "librerias/)"))
         if not d:
             return
         try:
             lib = import_library_folder(d)
         except Exception as exc:
-            QMessageBox.critical(self, "Error", f"No se pudo importar:\n{exc}")
+            QMessageBox.critical(self, self.tr("Error"),
+                                 self.tr("Could not import:\n{0}").format(exc))
             return
         self.libraries.append(lib)
         register_libraries(self.libraries)   # registra nickname->carpeta
         self.part_tree.populate()
         self.scene.rebuild()                  # resuelve ya las imágenes del proyecto
         self.statusBar().showMessage(
-            f"Librería importada: {lib.name} ({len(lib)} componentes)", 5000)
+            self.tr("Library imported: {0} ({1} components)")
+            .format(lib.name, len(lib)), 5000)
 
     def reveal_libraries_root(self):
         QMessageBox.information(
-            self, "Carpeta de librerías",
-            "Las librerías compartibles viven en:\n\n"
-            f"{ensure_libraries_root()}\n\n"
-            "Cada subcarpeta es una librería. Copia ahí la carpeta de otra "
-            "persona (o usa «Importar librería») y reiníciala para verla.")
+            self, self.tr("Libraries folder"),
+            self.tr("Shareable libraries live in:\n\n{0}\n\nEach subfolder is "
+                    "one library. Copy someone else's folder there (or use "
+                    "“Import library”) and restart to see it.")
+            .format(ensure_libraries_root()))
 
     def open_component_editor(self):
         dlg = ComponentEditorDialog(self.libraries, self)
         if dlg.exec() and dlg.saved_library is not None:
             self.part_tree.populate()
-            self.statusBar().showMessage("Componente guardado en su archivo JSON.", 4000)
+            self.statusBar().showMessage(
+                self.tr("Component saved to its JSON file."), 4000)
 
     # ----- edicion de componentes de libreria ------------------------
     def edit_library_component(self, lib, comp):
@@ -1557,8 +1681,8 @@ class MainWindow(QMainWindow):
             self.scene.rebuild()
             self.refresh_reports()
             self.statusBar().showMessage(
-                f"Componente actualizado en «{lib.name}» · "
-                f"{n} instancia(s) sincronizada(s).", 5000)
+                self.tr("Component updated in “{0}” · {1} instance(s) "
+                        "synchronized.").format(lib.name, n), 5000)
 
     def _apply_part_to_instance(self, inst, part) -> None:
         """Vuelca los valores de catalogo de un Part de libreria a una instancia.
@@ -1687,15 +1811,17 @@ class MainWindow(QMainWindow):
             h.prune_orphan_wires()   # limpia conexiones rotas por cambios de pines
         self.scene.rebuild()
         self.refresh_reports()
-        msg = f"{updated} instancia(s) sincronizada(s) con las librerías."
+        msg = self.tr("{0} instance(s) synchronized with the "
+                      "libraries.").format(updated)
         if missing:
             faltan = ", ".join(sorted(missing)[:8])
             extra = "…" if len(missing) > 8 else ""
             QMessageBox.information(
-                self, "Actualizar desde librerías",
-                f"{msg}\n\nNo se encontró en ninguna librería cargada "
-                f"({len(missing)} part number/s):\n{faltan}{extra}\n\n"
-                "Importa la librería correspondiente y vuelve a intentarlo.")
+                self, self.tr("Update from libraries"),
+                self.tr("{0}\n\nNot found in any loaded library ({1} part "
+                        "number/s):\n{2}{3}\n\nImport the corresponding "
+                        "library and try again.")
+                .format(msg, len(missing), faltan, extra))
         else:
             self.statusBar().showMessage(msg, 6000)
 
@@ -1706,10 +1832,11 @@ class MainWindow(QMainWindow):
         if (not self.current_path or
                 os.path.splitext(self.current_path)[1].lower() != PROJECT_EXT):
             QMessageBox.information(
-                self, "Empaquetar imágenes",
-                f"Primero guarda el proyecto como carpeta ({PROJECT_EXT}).\n\n"
-                "El empaquetado copia las imágenes usadas dentro de la carpeta "
-                "del proyecto para que abra en otra PC sin tener las librerías.")
+                self, self.tr("Package images"),
+                self.tr("First save the project as a folder ({0}).\n\n"
+                        "Packaging copies the images in use into the project "
+                        "folder so it opens on another PC without the "
+                        "libraries.").format(PROJECT_EXT))
             return
         project_dir = os.path.dirname(self.current_path)
         seen: set[tuple[str, str]] = set()
@@ -1734,14 +1861,16 @@ class MainWindow(QMainWindow):
         if missing:
             faltan = ", ".join(sorted(missing)[:6])
             mas = "…" if len(missing) > 6 else ""
-            extra = (f"\n\nNo se pudieron resolver {len(missing)} imagen(es) "
-                     f"(importa esas librerías y reintenta):\n{faltan}{mas}")
+            extra = self.tr("\n\n{0} image(s) could not be resolved (import "
+                            "those libraries and retry):\n{1}{2}").format(
+                len(missing), faltan, mas)
         QMessageBox.information(
-            self, "Empaquetar imágenes",
-            f"Empaquetadas en «{os.path.basename(project_dir)}/cache»: "
-            f"{copied} imagen(es)." + (extra if extra else
-             "\n\nEl proyecto ahora abre con sus imágenes aunque la otra PC no "
-             "tenga las librerías."))
+            self, self.tr("Package images"),
+            self.tr("Packaged into “{0}/cache”: {1} image(s).").format(
+                os.path.basename(project_dir), copied)
+            + (extra if extra else
+               self.tr("\n\nThe project now opens with its images even if "
+                       "the other PC does not have the libraries.")))
 
     def duplicate_library_component(self, lib, comp):
         if lib is None or comp is None:
@@ -1750,24 +1879,26 @@ class MainWindow(QMainWindow):
         clone = copy.deepcopy(comp)
         clone.image = comp.image_abs()   # absoluta: se re-importará al guardar
         clone.source_path = ""
-        clone.part_number = f"{comp.part_number}-copia"
+        clone.part_number = comp.part_number + self.tr("-copy")
         dlg = ComponentEditorDialog(self.libraries, self, component=clone)
         if dlg.exec() and dlg.saved_library is not None:
             self.part_tree.populate()
-            self.statusBar().showMessage("Componente duplicado.", 4000)
+            self.statusBar().showMessage(self.tr("Component duplicated."), 4000)
 
     def delete_library_component(self, lib, comp):
         if lib is None or comp is None:
             return
         if QMessageBox.question(
-                self, "Eliminar componente",
-                f"¿Eliminar «{comp.part_number}» de la librería «{lib.name}»?\n"
-                "Se borrará su archivo JSON (las instancias ya colocadas se "
-                "conservan).") != QMessageBox.Yes:
+                self, self.tr("Delete component"),
+                self.tr("Delete “{0}” from the “{1}” library?\nIts JSON file "
+                        "will be deleted (already placed instances are "
+                        "kept).").format(comp.part_number, lib.name)
+                ) != QMessageBox.Yes:
             return
         lib.remove_component(comp)
         self.part_tree.populate()
-        self.statusBar().showMessage("Componente eliminado de la librería.", 4000)
+        self.statusBar().showMessage(
+            self.tr("Component removed from the library."), 4000)
 
     # ----- subgrupos (categorías) ------------------------------------
     def _lib_comps(self, lib, kind):
@@ -1786,17 +1917,18 @@ class MainWindow(QMainWindow):
         if not comps:
             return
         if QMessageBox.question(
-                self, "Eliminar subgrupo",
-                f"¿Eliminar el subgrupo «{path}» y sus {len(comps)} "
-                f"componente(s) de «{lib.name}»?\n"
-                "Se borrarán sus archivos JSON (las instancias ya colocadas se "
-                "conservan).") != QMessageBox.Yes:
+                self, self.tr("Delete subgroup"),
+                self.tr("Delete the “{0}” subgroup and its {1} component(s) "
+                        "from “{2}”?\nTheir JSON files will be deleted "
+                        "(already placed instances are kept).")
+                .format(path, len(comps), lib.name)) != QMessageBox.Yes:
             return
         for c in list(comps):
             lib.remove_component(c)
         self.part_tree.populate()
         self.statusBar().showMessage(
-            f"Subgrupo «{path}» eliminado ({len(comps)} componentes).", 4000)
+            self.tr("Subgroup “{0}” deleted ({1} components).")
+            .format(path, len(comps)), 4000)
 
     def rename_library_category(self, lib, kind, path):
         if lib is None:
@@ -1806,7 +1938,7 @@ class MainWindow(QMainWindow):
             return
         segs = path.split("/")
         new_leaf, ok = QInputDialog.getText(
-            self, "Renombrar subgrupo", "Nuevo nombre del subgrupo:",
+            self, self.tr("Rename subgroup"), self.tr("New subgroup name:"),
             text=segs[-1])
         if not ok:
             return
@@ -1821,7 +1953,7 @@ class MainWindow(QMainWindow):
             lib.save_component(c)
         self.part_tree.populate()
         self.statusBar().showMessage(
-            f"Subgrupo renombrado a «{new_path}».", 4000)
+            self.tr("Subgroup renamed to “{0}”.").format(new_path), 4000)
 
     def delete_library(self, lib):
         if lib is None:
@@ -1832,25 +1964,28 @@ class MainWindow(QMainWindow):
         # solo librerías de usuario (dentro de librerias/); la estándar se protege
         if not d.startswith(root + os.sep):
             QMessageBox.information(
-                self, "No editable",
-                "La librería estándar no se puede eliminar.\n"
-                "Solo las librerías de usuario (en la carpeta «librerias/»).")
+                self, self.tr("Not editable"),
+                self.tr("The standard library cannot be deleted.\nOnly user "
+                        "libraries (inside the “librerias/” folder)."))
             return
         if QMessageBox.question(
-                self, "Eliminar librería",
-                f"¿Eliminar la librería «{lib.name}» y TODA su carpeta?\n\n"
-                f"{d}\n\nEsta acción no se puede deshacer.") != QMessageBox.Yes:
+                self, self.tr("Delete library"),
+                self.tr("Delete the “{0}” library and its WHOLE folder?\n\n"
+                        "{1}\n\nThis action cannot be undone.")
+                .format(lib.name, d)) != QMessageBox.Yes:
             return
         import shutil
         try:
             shutil.rmtree(d)
         except OSError as exc:
-            QMessageBox.warning(self, "Error", f"No se pudo borrar:\n{exc}")
+            QMessageBox.warning(self, self.tr("Error"),
+                                self.tr("Could not delete:\n{0}").format(exc))
             return
         if lib in self.libraries:
             self.libraries.remove(lib)
         self.part_tree.populate()
-        self.statusBar().showMessage(f"Librería «{lib.name}» eliminada.", 4000)
+        self.statusBar().showMessage(
+            self.tr("Library “{0}” deleted.").format(lib.name), 4000)
 
     # ----- propiedades -----------------------------------------------
     def _clear_props(self):
@@ -1867,13 +2002,16 @@ class MainWindow(QMainWindow):
     def show_properties(self, obj):
         self._clear_props()
         if obj is None:
-            lbl = QLabel("Sin selección.\nSelecciona un conector, un cable o un hilo.")
+            lbl = QLabel(self.tr("No selection.\nSelect a connector, a "
+                                 "cable or a wire."))
             lbl.setStyleSheet("color:#90a4ae;")
             self.props_layout.addWidget(lbl)
         elif isinstance(obj, Connector):
             self._props_connector(obj)
         elif isinstance(obj, Cable):
             self._props_cable(obj)
+        elif isinstance(obj, Splice):
+            self._props_splice(obj)
         elif isinstance(obj, Wire):
             self._props_wire(obj)
         elif isinstance(obj, Note):
@@ -1959,10 +2097,11 @@ class MainWindow(QMainWindow):
             colors = self._source_cable_colors(pn)
             if colors and w.color not in colors:
                 QMessageBox.warning(
-                    self, "Color no disponible",
-                    f"No puedes sacar este puenteo del cable «{pn}»:\n"
-                    f"no tiene un conductor de color {w.color}.\n\n"
-                    f"Colores disponibles: {', '.join(colors)}.")
+                    self, self.tr("Color not available"),
+                    self.tr("You cannot cut this jumper from the “{0}” "
+                            "cable:\nit has no conductor of color {1}.\n\n"
+                            "Available colors: {2}.")
+                    .format(pn, w.color, ", ".join(colors)))
                 idx = combo.findData(w.source_cable)
                 combo.blockSignals(True)
                 combo.setCurrentIndex(idx if idx >= 0 else 0)
@@ -1982,49 +2121,54 @@ class MainWindow(QMainWindow):
         wrap = QWidget(); row = QHBoxLayout(wrap); row.setContentsMargins(0, 0, 0, 0)
         lib, part = self._find_library_part(kind, pn)
         if part is None:
-            lbl = QLabel("(no está en una librería cargada)")
+            lbl = QLabel(self.tr("(not in a loaded library)"))
             lbl.setStyleSheet("color:#90a4ae;")
             row.addWidget(lbl)
         else:
-            btn = QPushButton(f"Editar «{pn}» en {lib.name}…")
+            btn = QPushButton(self.tr("Edit “{0}” in {1}…").format(pn, lib.name))
             btn.clicked.connect(lambda: self.edit_library_component(lib, part))
             row.addWidget(btn)
         return wrap
 
     def _props_connector(self, c: Connector):
-        self.props_layout.addWidget(QLabel(f"<b>Conector {c.ref}</b>"))
+        self.props_layout.addWidget(QLabel(
+            self.tr("<b>Connector {0}</b>").format(c.ref)))
         form = self._form()
         ref = QLineEdit(c.ref)
         ref.editingFinished.connect(lambda: (setattr(c, "ref", ref.text()), self._repaint()))
-        form.addRow("Referencia", ref)
+        form.addRow(self.tr("Reference"), ref)
         form.addRow("SKU", QLabel(c.sku or "—"))
-        form.addRow("Part number", QLabel(c.part_number or "—"))
-        form.addRow("Fabricante", QLabel(c.manufacturer or "—"))
-        form.addRow("Descripción", QLabel(c.description or "—"))
+        form.addRow(self.tr("Part number"), QLabel(c.part_number or "—"))
+        form.addRow(self.tr("Manufacturer"), QLabel(c.manufacturer or "—"))
+        form.addRow(self.tr("Description"), QLabel(c.description or "—"))
         side = QComboBox()
         for label, val in SIDE_LABELS:
-            side.addItem(label, val)
+            side.addItem(self.tr(label), val)
         side.setCurrentIndex(_SIDE_VALUES.index(c.side) if c.side in _SIDE_VALUES else 0)
         side.currentIndexChanged.connect(lambda: self._set_side(c, side.currentData()))
-        form.addRow("Salida de cables", side)
+        form.addRow(self.tr("Cable exit side"), side)
         if c.terminal or c.terminal_desc:
             t_info = c.terminal
             if c.terminal_desc:
                 t_info = f"{t_info}  ({c.terminal_desc})" if t_info else c.terminal_desc
             lbl = QLabel(t_info)
             lbl.setStyleSheet("color:#90a4ae;")
-            form.addRow("Terminal (librería)", lbl)
-        form.addRow("Librería", self._edit_in_library_row("connector", c.part_number))
+            form.addRow(self.tr("Terminal (library)"), lbl)
+        form.addRow(self.tr("Library"),
+                    self._edit_in_library_row("connector", c.part_number))
         self._general_fields_rows(form, c)
 
-        self.props_layout.addWidget(QLabel("<b>Pines</b>  (señal · terminal):"))
+        self.props_layout.addWidget(QLabel(
+            self.tr("<b>Pins</b>  (signal · terminal):")))
         term_choices = self._terminal_choices(c.part_number)
-        inherit_lbl = (f"(hereda: {c.terminal})" if c.terminal
-                       else "(hereda — conector sin terminal)")
+        inherit_lbl = (self.tr("(inherits: {0})").format(c.terminal)
+                       if c.terminal
+                       else self.tr("(inherits — connector without terminal)"))
         for pin in c.pins:
             wrap = QWidget(); row = QHBoxLayout(wrap); row.setContentsMargins(0, 0, 0, 0)
             row.addWidget(QLabel(f"  {pin.number}"))
-            sig_edit = QLineEdit(pin.name); sig_edit.setPlaceholderText("señal…")
+            sig_edit = QLineEdit(pin.name)
+            sig_edit.setPlaceholderText(self.tr("signal…"))
             sig_edit.editingFinished.connect(
                 lambda e=sig_edit, p=pin: (setattr(p, "name", e.text()), self._repaint()))
             row.addWidget(sig_edit, 2)
@@ -2032,22 +2176,23 @@ class MainWindow(QMainWindow):
             # selector restringido a la lista de la librería (sin texto libre)
             term_combo = QComboBox()
             term_combo.addItem(inherit_lbl, "")     # vacío = hereda del conector
-            term_combo.addItem("Sin terminal", "-")  # explícitamente sin terminal
+            term_combo.addItem(self.tr("No terminal"), "-")  # explícitamente sin terminal
             for pn, label in term_choices:
                 term_combo.addItem(label, pn)
             cur = pin.terminal.strip()
             idx = term_combo.findData(cur)
             if idx < 0 and cur not in ("", "-"):
                 # PN heredado de un proyecto previo que ya no está en la librería
-                term_combo.addItem(f"{cur}  (fuera de librería)", cur)
+                term_combo.addItem(
+                    self.tr("{0}  (not in library)").format(cur), cur)
                 idx = term_combo.count() - 1
             term_combo.setCurrentIndex(max(idx, 0))
-            term_combo.setToolTip(
-                "Terminal de este pin (solo opciones de la librería).\n"
-                "  hereda  →  usa el terminal por defecto del conector\n"
-                "  sin terminal  →  este pin no lleva contacto\n"
-                "  PN  →  terminal específico para este pin"
-            )
+            term_combo.setToolTip(self.tr(
+                "Terminal for this pin (library options only).\n"
+                "  inherits  →  uses the connector's default terminal\n"
+                "  no terminal  →  this pin carries no contact\n"
+                "  PN  →  specific terminal for this pin"
+            ))
 
             def _update_terminal(idx, p=pin, combo=term_combo):
                 p.terminal = (combo.currentData() or "").strip()
@@ -2059,23 +2204,25 @@ class MainWindow(QMainWindow):
             self.props_layout.addWidget(wrap)
 
     def _props_cable(self, c: Cable):
-        self.props_layout.addWidget(QLabel(f"<b>Cable {c.ref}</b>"))
+        self.props_layout.addWidget(QLabel(
+            self.tr("<b>Cable {0}</b>").format(c.ref)))
         form = self._form()
         ref = QLineEdit(c.ref)
         ref.editingFinished.connect(lambda: (setattr(c, "ref", ref.text()), self._repaint()))
-        form.addRow("Referencia", ref)
-        form.addRow("Tipo", QLabel(f"<b>{c.type_label()}</b>"))
+        form.addRow(self.tr("Reference"), ref)
+        form.addRow(self.tr("Type"), QLabel(f"<b>{c.type_label()}</b>"))
         form.addRow("SKU", QLabel(c.sku or "—"))
-        form.addRow("Part number", QLabel(c.part_number or "—"))
-        form.addRow("Fabricante", QLabel(c.manufacturer or "—"))
-        form.addRow("Calibre", QLabel(f"AWG {c.gauge}"))
-        form.addRow("Conductores", QLabel(
+        form.addRow(self.tr("Part number"), QLabel(c.part_number or "—"))
+        form.addRow(self.tr("Manufacturer"), QLabel(c.manufacturer or "—"))
+        form.addRow(self.tr("Gauge"), QLabel(f"AWG {c.gauge}"))
+        form.addRow(self.tr("Conductors"), QLabel(
             ", ".join(f"{i+1}:{col}" for i, col in enumerate(c.conductor_colors))))
         length = QDoubleSpinBox(); length.setRange(0, 100000); length.setSuffix(" mm")
         length.setValue(c.length_mm)
         length.valueChanged.connect(lambda v: (setattr(c, "length_mm", v), self._repaint()))
-        form.addRow("Longitud", length)
-        form.addRow("Librería", self._edit_in_library_row("cable", c.part_number))
+        form.addRow(self.tr("Length"), length)
+        form.addRow(self.tr("Library"),
+                    self._edit_in_library_row("cable", c.part_number))
         self._general_fields_rows(form, c)
 
     def _general_fields_rows(self, form, comp) -> None:
@@ -2104,88 +2251,116 @@ class MainWindow(QMainWindow):
         self.scene.update()               # cajetines con esa columna
 
     def _props_note(self, n: Note):
-        self.props_layout.addWidget(QLabel(f"<b>Cajetín: {n.title}</b>"))
-        lbl = QLabel("Tabla terminal↔conector colocable en la hoja "
-                     "(se imprime con el diagrama).")
+        self.props_layout.addWidget(QLabel(
+            self.tr("<b>Title block: {0}</b>").format(n.title)))
+        lbl = QLabel(self.tr("Terminal↔connector table placeable on the "
+                             "sheet (printed with the diagram)."))
         lbl.setStyleSheet("color:#90a4ae;"); lbl.setWordWrap(True)
         self.props_layout.addWidget(lbl)
-        btn = QPushButton("Editar cajetín…")
+        btn = QPushButton(self.tr("Edit title block…"))
         btn.clicked.connect(lambda: self.edit_note(n))
         self.props_layout.addWidget(btn)
         self.props_layout.addStretch(1)
 
     def _props_text(self, t: TextNote):
-        self.props_layout.addWidget(QLabel("<b>Texto libre</b>"))
-        lbl = QLabel("Anotación colocable en la hoja (se imprime con el "
-                     "diagrama).")
+        self.props_layout.addWidget(QLabel(self.tr("<b>Free text</b>")))
+        lbl = QLabel(self.tr("Annotation placeable on the sheet (printed "
+                             "with the diagram)."))
         lbl.setStyleSheet("color:#90a4ae;"); lbl.setWordWrap(True)
         self.props_layout.addWidget(lbl)
-        btn = QPushButton("Editar texto…")
+        btn = QPushButton(self.tr("Edit text…"))
         btn.clicked.connect(lambda: self.edit_text_note(t))
         self.props_layout.addWidget(btn)
         self.props_layout.addStretch(1)
 
-    def _props_wire(self, w: Wire):
-        self.props_layout.addWidget(QLabel("<b>Hilo / conexión</b>"))
+    def _props_splice(self, s: Splice):
+        self.props_layout.addWidget(QLabel(
+            self.tr("<b>Splice {0}</b>").format(s.ref)))
         form = self._form()
-        form.addRow("Desde", QLabel(self.harness.endpoint_label(w.a)))
-        form.addRow("Hasta", QLabel(self.harness.endpoint_label(w.b)))
+        ref = QLineEdit(s.ref)
+        ref.editingFinished.connect(
+            lambda: (setattr(s, "ref", ref.text()), self._repaint()))
+        form.addRow(self.tr("Reference"), ref)
+        label = QLineEdit(s.label)
+        label.setPlaceholderText(self.tr("e.g. soldered · heat-shrink"))
+        label.editingFinished.connect(
+            lambda: (setattr(s, "label", label.text()), self._repaint()))
+        form.addRow(self.tr("Detail"), label)
+        wires = self.harness.wires_on_node(s.id)
+        form.addRow(self.tr("Joined wires"), QLabel(str(len(wires))))
+        hint = QLabel(self.tr("All wires reaching this point are electrically "
+                              "joined. It is drawn in the Crimping view as "
+                              "part of the splice zone."))
+        hint.setStyleSheet("color:#90a4ae;"); hint.setWordWrap(True)
+        self.props_layout.addWidget(hint)
+
+    def _props_wire(self, w: Wire):
+        self.props_layout.addWidget(QLabel(self.tr("<b>Wire / connection</b>")))
+        form = self._form()
+        form.addRow(self.tr("From"), QLabel(self.harness.endpoint_label(w.a)))
+        form.addRow(self.tr("To"), QLabel(self.harness.endpoint_label(w.b)))
         on_cable = w.a.kind == "cable" or w.b.kind == "cable"
         sig = QLineEdit(w.signal)
         sig.editingFinished.connect(lambda: (setattr(w, "signal", sig.text()), self.refresh_reports()))
-        form.addRow("Señal", sig)
+        form.addRow(self.tr("Signal"), sig)
         g, col = self.harness.wire_style(w)
         if on_cable:
-            form.addRow("AWG", QLabel(f"{g}  (heredado del cable)"))
-            form.addRow("Color", QLabel(f"{col}  (heredado del cable)"))
+            form.addRow("AWG", QLabel(
+                self.tr("{0}  (inherited from the cable)").format(g)))
+            form.addRow(self.tr("Color"), QLabel(
+                self.tr("{0}  (inherited from the cable)").format(col)))
         else:
             gauge = QComboBox(); gauge.addItems(AWG_SIZES); gauge.setCurrentText(w.gauge)
             gauge.currentTextChanged.connect(lambda v: (setattr(w, "gauge", v), self._refresh_styles()))
             form.addRow("AWG", gauge)
             color = QComboBox(); color.addItems(list(WIRE_COLORS)); color.setCurrentText(w.color)
             color.currentTextChanged.connect(lambda v: (setattr(w, "color", v), self._refresh_styles()))
-            form.addRow("Color", color)
+            form.addRow(self.tr("Color"), color)
             length = QDoubleSpinBox(); length.setRange(0, 100000); length.setSuffix(" mm")
             length.setValue(w.length_mm)
             length.valueChanged.connect(lambda v: (setattr(w, "length_mm", v), self._repaint()))
-            form.addRow("Longitud", length)
+            form.addRow(self.tr("Length"), length)
 
             # ----- puenteo / cable de origen -----
-            jumper = QCheckBox("Es puenteo (se saca y vuelve)")
+            jumper = QCheckBox(self.tr("Is a jumper (goes out and comes back)"))
             jumper.setChecked(w.is_jumper)
-            form.addRow("Puenteo", jumper)
+            form.addRow(self.tr("Jumper"), jumper)
             extra = QDoubleSpinBox(); extra.setRange(0, 100000); extra.setSuffix(" mm")
             extra.setValue(w.extra_length_mm)
-            extra.setToolTip("Cable extra para enrutar el puenteo (se suma al BOM/corte)")
+            extra.setToolTip(self.tr("Extra wire to route the jumper "
+                                     "(added to the BOM/cut list)"))
             extra.valueChanged.connect(lambda v: (setattr(w, "extra_length_mm", v), self._repaint()))
-            form.addRow("Longitud extra", extra)
+            form.addRow(self.tr("Extra length"), extra)
             jumper.toggled.connect(
                 lambda on: (setattr(w, "is_jumper", on),
                             extra.setEnabled(on), self._repaint()))
             extra.setEnabled(w.is_jumper)
 
             source = QComboBox()
-            source.addItem("— suelto (sin origen) —", "")
+            source.addItem(self.tr("— loose (no source) —"), "")
             for pn, label in self._stock_cables():
                 source.addItem(label, pn)
             if w.source_cable and source.findData(w.source_cable) < 0:
                 source.addItem(w.source_cable, w.source_cable)
             source.setCurrentIndex(max(0, source.findData(w.source_cable)))
-            source.setToolTip("Cable de stock del que se corta este hilo (BOM lo acumula)")
+            source.setToolTip(self.tr("Stock cable this wire is cut from "
+                                      "(accumulated in the BOM)"))
             source.currentIndexChanged.connect(
                 lambda: self._set_wire_source(w, source))
-            form.addRow("Sacar de cable", source)
+            form.addRow(self.tr("Cut from cable"), source)
 
             cut = QLineEdit(w.cut_group)
-            cut.setPlaceholderText("vacío = mismo corte que el resto de ese cable")
-            cut.setToolTip(
-                "Conductores del mismo cable de origen y mismo grupo de corte "
-                "cuentan como UN corte (el máximo). Deja vacío si todo sale del "
-                "mismo corte; usa etiquetas (1, 2…) para cortes separados.")
+            cut.setPlaceholderText(
+                self.tr("empty = same cut as the rest of that cable"))
+            cut.setToolTip(self.tr(
+                "Conductors from the same source cable and same cut group "
+                "count as ONE cut (the maximum). Leave empty if everything "
+                "comes from the same cut; use labels (1, 2…) for separate "
+                "cuts."))
             cut.editingFinished.connect(
                 lambda: (setattr(w, "cut_group", cut.text().strip()),
                          self.refresh_reports()))
-            form.addRow("Grupo de corte", cut)
+            form.addRow(self.tr("Cut group"), cut)
 
     # ----- handlers ---------------------------------------------------
     def _set_side(self, c, side):
@@ -2201,18 +2376,37 @@ class MainWindow(QMainWindow):
         self.refresh_reports()
 
     # ----- reportes ---------------------------------------------------
+    def set_mode(self, index: int) -> None:
+        """Cambia entre Diagrama (0), Armado (1) y Crimpado (2). Los modos
+        derivados se regeneran del diagrama al entrar (misma fuente de
+        verdad)."""
+        self._center.setCurrentIndex(index)
+        (self.act_mode_diagram, self.act_mode_build,
+         self.act_mode_crimp)[index].setChecked(True)
+        if index == 1:
+            self.build_widget.set_harness(self.harness)
+        elif index == 2:
+            self.crimp_widget.set_harness(self.harness)
+
     def refresh_reports(self):
+        if self._center.currentIndex() == 1:
+            self.build_widget.set_harness(self.harness)
+        elif self._center.currentIndex() == 2:
+            self.crimp_widget.set_harness(self.harness)
         self._fill_bom(self.bom_table, reports.bill_of_materials(self.harness))
         self._fill(self.cut_table,
-                   ["Cable", "Señal", "AWG", "Color", "mm", "Desde", "Hasta"],
+                   [self.tr("Cable"), self.tr("Signal"), "AWG",
+                    self.tr("Color"), "mm", self.tr("From"), self.tr("To")],
                    [[r.cable, r.signal, r.gauge, r.color, str(r.length_mm),
                      r.from_end, r.to_end] for r in reports.cut_list(self.harness)])
-        self._fill(self.net_table, ["Net", "Pines"],
+        self._fill(self.net_table, ["Net", self.tr("Pins")],
                    [[name, " , ".join(labels)]
                     for name, labels in reports.netlist(self.harness)])
         n, w, cab = (len(self.harness.connectors), len(self.harness.wires),
                      len(self.harness.cables))
-        title_parts = [f"{n} conectores", f"{cab} cables", f"{w} hilos"]
+        title_parts = [self.tr("{0} connectors").format(n),
+                       self.tr("{0} cables").format(cab),
+                       self.tr("{0} wires").format(w)]
         self.setWindowTitle(
             f"WireFlash — {self.project.name}"
             f"{'*' if self.current_path is None else ''}"
@@ -2235,7 +2429,8 @@ class MainWindow(QMainWindow):
         table.resizeRowsToContents()
 
     def _fill_bom(self, table, rows):
-        headers = ["Categoría", "SKU", "Item", "Descripción", "Cant.", "Ud"]
+        headers = [self.tr("Category"), "SKU", self.tr("Item"),
+                   self.tr("Description"), self.tr("Qty"), self.tr("Unit")]
         table.setColumnCount(len(headers))
         table.setHorizontalHeaderLabels(headers)
         table.setRowCount(len(rows))
@@ -2254,8 +2449,8 @@ class MainWindow(QMainWindow):
 
     # ----- archivo ----------------------------------------------------
     def new_file(self):
-        self.project = Project("Proyecto sin titulo")
-        self.project.add_assembly(Harness("Ensamblaje 1"))
+        self.project = Project(self.tr("Untitled project"))
+        self.project.add_assembly(Harness(self.tr("Assembly 1")))
         self._active = 0
         self.harness = self.project.assemblies[0]
         self.current_path = None
@@ -2267,11 +2462,12 @@ class MainWindow(QMainWindow):
         self._clear_recovery()
 
     def open_file(self):
-        flt = (f"Proyecto ({'*' + PROJECT_EXT});;"
-               f"Ensamblaje ({'*' + ASSEMBLY_EXT});;"
-               "Proyecto / Arnés JSON (*.json);;Todos (*)")
+        flt = (self.tr("Project") + f" ({'*' + PROJECT_EXT});;"
+               + self.tr("Assembly") + f" ({'*' + ASSEMBLY_EXT});;"
+               + self.tr("Project / Harness JSON (*.json)") + ";;"
+               + self.tr("All (*)"))
         path, _ = QFileDialog.getOpenFileName(
-            self, "Abrir proyecto o ensamblaje", "", flt)
+            self, self.tr("Open project or assembly"), "", flt)
         if not path:
             return
         try:
@@ -2282,7 +2478,7 @@ class MainWindow(QMainWindow):
                 # abrir un ensamblaje suelto como proyecto de un solo ensamblaje
                 h = Harness.load(path)
                 h.filename = os.path.basename(path)
-                self.project = Project(h.name or "Proyecto")
+                self.project = Project(h.name or self.tr("Project"))
                 self.project.assemblies = [h]
             else:
                 # compatibilidad: JSON antiguo (proyecto o arnés embebido)
@@ -2302,10 +2498,12 @@ class MainWindow(QMainWindow):
                 faltan = ", ".join(sorted(missing)[:6])
                 extra = "…" if len(missing) > 6 else ""
                 self.statusBar().showMessage(
-                    f"Sin librería para {len(missing)} part number(s): "
-                    f"{faltan}{extra} — importa la librería y pulsa F5", 9000)
+                    self.tr("No library for {0} part number(s): {1}{2} — "
+                            "import the library and press F5")
+                    .format(len(missing), faltan, extra), 9000)
         except Exception as exc:
-            QMessageBox.critical(self, "Error", f"No se pudo abrir:\n{exc}")
+            QMessageBox.critical(self, self.tr("Error"),
+                                 self.tr("Could not open:\n{0}").format(exc))
 
     def _save_to(self, path: str) -> None:
         """Guarda según la extensión: formato carpeta (PROJECT_EXT) o JSON."""
@@ -2317,7 +2515,8 @@ class MainWindow(QMainWindow):
     def save_file(self):
         if self.current_path:
             self._save_to(self.current_path)
-            self.statusBar().showMessage(f"Guardado en {self.current_path}", 4000)
+            self.statusBar().showMessage(
+                self.tr("Saved to {0}").format(self.current_path), 4000)
             self._mark_clean()
             self._clear_recovery()
             self.refresh_reports()
@@ -2325,21 +2524,25 @@ class MainWindow(QMainWindow):
             self.save_file_as()
 
     def save_file_as(self):
-        if not self.project.name or self.project.name == "Proyecto sin titulo":
-            suggested = "Proyecto"
+        if (not self.project.name
+                or self.project.name == self.tr("Untitled project")):
+            suggested = self.tr("Project")
         else:
             suggested = self.project.name
         path, _ = QFileDialog.getSaveFileName(
-            self, "Guardar proyecto (se creará una carpeta con su nombre)",
+            self,
+            self.tr("Save project (a folder with its name will be created)"),
             f"{suggested}{PROJECT_EXT}",
-            f"Proyecto ({'*' + PROJECT_EXT});;Proyecto JSON (*.json)")
+            self.tr("Project") + f" ({'*' + PROJECT_EXT});;"
+            + self.tr("Project JSON (*.json)"))
         if not path:
             return
         # extensión por defecto si el usuario no la escribió
         if not os.path.splitext(path)[1]:
             path += PROJECT_EXT
         # si el proyecto sigue sin nombre propio, toma el del archivo
-        if not self.project.name or self.project.name == "Proyecto sin titulo":
+        if (not self.project.name
+                or self.project.name == self.tr("Untitled project")):
             self.project.name = os.path.splitext(os.path.basename(path))[0]
         # formato carpeta: inicializa una carpeta con el nombre del proyecto
         if os.path.splitext(path)[1].lower() == PROJECT_EXT:
@@ -2352,7 +2555,8 @@ class MainWindow(QMainWindow):
         try:
             self._save_to(path)
         except Exception as exc:
-            QMessageBox.critical(self, "Error", f"No se pudo guardar:\n{exc}")
+            QMessageBox.critical(self, self.tr("Error"),
+                                 self.tr("Could not save:\n{0}").format(exc))
             return
         self.current_path = path
         set_project_dir(os.path.dirname(path))
@@ -2360,17 +2564,19 @@ class MainWindow(QMainWindow):
         self._clear_recovery()
         if os.path.splitext(path)[1].lower() == PROJECT_EXT:
             self.statusBar().showMessage(
-                f"Proyecto guardado en la carpeta: {os.path.dirname(path)}", 6000)
+                self.tr("Project saved in folder: {0}")
+                .format(os.path.dirname(path)), 6000)
         else:
-            self.statusBar().showMessage(f"Guardado en {path}", 4000)
+            self.statusBar().showMessage(
+                self.tr("Saved to {0}").format(path), 4000)
         self.refresh_reports()
 
     def save_current_assembly(self):
         """Guarda SOLO el ensamblaje activo en su propio archivo."""
         default = f"{self.harness.name}{ASSEMBLY_EXT}"
         path, _ = QFileDialog.getSaveFileName(
-            self, "Guardar ensamblaje", default,
-            f"Ensamblaje ({'*' + ASSEMBLY_EXT});;JSON (*.json)")
+            self, self.tr("Save assembly"), default,
+            self.tr("Assembly") + f" ({'*' + ASSEMBLY_EXT});;JSON (*.json)")
         if not path:
             return
         if not os.path.splitext(path)[1]:
@@ -2378,10 +2584,12 @@ class MainWindow(QMainWindow):
         try:
             self.harness.save(path)
         except Exception as exc:
-            QMessageBox.critical(self, "Error", f"No se pudo guardar:\n{exc}")
+            QMessageBox.critical(self, self.tr("Error"),
+                                 self.tr("Could not save:\n{0}").format(exc))
             return
         self.harness.filename = os.path.basename(path)
-        self.statusBar().showMessage(f"Ensamblaje guardado: {path}", 4000)
+        self.statusBar().showMessage(
+            self.tr("Assembly saved: {0}").format(path), 4000)
 
     # ----- autoguardado / recuperación ante cuelgues -----------------
     def _mark_dirty(self) -> None:
@@ -2414,7 +2622,7 @@ class MainWindow(QMainWindow):
             }
             with open(recovery_file_path(), "w", encoding="utf-8") as f:
                 json.dump(data, f, ensure_ascii=False)
-            self.statusBar().showMessage("Copia de recuperación guardada", 2000)
+            self.statusBar().showMessage(self.tr("Recovery copy saved"), 2000)
         except Exception:
             pass   # el autoguardado nunca debe interrumpir el trabajo
 
@@ -2441,14 +2649,14 @@ class MainWindow(QMainWindow):
             return
         when = data.get("saved_at", "")
         orig = data.get("original_path", "")
-        detail = f"\nGuardado: {when}" if when else ""
+        detail = self.tr("\nSaved: {0}").format(when) if when else ""
         if orig:
-            detail += f"\nProyecto: {orig}"
+            detail += self.tr("\nProject: {0}").format(orig)
         ret = QMessageBox.question(
-            self, "Recuperar progreso",
-            "Se encontró una copia de autoguardado de una sesión anterior que no "
-            "se cerró correctamente." + detail +
-            "\n\n¿Quieres recuperar ese progreso?",
+            self, self.tr("Recover progress"),
+            self.tr("An autosave copy from a previous session that did not "
+                    "close correctly was found.") + detail +
+            self.tr("\n\nDo you want to recover that progress?"),
             QMessageBox.Yes | QMessageBox.No)
         if ret != QMessageBox.Yes:
             self._clear_recovery()
@@ -2465,16 +2673,18 @@ class MainWindow(QMainWindow):
             self._reload_scene()
             self._update_project_label()
             self._dirty = True   # recuperado, pero aún sin guardar en su archivo
-            self.statusBar().showMessage("Progreso recuperado sin guardar", 6000)
+            self.statusBar().showMessage(
+                self.tr("Progress recovered (not saved yet)"), 6000)
         except Exception as exc:
-            QMessageBox.critical(self, "Error", f"No se pudo recuperar:\n{exc}")
+            QMessageBox.critical(self, self.tr("Error"),
+                                 self.tr("Could not recover:\n{0}").format(exc))
             self._clear_recovery()
 
     def closeEvent(self, event):
         if self._dirty:
             ret = QMessageBox.question(
-                self, "Salir",
-                "Hay cambios sin guardar. ¿Guardar antes de salir?",
+                self, self.tr("Quit"),
+                self.tr("There are unsaved changes. Save before quitting?"),
                 QMessageBox.Save | QMessageBox.Discard | QMessageBox.Cancel)
             if ret == QMessageBox.Cancel:
                 event.ignore()
@@ -2499,6 +2709,9 @@ class MainWindow(QMainWindow):
             elif isinstance(it, CableItem):
                 nodes.append(("cable", it.cable.to_dict()))
                 node_ids.add(it.cable.id)
+            elif isinstance(it, SpliceItem):
+                nodes.append(("splice", it.splice.to_dict()))
+                node_ids.add(it.splice.id)
         if not nodes:
             return False
         # incluye los hilos cuyos dos extremos estén dentro de la selección
@@ -2506,7 +2719,7 @@ class MainWindow(QMainWindow):
                  if w.a.node in node_ids and w.b.node in node_ids]
         self._clipboard = {"nodes": nodes, "wires": wires}
         self.statusBar().showMessage(
-            f"Copiado: {len(nodes)} elemento(s)", 3000)
+            self.tr("Copied: {0} element(s)").format(len(nodes)), 3000)
         return True
 
     def cut_selection(self) -> None:
@@ -2555,6 +2768,12 @@ class MainWindow(QMainWindow):
                 c.ref = self.harness.next_cable_ref()
                 place(c)
                 self.harness.add_cable(c); new_ids.append(c.id)
+            elif kind == "splice":
+                s = Splice.from_dict(d)
+                idmap[s.id] = s.id = nid()
+                s.ref = self.harness.next_splice_ref()
+                place(s)
+                self.harness.add_splice(s); new_ids.append(s.id)
         for wd in cb.get("wires", []):
             w = Wire.from_dict(wd)
             w.id = nid()
@@ -2570,7 +2789,7 @@ class MainWindow(QMainWindow):
                 item.setSelected(True)
         self.refresh_reports()
         self.statusBar().showMessage(
-            f"Pegado: {len(new_ids)} elemento(s)", 3000)
+            self.tr("Pasted: {0} element(s)").format(len(new_ids)), 3000)
 
     def edit_project_info(self):
         dlg = ProjectInfoDialog(self.project, self)
@@ -2601,12 +2820,13 @@ class MainWindow(QMainWindow):
         self.show_properties(None)   # fuerza re-selección para ver los campos
 
     def _export(self, func, default_name):
-        path, _ = QFileDialog.getSaveFileName(self, "Exportar CSV",
+        path, _ = QFileDialog.getSaveFileName(self, self.tr("Export CSV"),
                                               f"{default_name}.csv", "CSV (*.csv)")
         if path:
             with open(path, "w", encoding="utf-8", newline="") as f:
                 f.write(func(self.harness))
-            self.statusBar().showMessage(f"Exportado a {path}", 4000)
+            self.statusBar().showMessage(
+                self.tr("Exported to {0}").format(path), 4000)
 
     def export_project_pdf(self):
         self._do_pdf(self.project.assemblies, f"{self.project.name}.pdf")
@@ -2628,7 +2848,8 @@ class MainWindow(QMainWindow):
             return
         o, template = res
         path, _ = QFileDialog.getSaveFileName(
-            self, "Exportar a SVG", suggested_name, "SVG (*.svg)")
+            self, self.tr("Export to SVG"), suggested_name,
+            self.tr("SVG (*.svg)"))
         if not path:
             return
         try:
@@ -2637,11 +2858,13 @@ class MainWindow(QMainWindow):
                 page_name=o["page_name"], landscape=o["landscape"],
                 template=template, **self._pdf_text_opts())
         except Exception as exc:
-            QMessageBox.critical(self, "Error",
-                                 f"No se pudo exportar el SVG:\n{exc}")
+            QMessageBox.critical(self, self.tr("Error"),
+                                 self.tr("Could not export the SVG:\n{0}")
+                                 .format(exc))
             return
         self.statusBar().showMessage(
-            f"SVG exportado ({len(files)} hoja/s): {files[0]}", 6000)
+            self.tr("SVG exported ({0} sheet/s): {1}")
+            .format(len(files), files[0]), 6000)
 
     def _pdf_fields_base(self) -> dict:
         return {"project": self.project.name, "author": self.project.author,
@@ -2657,6 +2880,8 @@ class MainWindow(QMainWindow):
             "diagram_scale": theme.saved_pdf_diagram_pct() / 100.0,
             "include_bom": theme.saved_pdf_include_bom(),
             "include_cut": theme.saved_pdf_include_cut(),
+            "include_build": theme.saved_pdf_include_build(),
+            "include_crimp": theme.saved_pdf_include_crimp(),
         }
 
     def _pdf_options(self):
@@ -2671,8 +2896,9 @@ class MainWindow(QMainWindow):
             try:
                 template = FrameTemplate.from_svg(o["svg_path"])
             except Exception as exc:
-                QMessageBox.critical(self, "Error",
-                                     f"No se pudo leer la plantilla SVG:\n{exc}")
+                QMessageBox.critical(self, self.tr("Error"),
+                                     self.tr("Could not read the SVG "
+                                             "template:\n{0}").format(exc))
                 return None
         else:
             template = FrameTemplate.generic(self.project.logo)
@@ -2685,7 +2911,8 @@ class MainWindow(QMainWindow):
             return
         o, template = res
         path, _ = QFileDialog.getSaveFileName(
-            self, "Exportar a PDF", suggested_name, "PDF (*.pdf)")
+            self, self.tr("Export to PDF"), suggested_name,
+            self.tr("PDF (*.pdf)"))
         if not path:
             return
         try:
@@ -2694,10 +2921,13 @@ class MainWindow(QMainWindow):
                 page_name=o["page_name"], landscape=o["landscape"],
                 template=template, **self._pdf_text_opts())
         except Exception as exc:
-            QMessageBox.critical(self, "Error", f"No se pudo exportar el PDF:\n{exc}")
+            QMessageBox.critical(
+                self, self.tr("Error"),
+                self.tr("Could not export the PDF:\n{0}").format(exc))
             return
         self.statusBar().showMessage(
-            f"PDF exportado ({len(harnesses)} ensamblaje/s): {path}", 6000)
+            self.tr("PDF exported ({0} assembly/ies): {1}")
+            .format(len(harnesses), path), 6000)
 
     def preview_assembly_pdf(self):
         """Vista previa de impresión del ensamblaje activo (mismas páginas que
@@ -2712,8 +2942,9 @@ class MainWindow(QMainWindow):
                 page_name=o["page_name"], landscape=o["landscape"],
                 template=template, **self._pdf_text_opts())
         except Exception as exc:
-            QMessageBox.critical(self, "Error",
-                                 f"No se pudo previsualizar:\n{exc}")
+            QMessageBox.critical(self, self.tr("Error"),
+                                 self.tr("Could not generate the "
+                                         "preview:\n{0}").format(exc))
 
     def _reload_scene(self):
         self._make_scene()

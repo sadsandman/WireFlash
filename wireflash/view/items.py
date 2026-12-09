@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import os
 
-from PySide6.QtCore import QPointF, QRectF, Qt
+from PySide6.QtCore import QCoreApplication, QPointF, QRectF, Qt
 from PySide6.QtGui import (
     QBrush, QColor, QFont, QFontMetrics, QPainterPath, QPen, QPixmap)
 from PySide6.QtWidgets import (
@@ -20,8 +20,8 @@ from PySide6.QtWidgets import (
 )
 
 from ..model import (
-    ASSEMBLY_FIELDS, Cable, Connector, Endpoint, Note, TextNote, Wire,
-    WIRE_COLORS)
+    ASSEMBLY_FIELDS, Cable, Connector, Endpoint, Note, Splice, TextNote,
+    Wire, WIRE_COLORS)
 from ..model import reports
 from ..model.library import resolve_instance_image
 from .theme import default_palettes
@@ -608,6 +608,59 @@ class CableItem(_NodeMixin, QGraphicsObject):
 
 
 # ===================================================================
+#  Empalme (nodo puntual con un solo puerto)
+# ===================================================================
+SPLICE_W = 26
+SPLICE_H = 12
+
+
+class SpliceItem(_NodeMixin, QGraphicsObject):
+    """Empalme en el lienzo: se dibuja como un tramo de termocontraible con
+    su referencia encima. Tiene UN puerto en el centro al que pueden llegar
+    varios hilos (todos quedan unidos electricamente)."""
+
+    def __init__(self, splice: Splice):
+        super().__init__()
+        self._init_node(splice)
+        self.splice = splice
+        self.setZValue(1)
+        port = PortItem(self, Endpoint("splice", splice.id, "0"))
+        port.setPos(0, 0)
+        self.ports = [port]
+
+    def port_for(self, port_id: str):
+        return self.ports[0] if port_id == "0" else None
+
+    def _body(self) -> QRectF:
+        return QRectF(-SPLICE_W / 2, -SPLICE_H / 2, SPLICE_W, SPLICE_H)
+
+    def boundingRect(self):
+        # cubre el cuerpo y las cajas de texto (ref arriba, detalle abajo)
+        return QRectF(-62, -SPLICE_H / 2 - 18, 124, SPLICE_H + 34)
+
+    def paint(self, p, option, widget=None):
+        body = self._body()
+        # cuerpo tipo termocontraible: oscuro con bandas en los extremos
+        p.setPen(QPen(_c("outline"), 1.2))
+        p.setBrush(QBrush(_c("contact")))
+        p.drawRoundedRect(body, 3, 3)
+        p.setBrush(QBrush(_c("outline"))); p.setPen(Qt.NoPen)
+        p.drawRect(QRectF(body.left() + 2, body.top(), 3, body.height()))
+        p.drawRect(QRectF(body.right() - 5, body.top(), 3, body.height()))
+
+        f = QFont(); f.setPointSize(8); f.setBold(True); p.setFont(f)
+        p.setPen(_c("text"))
+        p.drawText(QRectF(-60, body.top() - 16, 120, 14),
+                   Qt.AlignHCenter | Qt.AlignBottom, self.splice.ref)
+        if self.splice.label:
+            f2 = QFont(); f2.setPointSize(7); p.setFont(f2)
+            p.setPen(_c("text_soft"))
+            p.drawText(QRectF(-60, body.bottom() + 2, 120, 12),
+                       Qt.AlignHCenter | Qt.AlignTop, self.splice.label)
+        _paint_selection(p, self, body)
+
+
+# ===================================================================
 #  Cajetin de ensamblaje (tabla terminal<->conector + comentario)
 # ===================================================================
 NOTE_TITLE_H = 22
@@ -617,9 +670,15 @@ NOTE_CELL_PAD = 8
 NOTE_PAD = 8
 NOTE_COMMENT_LH = 13
 
-# etiquetas por defecto de las columnas del cajetin (clave -> nombre visible)
-_NOTE_DEF_LABELS = {"item": "Ítem"}
+# etiquetas por defecto de las columnas del cajetin (clave -> nombre visible,
+# en el idioma fuente; se traducen al mostrarse con el contexto "model")
+_NOTE_DEF_LABELS = {"item": "Item"}
 _NOTE_DEF_LABELS.update(dict(ASSEMBLY_FIELDS))
+
+
+def _model_label(text: str) -> str:
+    """Traduce una etiqueta por defecto del modelo (contexto "model")."""
+    return QCoreApplication.translate("model", text)
 
 
 class NoteItem(_NodeMixin, QGraphicsObject):
@@ -638,7 +697,8 @@ class NoteItem(_NodeMixin, QGraphicsObject):
         self.update()
 
     def _label(self, key):
-        return self.note.labels.get(key) or _NOTE_DEF_LABELS.get(key, key)
+        return (self.note.labels.get(key)
+                or _model_label(_NOTE_DEF_LABELS.get(key, key)))
 
     def _cols(self):
         # "Ítem" siempre primero; luego campos de fábrica seleccionados en su
@@ -783,11 +843,12 @@ class NoteItem(_NodeMixin, QGraphicsObject):
         from PySide6.QtWidgets import QInputDialog
         cur = self._label(key)
         text, ok = QInputDialog.getText(
-            None, "Renombrar columna", f"Nombre de la columna «{key}»:", text=cur)
+            None, self.tr("Rename column"),
+            self.tr("Name of the “{0}” column:").format(key), text=cur)
         if not ok:
             return
         text = text.strip()
-        if text and text != _NOTE_DEF_LABELS.get(key, key):
+        if text and text != _model_label(_NOTE_DEF_LABELS.get(key, key)):
             self.note.labels[key] = text
         else:
             self.note.labels.pop(key, None)
@@ -1005,7 +1066,8 @@ class WireItem(QGraphicsPathItem):
             return ""
         txt = _fmt_len(w.total_length_mm)
         if w.is_jumper:
-            txt = ("⟲ bridge " + txt) if txt else "⟲ bridge"
+            tag = "⟲ " + QCoreApplication.translate("items", "jumper")
+            txt = (tag + " " + txt) if txt else tag
         return txt
 
     def paint(self, p, option, widget=None):

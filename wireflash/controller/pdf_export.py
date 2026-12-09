@@ -11,7 +11,8 @@ import html
 import os
 from datetime import date
 
-from PySide6.QtCore import QMarginsF, QRectF, QSize, QSizeF, Qt
+from PySide6.QtCore import (
+    QCoreApplication, QMarginsF, QRectF, QSize, QSizeF, Qt)
 from PySide6.QtGui import (
     QColor,
     QFont,
@@ -24,12 +25,20 @@ from PySide6.QtGui import (
 )
 
 from ..model import reports
+from ..view import buildsheet
+from ..view import crimpsheet
 from ..view import items
 from ..view.scene import HarnessScene
 from ..model.templates import PAGE_SIZES, FrameTemplate
 
 def _mm(v: float, dpi: float) -> float:
     return v / 25.4 * dpi
+
+
+def _tr(text: str) -> str:
+    """Traduce una etiqueta de reporte (contexto "reports"; los marcadores
+    para lupdate viven en i18n.py)."""
+    return QCoreApplication.translate("reports", text)
 
 
 # ---- BOM como documento paginable --------------------------------------
@@ -47,8 +56,9 @@ def _bom_html(rows) -> str:
             f"<td align='right'>{qty}</td>"
             f"<td>{html.escape(r.unit)}</td>"
             "</tr>")
-    head = ("<tr><th>Categoría</th><th>SKU</th><th>Item</th>"
-            "<th>Descripción</th><th>Cant.</th><th>Ud</th></tr>")
+    head = ("<tr><th>" + _tr("Category") + "</th><th>SKU</th><th>"
+            + _tr("Item") + "</th><th>" + _tr("Description") + "</th><th>"
+            + _tr("Qty") + "</th><th>" + _tr("Unit") + "</th></tr>")
     return ("<table border='1' cellspacing='0' cellpadding='4' width='100%'>"
             f"{head}{''.join(body)}</table>")
 
@@ -85,8 +95,10 @@ def _cut_html(rows) -> str:
             f"<td>{html.escape(r.from_end)}</td>"
             f"<td>{html.escape(r.to_end)}</td>"
             "</tr>")
-    head = ("<tr><th>Cable</th><th>Señal</th><th>AWG</th><th>Color</th>"
-            "<th>Long. (mm)</th><th>De</th><th>A</th></tr>")
+    head = ("<tr><th>" + _tr("Cable") + "</th><th>" + _tr("Signal")
+            + "</th><th>AWG</th><th>" + _tr("Color") + "</th><th>"
+            + _tr("Length (mm)") + "</th><th>" + _tr("From") + "</th><th>"
+            + _tr("To") + "</th></tr>")
     return ("<table border='1' cellspacing='0' cellpadding='4' width='100%'>"
             f"{head}{''.join(body)}</table>")
 
@@ -96,7 +108,7 @@ def _cut_doc(h, content: QRectF, pt: int = 9) -> QTextDocument:
     doc.setDefaultFont(QFont("Helvetica", pt))
     doc.setPageSize(QSizeF(content.width(), content.height()))
     doc.setHtml(f"<h2>{html.escape(h.name)}</h2>"
-                f"<h3>Tabla de corte</h3>{_cut_html(reports.cut_list(h))}")
+                f"<h3>{_tr('Cut list')}</h3>{_cut_html(reports.cut_list(h))}")
     return doc
 
 
@@ -176,24 +188,59 @@ def _draw_diagram(painter, h, page: QRectF, content: QRectF, dpi: float,
 
 def _page_descriptors(assemblies, content: QRectF, bom_pt: int,
                       include_bom: bool = True,
-                      include_cut: bool = False) -> list[tuple]:
+                      include_cut: bool = False,
+                      include_build: bool = False,
+                      include_crimp: bool = False,
+                      dpi: float = _DESIGN_DPI) -> list[tuple]:
     """Descriptores de página: (nombre_ensamblaje, doc|None, idx_pag,
-    harness|None). Por ensamblaje: 1) BOM de compras (opcional) · 2) tabla
-    de corte (opcional) · 3) diagrama. Compartido por PDF y SVG; las hojas
-    incluidas se eligen en Preferencias ▸ Impresión y exportación."""
+    harness|None, extra|None). Por ensamblaje: 1) BOM de compras (opcional)
+    · 2) tabla de corte (opcional) · 3) diagrama · 4) hojas de armado por
+    cable (opcional) · 5) hojas de crimpado por puenteo (opcional).
+    Compartido por PDF y SVG; las hojas incluidas se eligen en Preferencias
+    ▸ Impresión y exportación. ``extra`` distingue por su primer elemento:
+    ("build", hoja, rect_tabla, alto_gráfico) u ("crimp", hoja)."""
     descriptors: list[tuple] = []
     for h in assemblies:
         if include_bom:
             compras = _bom_doc(h, content, reports.purchase_bom(h),
-                               "Lista de materiales — Compras (totales)", bom_pt)
+                               _tr("Bill of materials — Purchasing (totals)"),
+                               bom_pt)
             for pi in range(max(1, compras.pageCount())):
-                descriptors.append((h.name, compras, pi, None))
+                descriptors.append((h.name, compras, pi, None, None))
         if include_cut:
             corte = _cut_doc(h, content, bom_pt)
             for pi in range(max(1, corte.pageCount())):
-                descriptors.append((h.name, corte, pi, None))
-        descriptors.append((h.name, None, 0, h))
+                descriptors.append((h.name, corte, pi, None, None))
+        descriptors.append((h.name, None, 0, h, None))
+        if include_build:
+            # una hoja por cable: gráfico arriba + tabla debajo; si la tabla
+            # no cabe, las páginas extra continúan SOLO la tabla
+            for sheet in reports.build_sheets(h):
+                g_h = buildsheet.graphic_px_height(sheet, content.height(), dpi)
+                lower = QRectF(content.x(), content.y() + g_h,
+                               content.width(), content.height() - g_h)
+                doc = buildsheet.table_doc(sheet, lower, bom_pt)
+                for pi in range(max(1, doc.pageCount())):
+                    descriptors.append(
+                        (h.name, doc, pi, None, ("build", sheet, lower, g_h)))
+        if include_crimp:
+            # una hoja por puenteo/red: solo gráfico (todo el detalle va en él)
+            for sheet in reports.crimp_sheets(h):
+                descriptors.append((h.name, None, 0, None, ("crimp", sheet)))
     return descriptors
+
+
+def _draw_extra_page(painter, content: QRectF, dpi: float,
+                     doc, pi: int, extra) -> None:
+    if extra[0] == "crimp":
+        crimpsheet.draw_crimp(painter, content, dpi, extra[1])
+        return
+    _kind, sheet, lower, g_h = extra
+    if pi == 0:
+        buildsheet.draw_graphic(
+            painter, QRectF(content.x(), content.y(), content.width(), g_h),
+            dpi, sheet)
+    _draw_doc_page(painter, doc, lower, pi)
 
 
 def _render_to_device(device, assemblies, fields_base: dict, *,
@@ -202,7 +249,9 @@ def _render_to_device(device, assemblies, fields_base: dict, *,
                       bom_pt: int = 9, title_scale: float = 1.0,
                       diagram_scale: float = 1.0,
                       include_bom: bool = True,
-                      include_cut: bool = False) -> None:
+                      include_cut: bool = False,
+                      include_build: bool = False,
+                      include_crimp: bool = False) -> None:
     """Pinta todas las páginas (BOM + diagrama) en ``device`` (un QPdfWriter o
     un QPrinter): así el PDF y la vista previa de impresión comparten el mismo
     render. El llamador ya debe haber fijado tamaño/orientación de página."""
@@ -215,7 +264,8 @@ def _render_to_device(device, assemblies, fields_base: dict, *,
     base.setdefault("date", date.today().isoformat())
 
     descriptors = _page_descriptors(assemblies, content, bom_pt,
-                                    include_bom, include_cut)
+                                    include_bom, include_cut,
+                                    include_build, include_crimp, dpi)
     total = len(descriptors)
 
     painter = QPainter(device)
@@ -223,18 +273,20 @@ def _render_to_device(device, assemblies, fields_base: dict, *,
     painter.setRenderHint(QPainter.TextAntialiasing)
     painter.setRenderHint(QPainter.SmoothPixmapTransform)
     try:
-        for idx, (aname, doc, pi, diagram_h) in enumerate(descriptors):
+        for idx, (aname, doc, pi, diagram_h, extra) in enumerate(descriptors):
             if idx > 0:
                 device.newPage()
             fields = dict(base)
             fields.update(assembly=aname, page=idx + 1, pages=total)
             template.draw(painter, page, dpi, fields, title_scale)
-            if doc is not None:
+            if extra is not None:
+                _draw_extra_page(painter, content, dpi, doc, pi, extra)
+            elif doc is not None:
                 _draw_doc_page(painter, doc, content, pi)
             else:
                 _draw_diagram(painter, diagram_h, page, content, dpi,
-                              f"{aname} — Diagrama", page_name, landscape,
-                              diagram_scale)
+                              f"{aname} — " + _tr("Diagram"), page_name,
+                              landscape, diagram_scale)
     finally:
         painter.end()
 
@@ -251,7 +303,9 @@ def export_pdf(assemblies, path: str, fields_base: dict, *,
                template: FrameTemplate | None = None,
                bom_pt: int = 9, title_scale: float = 1.0,
                diagram_scale: float = 1.0,
-               include_bom: bool = True, include_cut: bool = False) -> None:
+               include_bom: bool = True, include_cut: bool = False,
+               include_build: bool = False,
+               include_crimp: bool = False) -> None:
     """Genera el PDF. ``fields_base`` lleva project/author/version (y opcional
     logo); ``assembly``, ``page`` y ``pages`` los completa esta función."""
     writer = QPdfWriter(path)
@@ -261,7 +315,9 @@ def export_pdf(assemblies, path: str, fields_base: dict, *,
                        page_name=page_name, landscape=landscape,
                        template=template, bom_pt=bom_pt,
                        title_scale=title_scale, diagram_scale=diagram_scale,
-                       include_bom=include_bom, include_cut=include_cut)
+                       include_bom=include_bom, include_cut=include_cut,
+                       include_build=include_build,
+                       include_crimp=include_crimp)
 
 
 def _draw_diagram_vector(painter, h, page: QRectF, content: QRectF, dpi: float,
@@ -305,7 +361,9 @@ def export_svg(assemblies, path: str, fields_base: dict, *,
                template: FrameTemplate | None = None,
                bom_pt: int = 9, title_scale: float = 1.0,
                diagram_scale: float = 1.0,
-               include_bom: bool = True, include_cut: bool = False) -> list[str]:
+               include_bom: bool = True, include_cut: bool = False,
+               include_build: bool = False,
+               include_crimp: bool = False) -> list[str]:
     """Genera las MISMAS hojas que el PDF pero como SVG. Un SVG no admite
     varias páginas: si sale más de una hoja, se numeran
     ``nombre-01.svg``, ``nombre-02.svg``… Devuelve las rutas escritas."""
@@ -321,13 +379,14 @@ def export_svg(assemblies, path: str, fields_base: dict, *,
     base = dict(fields_base)
     base.setdefault("date", date.today().isoformat())
     descriptors = _page_descriptors(assemblies, content, bom_pt,
-                                    include_bom, include_cut)
+                                    include_bom, include_cut,
+                                    include_build, include_crimp, dpi)
     total = len(descriptors)
 
     root, ext = os.path.splitext(path)
     ext = ext or ".svg"
     files: list[str] = []
-    for idx, (aname, doc, pi, diagram_h) in enumerate(descriptors):
+    for idx, (aname, doc, pi, diagram_h, extra) in enumerate(descriptors):
         fname = path if total == 1 else f"{root}-{idx + 1:02d}{ext}"
         gen = QSvgGenerator()
         gen.setFileName(fname)
@@ -343,11 +402,13 @@ def export_svg(assemblies, path: str, fields_base: dict, *,
             fields = dict(base)
             fields.update(assembly=aname, page=idx + 1, pages=total)
             template.draw(painter, page, dpi, fields, title_scale)
-            if doc is not None:
+            if extra is not None:
+                _draw_extra_page(painter, content, dpi, doc, pi, extra)
+            elif doc is not None:
                 _draw_doc_page(painter, doc, content, pi)
             else:
                 _draw_diagram_vector(painter, diagram_h, page, content, dpi,
-                                     f"{aname} — Diagrama", page_name,
+                                     f"{aname} — " + _tr("Diagram"), page_name,
                                      landscape, diagram_scale)
         finally:
             painter.end()
@@ -360,7 +421,9 @@ def preview_pdf(parent, assemblies, fields_base: dict, *,
                 template: FrameTemplate | None = None,
                 bom_pt: int = 9, title_scale: float = 1.0,
                 diagram_scale: float = 1.0,
-                include_bom: bool = True, include_cut: bool = False) -> None:
+                include_bom: bool = True, include_cut: bool = False,
+                include_build: bool = False,
+                include_crimp: bool = False) -> None:
     """Abre una vista previa de impresión (mismas páginas que el PDF). Desde el
     diálogo se puede imprimir o guardar como PDF con el botón de impresora."""
     from PySide6.QtPrintSupport import QPrinter, QPrintPreviewDialog
@@ -369,7 +432,7 @@ def preview_pdf(parent, assemblies, fields_base: dict, *,
     _apply_page(printer, page_name, landscape)
 
     dlg = QPrintPreviewDialog(printer, parent)
-    dlg.setWindowTitle("Vista previa de impresión")
+    dlg.setWindowTitle(_tr("Print preview"))
     dlg.paintRequested.connect(
         lambda pr: _render_to_device(pr, assemblies, fields_base,
                                      page_name=page_name, landscape=landscape,
@@ -377,7 +440,9 @@ def preview_pdf(parent, assemblies, fields_base: dict, *,
                                      title_scale=title_scale,
                                      diagram_scale=diagram_scale,
                                      include_bom=include_bom,
-                                     include_cut=include_cut))
+                                     include_cut=include_cut,
+                                     include_build=include_build,
+                                     include_crimp=include_crimp))
     try:
         dlg.resize(int(parent.width() * 0.8), int(parent.height() * 0.85))
     except Exception:

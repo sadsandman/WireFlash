@@ -7,9 +7,10 @@ from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import QGraphicsScene
 
 from .items import (
-    CableItem, ConnectorItem, NoteItem, PortItem, TextItem, WireItem)
+    CableItem, ConnectorItem, NoteItem, PortItem, SpliceItem, TextItem,
+    WireItem)
 from ..model.library import CablePart, Part, TerminalPart
-from ..model import Endpoint, Harness, Wire
+from ..model import Endpoint, Harness, Splice, Wire
 from ..model.templates import FrameTemplate, page_size_mm
 
 # escala del lienzo: 96 ppp -> 1 mm = 3.7795 unidades de escena
@@ -187,6 +188,8 @@ class HarnessScene(QGraphicsScene):
             self._add_node_item(ConnectorItem(c))
         for c in self.harness.cables:
             self._add_node_item(CableItem(c))
+        for s in self.harness.splices:
+            self._add_node_item(SpliceItem(s))
         for n in self.harness.notes:
             self._add_node_item(NoteItem(n))
         for t in self.harness.texts:
@@ -233,8 +236,9 @@ class HarnessScene(QGraphicsScene):
             views = self.views()
             if views:
                 views[0].window().statusBar().showMessage(
-                    "Los terminales no se colocan en la hoja: asígnalos a los "
-                    "pines desde Propiedades del conector.", 6000)
+                    self.tr("Terminals are not placed on the sheet: assign "
+                            "them to pins from the connector's Properties."),
+                    6000)
             return
         self.changed_model.emit()
 
@@ -259,6 +263,15 @@ class HarnessScene(QGraphicsScene):
     def text_item(self, text_id: str):
         it = self._node_items.get(text_id)
         return it if isinstance(it, TextItem) else None
+
+    def add_splice(self, pos: QPointF) -> Splice:
+        """Coloca un empalme (unión eléctrica de varios hilos) en la hoja."""
+        s = Splice(ref=self.harness.next_splice_ref(),
+                   x=round(pos.x() / 10) * 10, y=round(pos.y() / 10) * 10)
+        self.harness.add_splice(s)
+        self._add_node_item(SpliceItem(s))
+        self.changed_model.emit()
+        return s
 
     # ----- creacion de segmentos -------------------------------------
     def port_clicked(self, port: PortItem) -> None:
@@ -339,7 +352,7 @@ class HarnessScene(QGraphicsScene):
                 self._node_items.pop(it.node_id, None)
                 self.removeItem(it)
                 removed = True
-            elif isinstance(it, (ConnectorItem, CableItem)):
+            elif isinstance(it, (ConnectorItem, CableItem, SpliceItem)):
                 nid = it.node_id
                 for w in self.harness.wires_on_node(nid):
                     wi = self._wire_items.pop(w.id, None)
@@ -347,6 +360,8 @@ class HarnessScene(QGraphicsScene):
                         self.removeItem(wi)
                 if isinstance(it, ConnectorItem):
                     self.harness.remove_connector(nid)
+                elif isinstance(it, SpliceItem):
+                    self.harness.remove_splice(nid)
                 else:
                     self.harness.remove_cable(nid)
                 self._node_items.pop(nid, None)
@@ -366,6 +381,9 @@ class HarnessScene(QGraphicsScene):
                 return
             if isinstance(it, CableItem):
                 self.selection_info.emit(it.cable)
+                return
+            if isinstance(it, SpliceItem):
+                self.selection_info.emit(it.splice)
                 return
             if isinstance(it, WireItem):
                 self.selection_info.emit(it.wire)

@@ -185,3 +185,40 @@ def fit_icon() -> QIcon:
         p.drawLine(8, 9, 11, 12); p.drawLine(8, 9, 8, 11); p.drawLine(8, 9, 10, 9)
         p.drawLine(16, 15, 13, 12); p.drawLine(16, 15, 16, 13); p.drawLine(16, 15, 14, 15)
     return _make(d)
+
+
+# --- modos diagrama / armado (estilo esquema-PCB de KiCad) -----------------
+def diagram_icon() -> QIcon:
+    def d(p):
+        _stroke(p, "#455a64", 1.6)
+        p.drawRect(QRectF(3, 5, 6, 6))
+        p.drawRect(QRectF(15, 13, 6, 6))
+        p.setPen(QPen(QColor("#1976d2"), 1.8, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+        p.drawLine(9, 8, 12, 8); p.drawLine(12, 8, 12, 16); p.drawLine(12, 16, 15, 16)
+    return _make(d)
+
+
+def crimp_icon() -> QIcon:
+    def d(p):
+        # hilo que remata en un terminal crimpado (burbuja de pin)
+        p.setPen(QPen(QColor("#e53935"), 1.8, Qt.SolidLine, Qt.RoundCap))
+        p.drawLine(3, 12, 10, 12)
+        p.setPen(QPen(QColor("#455a64"), 1.4))
+        p.setBrush(QBrush(QColor("#f6b26b")))
+        p.drawEllipse(QRectF(10, 8, 8, 8))
+        _stroke(p, "#455a64", 1.4)
+        p.drawLine(20, 9, 20, 15)
+    return _make(d)
+
+
+def build_icon() -> QIcon:
+    def d(p):
+        # cable al centro con conductores abanicados a ambos lados
+        p.setPen(QPen(QColor("#455a64"), 1.6, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+        p.setBrush(QBrush(QColor(69, 90, 100, 40)))
+        p.drawRoundedRect(QRectF(9, 6, 6, 12), 2, 2)
+        for y, col in ((8, "#e53935"), (12, "#43a047"), (16, "#1e88e5")):
+            p.setPen(QPen(QColor(col), 1.8, Qt.SolidLine, Qt.RoundCap))
+            p.drawLine(3, y, 9, y)
+            p.drawLine(15, y, 21, y)
+    return _make(d)
