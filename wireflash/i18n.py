@@ -99,6 +99,8 @@ _REPORT_LABELS = (
     QT_TRANSLATE_NOOP("reports", "Bill of materials — Purchasing (totals)"),
     QT_TRANSLATE_NOOP("reports", "Diagram"),
     QT_TRANSLATE_NOOP("reports", "Print preview"),
+    QT_TRANSLATE_NOOP("reports", "Jumper"),
+    QT_TRANSLATE_NOOP("reports", "(detail)"),
 )
 
 # mensajes del lienzo del modo Instalación (helper _tr de view/installscene.py)
@@ -109,6 +111,11 @@ _INSTALLSCENE_LABELS = (
                       "cancels"),
     QT_TRANSLATE_NOOP("installscene", "Start the wire on a terminal"),
     QT_TRANSLATE_NOOP("installscene", "Wire {0} → {1}: {2}"),
+    QT_TRANSLATE_NOOP("installscene", "Jumper: click the first terminal and then the last one of the row; every terminal in between is bridged · Esc cancels"),
+    QT_TRANSLATE_NOOP("installscene", "A jumper needs at least two aligned terminals on different devices"),
+    QT_TRANSLATE_NOOP("installscene", "Jumper {0}: {1} → {2}"),
+    QT_TRANSLATE_NOOP("installscene", "Cancelled"),
+    QT_TRANSLATE_NOOP("installscene", "Click on a terminal"),
 )
 
 # etiquetas de las hojas de armado (modo Armado y export), traducidas vía el
@@ -133,6 +140,42 @@ _CRIMPSHEET_LABELS = (
     QT_TRANSLATE_NOOP("crimpsheet", "SPLICES"),
     QT_TRANSLATE_NOOP("crimpsheet", "(unconnected)"),
     QT_TRANSLATE_NOOP("crimpsheet", "No connections to crimp in this assembly"),
+)
+
+# mensajes y reglas del DRC (model/drc.py, sin Qt): contexto "drc"
+_DRC_LABELS = (
+    QT_TRANSLATE_NOOP("drc", "Terminal {0} is not in the libraries: it cannot be verified."),
+    QT_TRANSLATE_NOOP("drc", "Wire {0}: terminal {1} no longer exists on the device."),
+    QT_TRANSLATE_NOOP("drc", "{0}: {1} terminals/wires in a terminal that admits {2}. Use a twin ferrule or a jumper."),
+    QT_TRANSLATE_NOOP("drc", "{0}: terminal {1} is for {2} wires but {3} wire(s) use it there."),
+    QT_TRANSLATE_NOOP("drc", "Jumper {0}: one of its terminals no longer exists."),
+    QT_TRANSLATE_NOOP("drc", "Jumper {0} joins two terminals of the same device."),
+    QT_TRANSLATE_NOOP("drc", "Device {0} is outside the plate."),
+    QT_TRANSLATE_NOOP("drc", "Devices {0} and {1} overlap."),
+    QT_TRANSLATE_NOOP("drc", "{0} wire(s)/cable(s)/jumper(s) are not in any step of the manual."),
+    QT_TRANSLATE_NOOP("drc", "Cable {0}: {1} conductor(s) not landed on the plate."),
+    QT_TRANSLATE_NOOP("drc", "{0}: {1} AWG wire with terminal {2} for {3} AWG ({4})."),
+    QT_TRANSLATE_NOOP("drc", "{0}: {1} AWG wire, terminal {2} admits {3} AWG."),
+    QT_TRANSLATE_NOOP("drc", "{0}: terminal {1} ({2}) does not accept {3}."),
+    QT_TRANSLATE_NOOP("drc", "{0}: terminal {1} is for {2} but the stud of {3} is {4}."),
+    QT_TRANSLATE_NOOP("drc", "{0}: {1} wires in terminal {2}, which admits {3}."),
+    QT_TRANSLATE_NOOP("drc", "{0}: terminal {1} is not in the compatible list of {2}."),
+    QT_TRANSLATE_NOOP("drc", "Terminal wire range does not match the wire gauge"),
+    QT_TRANSLATE_NOOP("drc", "More wires than the terminal admits (diagram)"),
+    QT_TRANSLATE_NOOP("drc", "Terminal not in the connector's compatible list"),
+    QT_TRANSLATE_NOOP("drc", "Terminal not found in the libraries"),
+    QT_TRANSLATE_NOOP("drc", "Twin/triple terminal not shared by its wires"),
+    QT_TRANSLATE_NOOP("drc", "Wire gauge outside the device terminal range"),
+    QT_TRANSLATE_NOOP("drc", "Terminal type not accepted by the device terminal"),
+    QT_TRANSLATE_NOOP("drc", "Ring/fork size does not match the stud"),
+    QT_TRANSLATE_NOOP("drc", "Too many wires/terminals in one device terminal"),
+    QT_TRANSLATE_NOOP("drc", "Wire lands on a terminal that no longer exists"),
+    QT_TRANSLATE_NOOP("drc", "Jumper on a terminal that no longer exists"),
+    QT_TRANSLATE_NOOP("drc", "Jumper joins two terminals of the same device"),
+    QT_TRANSLATE_NOOP("drc", "Device outside the plate"),
+    QT_TRANSLATE_NOOP("drc", "Overlapping devices"),
+    QT_TRANSLATE_NOOP("drc", "Items not in any step of the manual"),
+    QT_TRANSLATE_NOOP("drc", "Cable conductors not landed on the plate"),
 )
 
 # referencias vivas: Qt no retiene los QTranslator instalados
