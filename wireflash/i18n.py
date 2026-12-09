@@ -70,6 +70,18 @@ _REPORT_LABELS = (
     QT_TRANSLATE_NOOP("reports", "{0} piece(s)"),
     QT_TRANSLATE_NOOP("reports", "JUMPER"),
     QT_TRANSLATE_NOOP("reports", "Category"),
+    # manual de instalación (pdf_export)
+    QT_TRANSLATE_NOOP("reports", "(continued)"),
+    QT_TRANSLATE_NOOP("reports", "Bill of materials"),
+    QT_TRANSLATE_NOOP("reports", "Device"),
+    QT_TRANSLATE_NOOP("reports", "Figure {0}: {1}"),
+    QT_TRANSLATE_NOOP("reports", "Length (cm)"),
+    QT_TRANSLATE_NOOP("reports", "Overview"),
+    QT_TRANSLATE_NOOP("reports", "Part number"),
+    QT_TRANSLATE_NOOP("reports", "Rail"),
+    QT_TRANSLATE_NOOP("reports", "Wire"),
+    QT_TRANSLATE_NOOP("reports", "Wiring step {0} of {1}"),
+    QT_TRANSLATE_NOOP("reports", "pcs"),
     QT_TRANSLATE_NOOP("reports", "Item"),
     QT_TRANSLATE_NOOP("reports", "Description"),
     QT_TRANSLATE_NOOP("reports", "Quantity"),
@@ -86,6 +98,16 @@ _REPORT_LABELS = (
     QT_TRANSLATE_NOOP("reports", "Bill of materials — Purchasing (totals)"),
     QT_TRANSLATE_NOOP("reports", "Diagram"),
     QT_TRANSLATE_NOOP("reports", "Print preview"),
+)
+
+# mensajes del lienzo del modo Instalación (helper _tr de view/installscene.py)
+_INSTALLSCENE_LABELS = (
+    QT_TRANSLATE_NOOP("installscene", "Wire: click a terminal, click on the "
+                      "plate to add bends (Shift = free angle), click another "
+                      "terminal to finish · Backspace undoes a bend · Esc "
+                      "cancels"),
+    QT_TRANSLATE_NOOP("installscene", "Start the wire on a terminal"),
+    QT_TRANSLATE_NOOP("installscene", "Wire {0} → {1}: {2}"),
 )
 
 # etiquetas de las hojas de armado (modo Armado y export), traducidas vía el

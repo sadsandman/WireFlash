@@ -45,10 +45,10 @@ def pick_image_file(parent: QWidget | None = None) -> str:
     """Diálogo común para elegir una imagen de componente. Devuelve la ruta
     absoluta elegida ("" si se cancela); la copia dentro de la librería la
     hace ``ComponentLibrary.import_image`` al guardar."""
-    tr = QCoreApplication.translate
     path, _ = QFileDialog.getOpenFileName(
-        parent, tr("footprint_editor", "Select image"), "",
-        tr("footprint_editor", "Images (*.png *.jpg *.jpeg *.bmp *.svg)"))
+        parent, QCoreApplication.translate("footprint_editor", "Select image"),
+        "", QCoreApplication.translate(
+            "footprint_editor", "Images (*.png *.jpg *.jpeg *.bmp *.svg)"))
     return path
 
 
