@@ -177,34 +177,6 @@ class Cable:
 
 
 # ===================================================================
-#  Terminal / contacto crimpado
-# ===================================================================
-@dataclass
-class Terminal:
-    """Pin/contacto crimpado que une un conector a un cable sin dibujar
-    cable curvo entre el pin y el conector (conexion tipo dock)."""
-
-    ref: str
-    sku: str = ""
-    part_number: str = ""
-    manufacturer: str = ""
-    description: str = ""
-    image: str = ""                       # ruta RELATIVA a la librería (o absoluta: legado)
-    library: str = ""                     # nickname de la librería de origen
-    orientation: str = "h"    # "h" horizontal | "v" vertical
-    x: float = 0.0
-    y: float = 0.0
-    id: str = field(default_factory=_new_id)
-
-    def to_dict(self) -> dict:
-        return asdict(self)
-
-    @classmethod
-    def from_dict(cls, d: dict) -> "Terminal":
-        return cls(**_filter(cls, d))
-
-
-# ===================================================================
 #  Cajetin de ensamblaje (anotacion colocable en la hoja)
 # ===================================================================
 # Columnas opcionales "de fábrica" del cajetin: (clave, etiqueta por defecto).
@@ -242,6 +214,29 @@ class Note:
         if "fields" in d and not isinstance(d["fields"], list):
             d.pop("fields")
         return cls(**d)
+
+
+@dataclass
+class TextNote:
+    """Texto libre colocable en la hoja (anotaciones). Vive en el lienzo, así
+    que aparece en la hoja del diagrama y en el PDF/SVG exportado."""
+
+    text: str = "Texto"
+    pt: int = 10          # tamaño de letra en puntos
+    bold: bool = False
+    color: str = "#000000"   # #rrggbb; vacío = color de texto de la paleta
+    family: str = ""      # familia de letra; vacío = la de la aplicación
+    angle: int = 0        # orientación: 0 | 90 | 270 grados
+    x: float = 0.0
+    y: float = 0.0
+    id: str = field(default_factory=_new_id)
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+    @classmethod
+    def from_dict(cls, d: dict) -> "TextNote":
+        return cls(**_filter(cls, d))
 
 
 # ===================================================================
@@ -328,6 +323,18 @@ class Wire:
                    id=d.get("id", _new_id()))
 
 
+# Campos de CATÁLOGO de las instancias: su fuente de verdad es la librería
+# (se resuelven por nickname + part number). Al guardar un archivo se OMITEN
+# en las instancias resolubles (no se duplica el catálogo en cada archivo) y
+# al abrir se rehidratan desde las librerías cargadas. La topología (pines,
+# conductores) y los datos propios (ref, posición, señales, params, longitud)
+# SÍ viajan en el archivo.
+CONNECTOR_CATALOG_FIELDS = ("sku", "manufacturer", "description", "color",
+                            "image", "terminal", "terminal_desc")
+CABLE_CATALOG_FIELDS = ("sku", "manufacturer", "description", "image",
+                        "cable_type", "gauge")
+
+
 # ===================================================================
 #  Documento
 # ===================================================================
@@ -336,10 +343,10 @@ class Harness:
         self.name = name
         self.connectors: list[Connector] = []
         self.cables: list[Cable] = []
-        self.terminals: list[Terminal] = []
         self.wires: list[Wire] = []
         self.notes: list[Note] = []        # cajetines de ensamblaje en la hoja
-        self.filename: str | None = None   # nombre de archivo propio (.rhasm), no serializado
+        self.texts: list[TextNote] = []    # anotaciones de texto libre
+        self.filename: str | None = None   # nombre de archivo propio (.wfasm), no serializado
 
     # ----- cajetines / notas -----------------------------------------
     def add_note(self, note: "Note") -> "Note":
@@ -351,6 +358,14 @@ class Harness:
 
     def remove_note(self, nid: str) -> None:
         self.notes = [n for n in self.notes if n.id != nid]
+
+    # ----- textos libres ----------------------------------------------
+    def add_text(self, t: "TextNote") -> "TextNote":
+        self.texts.append(t)
+        return t
+
+    def remove_text(self, tid: str) -> None:
+        self.texts = [t for t in self.texts if t.id != tid]
 
     # ----- conectores -------------------------------------------------
     def next_ref(self) -> str:
@@ -388,30 +403,11 @@ class Harness:
         self.cables = [c for c in self.cables if c.id != cid]
         self.wires = [w for w in self.wires if not w.touches(cid)]
 
-    # ----- terminales ------------------------------------------------
-    def next_terminal_ref(self) -> str:
-        existing = {t.ref for t in self.terminals}
-        for n in itertools.count(1):
-            if f"T{n}" not in existing:
-                return f"T{n}"
-
-    def add_terminal(self, t: Terminal) -> Terminal:
-        self.terminals.append(t)
-        return t
-
-    def terminal_by_id(self, tid: str) -> Optional[Terminal]:
-        return next((t for t in self.terminals if t.id == tid), None)
-
-    def remove_terminal(self, tid: str) -> None:
-        self.terminals = [t for t in self.terminals if t.id != tid]
-        self.wires = [w for w in self.wires if not w.touches(tid)]
-
     def node_by_id(self, node_id: str):
-        return self.connector_by_id(node_id) or self.cable_by_id(node_id) or self.terminal_by_id(node_id)
+        return self.connector_by_id(node_id) or self.cable_by_id(node_id)
 
     def valid_ports_for(self, node) -> Optional[set[str]]:
-        """Puertos válidos de un nodo. Devuelve None cuando el nodo no acota sus
-        puertos (terminal: cualquier puerto es válido)."""
+        """Puertos válidos de un nodo (None si el tipo no acota sus puertos)."""
         if isinstance(node, Connector):
             return {p.id for p in node.pins}
         if isinstance(node, Cable):
@@ -492,9 +488,6 @@ class Harness:
                 return "?"
             p = c.pin_by_id(ep.port)
             return f"{c.ref}:{p.number}" if p else f"{c.ref}:?"
-        if ep.kind == "terminal":
-            t = self.terminal_by_id(ep.node)
-            return f"{t.ref}:{ep.port}" if t else "?"
         cab = self.cable_by_id(ep.node)
         if not cab:
             return "?"
@@ -530,29 +523,45 @@ class Harness:
                 if any(k[0] == "conn" for k in g) or len(g) > 2]
 
     # ----- serializacion ----------------------------------------------
-    def to_dict(self) -> dict:
-        return {
+    def to_dict(self, slim: bool = False) -> dict:
+        """Estado completo (undo/portapapeles/recuperación) o ``slim`` para
+        ARCHIVOS: omite los campos de catálogo de las instancias que pueden
+        resolverse desde una librería (nickname + part number presentes)."""
+        d = {
             "name": self.name,
             "connectors": [c.to_dict() for c in self.connectors],
             "cables": [c.to_dict() for c in self.cables],
-            "terminals": [t.to_dict() for t in self.terminals],
             "wires": [w.to_dict() for w in self.wires],
             "notes": [n.to_dict() for n in self.notes],
+            "texts": [t.to_dict() for t in self.texts],
         }
+        if slim:
+            for cd, fields in (
+                    *((c, CONNECTOR_CATALOG_FIELDS) for c in d["connectors"]),
+                    *((c, CABLE_CATALOG_FIELDS) for c in d["cables"])):
+                if cd.get("library") and cd.get("part_number"):
+                    for k in fields:
+                        cd.pop(k, None)
+        return d
 
     @classmethod
     def from_dict(cls, d: dict) -> "Harness":
         h = cls(d.get("name", "Arnes"))
         h.connectors = [Connector.from_dict(c) for c in d.get("connectors", [])]
         h.cables = [Cable.from_dict(c) for c in d.get("cables", [])]
-        h.terminals = [Terminal.from_dict(t) for t in d.get("terminals", [])]
-        h.wires = [Wire.from_dict(w) for w in d.get("wires", [])]
+        # los terminales como nodos del lienzo ya no existen: los archivos
+        # viejos se migran ignorándolos (y sus conexiones tipo dock)
+        h.wires = [Wire.from_dict(w) for w in d.get("wires", [])
+                   if w.get("a", {}).get("kind") != "terminal"
+                   and w.get("b", {}).get("kind") != "terminal"]
         h.notes = [Note.from_dict(n) for n in d.get("notes", [])]
+        h.texts = [TextNote.from_dict(t) for t in d.get("texts", [])]
         return h
 
-    def save(self, path: str) -> None:
+    def save(self, path: str, slim: bool = True) -> None:
+        # los ARCHIVOS van slim (el catálogo vive en la librería); ver to_dict
         with open(path, "w", encoding="utf-8") as f:
-            json.dump(self.to_dict(), f, indent=2, ensure_ascii=False)
+            json.dump(self.to_dict(slim=slim), f, indent=2, ensure_ascii=False)
 
     @classmethod
     def load(cls, path: str) -> "Harness":
@@ -576,6 +585,10 @@ class Project:
         self.author = ""           # para el cajetín del PDF
         self.version = ""          # para el cajetín del PDF
         self.logo = ""             # ruta a imagen para el cajetín genérico
+        # campos generales (estilo KiCad "field name templates"): nombres de
+        # campo que existen en TODOS los componentes del proyecto, vacíos por
+        # defecto; el valor por instancia vive en ``comp.params[nombre]``
+        self.field_templates: list[str] = []
         self.assemblies: list[Harness] = []
 
     def add_assembly(self, h: Harness) -> Harness:
@@ -594,14 +607,15 @@ class Project:
             if cand not in existing:
                 return cand
 
-    def to_dict(self) -> dict:
+    def to_dict(self, slim: bool = False) -> dict:
         return {
             "kind": "project",
             "name": self.name,
             "author": self.author,
             "version": self.version,
             "logo": self.logo,
-            "assemblies": [h.to_dict() for h in self.assemblies],
+            "field_templates": list(self.field_templates),
+            "assemblies": [h.to_dict(slim=slim) for h in self.assemblies],
         }
 
     @classmethod
@@ -612,6 +626,8 @@ class Project:
             p.author = d.get("author", "")
             p.version = d.get("version", "")
             p.logo = d.get("logo", "")
+            p.field_templates = [str(x) for x in d.get("field_templates", [])
+                                 if str(x).strip()]
             p.assemblies = [Harness.from_dict(a) for a in d.get("assemblies", [])]
             if not p.assemblies:
                 p.assemblies = [Harness("Ensamblaje 1")]
@@ -622,9 +638,10 @@ class Project:
         p.assemblies = [h]
         return p
 
-    def save(self, path: str) -> None:
+    def save(self, path: str, slim: bool = True) -> None:
+        # los ARCHIVOS van slim; la copia de recuperación usa to_dict() pleno
         with open(path, "w", encoding="utf-8") as f:
-            json.dump(self.to_dict(), f, indent=2, ensure_ascii=False)
+            json.dump(self.to_dict(slim=slim), f, indent=2, ensure_ascii=False)
 
     @classmethod
     def load(cls, path: str) -> "Project":
@@ -644,12 +661,12 @@ class Project:
         refs: list[str] = []
         for h in self.assemblies:
             # el nombre de archivo SIGUE al nombre del ensamblaje (si lo
-            # renombras, el .rhasm se renombra al guardar)
+            # renombras, el .wfasm se renombra al guardar)
             fname = _safe_filename(h.name, used) + ASSEMBLY_EXT
             h.filename = fname
             h.save(os.path.join(folder, fname))
             refs.append(fname)
-        # borra los .rhasm que este proyecto ya no usa (p.ej. tras renombrar)
+        # borra los .wfasm que este proyecto ya no usa (p.ej. tras renombrar)
         for old in old_refs - set(refs):
             try:
                 os.remove(os.path.join(folder, old))

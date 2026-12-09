@@ -8,9 +8,10 @@ Por cada ensamblaje: una o varias páginas de **BOM** y una página de
 from __future__ import annotations
 
 import html
+import os
 from datetime import date
 
-from PySide6.QtCore import QMarginsF, QRectF, QSizeF, Qt
+from PySide6.QtCore import QMarginsF, QRectF, QSize, QSizeF, Qt
 from PySide6.QtGui import (
     QColor,
     QFont,
@@ -69,6 +70,34 @@ def _draw_doc_page(painter, doc, content: QRectF, page_index: int) -> None:
     painter.translate(0, -page_index * content.height())
     doc.drawContents(painter)
     painter.restore()
+
+
+def _cut_html(rows) -> str:
+    body = []
+    for r in rows:
+        body.append(
+            "<tr>"
+            f"<td>{html.escape(r.cable)}</td>"
+            f"<td>{html.escape(r.signal)}</td>"
+            f"<td align='right'>{html.escape(str(r.gauge))}</td>"
+            f"<td>{html.escape(r.color)}</td>"
+            f"<td align='right'>{r.length_mm:g}</td>"
+            f"<td>{html.escape(r.from_end)}</td>"
+            f"<td>{html.escape(r.to_end)}</td>"
+            "</tr>")
+    head = ("<tr><th>Cable</th><th>Señal</th><th>AWG</th><th>Color</th>"
+            "<th>Long. (mm)</th><th>De</th><th>A</th></tr>")
+    return ("<table border='1' cellspacing='0' cellpadding='4' width='100%'>"
+            f"{head}{''.join(body)}</table>")
+
+
+def _cut_doc(h, content: QRectF, pt: int = 9) -> QTextDocument:
+    doc = QTextDocument()
+    doc.setDefaultFont(QFont("Helvetica", pt))
+    doc.setPageSize(QSizeF(content.width(), content.height()))
+    doc.setHtml(f"<h2>{html.escape(h.name)}</h2>"
+                f"<h3>Tabla de corte</h3>{_cut_html(reports.cut_list(h))}")
+    return doc
 
 
 _DIAGRAM_MAX_PX = 6000  # tope de seguridad para hojas grandes (A1/A2)
@@ -145,11 +174,35 @@ def _draw_diagram(painter, h, page: QRectF, content: QRectF, dpi: float,
     painter.restore()
 
 
+def _page_descriptors(assemblies, content: QRectF, bom_pt: int,
+                      include_bom: bool = True,
+                      include_cut: bool = False) -> list[tuple]:
+    """Descriptores de página: (nombre_ensamblaje, doc|None, idx_pag,
+    harness|None). Por ensamblaje: 1) BOM de compras (opcional) · 2) tabla
+    de corte (opcional) · 3) diagrama. Compartido por PDF y SVG; las hojas
+    incluidas se eligen en Preferencias ▸ Impresión y exportación."""
+    descriptors: list[tuple] = []
+    for h in assemblies:
+        if include_bom:
+            compras = _bom_doc(h, content, reports.purchase_bom(h),
+                               "Lista de materiales — Compras (totales)", bom_pt)
+            for pi in range(max(1, compras.pageCount())):
+                descriptors.append((h.name, compras, pi, None))
+        if include_cut:
+            corte = _cut_doc(h, content, bom_pt)
+            for pi in range(max(1, corte.pageCount())):
+                descriptors.append((h.name, corte, pi, None))
+        descriptors.append((h.name, None, 0, h))
+    return descriptors
+
+
 def _render_to_device(device, assemblies, fields_base: dict, *,
                       page_name: str, landscape: bool,
                       template: FrameTemplate | None,
                       bom_pt: int = 9, title_scale: float = 1.0,
-                      diagram_scale: float = 1.0) -> None:
+                      diagram_scale: float = 1.0,
+                      include_bom: bool = True,
+                      include_cut: bool = False) -> None:
     """Pinta todas las páginas (BOM + diagrama) en ``device`` (un QPdfWriter o
     un QPrinter): así el PDF y la vista previa de impresión comparten el mismo
     render. El llamador ya debe haber fijado tamaño/orientación de página."""
@@ -161,15 +214,8 @@ def _render_to_device(device, assemblies, fields_base: dict, *,
     base = dict(fields_base)
     base.setdefault("date", date.today().isoformat())
 
-    # descriptores de página: (nombre_ensamblaje, doc|None, idx_pag, harness|None)
-    #   1) BOM de compras (totales sumados) · 2) diagrama (con cajetín de armado).
-    descriptors: list[tuple] = []
-    for h in assemblies:
-        compras = _bom_doc(h, content, reports.purchase_bom(h),
-                           "Lista de materiales — Compras (totales)", bom_pt)
-        for pi in range(max(1, compras.pageCount())):
-            descriptors.append((h.name, compras, pi, None))
-        descriptors.append((h.name, None, 0, h))
+    descriptors = _page_descriptors(assemblies, content, bom_pt,
+                                    include_bom, include_cut)
     total = len(descriptors)
 
     painter = QPainter(device)
@@ -204,7 +250,8 @@ def export_pdf(assemblies, path: str, fields_base: dict, *,
                page_name: str = "A4", landscape: bool = False,
                template: FrameTemplate | None = None,
                bom_pt: int = 9, title_scale: float = 1.0,
-               diagram_scale: float = 1.0) -> None:
+               diagram_scale: float = 1.0,
+               include_bom: bool = True, include_cut: bool = False) -> None:
     """Genera el PDF. ``fields_base`` lleva project/author/version (y opcional
     logo); ``assembly``, ``page`` y ``pages`` los completa esta función."""
     writer = QPdfWriter(path)
@@ -213,14 +260,107 @@ def export_pdf(assemblies, path: str, fields_base: dict, *,
     _render_to_device(writer, assemblies, fields_base,
                        page_name=page_name, landscape=landscape,
                        template=template, bom_pt=bom_pt,
-                       title_scale=title_scale, diagram_scale=diagram_scale)
+                       title_scale=title_scale, diagram_scale=diagram_scale,
+                       include_bom=include_bom, include_cut=include_cut)
+
+
+def _draw_diagram_vector(painter, h, page: QRectF, content: QRectF, dpi: float,
+                         title: str, page_name: str = "A4",
+                         landscape: bool = False,
+                         diagram_scale: float = 1.0) -> None:
+    """Variante VECTORIAL de ``_draw_diagram`` para el SVG: pinta la escena
+    directamente sobre el painter (sin raster intermedio), así el archivo
+    queda escalable sin pérdida. A 96 dpi el mapeo hoja→página es 1:1, por lo
+    que las fuentes en puntos no se deforman."""
+    painter.save()
+    head_h = _mm(8, dpi)
+    f = QFont("Helvetica", 11); f.setBold(True)
+    painter.setFont(f); painter.setPen(QColor("#222222"))
+    painter.drawText(QRectF(content.x(), content.y(), content.width(), head_h),
+                     Qt.AlignLeft | Qt.AlignVCenter, title)
+
+    s = HarnessScene(h)
+    s.draw_grid = False
+    s.show_frame = False
+    s.page_name = page_name
+    s.landscape = landscape
+    s.setBackgroundBrush(QColor(0, 0, 0, 0))
+    src = s.page_rect()
+    disp = min(page.width() / src.width(),
+               page.height() / src.height()) * diagram_scale
+    tw, th = src.width() * disp, src.height() * disp
+    target = QRectF(page.x() + (page.width() - tw) / 2,
+                    page.y() + (page.height() - th) / 2, tw, th)
+    painter.setClipRect(page)
+    items.set_print_mode(True)
+    try:
+        s.render(painter, target, src)
+    finally:
+        items.set_print_mode(False)
+    painter.restore()
+
+
+def export_svg(assemblies, path: str, fields_base: dict, *,
+               page_name: str = "A4", landscape: bool = False,
+               template: FrameTemplate | None = None,
+               bom_pt: int = 9, title_scale: float = 1.0,
+               diagram_scale: float = 1.0,
+               include_bom: bool = True, include_cut: bool = False) -> list[str]:
+    """Genera las MISMAS hojas que el PDF pero como SVG. Un SVG no admite
+    varias páginas: si sale más de una hoja, se numeran
+    ``nombre-01.svg``, ``nombre-02.svg``… Devuelve las rutas escritas."""
+    from PySide6.QtSvg import QSvgGenerator
+    from ..model.templates import page_size_mm
+
+    template = template or FrameTemplate.generic(fields_base.get("logo", ""))
+    dpi = _DESIGN_DPI      # 1:1 con las unidades de la escena (nítido y vectorial)
+    wmm, hmm = page_size_mm(page_name, landscape)
+    page = QRectF(0, 0, _mm(wmm, dpi), _mm(hmm, dpi))
+    content = template.content_rect(page, dpi)
+
+    base = dict(fields_base)
+    base.setdefault("date", date.today().isoformat())
+    descriptors = _page_descriptors(assemblies, content, bom_pt,
+                                    include_bom, include_cut)
+    total = len(descriptors)
+
+    root, ext = os.path.splitext(path)
+    ext = ext or ".svg"
+    files: list[str] = []
+    for idx, (aname, doc, pi, diagram_h) in enumerate(descriptors):
+        fname = path if total == 1 else f"{root}-{idx + 1:02d}{ext}"
+        gen = QSvgGenerator()
+        gen.setFileName(fname)
+        gen.setResolution(int(dpi))
+        gen.setSize(QSize(int(page.width()), int(page.height())))
+        gen.setViewBox(page)
+        gen.setTitle(aname)
+        gen.setDescription(base.get("project", ""))
+        painter = QPainter(gen)
+        painter.setRenderHint(QPainter.Antialiasing)
+        painter.setRenderHint(QPainter.TextAntialiasing)
+        try:
+            fields = dict(base)
+            fields.update(assembly=aname, page=idx + 1, pages=total)
+            template.draw(painter, page, dpi, fields, title_scale)
+            if doc is not None:
+                _draw_doc_page(painter, doc, content, pi)
+            else:
+                _draw_diagram_vector(painter, diagram_h, page, content, dpi,
+                                     f"{aname} — Diagrama", page_name,
+                                     landscape, diagram_scale)
+        finally:
+            painter.end()
+        files.append(fname)
+    return files
 
 
 def preview_pdf(parent, assemblies, fields_base: dict, *,
                 page_name: str = "A4", landscape: bool = False,
                 template: FrameTemplate | None = None,
                 bom_pt: int = 9, title_scale: float = 1.0,
-                diagram_scale: float = 1.0) -> None:
+                diagram_scale: float = 1.0,
+                include_bom: bool = True, include_cut: bool = False) -> None:
     """Abre una vista previa de impresión (mismas páginas que el PDF). Desde el
     diálogo se puede imprimir o guardar como PDF con el botón de impresora."""
     from PySide6.QtPrintSupport import QPrinter, QPrintPreviewDialog
@@ -235,7 +375,9 @@ def preview_pdf(parent, assemblies, fields_base: dict, *,
                                      page_name=page_name, landscape=landscape,
                                      template=template, bom_pt=bom_pt,
                                      title_scale=title_scale,
-                                     diagram_scale=diagram_scale))
+                                     diagram_scale=diagram_scale,
+                                     include_bom=include_bom,
+                                     include_cut=include_cut))
     try:
         dlg.resize(int(parent.width() * 0.8), int(parent.height() * 0.85))
     except Exception:

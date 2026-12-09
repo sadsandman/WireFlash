@@ -158,10 +158,7 @@ MIN_AUTOSAVE_MIN, MAX_AUTOSAVE_MIN = 1, 60
 
 
 def saved_autosave_enabled() -> bool:
-    v = _settings().value("autosave_enabled", DEFAULT_AUTOSAVE)
-    if isinstance(v, str):
-        return v.lower() in ("1", "true", "yes", "on")
-    return bool(v)
+    return _saved_bool("autosave_enabled", DEFAULT_AUTOSAVE)
 
 
 def save_autosave_enabled(on: bool) -> None:
@@ -178,6 +175,34 @@ def saved_autosave_minutes() -> int:
 
 def save_autosave_minutes(v: int) -> None:
     _settings().setValue("autosave_minutes", int(v))
+
+
+# --- hojas incluidas al imprimir/exportar (PDF, SVG y vista previa) -------
+DEFAULT_PDF_BOM = True     # hoja(s) inicial(es) de BOM de compras
+DEFAULT_PDF_CUT = False    # hoja de tabla de corte
+
+
+def _saved_bool(key: str, default: bool) -> bool:
+    v = _settings().value(key, default)
+    if isinstance(v, str):
+        return v.lower() in ("1", "true", "yes", "on")
+    return bool(v)
+
+
+def saved_pdf_include_bom() -> bool:
+    return _saved_bool("pdf_include_bom", DEFAULT_PDF_BOM)
+
+
+def save_pdf_include_bom(on: bool) -> None:
+    _settings().setValue("pdf_include_bom", bool(on))
+
+
+def saved_pdf_include_cut() -> bool:
+    return _saved_bool("pdf_include_cut", DEFAULT_PDF_CUT)
+
+
+def save_pdf_include_cut(on: bool) -> None:
+    _settings().setValue("pdf_include_cut", bool(on))
 
 
 # --- tamaños de texto del PDF exportado ----------------------------------
@@ -222,6 +247,110 @@ def saved_pdf_diagram_pct() -> int:
 
 def save_pdf_diagram_pct(v: int) -> None:
     _settings().setValue("pdf_diagram_pct", int(v))
+
+
+# --- paleta de colores del diagrama (pantalla / impresión) ----------------
+# Cada rol es un color con nombre que usan los items del lienzo. La columna
+# de impresión es la que se aplica al rasterizar el PDF (PRINT_MODE); un rol
+# sin color de impresión (None) solo existe en pantalla (puertos, selección).
+# Los valores por defecto son los colores históricos de la app.
+PALETTE_ROLES: list[tuple[str, str, str, str | None]] = [
+    ("outline",         "Borde y líneas de componentes", "#0d1b22", "#37474f"),
+    ("body",            "Fondo de cables y terminales",  "#212b33", "#ffffff"),
+    ("note_bg",         "Fondo del cajetín",             "#16202a", "#ffffff"),
+    ("header",          "Encabezado de cables y cajetín", "#37474f", "#37474f"),
+    ("text",            "Texto principal",               "#eceff1", "#1b2730"),
+    ("text_muted",      "Texto atenuado (sin terminal)", "#546e7a", "#1b2730"),
+    ("text_soft",       "Texto secundario",              "#b0bec5", "#546e7a"),
+    ("pin_name",        "Nombre de pin",                 "#80deea", "#00695c"),
+    ("pin_name_muted",  "Nombre de pin sin terminal",    "#455a64", "#5a6b73"),
+    ("gold",            "Acento de terminal asignado",   "#c8a960", "#c8a960"),
+    ("contact",         "Contacto / unión a terminal",   "#78909c", "#78909c"),
+    ("table_grid",      "Rejilla del cajetín",           "#26323c", "#cfd8dc"),
+    ("image_bg",        "Fondo de banda de imagen",      "#11181d", "#11181d"),
+    ("port",            "Puerto libre",                  "#cfd8dc", None),
+    ("port_on",         "Puerto conectado",              "#26c6da", None),
+    ("port_hover",      "Puerto bajo el cursor",         "#ffd54f", None),
+    ("selection",       "Selección",                     "#ffb300", None),
+]
+
+PALETTE_LABELS = {k: lbl for k, lbl, _, _ in PALETTE_ROLES}
+
+
+def default_palettes() -> tuple[dict[str, str], dict[str, str]]:
+    """Paletas por defecto: (pantalla, impresión)."""
+    screen = {k: s for k, _, s, _ in PALETTE_ROLES}
+    print_ = {k: p for k, _, _, p in PALETTE_ROLES if p is not None}
+    return screen, print_
+
+
+def _valid_color(v) -> str | None:
+    s = str(v or "").strip()
+    if len(s) == 7 and s[0] == "#":
+        try:
+            int(s[1:], 16)
+            return s.lower()
+        except ValueError:
+            pass
+    return None
+
+
+def saved_palettes() -> tuple[dict[str, str], dict[str, str]]:
+    """Paletas guardadas (con los defaults para roles sin personalizar)."""
+    screen, print_ = default_palettes()
+    st = _settings()
+    for key in screen:
+        c = _valid_color(st.value(f"palette_screen/{key}", ""))
+        if c:
+            screen[key] = c
+    for key in print_:
+        c = _valid_color(st.value(f"palette_print/{key}", ""))
+        if c:
+            print_[key] = c
+    return screen, print_
+
+
+def save_palettes(screen: dict[str, str], print_: dict[str, str]) -> None:
+    """Persiste solo los roles que difieren del default (deja limpio el resto)."""
+    def_s, def_p = default_palettes()
+    st = _settings()
+    for key, dflt in def_s.items():
+        c = _valid_color(screen.get(key)) or dflt
+        if c != dflt:
+            st.setValue(f"palette_screen/{key}", c)
+        else:
+            st.remove(f"palette_screen/{key}")
+    for key, dflt in def_p.items():
+        c = _valid_color(print_.get(key)) or dflt
+        if c != dflt:
+            st.setValue(f"palette_print/{key}", c)
+        else:
+            st.remove(f"palette_print/{key}")
+
+
+# --- fuente general de la interfaz ----------------------------------------
+# Familia y tamaño de letra de toda la app (menús, paneles y también el texto
+# de los items del lienzo, que usan la familia por defecto de la aplicación).
+# Vacío / 0 = usar la fuente del sistema.
+MIN_UI_PT, MAX_UI_PT = 7, 24
+
+
+def saved_ui_font() -> tuple[str, int]:
+    st = _settings()
+    family = str(st.value("ui_font_family", "") or "").strip()
+    try:
+        pt = int(st.value("ui_font_pt", 0))
+    except (TypeError, ValueError):
+        pt = 0
+    if pt and not (MIN_UI_PT <= pt <= MAX_UI_PT):
+        pt = 0
+    return family, pt
+
+
+def save_ui_font(family: str, pt: int) -> None:
+    st = _settings()
+    st.setValue("ui_font_family", family.strip())
+    st.setValue("ui_font_pt", int(pt) if pt else 0)
 
 
 # --- rutas de librerías externas (gestor de librerías) -------------------

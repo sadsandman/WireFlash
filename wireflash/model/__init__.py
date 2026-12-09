@@ -17,7 +17,7 @@ from .harness import (
     Note,
     Pin,
     Project,
-    Terminal,
+    TextNote,
     Wire,
 )
 from .library import CablePart, ComponentLibrary, Part, TerminalPart
@@ -26,6 +26,6 @@ __all__ = [
     "ASSEMBLY_EXT", "ASSEMBLY_FIELDS", "AWG_SIZES", "DEFAULT_NOTE_FIELDS",
     "PROJECT_EXT", "WIRE_COLORS",
     "Cable", "CablePart", "ComponentLibrary", "Connector", "Endpoint",
-    "Harness", "Note", "Part", "Pin", "Project", "Terminal", "TerminalPart",
+    "Harness", "Note", "Part", "Pin", "Project", "TerminalPart", "TextNote",
     "Wire", "reports", "templates",
 ]

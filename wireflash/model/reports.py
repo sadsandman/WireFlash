@@ -43,17 +43,6 @@ def bill_of_materials(h: Harness) -> list[BomRow]:
         for (term, tdesc), qty in sorted(term_sub.items()):
             rows.append(BomRow("  ↳ Terminal", "", term, tdesc, qty, "ud", level=1))
 
-    # terminales del lienzo (TerminalItem colocados como nodos)
-    term_item_qty: dict[tuple, int] = defaultdict(int)
-    term_item_desc: dict[tuple, str] = {}
-    for t in h.terminals:
-        key = (t.sku, t.part_number or "(terminal sin PN)")
-        term_item_qty[key] += 1
-        term_item_desc[key] = f"{t.manufacturer} {t.description}".strip()
-    for (sku, pn), qty in sorted(term_item_qty.items()):
-        rows.append(BomRow("Terminal", sku, pn,
-                           term_item_desc.get((sku, pn), ""), qty, "ud", level=0))
-
     rows += _cable_wire_rows(h)
     return rows
 
@@ -138,9 +127,8 @@ def purchase_bom(h: Harness) -> list[BomRow]:
     for (sku, pn), qty in sorted(conn_qty.items()):
         rows.append(BomRow("Conector", sku, pn, conn_desc[(sku, pn)], qty, "ud"))
 
-    # terminales totalizados por PN (de los pines de los conectores + sueltos)
+    # terminales totalizados por PN (de los pines de los conectores)
     term_qty: dict[str, int] = defaultdict(int)
-    term_sku: dict[str, str] = {}
     term_desc: dict[str, str] = {}
     for c in h.connectors:
         for p in c.pins:
@@ -150,16 +138,8 @@ def purchase_bom(h: Harness) -> list[BomRow]:
             term_qty[term] += 1
             if not p.terminal.strip() and term not in term_desc:
                 term_desc[term] = c.terminal_desc
-    for t in h.terminals:
-        pn = t.part_number or "(terminal sin PN)"
-        term_qty[pn] += 1
-        if t.sku:
-            term_sku[pn] = t.sku
-        if pn not in term_desc:
-            term_desc[pn] = f"{t.manufacturer} {t.description}".strip()
     for pn, qty in sorted(term_qty.items()):
-        rows.append(BomRow("Terminal", term_sku.get(pn, ""), pn,
-                           term_desc.get(pn, ""), qty, "ud"))
+        rows.append(BomRow("Terminal", "", pn, term_desc.get(pn, ""), qty, "ud"))
 
     rows += _cable_wire_rows(h)
     return rows
@@ -197,12 +177,18 @@ def assembly_block_rows(h: Harness) -> list[dict]:
     return out
 
 
-def assembly_field_options(h: Harness) -> list[tuple]:
-    """Campos disponibles para el cajetín: los de fábrica + los parámetros
+def assembly_field_options(h: Harness,
+                           general_fields: list[str] | None = None) -> list[tuple]:
+    """Campos disponibles para el cajetín: los de fábrica + los campos
+    generales del proyecto (aunque estén vacíos) + los parámetros
     personalizados presentes en conectores/cables del ensamblaje."""
     from .harness import ASSEMBLY_FIELDS
     opts = list(ASSEMBLY_FIELDS)
     known = {k for k, _ in opts}
+    for key in (general_fields or []):
+        if key not in known:
+            known.add(key)
+            opts.append((key, key))
     extra: list[str] = []
     for comp in list(h.connectors) + list(h.cables):
         for key in (getattr(comp, "params", {}) or {}):

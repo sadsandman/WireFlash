@@ -7,9 +7,9 @@ from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import QGraphicsScene
 
 from .items import (
-    CableItem, ConnectorItem, NoteItem, PortItem, TerminalItem, WireItem)
+    CableItem, ConnectorItem, NoteItem, PortItem, TextItem, WireItem)
 from ..model.library import CablePart, Part, TerminalPart
-from ..model import Cable, Endpoint, Harness, Terminal, Wire
+from ..model import Endpoint, Harness, Wire
 from ..model.templates import FrameTemplate, page_size_mm
 
 # escala del lienzo: 96 ppp -> 1 mm = 3.7795 unidades de escena
@@ -39,6 +39,7 @@ class HarnessScene(QGraphicsScene):
         self._pending: PortItem | None = None
         self.default_gauge = "20"
         self.default_color = "BK"
+        self.snap_enabled = True    # los alineados lo apagan momentáneamente
         self.selectionChanged.connect(self._on_selection)
         self._update_scene_rect()
         self.rebuild()
@@ -78,6 +79,104 @@ class HarnessScene(QGraphicsScene):
         if changed:
             self.changed_model.emit()
 
+    # ----- alineado ----------------------------------------------------
+    def align_connected(self) -> int:
+        """Alinea en Y los nodos seleccionados usando sus hilos: el nodo más
+        a la izquierda queda fijo y los demás se desplazan para que cada pin
+        conectado quede a la altura de su pareja (el cable sale RECTO).
+        Recorre las conexiones en anchura, así una cadena conector→cable→
+        conector se alinea completa. Devuelve cuántos nodos se movieron."""
+        nodes = {it.node_id: it for it in self.selectedItems()
+                 if hasattr(it, "node_id") and hasattr(it, "port_for")}
+        if len(nodes) < 2:
+            return 0
+        adj: dict[str, list] = {nid: [] for nid in nodes}
+        for w in self.harness.wires:
+            if (w.a.node in nodes and w.b.node in nodes
+                    and w.a.node != w.b.node):
+                adj[w.a.node].append((w.b.node, w.a, w.b))
+                adj[w.b.node].append((w.a.node, w.b, w.a))
+        start = min(nodes, key=lambda nid: nodes[nid].x())
+        visited = {start}
+        queue = [start]
+        moved = 0
+        self.snap_enabled = False   # alineado exacto aunque el ancla esté fuera de rejilla
+        try:
+            while queue:
+                nid = queue.pop(0)
+                for other, ep_here, ep_other in adj[nid]:
+                    if other in visited:
+                        continue
+                    visited.add(other)
+                    queue.append(other)
+                    pa = nodes[nid].port_for(ep_here.port)
+                    pb = nodes[other].port_for(ep_other.port)
+                    if pa is None or pb is None:
+                        continue
+                    dy = pa.scene_nub().y() - pb.scene_nub().y()
+                    if abs(dy) > 0.01:
+                        it = nodes[other]
+                        it.setPos(it.pos().x(), it.pos().y() + dy)
+                        moved += 1
+        finally:
+            self.snap_enabled = True
+        return moved
+
+    def align_edge(self, mode: str) -> int:
+        """Alinea/distribuye los nodos seleccionados por sus cajas:
+        ``top|bottom|left|right|vcenter|hcenter`` alinean bordes/centros;
+        ``hdist|vdist`` reparten el espacio entre los extremos."""
+        items = [it for it in self.selectedItems() if hasattr(it, "node_id")]
+        if len(items) < 2:
+            return 0
+        rects = [(it, it.sceneBoundingRect()) for it in items]
+        self.snap_enabled = False
+        try:
+            return self._align_edge(mode, rects)
+        finally:
+            self.snap_enabled = True
+
+    def _align_edge(self, mode: str, rects) -> int:
+        if mode == "left":
+            ref = min(r.left() for _, r in rects)
+            for it, r in rects:
+                it.moveBy(ref - r.left(), 0)
+        elif mode == "right":
+            ref = max(r.right() for _, r in rects)
+            for it, r in rects:
+                it.moveBy(ref - r.right(), 0)
+        elif mode == "top":
+            ref = min(r.top() for _, r in rects)
+            for it, r in rects:
+                it.moveBy(0, ref - r.top())
+        elif mode == "bottom":
+            ref = max(r.bottom() for _, r in rects)
+            for it, r in rects:
+                it.moveBy(0, ref - r.bottom())
+        elif mode == "hcenter":
+            ref = sum(r.center().x() for _, r in rects) / len(rects)
+            for it, r in rects:
+                it.moveBy(ref - r.center().x(), 0)
+        elif mode == "vcenter":
+            ref = sum(r.center().y() for _, r in rects) / len(rects)
+            for it, r in rects:
+                it.moveBy(0, ref - r.center().y())
+        elif mode in ("hdist", "vdist"):
+            if len(rects) < 3:
+                return 0
+            horiz = mode == "hdist"
+            rects.sort(key=lambda p: p[1].center().x() if horiz
+                       else p[1].center().y())
+            first, last = rects[0][1].center(), rects[-1][1].center()
+            span = (last.x() - first.x()) if horiz else (last.y() - first.y())
+            step = span / (len(rects) - 1)
+            for i, (it, r) in enumerate(rects[1:-1], start=1):
+                if horiz:
+                    it.moveBy(first.x() + i * step - r.center().x(), 0)
+                else:
+                    it.moveBy(0, first.y() + i * step - r.center().y())
+        return len(rects)
+
     # ----- construccion ----------------------------------------------
     def rebuild(self) -> None:
         self.clear()
@@ -88,10 +187,10 @@ class HarnessScene(QGraphicsScene):
             self._add_node_item(ConnectorItem(c))
         for c in self.harness.cables:
             self._add_node_item(CableItem(c))
-        for t in self.harness.terminals:
-            self._add_node_item(TerminalItem(t))
         for n in self.harness.notes:
             self._add_node_item(NoteItem(n))
+        for t in self.harness.texts:
+            self._add_node_item(TextItem(t))
         for w in self.harness.wires:
             self._add_wire_item(w)
         self._refresh_ports()
@@ -129,9 +228,14 @@ class HarnessScene(QGraphicsScene):
             self.harness.add_cable(cab)
             self._add_node_item(CableItem(cab))
         elif isinstance(comp, TerminalPart):
-            term = comp.instantiate(self.harness.next_terminal_ref(), x, y)
-            self.harness.add_terminal(term)
-            self._add_node_item(TerminalItem(term))
+            # los terminales no son nodos del lienzo: se asignan a los pines
+            # (Propiedades del conector), así que soltar uno aquí solo avisa
+            views = self.views()
+            if views:
+                views[0].window().statusBar().showMessage(
+                    "Los terminales no se colocan en la hoja: asígnalos a los "
+                    "pines desde Propiedades del conector.", 6000)
+            return
         self.changed_model.emit()
 
     def add_note(self, note, pos: QPointF) -> None:
@@ -144,6 +248,17 @@ class HarnessScene(QGraphicsScene):
     def note_item(self, note_id: str):
         it = self._node_items.get(note_id)
         return it if isinstance(it, NoteItem) else None
+
+    def add_text(self, textnote, pos: QPointF) -> None:
+        textnote.x = round(pos.x() / 10) * 10
+        textnote.y = round(pos.y() / 10) * 10
+        self.harness.add_text(textnote)
+        self._add_node_item(TextItem(textnote))
+        self.changed_model.emit()
+
+    def text_item(self, text_id: str):
+        it = self._node_items.get(text_id)
+        return it if isinstance(it, TextItem) else None
 
     # ----- creacion de segmentos -------------------------------------
     def port_clicked(self, port: PortItem) -> None:
@@ -219,7 +334,12 @@ class HarnessScene(QGraphicsScene):
                 self._node_items.pop(it.node_id, None)
                 self.removeItem(it)
                 removed = True
-            elif isinstance(it, (ConnectorItem, CableItem, TerminalItem)):
+            elif isinstance(it, TextItem):
+                self.harness.remove_text(it.node_id)
+                self._node_items.pop(it.node_id, None)
+                self.removeItem(it)
+                removed = True
+            elif isinstance(it, (ConnectorItem, CableItem)):
                 nid = it.node_id
                 for w in self.harness.wires_on_node(nid):
                     wi = self._wire_items.pop(w.id, None)
@@ -227,10 +347,8 @@ class HarnessScene(QGraphicsScene):
                         self.removeItem(wi)
                 if isinstance(it, ConnectorItem):
                     self.harness.remove_connector(nid)
-                elif isinstance(it, CableItem):
-                    self.harness.remove_cable(nid)
                 else:
-                    self.harness.remove_terminal(nid)
+                    self.harness.remove_cable(nid)
                 self._node_items.pop(nid, None)
                 self.removeItem(it)
                 removed = True
@@ -249,14 +367,14 @@ class HarnessScene(QGraphicsScene):
             if isinstance(it, CableItem):
                 self.selection_info.emit(it.cable)
                 return
-            if isinstance(it, TerminalItem):
-                self.selection_info.emit(it.terminal)
-                return
             if isinstance(it, WireItem):
                 self.selection_info.emit(it.wire)
                 return
             if isinstance(it, NoteItem):
                 self.selection_info.emit(it.note)
+                return
+            if isinstance(it, TextItem):
+                self.selection_info.emit(it.textnote)
                 return
         self.selection_info.emit(None)
 

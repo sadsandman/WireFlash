@@ -107,6 +107,24 @@ class HarnessView(QGraphicsView):
             self._rb_origin = None
         super().mouseReleaseEvent(e)
 
+    def contextMenuEvent(self, e):
+        sc = self.scene()
+        win = self.window()
+        if sc is None or not hasattr(win, "show_canvas_menu"):
+            super().contextMenuEvent(e)
+            return
+        # clic derecho sobre un item NO seleccionado -> se selecciona solo él
+        # (los puertos y demás hijos delegan en su nodo padre)
+        it = self.itemAt(e.pos())
+        while it is not None and not hasattr(it, "node_id") \
+                and not hasattr(it, "wire"):
+            it = it.parentItem()
+        if it is not None and not it.isSelected():
+            sc.clearSelection()
+            it.setSelected(True)
+        win.show_canvas_menu(e.globalPos(), self.mapToScene(e.pos()))
+        e.accept()
+
     def keyPressEvent(self, e):
         sc = self.scene()
         if e.key() == Qt.Key_Escape:

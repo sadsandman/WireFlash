@@ -19,7 +19,7 @@ import sys
 import uuid
 from dataclasses import dataclass, field
 
-from .harness import Cable, Connector, Pin, Terminal
+from .harness import Cable, Connector, Pin
 
 _FROZEN = getattr(sys, "frozen", False)
 _PKG_DIR = os.path.dirname(__file__)
@@ -364,14 +364,6 @@ class TerminalPart:
     def image_abs(self) -> str:
         base = os.path.dirname(self.source_path) if self.source_path else ""
         return resolve_image(self.image, base)
-
-    def instantiate(self, ref: str, x=0.0, y=0.0) -> Terminal:
-        return Terminal(
-            ref=ref, sku=self.sku, part_number=self.part_number,
-            manufacturer=self.manufacturer, description=self.description,
-            image=self.image, library=self.library,
-            orientation=self.orientation, x=x, y=y,
-        )
 
     def to_dict(self) -> dict:
         d = {

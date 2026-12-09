@@ -85,6 +85,34 @@ def pdf_icon() -> QIcon:
     return _make(d)
 
 
+def svg_icon() -> QIcon:
+    def d(p):
+        p.setPen(QPen(QColor("#6a1b9a"), 1.6, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+        p.setBrush(QBrush(QColor("#ce93d8")))
+        path = QPainterPath()
+        path.moveTo(6, 3); path.lineTo(14, 3); path.lineTo(18, 7)
+        path.lineTo(18, 21); path.lineTo(6, 21); path.closeSubpath()
+        p.drawPath(path)
+        f = p.font(); f.setPointSize(6); f.setBold(True); p.setFont(f)
+        p.setPen(QColor("#4a148c"))
+        p.drawText(QRectF(4, 11, 16, 9), Qt.AlignCenter, "SVG")
+    return _make(d)
+
+
+# --- texto libre (anotaciones) ---------------------------------------------
+def text_icon() -> QIcon:
+    def d(p):
+        f = p.font(); f.setPointSize(13); f.setBold(True); p.setFont(f)
+        p.setPen(QColor("#455a64"))
+        p.drawText(QRectF(2, 2, 20, 17), Qt.AlignCenter, "T")
+        # cursor de inserción a la derecha
+        p.setPen(QPen(QColor("#1976d2"), 1.6, Qt.SolidLine, Qt.RoundCap))
+        p.drawLine(17, 6, 17, 18)
+        p.drawLine(15, 6, 19, 6)
+        p.drawLine(15, 18, 19, 18)
+    return _make(d)
+
+
 # --- vista previa de impresión -------------------------------------------
 def preview_icon() -> QIcon:
     def d(p):

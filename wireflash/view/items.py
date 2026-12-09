@@ -20,10 +20,11 @@ from PySide6.QtWidgets import (
 )
 
 from ..model import (
-    ASSEMBLY_FIELDS, Cable, Connector, Endpoint, Note, Terminal, Wire,
+    ASSEMBLY_FIELDS, Cable, Connector, Endpoint, Note, TextNote, Wire,
     WIRE_COLORS)
 from ..model import reports
 from ..model.library import resolve_instance_image
+from .theme import default_palettes
 
 # escala global de los items gráficos (conectores, cables, terminales, puertos).
 # 1.0 = tamaño base; se ajusta desde Configuración y se aplica por nodo con
@@ -48,9 +49,36 @@ def set_print_mode(on: bool) -> None:
     PRINT_MODE = bool(on)
 
 
-def _ink(screen, paper):
-    """Devuelve el color de pantalla o el de impresion segun PRINT_MODE."""
-    return QColor(paper if PRINT_MODE else screen)
+# Paletas de color por ROL (configurables desde Preferencias). La de pantalla
+# se usa al dibujar en el lienzo; la de impresión, cuando PRINT_MODE está
+# activo (PDF). Un rol sin variante de impresión usa su color de pantalla.
+_SCREEN, _PRINT = default_palettes()
+
+
+def set_palette(screen: dict, print_: dict) -> None:
+    global _SCREEN, _PRINT
+    s, p = default_palettes()
+    s.update({k: v for k, v in (screen or {}).items() if k in s})
+    p.update({k: v for k, v in (print_ or {}).items() if k in p})
+    _SCREEN, _PRINT = s, p
+
+
+def palette() -> tuple[dict, dict]:
+    """Paletas activas (pantalla, impresión); copia, para guardar/restaurar."""
+    return dict(_SCREEN), dict(_PRINT)
+
+
+def _c(role: str) -> QColor:
+    """Color del rol segun el modo actual (pantalla o impresion)."""
+    if PRINT_MODE and role in _PRINT:
+        return QColor(_PRINT[role])
+    return QColor(_SCREEN.get(role, "#ff00ff"))
+
+
+def _alpha(color: QColor, a: int) -> QColor:
+    c = QColor(color)
+    c.setAlpha(a)
+    return c
 
 
 def _print_tint(c):
@@ -87,13 +115,6 @@ IMAGE_BAND = 72          # alto de la banda de imagen (entre el nombre y los pin
 PIN_H = 22
 PIN_NUB_R = 5
 GRID = 10                # rejilla de posicion en X (unidades de escena)
-
-# Terminal item constants
-TERM_H_W = 190    # ancho en orientacion horizontal
-TERM_H_H = 40     # alto en orientacion horizontal
-TERM_V_W = 90     # ancho en orientacion vertical
-TERM_V_H = 102    # alto en orientacion vertical (18+56+14+14)
-TERM_V_IMG = 56   # alto de la imagen en layout vertical
 
 _SIDE_DIR = {
     "right": QPointF(1, 0), "left": QPointF(-1, 0),
@@ -132,14 +153,14 @@ def _draw_image_band(p, pm, area):
     clip = QPainterPath()
     clip.addRect(area)
     p.setClipPath(clip)
-    p.fillRect(area, QColor("#11181d"))
+    p.fillRect(area, _c("image_bg"))
     scaled = pm.scaled(area.size().toSize(), Qt.KeepAspectRatio,
                        Qt.SmoothTransformation)
     dx = area.x() + (area.width() - scaled.width()) / 2
     dy = area.y() + (area.height() - scaled.height()) / 2
     p.drawPixmap(QPointF(dx, dy), scaled)
     p.restore()
-    p.setPen(QPen(QColor("#0d1b22"), 1))
+    p.setPen(QPen(_c("outline"), 1))
     p.drawLine(int(area.left()), int(area.bottom()),
                int(area.right()), int(area.bottom()))
 
@@ -154,7 +175,7 @@ class PortItem(QGraphicsEllipseItem):
         self.host = host
         self.endpoint = endpoint
         self._dir = fixed_dir
-        self.setBrush(QBrush(QColor("#cfd8dc")))
+        self.setBrush(QBrush(_c("port")))
         self.setPen(QPen(QColor("#263238"), 1.5))
         self.setAcceptHoverEvents(True)
         self.setCursor(Qt.CrossCursor)
@@ -170,10 +191,10 @@ class PortItem(QGraphicsEllipseItem):
                              QPointF(1, 0))
 
     def set_connected(self, on: bool) -> None:
-        self.setBrush(QBrush(QColor("#26c6da" if on else "#cfd8dc")))
+        self.setBrush(QBrush(_c("port_on") if on else _c("port")))
 
     def hoverEnterEvent(self, e):
-        self.setBrush(QBrush(QColor("#ffd54f")))
+        self.setBrush(QBrush(_c("port_hover")))
         super().hoverEnterEvent(e)
 
     def hoverLeaveEvent(self, e):
@@ -221,7 +242,10 @@ class _NodeMixin:
         return None
 
     def itemChange(self, change, value):
-        if change == QGraphicsItem.ItemPositionChange and self.scene():
+        # la escena puede desactivar el snap (p.ej. al alinear: el resultado
+        # debe ser EXACTO aunque el nodo ancla esté fuera de la rejilla)
+        if change == QGraphicsItem.ItemPositionChange and self.scene() \
+                and getattr(self.scene(), "snap_enabled", True):
             x = round(value.x() / GRID) * GRID
             off = self._first_port_offset()
             if off is None:
@@ -370,14 +394,14 @@ class ConnectorItem(_NodeMixin, QGraphicsObject):
                            else QColor(0, 0, 0, 30))
             elif explicit:
                 # tinte suave + barra dorada OPACA junto al borde de los puertos
-                p.fillRect(cell, QColor(200, 169, 96, 30))
+                p.fillRect(cell, _alpha(_c("gold"), 30))
                 bar_y = (top + full_h - 4) if bottom_side else top + 1
-                p.fillRect(QRectF(x0 + 1, bar_y, cw - 2, 3), QColor("#c8a960"))
+                p.fillRect(QRectF(x0 + 1, bar_y, cw - 2, 3), _c("gold"))
             if col:
-                p.setPen(QPen(_ink("#0d1b22", "#37474f"), 0.5))
+                p.setPen(QPen(_c("outline"), 0.5))
                 p.drawLine(QPointF(x0, top), QPointF(x0, top + full_h))
             # número
-            p.setPen(_ink("#eceff1" if has_term else "#546e7a", "#1b2730"))
+            p.setPen(_c("text") if has_term else _c("text_muted"))
             p.drawText(QRectF(x0, num_y, cw, PIN_H), Qt.AlignCenter, pin.number)
             # nombre en vertical (rotado) si lo hay; recortado a su celda para
             # que NUNCA invada el encabezado ni la columna vecina
@@ -386,8 +410,7 @@ class ConnectorItem(_NodeMixin, QGraphicsObject):
                 p.setClipRect(QRectF(x0, name_y, cw, name_h))
                 p.translate(x0 + cw / 2, name_y + name_h / 2)
                 p.rotate(-90)
-                p.setPen(_ink("#80deea" if has_term else "#455a64",
-                              "#00695c" if has_term else "#5a6b73"))
+                p.setPen(_c("pin_name") if has_term else _c("pin_name_muted"))
                 # rect un poco menor que la banda: deja margen con el borde
                 p.drawText(QRectF(-name_h / 2 + 2, -cw / 2, name_h - 4, cw),
                            Qt.AlignCenter, pin.name)
@@ -398,8 +421,8 @@ class ConnectorItem(_NodeMixin, QGraphicsObject):
         w = self.body_width()
         body = QRectF(0, 0, w, self.body_height())
         base = QColor(c.color)
-        p.setPen(QPen(_ink("#0d1b22", "#37474f"), 1.5))
-        p.setBrush(QBrush(QColor("#ffffff") if PRINT_MODE else base.darker(115)))
+        p.setPen(QPen(_c("outline"), 1.5))
+        p.setBrush(QBrush(_c("body") if PRINT_MODE else base.darker(115)))
         p.drawRoundedRect(body, 6, 6)
 
         pm = _inst_pixmap(c)
@@ -432,9 +455,9 @@ class ConnectorItem(_NodeMixin, QGraphicsObject):
             elif explicit:
                 # pin con terminal asignado: tinte suave + barra dorada OPACA en
                 # el borde por donde sale el puerto (legible en claro y oscuro)
-                p.fillRect(QRectF(1, y, w - 2, PIN_H), QColor(200, 169, 96, 30))
+                p.fillRect(QRectF(1, y, w - 2, PIN_H), _alpha(_c("gold"), 30))
                 bar_x = (w - 4) if not left_side else 1
-                p.fillRect(QRectF(bar_x, y + 2, 3, PIN_H - 4), QColor("#c8a960"))
+                p.fillRect(QRectF(bar_x, y + 2, 3, PIN_H - 4), _c("gold"))
             num_rect = QRectF(8, y, 26, PIN_H)
             name_rect = QRectF(34, y, w - 40, PIN_H)
             na, ma = Qt.AlignLeft, Qt.AlignLeft
@@ -449,13 +472,13 @@ class ConnectorItem(_NodeMixin, QGraphicsObject):
                 if has_term:
                     # contacto presente: círculo sólido metálico.
                     # terminal explícito de este pin -> aro dorado para resaltar.
-                    p.setBrush(QBrush(QColor("#78909c")))
-                    p.setPen(QPen(QColor("#c8a960" if explicit else "#37474f"),
+                    p.setBrush(QBrush(_c("contact")))
+                    p.setPen(QPen(_c("gold") if explicit else QColor("#37474f"),
                                   1.4 if explicit else 0.5))
                     p.drawEllipse(QRectF(cir_x, cir_y, cir_sz, cir_sz))
                     # punto central dorado (contacto)
                     c_sz = 4
-                    p.setBrush(QBrush(QColor("#c8a960")))
+                    p.setBrush(QBrush(_c("gold")))
                     p.setPen(Qt.NoPen)
                     p.drawEllipse(QRectF(cir_x + (cir_sz - c_sz) / 2,
                                          cir_y + (cir_sz - c_sz) / 2, c_sz, c_sz))
@@ -466,11 +489,10 @@ class ConnectorItem(_NodeMixin, QGraphicsObject):
                     p.drawEllipse(QRectF(cir_x, cir_y, cir_sz, cir_sz))
             # numero: en papel SIEMPRE oscuro (consistente entre conectores;
             # la presencia de terminal ya la indica el circulo solido/punteado).
-            p.setPen(_ink("#eceff1" if has_term else "#546e7a", "#1b2730"))
+            p.setPen(_c("text") if has_term else _c("text_muted"))
             p.drawText(num_rect, Qt.AlignVCenter | na, pin.number)
             if pin.name:
-                p.setPen(_ink("#80deea" if has_term else "#455a64",
-                              "#00695c" if has_term else "#5a6b73"))
+                p.setPen(_c("pin_name") if has_term else _c("pin_name_muted"))
                 p.drawText(name_rect, Qt.AlignVCenter | ma, pin.name)
 
         _paint_selection(p, self, body)
@@ -539,8 +561,8 @@ class CableItem(_NodeMixin, QGraphicsObject):
         cab = self.cable
         w = self.body_width()
         body = QRectF(0, 0, w, self.body_height())
-        p.setPen(QPen(_ink("#0d1b22", "#37474f"), 1.5))
-        p.setBrush(QBrush(_ink("#212b33", "#ffffff")))
+        p.setPen(QPen(_c("outline"), 1.5))
+        p.setBrush(QBrush(_c("body")))
         p.drawRoundedRect(body, 6, 6)
 
         pm = _inst_pixmap(cab)
@@ -548,7 +570,7 @@ class CableItem(_NodeMixin, QGraphicsObject):
             _draw_image_band(p, pm, QRectF(1, HEADER_H, w - 2, IMAGE_BAND))
 
         # cabecera: ref + longitud (apartado) en linea 1, AWG/hilos en linea 2
-        _paint_header(p, QColor("#37474f"), f"⎓ {cab.ref}",
+        _paint_header(p, _c("header"), f"⎓ {cab.ref}",
                       cab.part_number, cab.sku,
                       subtitle=_fmt_len(cab.length_mm),
                       subtitle2=cab.type_label(), width=w)
@@ -556,7 +578,7 @@ class CableItem(_NodeMixin, QGraphicsObject):
         # filas de conductores: numero · franja de color + swatch · codigo
         top = self.content_top()
         f = QFont(); f.setPointSize(8); f.setBold(PRINT_MODE); p.setFont(f)
-        bg = _ink("#212b33", "#ffffff")
+        bg = _c("body")
         for i, code in enumerate(cab.conductor_colors):
             y = top + i * PIN_H
             cy = y + PIN_H / 2
@@ -570,167 +592,19 @@ class CableItem(_NodeMixin, QGraphicsObject):
             p.fillRect(QRectF(strip_x0, cy - 2, strip_x1 - strip_x0, 4), col)
             # swatch centrado en la franja
             cx = (strip_x0 + strip_x1) / 2
-            p.setBrush(QBrush(col)); p.setPen(QPen(QColor("#0d1b22"), 1))
+            p.setBrush(QBrush(col)); p.setPen(QPen(_c("outline"), 1))
             p.drawRect(QRectF(cx - 9, y + 4, 18, PIN_H - 8))
             # numero del conductor (izquierda)
-            p.setPen(_ink("#eceff1", "#1b2730"))
+            p.setPen(_c("text"))
             p.drawText(QRectF(2, y, 16, PIN_H),
                        Qt.AlignVCenter | Qt.AlignHCenter, str(i + 1))
             # chip del codigo: fondo de la caja + borde en el color del hilo
             p.setBrush(QBrush(bg)); p.setPen(QPen(col, 1.2))
             p.drawRoundedRect(chip, 4, 4)
-            p.setPen(_ink("#eceff1", "#1b2730"))
+            p.setPen(_c("text"))
             p.drawText(chip, Qt.AlignCenter, code)
 
         _paint_selection(p, self, body)
-
-
-# ===================================================================
-#  Terminal / contacto crimpado (pin tubular, pin Deutsch, etc.)
-# ===================================================================
-class TerminalItem(_NodeMixin, QGraphicsObject):
-    def __init__(self, terminal: Terminal):
-        super().__init__()
-        self._init_node(terminal)
-        self.terminal = terminal
-        self.setZValue(1)
-        self._build_ports()
-
-    def _body_rect(self) -> QRectF:
-        if self.terminal.orientation == "v":
-            return QRectF(0, 0, TERM_V_W, TERM_V_H)
-        return QRectF(0, 0, TERM_H_W, TERM_H_H)
-
-    def _build_ports(self):
-        for port in self.ports:
-            if port.scene():
-                port.scene().removeItem(port)
-        self.ports = []
-        t = self.terminal
-        if t.orientation == "v":
-            dp = PortItem(self, Endpoint("terminal", t.id, "dock"),
-                          QPointF(0, -1))
-            dp.setPos(TERM_V_W / 2, 0)
-            wp = PortItem(self, Endpoint("terminal", t.id, "wire"),
-                          QPointF(0, 1))
-            wp.setPos(TERM_V_W / 2, TERM_V_H)
-        else:
-            dp = PortItem(self, Endpoint("terminal", t.id, "dock"),
-                          QPointF(-1, 0))
-            dp.setPos(0, TERM_H_H / 2)
-            wp = PortItem(self, Endpoint("terminal", t.id, "wire"),
-                          QPointF(1, 0))
-            wp.setPos(TERM_H_W, TERM_H_H / 2)
-        self.ports = [dp, wp]
-
-    def relayout(self):
-        self.prepareGeometryChange()
-        self._build_ports()
-        self.update()
-        if self.scene() and hasattr(self.scene(), "update_wires_for"):
-            self.scene().update_wires_for(self.node_id)
-
-    def boundingRect(self):
-        m = PIN_NUB_R + 2
-        return self._body_rect().adjusted(-m, -m, m, m)
-
-    def port_for(self, port_id: str):
-        return next((p for p in self.ports if p.endpoint.port == port_id), None)
-
-    def paint(self, p, option, widget=None):
-        t = self.terminal
-        body = self._body_rect()
-        accent = QColor("#546e7a")
-        p.setPen(QPen(_ink("#0d1b22", "#37474f"), 1.5))
-        p.setBrush(QBrush(_ink(accent.darker(130), "#ffffff")))
-        p.drawRoundedRect(body, 4, 4)
-        pm = _inst_pixmap(t)
-        if t.orientation == "v":
-            self._paint_v(p, body, pm, accent)
-        else:
-            self._paint_h(p, body, pm, accent)
-        _paint_selection(p, self, body)
-
-    def _paint_h(self, p, body, pm, accent):
-        t = self.terminal
-        # franja de dock (lado conector)
-        p.setPen(Qt.NoPen)
-        p.setBrush(QBrush(accent))
-        path = QPainterPath()
-        path.addRoundedRect(QRectF(0, 0, 6, TERM_H_H), 3, 3)
-        p.fillPath(path, accent)
-        p.fillRect(QRectF(3, 0, 3, TERM_H_H), accent)
-
-        img_zone = TERM_H_H
-        if pm:
-            img_rect = QRectF(7, 2, img_zone - 8, TERM_H_H - 4)
-            p.save()
-            clip = QPainterPath()
-            clip.addRect(img_rect)
-            p.setClipPath(clip)
-            scaled = pm.scaled(img_rect.size().toSize(), Qt.KeepAspectRatio,
-                               Qt.SmoothTransformation)
-            dx = img_rect.x() + (img_rect.width() - scaled.width()) / 2
-            dy = img_rect.y() + (img_rect.height() - scaled.height()) / 2
-            p.drawPixmap(QPointF(dx, dy), scaled)
-            p.restore()
-
-        tx = img_zone + 6
-        available = TERM_H_W - tx - 4
-
-        f = QFont(); f.setBold(True); f.setPointSize(8); p.setFont(f)
-        p.setPen(_ink("#eceff1", "#1b2730"))
-        p.drawText(QRectF(tx, 2, available * 0.45, TERM_H_H / 2),
-                   Qt.AlignVCenter | Qt.AlignLeft, t.ref)
-
-        code = t.sku or t.part_number
-        f.setBold(False); f.setPointSize(7); p.setFont(f)
-        p.setPen(_ink("#80deea", "#00695c"))
-        p.drawText(QRectF(tx + available * 0.45, 2, available * 0.55, TERM_H_H / 2),
-                   Qt.AlignVCenter | Qt.AlignRight, code)
-
-        name = t.description or t.part_number
-        p.setPen(_ink("#b0bec5", "#546e7a"))
-        p.drawText(QRectF(tx, TERM_H_H / 2, available, TERM_H_H / 2 - 2),
-                   Qt.AlignVCenter | Qt.AlignLeft, name)
-
-    def _paint_v(self, p, body, pm, accent):
-        t = self.terminal
-        # franja de dock (lado superior)
-        p.setPen(Qt.NoPen)
-        path = QPainterPath()
-        path.addRoundedRect(QRectF(0, 0, TERM_V_W, 6), 3, 3)
-        p.fillPath(path, accent)
-        p.fillRect(QRectF(0, 3, TERM_V_W, 3), accent)
-
-        f = QFont(); f.setBold(True); f.setPointSize(8); p.setFont(f)
-        p.setPen(_ink("#eceff1", "#1b2730"))
-        p.drawText(QRectF(4, 6, TERM_V_W - 8, 16),
-                   Qt.AlignVCenter | Qt.AlignHCenter, t.ref)
-
-        if pm:
-            img_rect = QRectF(4, 23, TERM_V_W - 8, TERM_V_IMG)
-            p.save()
-            clip = QPainterPath()
-            clip.addRect(img_rect)
-            p.setClipPath(clip)
-            scaled = pm.scaled(img_rect.size().toSize(), Qt.KeepAspectRatio,
-                               Qt.SmoothTransformation)
-            dx = img_rect.x() + (img_rect.width() - scaled.width()) / 2
-            dy = img_rect.y() + (img_rect.height() - scaled.height()) / 2
-            p.drawPixmap(QPointF(dx, dy), scaled)
-            p.restore()
-
-        y_text = 23 + TERM_V_IMG + 1
-        f.setBold(False); f.setPointSize(7); p.setFont(f)
-        name = t.description or t.part_number
-        p.setPen(_ink("#b0bec5", "#546e7a"))
-        p.drawText(QRectF(2, y_text, TERM_V_W - 4, 14),
-                   Qt.AlignVCenter | Qt.AlignHCenter, name)
-        code = t.sku or t.part_number
-        p.setPen(_ink("#80deea", "#00695c"))
-        p.drawText(QRectF(2, y_text + 14, TERM_V_W - 4, 14),
-                   Qt.AlignVCenter | Qt.AlignHCenter, code)
 
 
 # ===================================================================
@@ -811,14 +685,15 @@ class NoteItem(_NodeMixin, QGraphicsObject):
 
     def paint(self, p, option, widget=None):
         w, h, cols, rows, widths, clines = self._layout()
-        bg = QColor("#ffffff") if PRINT_MODE else QColor("#16202a")
-        edge = _ink("#0d1b22", "#37474f")
+        bg = _c("note_bg")
+        edge = _c("outline")
         p.setPen(QPen(edge, 1.2))
         p.setBrush(QBrush(bg))
         p.drawRoundedRect(QRectF(0, 0, w, h), 4, 4)
 
         # barra de titulo
-        title_fill = _print_tint(QColor("#37474f")) if PRINT_MODE else QColor("#37474f")
+        hdr = _c("header")
+        title_fill = _print_tint(hdr) if PRINT_MODE else hdr
         p.setPen(Qt.NoPen)
         path = QPainterPath(); path.addRoundedRect(QRectF(0, 0, w, NOTE_TITLE_H), 4, 4)
         p.fillPath(path, title_fill)
@@ -834,7 +709,7 @@ class NoteItem(_NodeMixin, QGraphicsObject):
         head_bg = QColor(0, 0, 0, 25) if PRINT_MODE else QColor(255, 255, 255, 18)
         p.fillRect(QRectF(0, y, w, NOTE_HEAD_H), head_bg)
         f.setBold(True); f.setPointSize(7); p.setFont(f)
-        p.setPen(_ink("#cfd8dc", "#1b2730"))
+        p.setPen(_c("text"))
         x = 0.0
         for (k, lbl), cw in zip(cols, widths):
             p.drawText(QRectF(x + NOTE_CELL_PAD, y, cw - NOTE_CELL_PAD, NOTE_HEAD_H),
@@ -842,7 +717,7 @@ class NoteItem(_NodeMixin, QGraphicsObject):
             x += cw
         # filas (conector/cable en negrita; terminal indentado y atenuado)
         y += NOTE_HEAD_H
-        grid = _ink("#26323c", "#cfd8dc")
+        grid = _c("table_grid")
         for i, r in enumerate(rows or [{}]):
             lvl = r.get("level", 0)
             if i % 2:
@@ -852,9 +727,9 @@ class NoteItem(_NodeMixin, QGraphicsObject):
             for (k, lbl), cw in zip(cols, widths):
                 f.setBold(lvl == 0 or PRINT_MODE); p.setFont(f)
                 if lvl == 0:
-                    p.setPen(_ink("#e0e6eb", "#11181f"))
+                    p.setPen(_c("text"))
                 else:
-                    p.setPen(_ink("#90a4ae", "#37474f"))
+                    p.setPen(_c("text_soft"))
                 indent = NOTE_CELL_PAD + (10 if (k == "item" and lvl) else 0)
                 p.drawText(QRectF(x + indent, y, cw - indent - 2, NOTE_ROW_H),
                            Qt.AlignVCenter | Qt.AlignLeft, str(r.get(k, "")))
@@ -873,7 +748,7 @@ class NoteItem(_NodeMixin, QGraphicsObject):
             p.drawLine(0, int(y), int(w), int(y))
             cy = y + NOTE_PAD // 2
             f.setBold(False); f.setItalic(True); f.setPointSize(7); p.setFont(f)
-            p.setPen(_ink("#90a4ae", "#50606a"))
+            p.setPen(_c("text_soft"))
             for line in clines:
                 p.drawText(QRectF(NOTE_PAD, cy, w - 2 * NOTE_PAD, NOTE_COMMENT_LH),
                            Qt.AlignVCenter | Qt.AlignLeft, line)
@@ -920,6 +795,87 @@ class NoteItem(_NodeMixin, QGraphicsObject):
         sc = self.scene()
         if sc is not None and hasattr(sc, "changed_model"):
             sc.changed_model.emit()
+
+
+# ===================================================================
+#  Texto libre (anotaciones en la hoja)
+# ===================================================================
+TEXT_PAD = 4
+
+
+class TextItem(_NodeMixin, QGraphicsObject):
+    """Anotación de texto libre colocable en la hoja: se mueve como cualquier
+    nodo y se imprime con el diagrama. Doble clic para editarla."""
+
+    def __init__(self, textnote: TextNote):
+        super().__init__()
+        self._init_node(textnote)
+        self.textnote = textnote
+        self.setZValue(2)
+
+    def refresh(self):
+        self.prepareGeometryChange()
+        self.update()
+
+    def _font(self) -> QFont:
+        f = QFont(self.textnote.family) if self.textnote.family else QFont()
+        f.setPointSize(max(4, int(self.textnote.pt)))
+        f.setBold(self.textnote.bold)
+        return f
+
+    def _lines(self) -> list[str]:
+        return self.textnote.text.splitlines() or [""]
+
+    def _size(self) -> tuple[float, float]:
+        """Tamaño del bloque de texto SIN rotar."""
+        fm = QFontMetrics(self._font())
+        lines = self._lines()
+        w = max((fm.horizontalAdvance(l) for l in lines), default=0) * 1.05
+        h = fm.lineSpacing() * len(lines)
+        return max(w, 20.0) + 2 * TEXT_PAD, h + 2 * TEXT_PAD
+
+    def _extent(self) -> tuple[float, float]:
+        """Tamaño ocupado en escena (con la rotación aplicada)."""
+        w, h = self._size()
+        if self.textnote.angle in (90, 270):
+            return h, w
+        return w, h
+
+    def boundingRect(self):
+        w, h = self._extent()
+        return QRectF(-2, -2, w + 4, h + 4)
+
+    def paint(self, p, option, widget=None):
+        w, h = self._size()
+        t = self.textnote
+        # color propio si lo tiene; si no, el de texto de la paleta (que en
+        # impresión ya cambia a oscuro solo)
+        col = QColor(t.color) if t.color else _c("text")
+        p.save()
+        if t.angle == 90:
+            p.translate(h, 0); p.rotate(90)
+        elif t.angle == 270:
+            p.translate(0, w); p.rotate(-90)
+        p.setFont(self._font())
+        fm = p.fontMetrics()
+        p.setPen(col)
+        y = TEXT_PAD + fm.ascent()
+        for line in self._lines():
+            p.drawText(QPointF(TEXT_PAD, y), line)
+            y += fm.lineSpacing()
+        p.restore()
+        ew, eh = self._extent()
+        _paint_selection(p, self, QRectF(0, 0, ew, eh))
+
+    def mouseDoubleClickEvent(self, e):
+        views = self.scene().views() if self.scene() else []
+        if views:
+            win = views[0].window()
+            if hasattr(win, "edit_text_note"):
+                win.edit_text_note(self.textnote)
+                e.accept()
+                return
+        super().mouseDoubleClickEvent(e)
 
 
 # ===================================================================
@@ -980,10 +936,10 @@ def _paint_selection(p, item, body):
         return
     # relleno tenue + borde resaltado para que la seleccion se note de un vistazo
     p.setPen(Qt.NoPen)
-    p.setBrush(QColor(255, 179, 0, 45))
+    p.setBrush(_alpha(_c("selection"), 45))
     p.drawRoundedRect(body, 6, 6)
     p.setBrush(Qt.NoBrush)
-    p.setPen(QPen(QColor("#ffb300"), 2.5))
+    p.setPen(QPen(_c("selection"), 2.5))
     p.drawRoundedRect(body.adjusted(-1.5, -1.5, 1.5, 1.5), 7, 7)
 
 
@@ -1007,19 +963,8 @@ class WireItem(QGraphicsPathItem):
     def boundingRect(self):
         return super().boundingRect().adjusted(-40, -14, 40, 14)
 
-    @property
-    def is_dock(self) -> bool:
-        a, b = self.src.endpoint, self.dst.endpoint
-        return (a.kind == "terminal" and a.port == "dock") or \
-               (b.kind == "terminal" and b.port == "dock")
-
     def set_style(self, gauge: str, color: str):
         self._outline = None
-        if self.is_dock:
-            self._pen = QPen(QColor("#78909c"), 3.0,
-                             Qt.SolidLine, Qt.FlatCap, Qt.MiterJoin)
-            self.setPen(self._pen)
-            return
         col = QColor(WIRE_COLORS.get(color, "#000000"))
         try:
             g = int(gauge)
@@ -1038,12 +983,6 @@ class WireItem(QGraphicsPathItem):
     def update_path(self):
         a = self.src.scene_nub()
         b = self.dst.scene_nub()
-        if self.is_dock:
-            path = QPainterPath(a)
-            path.lineTo(b)
-            self.setPath(path)
-            self._mid = None
-            return
         da, db = self.src.exit_dir(), self.dst.exit_dir()
         # tramo de salida = la MITAD del hueco horizontal: así el control del
         # origen y el del destino se encuentran en el medio sin sobrepasarse
@@ -1066,12 +1005,12 @@ class WireItem(QGraphicsPathItem):
             return ""
         txt = _fmt_len(w.total_length_mm)
         if w.is_jumper:
-            txt = ("⟲ " + txt) if txt else "⟲ puenteo"
+            txt = ("⟲ bridge " + txt) if txt else "⟲ bridge"
         return txt
 
     def paint(self, p, option, widget=None):
         if self.isSelected():
-            hl = QPen(QColor("#ffb300"), self._pen.widthF() + 4)
+            hl = QPen(_c("selection"), self._pen.widthF() + 4)
             hl.setCapStyle(Qt.RoundCap)
             p.setPen(hl)
             p.drawPath(self.path())

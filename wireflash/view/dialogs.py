@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QRectF, Qt
+from PySide6.QtGui import QColor, QFont, QPainter
 from PySide6.QtWidgets import (
     QCheckBox,
     QColorDialog,
@@ -10,7 +11,9 @@ from PySide6.QtWidgets import (
     QDialog,
     QDialogButtonBox,
     QFileDialog,
+    QFontComboBox,
     QFormLayout,
+    QGraphicsScene,
     QGroupBox,
     QHBoxLayout,
     QLabel,
@@ -22,14 +25,18 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QPlainTextEdit,
     QPushButton,
+    QScrollArea,
     QSlider,
     QSpinBox,
+    QStackedWidget,
     QTableWidget,
     QTableWidgetItem,
+    QTabWidget,
     QVBoxLayout,
     QWidget,
 )
-from ..model import ASSEMBLY_FIELDS
+from ..model import ASSEMBLY_FIELDS, Cable, Connector, Pin
+from . import items, theme
 
 # Campos fijos descriptivos que viven en la tabla de campos del editor:
 # (atributo del modelo, etiqueta por defecto). El nombre es renombrable.
@@ -141,167 +148,612 @@ class PdfExportDialog(QDialog):
         }
 
 
-class SettingsDialog(QDialog):
-    """Configuración general: escala de los gráficos y autoguardado."""
+class _ColorButton(QPushButton):
+    """Botón-muestrario: enseña el color actual y abre el selector al pulsar.
+    ``on_change`` se invoca en cada cambio (para refrescar la previsualización)."""
 
-    def __init__(self, scale_pct: int, min_pct: int, max_pct: int,
-                 autosave_enabled: bool = True, autosave_min: int = 5,
-                 min_autosave: int = 1, max_autosave: int = 60,
-                 pdf_bom_pt: int = 9, pdf_title_pct: int = 100,
-                 pdf_diagram_pct: int = 100, pdf_bom_range=(6, 18),
-                 pdf_pct_range=(50, 300), parent=None) -> None:
+    def __init__(self, color: str, on_change=None, parent=None) -> None:
         super().__init__(parent)
-        self.setWindowTitle("Configuración")
-        self.resize(460, 440)
+        self._on_change = None
+        self.setFixedSize(64, 22)
+        self.set_color(color)
+        self._on_change = on_change
+        self.clicked.connect(self._pick)
+
+    def set_color(self, color: str) -> None:
+        self._color = QColor(color).name()
+        self.setStyleSheet(f"background:{self._color}; "
+                           "border:1px solid #808a93; border-radius:3px;")
+        self.setToolTip(self._color)
+        if self._on_change is not None:
+            self._on_change()
+
+    def color(self) -> str:
+        return self._color
+
+    def _pick(self) -> None:
+        # OJO: el padre debe ser la VENTANA, no este botón: el botón lleva un
+        # stylesheet con su color de fondo y el QColorDialog lo heredaría
+        # (salía todo el diálogo pintado de ese color).
+        c = QColorDialog.getColor(QColor(self._color), self.window(),
+                                  "Elegir color")
+        if c.isValid():
+            self.set_color(c.name())
+
+
+class _PalettePreview(QWidget):
+    """Previsualización en vivo de la paleta en edición: pinta componentes de
+    muestra (conector y cable) tal como se verían en el lienzo o en el PDF
+    impreso, sin tocar la paleta activa de la app (la aplica solo durante el
+    pintado y la restaura)."""
+
+    def __init__(self, print_mode: bool, parent=None) -> None:
+        super().__init__(parent)
+        self._print = print_mode
+        self._screen: dict = {}
+        self._print_pal: dict = {}
+        self.setMinimumSize(320, 260)
+        self._scene = self._sample_scene()
+
+    @staticmethod
+    def _sample_scene() -> QGraphicsScene:
+        from .items import CableItem, ConnectorItem
+        sc = QGraphicsScene()
+        conn = Connector(
+            ref="X1", sku="MX-4P", part_number="CN-1001", terminal="TM-3001",
+            pins=[Pin("1", "VCC"), Pin("2", "GND"),
+                  Pin("3", "DATA", terminal="TM-3002"), Pin("4", terminal="-")])
+        cab = Cable(ref="W1", part_number="CB-2001", length_mm=250,
+                    conductor_colors=["RD", "BK", "WH"], x=230.0, y=6.0)
+        # sin vista interactiva no hace falta quitar flags: solo se renderiza
+        sc.addItem(ConnectorItem(conn))
+        sc.addItem(CableItem(cab))
+        return sc
+
+    def set_palettes(self, screen: dict, print_: dict) -> None:
+        self._screen, self._print_pal = screen, print_
+        self.update()
+
+    def paintEvent(self, ev) -> None:
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        # fondo: hoja de papel en impresión; lienzo oscuro en pantalla
+        p.fillRect(self.rect(), QColor("#fbfbf7" if self._print else "#0f1419"))
+        old_screen, old_print = items.palette()
+        old_mode = items.PRINT_MODE
+        items.set_palette(self._screen, self._print_pal)
+        items.set_print_mode(self._print)
+        try:
+            src = self._scene.itemsBoundingRect().adjusted(-8, -8, 8, 8)
+            self._scene.render(p, QRectF(self.rect()).adjusted(6, 6, -6, -6),
+                               src, Qt.KeepAspectRatio)
+        finally:
+            items.set_print_mode(old_mode)
+            items.set_palette(old_screen, old_print)
+        p.end()
+
+
+class PreferencesDialog(QDialog):
+    """Preferencias de la aplicación (estilo KiCad/FreeCAD): categorías a la
+    izquierda y la página de opciones a la derecha. Reúne TODAS las opciones
+    persistentes, agrupadas según para qué se usan. ``values`` entra con los
+    valores actuales y ``result_values()`` devuelve los elegidos; ``on_apply``
+    (opcional) se llama con esos valores al pulsar «Aplicar»."""
+
+    def __init__(self, values: dict, on_apply=None, parent=None) -> None:
+        super().__init__(parent)
+        self.setWindowTitle("Preferencias")
+        self.resize(860, 580)
+        self._v = values
+        self._on_apply = on_apply
+
         lay = QVBoxLayout(self)
-        form = QFormLayout()
+        split = QHBoxLayout()
+        self._cats = QListWidget()
+        self._cats.setFixedWidth(170)
+        self._pages = QStackedWidget()
+        split.addWidget(self._cats)
+        split.addWidget(self._pages, 1)
+        lay.addLayout(split, 1)
 
-        row = QHBoxLayout()
-        self.slider = QSlider(Qt.Horizontal)
-        self.slider.setRange(min_pct, max_pct)
-        self.slider.setValue(scale_pct)
-        self.spin = QSpinBox()
-        self.spin.setRange(min_pct, max_pct)
-        self.spin.setSuffix(" %")
-        self.spin.setSingleStep(5)
-        self.spin.setValue(scale_pct)
-        self.slider.valueChanged.connect(self.spin.setValue)
-        self.spin.valueChanged.connect(self.slider.setValue)
-        row.addWidget(self.slider, 1)
-        row.addWidget(self.spin)
-        form.addRow("Escala de gráficos\n(conectores, cables, terminales)",
-                    _wrap(row))
-        lay.addLayout(form)
+        self._add_page("General", self._page_general())
+        self._add_page("Apariencia", self._page_appearance())
+        self._add_page("Colores", self._page_colors())
+        self._add_page("Impresión y exportación", self._page_pdf())
+        self._add_page("Librerías", self._page_libraries())
+        self._add_page("Atajos de teclado", self._page_shortcuts())
+        self._cats.currentRowChanged.connect(self._pages.setCurrentIndex)
+        self._cats.setCurrentRow(0)
 
-        hint = QLabel("Afecta a todo lo dibujado en el lienzo. La hoja (A4/A3…) "
-                      "mantiene su tamaño físico, así que con una escala menor "
-                      "caben más componentes en la hoja.")
-        hint.setWordWrap(True); hint.setStyleSheet("color:#90a4ae;")
-        lay.addWidget(hint)
+        bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel
+                              | QDialogButtonBox.Apply)
+        bb.accepted.connect(self.accept); bb.rejected.connect(self.reject)
+        bb.button(QDialogButtonBox.Ok).setText("Aceptar")
+        bb.button(QDialogButtonBox.Cancel).setText("Cancelar")
+        apply_btn = bb.button(QDialogButtonBox.Apply)
+        apply_btn.setText("Aplicar")
+        apply_btn.clicked.connect(self._apply)
+        lay.addWidget(bb)
 
-        # --- autoguardado / recuperación ---
+    def _apply(self) -> None:
+        """Aplica los valores sin cerrar el diálogo."""
+        if self._on_apply is not None:
+            self._on_apply(self.result_values())
+
+    def _add_page(self, title: str, page: QWidget) -> None:
+        self._cats.addItem(QListWidgetItem(title))
+        self._pages.addWidget(page)
+
+    def show_page(self, title: str) -> None:
+        """Abre el diálogo directamente en la categoría indicada."""
+        for i in range(self._cats.count()):
+            if self._cats.item(i).text() == title:
+                self._cats.setCurrentRow(i)
+                return
+
+    @staticmethod
+    def _hint(text: str) -> QLabel:
+        lbl = QLabel(text)
+        lbl.setWordWrap(True); lbl.setStyleSheet("color:#90a4ae;")
+        return lbl
+
+    # ----- página: General (fuente y autoguardado) --------------------
+    def _page_general(self) -> QWidget:
+        v = self._v
+        page = QWidget(); lay = QVBoxLayout(page)
+
+        grp = QGroupBox("Fuente del texto")
+        gf = QFormLayout(grp)
+        self.font_combo = QFontComboBox()
+        self.font_combo.setEditable(False)   # droplist simple, sin campo de texto
+        self.font_combo.setCurrentFont(
+            QFont(v["font_family"] or v["sys_font_family"]))
+        gf.addRow("Familia", self.font_combo)
+        self.font_pt = QSpinBox()
+        self.font_pt.setRange(theme.MIN_UI_PT, theme.MAX_UI_PT)
+        self.font_pt.setSuffix(" pt")
+        self.font_pt.setValue(v["font_pt"] or v["sys_font_pt"])
+        gf.addRow("Tamaño", self.font_pt)
+        # estado inicial del selector: si el usuario no lo toca y ya venía en
+        # "fuente del sistema", se mantiene así (sin fijar una explícita)
+        self._font_was_system = not (v["font_family"] or v["font_pt"])
+        self._font_init = (self.font_combo.currentFont().family(),
+                           self.font_pt.value())
+        rst = QPushButton("Usar fuente del sistema")
+        rst.clicked.connect(self._reset_font)
+        gf.addRow("", rst)
+        lay.addWidget(grp)
+        lay.addWidget(self._hint(
+            "La familia se aplica a toda la interfaz y también al texto del "
+            "diagrama. El tamaño afecta a menús, paneles y diálogos (el texto "
+            "del lienzo se controla con la escala de gráficos)."))
+
+        agrp = QGroupBox("Autoguardado / recuperación")
+        av = QVBoxLayout(agrp)
         self.autosave_cb = QCheckBox("Autoguardado (recuperación ante cuelgues)")
-        self.autosave_cb.setChecked(autosave_enabled)
-        lay.addWidget(self.autosave_cb)
-
+        self.autosave_cb.setChecked(v["autosave_enabled"])
+        av.addWidget(self.autosave_cb)
         arow = QHBoxLayout()
         self.autosave_spin = QSpinBox()
-        self.autosave_spin.setRange(min_autosave, max_autosave)
+        self.autosave_spin.setRange(theme.MIN_AUTOSAVE_MIN, theme.MAX_AUTOSAVE_MIN)
         self.autosave_spin.setSuffix(" min")
-        self.autosave_spin.setValue(autosave_min)
+        self.autosave_spin.setValue(v["autosave_min"])
         arow.addWidget(QLabel("Guardar copia cada"))
         arow.addWidget(self.autosave_spin)
         arow.addStretch(1)
-        lay.addLayout(arow)
+        av.addLayout(arow)
         self.autosave_cb.toggled.connect(self.autosave_spin.setEnabled)
-        self.autosave_spin.setEnabled(autosave_enabled)
+        self.autosave_spin.setEnabled(v["autosave_enabled"])
+        av.addWidget(self._hint(
+            "Guarda una copia de recuperación en segundo plano. Si el programa "
+            "se cierra por un cuelgue, al reabrir se ofrece restaurar."))
+        lay.addWidget(agrp)
+        lay.addStretch(1)
+        return page
 
-        ahint = QLabel("Guarda una copia de recuperación en segundo plano. Si el "
-                       "programa se cierra por un cuelgue, al reabrir se ofrece "
-                       "restaurar ese progreso.")
-        ahint.setWordWrap(True); ahint.setStyleSheet("color:#90a4ae;")
-        lay.addWidget(ahint)
+    def _reset_font(self) -> None:
+        self.font_combo.setCurrentFont(QFont(self._v["sys_font_family"]))
+        self.font_pt.setValue(self._v["sys_font_pt"])
 
-        # --- tamaños de texto del PDF exportado ---
+    # ----- página: Apariencia (tema y escala) --------------------------
+    def _page_appearance(self) -> QWidget:
+        v = self._v
+        page = QWidget(); lay = QVBoxLayout(page)
+
+        grp = QGroupBox("Tema de la interfaz")
+        gf = QFormLayout(grp)
+        self.theme_combo = QComboBox()
+        for name, spec in theme.THEMES.items():
+            self.theme_combo.addItem(spec["label"], name)
+        idx = self.theme_combo.findData(v["theme"])
+        if idx >= 0:
+            self.theme_combo.setCurrentIndex(idx)
+        gf.addRow("Tema", self.theme_combo)
+        lay.addWidget(grp)
+
+        sgrp = QGroupBox("Lienzo")
+        sf = QFormLayout(sgrp)
+        row = QHBoxLayout()
+        self.scale_slider = QSlider(Qt.Horizontal)
+        self.scale_slider.setRange(int(theme.MIN_SCALE * 100),
+                                   int(theme.MAX_SCALE * 100))
+        self.scale_slider.setValue(v["scale_pct"])
+        self.scale_spin = QSpinBox()
+        self.scale_spin.setRange(int(theme.MIN_SCALE * 100),
+                                 int(theme.MAX_SCALE * 100))
+        self.scale_spin.setSuffix(" %")
+        self.scale_spin.setSingleStep(5)
+        self.scale_spin.setValue(v["scale_pct"])
+        self.scale_slider.valueChanged.connect(self.scale_spin.setValue)
+        self.scale_spin.valueChanged.connect(self.scale_slider.setValue)
+        row.addWidget(self.scale_slider, 1)
+        row.addWidget(self.scale_spin)
+        sf.addRow("Escala de gráficos", _wrap(row))
+        lay.addWidget(sgrp)
+        lay.addWidget(self._hint(
+            "La escala afecta a todo lo dibujado (conectores, cables, "
+            "terminales). La hoja mantiene su tamaño físico: con una escala "
+            "menor caben más componentes."))
+
+        rgrp = QGroupBox("Reportes")
+        rf = QFormLayout(rgrp)
+        self.report_spin = QSpinBox()
+        self.report_spin.setRange(theme.MIN_REPORT_PT, theme.MAX_REPORT_PT)
+        self.report_spin.setSuffix(" pt")
+        self.report_spin.setValue(v["report_pt"])
+        rf.addRow("Texto de las tablas (BOM/corte/netlist)", self.report_spin)
+        lay.addWidget(rgrp)
+        lay.addStretch(1)
+        return page
+
+    # ----- página: Colores (paletas de pantalla e impresión) ----------
+    def _page_colors(self) -> QWidget:
+        page = QWidget(); lay = QVBoxLayout(page)
+        tabs = QTabWidget()
+        self.screen_btns: dict[str, _ColorButton] = {}
+        self.print_btns: dict[str, _ColorButton] = {}
+        self._pv_screen = _PalettePreview(print_mode=False)
+        self._pv_print = _PalettePreview(print_mode=True)
+        def_screen, def_print = theme.default_palettes()
+        tabs.addTab(self._palette_tab(
+            self._v["palette_screen"], def_screen, self.screen_btns,
+            self._pv_screen), "Visualización")
+        tabs.addTab(self._palette_tab(
+            self._v["palette_print"], def_print, self.print_btns,
+            self._pv_print), "Impresión (PDF)")
+        lay.addWidget(tabs, 1)
+        lay.addWidget(self._hint(
+            "Colores por rol de los componentes del diagrama. «Visualización» "
+            "se usa en el lienzo; «Impresión» al exportar/previsualizar el PDF. "
+            "La muestra de la derecha se actualiza en vivo; con «Aplicar» se "
+            "ve en el proyecto sin cerrar. El color de cada conector viene de "
+            "su componente; el de los hilos, de su código de color."))
+        self._refresh_previews()
+        return page
+
+    def _palette_tab(self, current: dict, defaults: dict, btns: dict,
+                     preview: _PalettePreview) -> QWidget:
+        tab = QWidget(); split = QHBoxLayout(tab)
+        left = QVBoxLayout()
+        inner = QWidget(); form = QFormLayout(inner)
+        for key in defaults:
+            btn = _ColorButton(current.get(key, defaults[key]),
+                               on_change=self._refresh_previews)
+            btns[key] = btn
+            form.addRow(theme.PALETTE_LABELS[key], btn)
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setWidget(inner)
+        left.addWidget(scroll, 1)
+        row = QHBoxLayout()
+        rst = QPushButton("Restablecer predeterminados")
+        rst.clicked.connect(
+            lambda: [b.set_color(defaults[k]) for k, b in btns.items()])
+        row.addWidget(rst); row.addStretch(1)
+        left.addLayout(row)
+        split.addLayout(left, 1)
+        pv = QVBoxLayout()
+        pv.addWidget(QLabel("Muestra:"))
+        pv.addWidget(preview, 1)
+        split.addLayout(pv, 1)
+        return tab
+
+    def _refresh_previews(self) -> None:
+        if not hasattr(self, "_pv_print"):
+            return   # aún construyendo la página
+        scr = {k: b.color() for k, b in self.screen_btns.items()}
+        prn = {k: b.color() for k, b in self.print_btns.items()}
+        self._pv_screen.set_palettes(scr, prn)
+        self._pv_print.set_palettes(scr, prn)
+
+    # ----- página: Impresión y exportación -----------------------------
+    def _page_pdf(self) -> QWidget:
+        v = self._v
+        page = QWidget(); lay = QVBoxLayout(page)
+
+        sgrp = QGroupBox("Hojas a incluir (PDF, SVG y vistas previas)")
+        sv = QVBoxLayout(sgrp)
+        self.include_bom_cb = QCheckBox(
+            "BOM de compras (hoja inicial de lista de materiales)")
+        self.include_bom_cb.setChecked(v.get("pdf_include_bom", True))
+        sv.addWidget(self.include_bom_cb)
+        self.include_cut_cb = QCheckBox("Tabla de corte (hilos y longitudes)")
+        self.include_cut_cb.setChecked(v.get("pdf_include_cut", False))
+        sv.addWidget(self.include_cut_cb)
+        sv.addWidget(self._hint(
+            "El diagrama se incluye siempre. Cada ensamblaje exporta sus "
+            "hojas en este orden: BOM · tabla de corte · diagrama."))
+        lay.addWidget(sgrp)
+
         grp = QGroupBox("Texto del PDF exportado")
         gf = QFormLayout(grp)
         self.pdf_bom_spin = QSpinBox()
-        self.pdf_bom_spin.setRange(*pdf_bom_range)
+        self.pdf_bom_spin.setRange(theme.MIN_PDF_BOM_PT, theme.MAX_PDF_BOM_PT)
         self.pdf_bom_spin.setSuffix(" pt")
-        self.pdf_bom_spin.setValue(pdf_bom_pt)
+        self.pdf_bom_spin.setValue(v["pdf_bom_pt"])
         gf.addRow("Tablas (BOM)", self.pdf_bom_spin)
-
         self.pdf_title_spin = QSpinBox()
-        self.pdf_title_spin.setRange(*pdf_pct_range)
+        self.pdf_title_spin.setRange(theme.MIN_PDF_PCT, theme.MAX_PDF_PCT)
         self.pdf_title_spin.setSuffix(" %")
         self.pdf_title_spin.setSingleStep(10)
-        self.pdf_title_spin.setValue(pdf_title_pct)
+        self.pdf_title_spin.setValue(v["pdf_title_pct"])
         gf.addRow("Cajetín", self.pdf_title_spin)
-
         self.pdf_diagram_spin = QSpinBox()
-        self.pdf_diagram_spin.setRange(*pdf_pct_range)
+        self.pdf_diagram_spin.setRange(theme.MIN_PDF_PCT, theme.MAX_PDF_PCT)
         self.pdf_diagram_spin.setSuffix(" %")
         self.pdf_diagram_spin.setSingleStep(10)
-        self.pdf_diagram_spin.setValue(pdf_diagram_pct)
+        self.pdf_diagram_spin.setValue(v["pdf_diagram_pct"])
         gf.addRow("Diagrama (conectores)", self.pdf_diagram_spin)
         lay.addWidget(grp)
+        lay.addWidget(self._hint(
+            "Afecta al PDF y a su vista previa. El diagrama se imprime tal "
+            "cual la hoja del diseño (mismas posiciones y tamaños); el % "
+            "actúa como zoom. Los colores de impresión se cambian en la "
+            "categoría «Colores»."))
+        lay.addStretch(1)
+        return page
 
-        phint = QLabel("Afecta al PDF y a su vista previa. El diagrama se imprime "
-                       "tal cual la hoja del diseño (mismas posiciones y tamaños); "
-                       "el % actúa como zoom.")
-        phint.setWordWrap(True); phint.setStyleSheet("color:#90a4ae;")
-        lay.addWidget(phint)
+    # ----- página: Atajos de teclado ------------------------------------
+    def _page_shortcuts(self) -> QWidget:
+        page = QWidget(); lay = QVBoxLayout(page)
+        table = QTableWidget(0, 2)
+        table.setHorizontalHeaderLabels(["Acción", "Atajo"])
+        table.setEditTriggers(QTableWidget.NoEditTriggers)
+        table.verticalHeader().setVisible(False)
+        table.horizontalHeader().setStretchLastSection(True)
+        table.setSelectionBehavior(QAbstractItemView.SelectRows)
+        for name, seq in self._v.get("shortcuts", []):
+            r = table.rowCount()
+            table.insertRow(r)
+            table.setItem(r, 0, QTableWidgetItem(name))
+            table.setItem(r, 1, QTableWidgetItem(seq))
+        table.resizeColumnsToContents()
+        table.setSortingEnabled(True)
+        table.sortItems(0)
+        lay.addWidget(table, 1)
+        lay.addWidget(self._hint(
+            "Referencia de los comandos rápidos disponibles (por ahora no "
+            "son editables). Los de una sola tecla actúan sobre el lienzo."))
+        return page
 
-        bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
-        bb.accepted.connect(self.accept); bb.rejected.connect(self.reject)
-        lay.addWidget(bb)
+    # ----- página: Librerías (rutas externas) --------------------------
+    def _page_libraries(self) -> QWidget:
+        v = self._v
+        page = QWidget(); lay = QVBoxLayout(page)
+        lay.addWidget(self._hint(
+            "Las librerías de la carpeta estándar se cargan solas:\n"
+            f"{v.get('libraries_root', '')}\n"
+            "Aquí puedes añadir carpetas EXTERNAS adicionales (cada carpeta "
+            "es una librería). Se recuerdan entre sesiones."))
+        self.paths_list = QListWidget()
+        for p in v["library_paths"]:
+            self.paths_list.addItem(QListWidgetItem(p))
+        lay.addWidget(self.paths_list, 1)
+        row = QHBoxLayout()
+        add = QPushButton("Añadir carpeta…"); add.clicked.connect(self._add_path)
+        rem = QPushButton("Quitar seleccionada"); rem.clicked.connect(self._remove_path)
+        row.addWidget(add); row.addWidget(rem); row.addStretch(1)
+        lay.addLayout(row)
+        return page
 
-    def result_scale(self) -> float:
-        return self.spin.value() / 100.0
+    def _add_path(self) -> None:
+        d = QFileDialog.getExistingDirectory(self, "Carpeta de librería")
+        if not d:
+            return
+        existing = {self.paths_list.item(i).text()
+                    for i in range(self.paths_list.count())}
+        if d not in existing:
+            self.paths_list.addItem(QListWidgetItem(d))
 
-    def result_autosave_enabled(self) -> bool:
-        return self.autosave_cb.isChecked()
+    def _remove_path(self) -> None:
+        for it in self.paths_list.selectedItems():
+            self.paths_list.takeItem(self.paths_list.row(it))
 
-    def result_autosave_minutes(self) -> int:
-        return self.autosave_spin.value()
+    # ----- resultado ----------------------------------------------------
+    def result_values(self) -> dict:
+        family = self.font_combo.currentFont().family()
+        pt = self.font_pt.value()
+        # si coincide con la fuente del sistema (o venía en "sistema" y no se
+        # tocó el selector), no se guarda una explícita
+        if ((family == self._v["sys_font_family"]
+                and pt == self._v["sys_font_pt"])
+                or (self._font_was_system
+                    and (family, pt) == self._font_init)):
+            family, pt = "", 0
+        return {
+            "theme": self.theme_combo.currentData(),
+            "font_family": family,
+            "font_pt": pt,
+            "scale_pct": self.scale_spin.value(),
+            "report_pt": self.report_spin.value(),
+            "autosave_enabled": self.autosave_cb.isChecked(),
+            "autosave_min": self.autosave_spin.value(),
+            "pdf_bom_pt": self.pdf_bom_spin.value(),
+            "pdf_title_pct": self.pdf_title_spin.value(),
+            "pdf_diagram_pct": self.pdf_diagram_spin.value(),
+            "pdf_include_bom": self.include_bom_cb.isChecked(),
+            "pdf_include_cut": self.include_cut_cb.isChecked(),
+            "palette_screen": {k: b.color() for k, b in self.screen_btns.items()},
+            "palette_print": {k: b.color() for k, b in self.print_btns.items()},
+            "library_paths": [self.paths_list.item(i).text()
+                              for i in range(self.paths_list.count())],
+        }
 
-    def result_pdf_bom_pt(self) -> int:
-        return self.pdf_bom_spin.value()
 
-    def result_pdf_title_pct(self) -> int:
-        return self.pdf_title_spin.value()
+class FieldTemplatesDialog(QDialog):
+    """Campos generales del proyecto (estilo KiCad «field name templates»):
+    nombres de campo que existen en TODOS los componentes colocados, vacíos
+    por defecto. El valor se rellena por instancia en el panel Propiedades y
+    puede usarse como columna del cajetín."""
 
-    def result_pdf_diagram_pct(self) -> int:
-        return self.pdf_diagram_spin.value()
-
-
-class LibraryManagerDialog(QDialog):
-    """Gestor de librerías: rutas externas a cargar (además de ``librerias/``)."""
-
-    def __init__(self, paths: list[str], root_hint: str = "", parent=None) -> None:
+    def __init__(self, fields: list[str], parent=None) -> None:
         super().__init__(parent)
-        self.setWindowTitle("Gestor de librerías")
-        self.resize(560, 360)
+        self.setWindowTitle("Campos generales de componentes")
+        self.resize(460, 360)
+        self.renames: dict[str, str] = {}   # nombre_viejo -> nombre_nuevo
         lay = QVBoxLayout(self)
 
-        if root_hint:
-            info = QLabel(
-                "Las librerías de la carpeta estándar se cargan solas:\n"
-                f"{root_hint}\n\n"
-                "Aquí puedes añadir carpetas EXTERNAS adicionales (cada carpeta "
-                "es una librería). Se recuerdan entre sesiones.")
-            info.setWordWrap(True); info.setStyleSheet("color:#90a4ae;")
-            lay.addWidget(info)
+        info = QLabel(
+            "Cada nombre de esta lista aparece como un campo (vacío por "
+            "defecto) en TODOS los conectores y cables del proyecto, además "
+            "de los campos que traiga cada componente de su librería. Se "
+            "rellenan por instancia en Propiedades y sirven como columnas "
+            "del cajetín.")
+        info.setWordWrap(True); info.setStyleSheet("color:#90a4ae;")
+        lay.addWidget(info)
 
         self.list = QListWidget()
-        for p in paths:
-            self.list.addItem(QListWidgetItem(p))
+        for name in fields:
+            self.list.addItem(QListWidgetItem(name))
         lay.addWidget(self.list, 1)
 
         row = QHBoxLayout()
-        add = QPushButton("Añadir carpeta…"); add.clicked.connect(self._add)
-        rem = QPushButton("Quitar seleccionada"); rem.clicked.connect(self._remove)
-        row.addWidget(add); row.addWidget(rem); row.addStretch(1)
+        add = QPushButton("Añadir…"); add.clicked.connect(self._add)
+        ren = QPushButton("Renombrar…"); ren.clicked.connect(self._rename)
+        rem = QPushButton("Quitar"); rem.clicked.connect(self._remove)
+        row.addWidget(add); row.addWidget(ren); row.addWidget(rem)
+        row.addStretch(1)
         lay.addLayout(row)
 
         bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         bb.accepted.connect(self.accept); bb.rejected.connect(self.reject)
+        bb.button(QDialogButtonBox.Ok).setText("Aceptar")
+        bb.button(QDialogButtonBox.Cancel).setText("Cancelar")
         lay.addWidget(bb)
 
-    def _add(self):
-        d = QFileDialog.getExistingDirectory(self, "Carpeta de librería")
-        if not d:
-            return
-        existing = {self.list.item(i).text() for i in range(self.list.count())}
-        if d not in existing:
-            self.list.addItem(QListWidgetItem(d))
+    def _names(self) -> list[str]:
+        return [self.list.item(i).text() for i in range(self.list.count())]
 
-    def _remove(self):
+    def _ask_name(self, title: str, current: str = "") -> str:
+        from PySide6.QtWidgets import QInputDialog
+        text, ok = QInputDialog.getText(
+            self, title, "Nombre del campo (p.ej. Nº de plano, Estación):",
+            text=current)
+        return text.strip() if ok else ""
+
+    def _add(self) -> None:
+        name = self._ask_name("Añadir campo general")
+        if name and name not in self._names():
+            self.list.addItem(QListWidgetItem(name))
+
+    def _rename(self) -> None:
+        it = self.list.currentItem()
+        if it is None:
+            return
+        old = it.text()
+        name = self._ask_name("Renombrar campo", old)
+        if not name or name == old or name in self._names():
+            return
+        it.setText(name)
+        # encadena renombres previos (a->b, b->c => a->c)
+        orig = next((k for k, v in self.renames.items() if v == old), old)
+        self.renames[orig] = name
+
+    def _remove(self) -> None:
         for it in self.list.selectedItems():
             self.list.takeItem(self.list.row(it))
 
-    def result_paths(self) -> list[str]:
-        return [self.list.item(i).text() for i in range(self.list.count())]
+    def result_fields(self) -> list[str]:
+        return self._names()
+
+
+class TextNoteDialog(QDialog):
+    """Edición de una anotación de texto libre: contenido, tamaño, negrita y
+    color opcional (sin color propio usa el de texto de la paleta)."""
+
+    def __init__(self, textnote, parent=None) -> None:
+        super().__init__(parent)
+        self.setWindowTitle("Texto")
+        self.resize(420, 300)
+        lay = QVBoxLayout(self)
+
+        self.text = QPlainTextEdit(textnote.text)
+        self.text.setPlaceholderText("Texto de la anotación (admite varias líneas)")
+        lay.addWidget(self.text, 1)
+
+        form = QFormLayout()
+        self.pt = QSpinBox()
+        self.pt.setRange(4, 72)
+        self.pt.setSuffix(" pt")
+        self.pt.setValue(textnote.pt)
+        form.addRow("Tamaño", self.pt)
+        self.bold = QCheckBox("Negrita")
+        self.bold.setChecked(textnote.bold)
+        form.addRow("", self.bold)
+
+        frow = QHBoxLayout()
+        self.custom_font = QCheckBox("Fuente propia")
+        self.custom_font.setChecked(bool(textnote.family))
+        self.font_combo = QFontComboBox()
+        self.font_combo.setEditable(False)
+        if textnote.family:
+            self.font_combo.setCurrentFont(QFont(textnote.family))
+        self.font_combo.setEnabled(bool(textnote.family))
+        self.custom_font.toggled.connect(self.font_combo.setEnabled)
+        frow.addWidget(self.custom_font); frow.addWidget(self.font_combo, 1)
+        form.addRow("Fuente", _wrap(frow))
+
+        self.orient = QComboBox()
+        self.orient.addItem("Horizontal", 0)
+        self.orient.addItem("Vertical ↓ (90°)", 90)
+        self.orient.addItem("Vertical ↑ (270°)", 270)
+        idx = self.orient.findData(textnote.angle)
+        self.orient.setCurrentIndex(idx if idx >= 0 else 0)
+        form.addRow("Orientación", self.orient)
+
+        crow = QHBoxLayout()
+        self.custom_color = QCheckBox("Color propio")
+        self.custom_color.setChecked(bool(textnote.color))
+        self.color_btn = _ColorButton(textnote.color or "#000000")
+        self.color_btn.setEnabled(bool(textnote.color))
+        self.custom_color.toggled.connect(self.color_btn.setEnabled)
+        crow.addWidget(self.custom_color); crow.addWidget(self.color_btn)
+        crow.addStretch(1)
+        form.addRow("Color", _wrap(crow))
+        lay.addLayout(form)
+
+        hint = QLabel("Sin color propio, el texto usa el color de la paleta "
+                      "(claro en pantalla, oscuro al imprimir); sin fuente "
+                      "propia, la de la aplicación.")
+        hint.setWordWrap(True); hint.setStyleSheet("color:#90a4ae;")
+        lay.addWidget(hint)
+
+        bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        bb.accepted.connect(self.accept); bb.rejected.connect(self.reject)
+        bb.button(QDialogButtonBox.Ok).setText("Aceptar")
+        bb.button(QDialogButtonBox.Cancel).setText("Cancelar")
+        lay.addWidget(bb)
+
+    def result_cfg(self) -> dict:
+        return {
+            "text": self.text.toPlainText(),
+            "pt": self.pt.value(),
+            "bold": self.bold.isChecked(),
+            "family": (self.font_combo.currentFont().family()
+                       if self.custom_font.isChecked() else ""),
+            "angle": self.orient.currentData(),
+            "color": self.color_btn.color() if self.custom_color.isChecked() else "",
+        }
 
 
 def _wrap(layout):
