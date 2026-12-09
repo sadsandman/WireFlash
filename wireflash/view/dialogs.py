@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+
 from PySide6.QtCore import QCoreApplication, QRectF, Qt, QT_TRANSLATE_NOOP
 from PySide6.QtGui import QColor, QFont, QPainter
 from PySide6.QtWidgets import (
@@ -49,6 +51,7 @@ _FIELD_DEFS = [
 ]
 
 from ..model.library import CablePart, ComponentLibrary, Part, TerminalPart
+from .footprint_editor import FootprintEditorWidget, pick_image_file
 
 
 class ProjectInfoDialog(QDialog):
@@ -1013,10 +1016,30 @@ class ComponentEditorDialog(QDialog):
         for k, v in (getattr(component, "params", {}) or {}).items():
             self._add_field_row(k, str(v), key="")
 
-        lay.addLayout(form)
+        # pestañas: datos generales | huella física (solo conectores)
+        self.tabs = QTabWidget()
+        general = QWidget()
+        glay = QVBoxLayout(general)
+        glay.addLayout(form)
         hint = QLabel(self.tr("Valid colors: BK RD BU GN YE WH OR VT GY BN PK"))
         hint.setStyleSheet("color:#90a4ae;")
-        lay.addWidget(hint)
+        glay.addWidget(hint)
+        glay.addStretch(1)
+        self.tabs.addTab(general, self.tr("General"))
+
+        # --- huella física para el modo Instalación ---
+        self.fp_editor = FootprintEditorWidget()
+        self.fp_editor.set_footprint(
+            getattr(component, "footprint", {}) if isinstance(component, Part) else {},
+            self._parse_list(self.pins.text()), self._image_base_dir())
+        self.fp_tab = self.tabs.addTab(self.fp_editor,
+                                       self.tr("Physical (installation)"))
+        self.pins.textChanged.connect(
+            lambda t: self.fp_editor.set_pins(self._parse_list(t)))
+        self.lib_combo.currentIndexChanged.connect(
+            lambda _i: self.fp_editor.set_image_base_dir(self._image_base_dir()))
+        self.tabs.currentChanged.connect(self._on_tab_changed)
+        lay.addWidget(self.tabs)
 
         bb = QDialogButtonBox(QDialogButtonBox.Save | QDialogButtonBox.Cancel)
         bb.accepted.connect(self._on_save)
@@ -1038,6 +1061,7 @@ class ComponentEditorDialog(QDialog):
         self.conductors.setVisible(is_cable)
         self.cond_label.setVisible(is_cable)
         self.orient.setVisible(is_term); self.orient_label.setVisible(is_term)
+        self.tabs.setTabVisible(self.fp_tab, is_conn)
         # la tabla de campos (SKU/Fabricante/Descripción + personalizados) aplica
         # a todos los tipos, así que siempre visible.
         # al crear un terminal nuevo, sugiere su categoría propia
@@ -1054,11 +1078,24 @@ class ComponentEditorDialog(QDialog):
             self.color.setText(col.name())
 
     def _pick_image(self):
-        path, _ = QFileDialog.getOpenFileName(
-            self, self.tr("Select image"), "",
-            self.tr("Images (*.png *.jpg *.jpeg *.bmp *.svg)"))
+        path = pick_image_file(self)
         if path:
             self.image.setText(path)
+
+    def _image_base_dir(self) -> str:
+        """Carpeta contra la que se resuelven las imágenes relativas: la del
+        archivo del componente (como ``Part.image_abs``) o la de la librería
+        destino si aún no se ha guardado."""
+        src = getattr(self.original, "source_path", "") if self.original else ""
+        if src and self.editing:
+            return os.path.dirname(src)
+        lib = self.lib_combo.currentData()
+        return lib.directory if lib is not None else ""
+
+    def _on_tab_changed(self, idx: int) -> None:
+        # la vista previa de la huella necesita más espacio que el formulario
+        if idx == self.fp_tab:
+            self.resize(max(self.width(), 680), max(self.height(), 620))
 
     # ----- terminales compatibles ------------------------------------
     def _collect_terminal_descs(self) -> dict[str, str]:
@@ -1201,12 +1238,16 @@ class ComponentEditorDialog(QDialog):
                 return
             compat = list(self._compat)
             def_term = (self.def_term.currentData() or "").strip()
+            # huella: su imagen frontal también se copia dentro de la librería
+            footprint = self.fp_editor.footprint()
+            if footprint.get("image"):
+                footprint["image"] = lib.import_image(footprint["image"])
             comp = Part(color=self.color.text().strip() or "#37474f",
                         terminal=def_term,
                         terminal_desc=self._term_desc.get(def_term, ""),
                         compatible_terminals=compat,
                         pins=pins, params=params, field_labels=field_labels,
-                        **common)
+                        footprint=footprint, **common)
         elif kind == "terminal":
             common["category"] = self.cat.text().strip() or "Terminales"
             comp = TerminalPart(orientation=self.orient.currentData(),
