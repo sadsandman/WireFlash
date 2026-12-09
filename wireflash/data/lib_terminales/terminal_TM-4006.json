@@ -1,0 +1,13 @@
+{
+  "kind": "terminal",
+  "sku": "TM-4006",
+  "part_number": "FER-12",
+  "manufacturer": "",
+  "description": "Puntera aislada 4 mm² (AWG 12)",
+  "category": "Punteras",
+  "image": "",
+  "orientation": "h",
+  "term_type": "ferrule",
+  "awg_from": "12",
+  "awg_to": "12"
+}

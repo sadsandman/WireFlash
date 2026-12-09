@@ -1,0 +1,14 @@
+{
+  "kind": "terminal",
+  "sku": "TM-4022",
+  "part_number": "FAST-6.3-22-16",
+  "manufacturer": "",
+  "description": "Faston hembra 6.3 mm, AWG 22–16 (rojo)",
+  "category": "Faston",
+  "image": "",
+  "orientation": "h",
+  "term_type": "blade",
+  "awg_from": "22",
+  "awg_to": "16",
+  "term_color": "RD"
+}

@@ -4,7 +4,7 @@
   "part_number": "DIN-RLY-1C",
   "manufacturer": "",
   "description": "Relé DIN 1 contacto conmutado (genérico)",
-  "category": "DIN rail/Relés",
+  "category": "Relés",
   "color": "#37474f",
   "image": "",
   "terminal": "",
@@ -40,6 +40,12 @@
         12.5,
         74
       ]
+    },
+    "spec": {
+      "type": "screw",
+      "awg_from": "22",
+      "awg_to": "14",
+      "max_entries": 2
     }
   }
 }

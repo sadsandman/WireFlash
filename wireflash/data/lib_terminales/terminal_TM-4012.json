@@ -1,0 +1,14 @@
+{
+  "kind": "terminal",
+  "sku": "TM-4012",
+  "part_number": "FER2-14",
+  "manufacturer": "",
+  "description": "Puntera doble 2×2.5 mm² (2 hilos AWG 14)",
+  "category": "Punteras dobles/triples",
+  "image": "",
+  "orientation": "h",
+  "term_type": "ferrule",
+  "awg_from": "14",
+  "awg_to": "14",
+  "wires": 2
+}

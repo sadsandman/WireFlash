@@ -4,7 +4,7 @@
   "part_number": "DIN-CB-2P",
   "manufacturer": "",
   "description": "Interruptor termomagnético 2P (genérico)",
-  "category": "DIN rail/Protección",
+  "category": "Protección",
   "color": "#eceff1",
   "image": "",
   "terminal": "",
@@ -35,6 +35,12 @@
         27,
         79
       ]
+    },
+    "spec": {
+      "type": "screw",
+      "awg_from": "18",
+      "awg_to": "6",
+      "max_entries": 1
     }
   }
 }

@@ -1,0 +1,13 @@
+{
+  "kind": "terminal",
+  "sku": "TM-4005",
+  "part_number": "FER-14",
+  "manufacturer": "",
+  "description": "Puntera aislada 2.5 mm² (AWG 14)",
+  "category": "Punteras",
+  "image": "",
+  "orientation": "h",
+  "term_type": "ferrule",
+  "awg_from": "14",
+  "awg_to": "14"
+}

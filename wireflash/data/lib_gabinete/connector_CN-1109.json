@@ -1,0 +1,79 @@
+{
+  "kind": "connector",
+  "sku": "CN-1109",
+  "part_number": "GND-BAR-8",
+  "manufacturer": "",
+  "description": "Barra de tierra 8 pernos M4 (genérica)",
+  "category": "Tierra",
+  "color": "#c9a227",
+  "image": "",
+  "terminal": "",
+  "terminal_desc": "",
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8"
+  ],
+  "footprint": {
+    "width": 100,
+    "height": 20,
+    "pads": {
+      "1": [
+        8,
+        10
+      ],
+      "2": [
+        20,
+        10
+      ],
+      "3": [
+        32,
+        10
+      ],
+      "4": [
+        44,
+        10
+      ],
+      "5": [
+        56,
+        10
+      ],
+      "6": [
+        68,
+        10
+      ],
+      "7": [
+        80,
+        10
+      ],
+      "8": [
+        92,
+        10
+      ]
+    },
+    "bridges": [
+      [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8"
+      ]
+    ],
+    "spec": {
+      "type": "stud",
+      "stud": "M4",
+      "awg_from": "22",
+      "awg_to": "8",
+      "max_entries": 3
+    }
+  }
+}

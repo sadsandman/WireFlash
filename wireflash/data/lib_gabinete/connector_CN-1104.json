@@ -4,7 +4,7 @@
   "part_number": "DIN-PSU-24V",
   "manufacturer": "",
   "description": "Fuente de alimentación DIN 24 VDC (genérica)",
-  "category": "DIN rail/Fuentes",
+  "category": "Fuentes",
   "color": "#4a90d9",
   "image": "",
   "terminal": "",
@@ -60,6 +60,12 @@
         "-V",
         "-V2"
       ]
-    ]
+    ],
+    "spec": {
+      "type": "screw",
+      "awg_from": "24",
+      "awg_to": "12",
+      "max_entries": 1
+    }
   }
 }

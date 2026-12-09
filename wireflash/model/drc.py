@@ -1,0 +1,380 @@
+"""DRC: verificación de reglas eléctricas/mecánicas del proyecto.
+
+Revisa los ensamblajes del diagrama (terminal de cada pin contra el calibre
+del hilo, compatibilidad con el conector, hilos por terminal) y las planchas
+del modo Instalación (terminal de cada extremo contra el calibre y el borne,
+perno, entradas por borne, terminales dobles/triples, equipos fuera de la
+plancha o solapados, elementos sin paso, bornes inexistentes).
+
+No depende de Qt. Los mensajes son plantillas en inglés (fuente de la
+traducción) con argumentos ``{0}``, ``{1}``…; la interfaz las traduce en el
+contexto ``"drc"`` y luego las formatea.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Callable, Optional
+
+from .terminals import (
+    STUD_TERMS,
+    TERM_BARE,
+    TermSpec,
+    awg_in_range,
+    awg_value,
+    entries_for,
+    fmt_awg_range,
+    stud_value,
+)
+
+ERROR = "error"
+WARNING = "warning"
+INFO = "info"
+
+IGNORE = "ignore"
+
+SEVERITY_ORDER = {ERROR: 0, WARNING: 1, INFO: 2}
+
+# Catálogo de reglas: código -> (severidad por defecto, descripción en
+# inglés para la pestaña "Rule severities"). Como en KiCad, cada regla se
+# puede subir/bajar a error, aviso, información o ignorar por proyecto.
+RULES = {
+    "term-gauge": (ERROR, "Terminal wire range does not match the wire gauge"),
+    "term-wires": (ERROR, "More wires than the terminal admits (diagram)"),
+    "term-compat": (WARNING, "Terminal not in the connector's compatible list"),
+    "term-unknown": (INFO, "Terminal not found in the libraries"),
+    "term-multi": (WARNING, "Twin/triple terminal not shared by its wires"),
+    "pad-gauge": (ERROR, "Wire gauge outside the device terminal range"),
+    "pad-type": (ERROR, "Terminal type not accepted by the device terminal"),
+    "stud": (ERROR, "Ring/fork size does not match the stud"),
+    "pad-entries": (ERROR, "Too many wires/terminals in one device terminal"),
+    "pad-missing": (ERROR, "Wire lands on a terminal that no longer exists"),
+    "jumper-missing": (ERROR, "Jumper on a terminal that no longer exists"),
+    "jumper-same": (WARNING, "Jumper joins two terminals of the same device"),
+    "dev-outside": (WARNING, "Device outside the plate"),
+    "dev-overlap": (WARNING, "Overlapping devices"),
+    "no-step": (WARNING, "Items not in any step of the manual"),
+    "cable-free": (INFO, "Cable conductors not landed on the plate"),
+}
+
+
+@dataclass
+class Issue:
+    severity: str
+    code: str
+    template: str                 # mensaje en inglés con {0}, {1}…
+    args: tuple = ()
+    scope_kind: str = ""          # "panel" | "assembly"
+    scope: str = ""               # nombre de la plancha o del ensamblaje
+    targets: list = field(default_factory=list)   # [(kind, id), …]
+    pads: list = field(default_factory=list)      # [(device_id, pin), …]
+
+    def key(self) -> str:
+        """Identificador estable (para exclusiones guardadas)."""
+        return "|".join([self.code, self.scope_kind, self.scope]
+                        + [str(a) for a in self.args])
+
+    def text(self, translate: Optional[Callable[[str], str]] = None) -> str:
+        t = translate(self.template) if translate else self.template
+        try:
+            return t.format(*self.args)
+        except (IndexError, KeyError, ValueError):
+            return t
+
+
+TermLookup = Optional[Callable[[str], Optional[object]]]
+
+
+def _spec(pn: str, find_terminal: TermLookup) -> Optional[TermSpec]:
+    if not pn or find_terminal is None:
+        return None
+    part = find_terminal(pn)
+    return TermSpec.from_part(part) if part is not None else None
+
+
+# ===========================================================================
+#  Plancha (modo Instalación)
+# ===========================================================================
+def check_panel(panel, find_terminal: TermLookup = None) -> list[Issue]:
+    out: list[Issue] = []
+
+    def add(sev, code, template, *args, targets=(), pads=()):
+        out.append(Issue(sev, code, template, tuple(args), "panel",
+                         panel.name, list(targets), list(pads)))
+
+    unknown: set[str] = set()
+
+    def spec_of(pn: str) -> Optional[TermSpec]:
+        s = _spec(pn, find_terminal)
+        if pn and s is None and find_terminal is not None and pn not in unknown:
+            unknown.add(pn)
+            add(INFO, "term-unknown",
+                "Terminal {0} is not in the libraries: it cannot be verified.",
+                pn)
+        return s
+
+    # ---- bornes inexistentes / huérfanos ---------------------------------
+    for w in panel.wires:
+        for pr in (w.a, w.b):
+            d = panel.device(pr.device)
+            if d is None or str(pr.pin) not in {str(x) for x in d.pins}:
+                add(ERROR, "pad-missing",
+                    "Wire {0}: terminal {1} no longer exists on the device.",
+                    _wname(panel, w), panel.pad_label(pr) if d else pr.pin,
+                    targets=[("wire", w.id)])
+
+    # ---- cada extremo: terminal vs hilo vs borne --------------------------
+    # entradas por borne: (device_id, pin) -> [(label, TermSpec|None, target)]
+    at_pad: dict = {}
+    for w in panel.wires:
+        for side, pr in (("A", w.a), ("B", w.b)):
+            pn = w.terminal_at(side)
+            t = spec_of(pn)
+            _check_end(panel, add, pr, w.gauge, pn, t,
+                       _wname(panel, w), ("wire", w.id))
+            at_pad.setdefault(pr.key(), []).append((pn, t, ("wire", w.id)))
+    for c in panel.cables:
+        for k, pr in c.ends.items():
+            i, _, side = k.partition(":")
+            if not i.isdigit():
+                continue
+            pn = c.terminal_at(int(i), side)
+            t = spec_of(pn)
+            name = f"{c.ref}/{int(i) + 1}"
+            _check_end(panel, add, pr, c.gauge, pn, t, name, ("cable", c.id))
+            at_pad.setdefault(pr.key(), []).append((pn, t, ("cable", c.id)))
+
+    # ---- entradas por borne y terminales dobles/triples -------------------
+    for key, items in at_pad.items():
+        dev = panel.device(key[0])
+        if dev is None:
+            continue
+        label = f"{dev.ref}:{key[1]}"
+        spec = dev.footprint.pad_spec(key[1])
+        terms = [t for _, t, _ in items]
+        n_entries = entries_for(terms)
+        targets = [tg for _, _, tg in items] + [("device", dev.id)]
+        if spec.max_entries and n_entries > spec.max_entries:
+            add(ERROR, "pad-entries",
+                "{0}: {1} terminals/wires in a terminal that admits {2}. Use "
+                "a twin ferrule or a jumper.", label, n_entries,
+                spec.max_entries, targets=targets, pads=[key])
+        # dobles/triples: deben compartir el borne con 2/3 hilos
+        by_pn: dict = {}
+        for pn, t, tg in items:
+            if t is not None and t.wires > 1:
+                by_pn.setdefault(pn, []).append(tg)
+        for pn, tgs in by_pn.items():
+            ts = spec_of(pn)
+            cap = ts.wires if ts else 1
+            if len(tgs) % cap:
+                add(WARNING, "term-multi",
+                    "{0}: terminal {1} is for {2} wires but {3} wire(s) use "
+                    "it there.", label, pn, cap, len(tgs), targets=tgs,
+                    pads=[key])
+
+    # ---- puentes enchufables ---------------------------------------------
+    for j in panel.jumpers:
+        devs = {pr.device for pr in j.pads}
+        missing = [pr for pr in j.pads if panel.device(pr.device) is None]
+        if missing:
+            add(ERROR, "jumper-missing",
+                "Jumper {0}: one of its terminals no longer exists.",
+                j.label(), targets=[("jumper", j.id)])
+        elif len(devs) < len(j.pads):
+            add(WARNING, "jumper-same",
+                "Jumper {0} joins two terminals of the same device.",
+                j.label(), targets=[("jumper", j.id)])
+
+    # ---- equipos: fuera de la plancha y solapes ---------------------------
+    boxes = []
+    for d in panel.devices:
+        w, h = d.size()
+        if (d.x < -0.5 or d.y < -0.5 or d.x + w > panel.width + 0.5
+                or d.y + h > panel.height + 0.5):
+            add(WARNING, "dev-outside", "Device {0} is outside the plate.",
+                d.ref, targets=[("device", d.id)])
+        boxes.append((d, d.x, d.y, d.x + w, d.y + h))
+    for i, (a, ax0, ay0, ax1, ay1) in enumerate(boxes):
+        for b, bx0, by0, bx1, by1 in boxes[i + 1:]:
+            ox = min(ax1, bx1) - max(ax0, bx0)
+            oy = min(ay1, by1) - max(ay0, by0)
+            if ox > 0.3 and oy > 0.3:
+                add(WARNING, "dev-overlap", "Devices {0} and {1} overlap.",
+                    a.ref, b.ref, targets=[("device", a.id), ("device", b.id)])
+
+    # ---- manual completo --------------------------------------------------
+    if panel.steps:
+        ws, cs = panel.unassigned()
+        js = panel.unassigned_jumpers()
+        n = len(ws) + len(cs) + len(js)
+        if n:
+            add(WARNING, "no-step",
+                "{0} wire(s)/cable(s)/jumper(s) are not in any step of the "
+                "manual.", n,
+                targets=[("wire", w.id) for w in ws]
+                + [("cable", c.id) for c in cs]
+                + [("jumper", j.id) for j in js])
+    for c in panel.cables:
+        free = sum(1 for i in range(len(c.conductor_colors))
+                   if c.end(i, "A") is None and c.end(i, "B") is None)
+        if free:
+            add(INFO, "cable-free",
+                "Cable {0}: {1} conductor(s) not landed on the plate.",
+                c.ref, free, targets=[("cable", c.id)])
+    return out
+
+
+def _wname(panel, w) -> str:
+    return (w.signal.strip()
+            or f"{panel.pad_label(w.a)}→{panel.pad_label(w.b)}")
+
+
+def _check_end(panel, add, pr, gauge, pn, t: Optional[TermSpec], name,
+               target) -> None:
+    dev = panel.device(pr.device)
+    if dev is None:
+        return
+    label = f"{dev.ref}:{pr.pin}"
+    spec = dev.footprint.pad_spec(pr.pin)
+    tgs = [target]
+    pad = [pr.key()]
+
+    def add_(*a, **k):
+        k.setdefault("pads", pad)
+        add(*a, **k)
+    # terminal vs calibre del hilo
+    if t is not None:
+        ok = awg_in_range(gauge, t.range)
+        if ok is False:
+            add_(ERROR, "term-gauge",
+                "{0}: {1} AWG wire with terminal {2} for {3} AWG ({4}).",
+                name, gauge, pn, fmt_awg_range(t.awg_from, t.awg_to), label,
+                targets=tgs)
+    # hilo vs borne
+    ok = awg_in_range(gauge, spec.range)
+    if ok is False:
+        add_(ERROR, "pad-gauge",
+            "{0}: {1} AWG wire, terminal {2} admits {3} AWG.",
+            name, gauge, label, fmt_awg_range(spec.awg_from, spec.awg_to),
+            targets=tgs + [("device", dev.id)])
+    # tipo de terminal vs tipo de borne
+    accepted = spec.accepted()
+    ttype = t.type if t is not None else (TERM_BARE if not pn else None)
+    if accepted is not None and ttype is not None and ttype not in accepted:
+        add_(ERROR, "pad-type",
+            "{0}: terminal {1} ({2}) does not accept {3}.",
+            name, label, spec.type or "?", ttype or "bare wire",
+            targets=tgs + [("device", dev.id)])
+    # perno: ojo/horquilla de la medida del perno
+    if t is not None and t.type in STUD_TERMS:
+        ts, ps = stud_value(t.stud), stud_value(spec.stud)
+        if ts is not None and ps is not None and abs(ts - ps) > 1e-6:
+            add_(ERROR, "stud",
+                "{0}: terminal {1} is for {2} but the stud of {3} is {4}.",
+                name, pn, t.stud, label, spec.stud,
+                targets=tgs + [("device", dev.id)])
+
+
+# ===========================================================================
+#  Ensamblaje del diagrama
+# ===========================================================================
+def check_harness(harness, find_terminal: TermLookup = None,
+                  find_connector: TermLookup = None) -> list[Issue]:
+    """``find_connector(conn)`` devuelve el Part de librería del conector
+    (para su lista de terminales compatibles)."""
+    out: list[Issue] = []
+
+    def add(sev, code, template, *args, targets=()):
+        out.append(Issue(sev, code, template, tuple(args), "assembly",
+                         harness.name, list(targets)))
+
+    unknown: set[str] = set()
+    # hilos por pin
+    per_pin: dict = {}
+    for w in harness.wires:
+        gauge, _ = harness.wire_style(w)
+        for ep in (w.a, w.b):
+            if ep.kind == "conn":
+                per_pin.setdefault((ep.node, ep.port), []).append((w, gauge))
+
+    for (cid, pid), lst in per_pin.items():
+        conn = harness.connector_by_id(cid)
+        pin = conn.pin_by_id(pid) if conn else None
+        if conn is None or pin is None:
+            continue
+        label = f"{conn.ref}:{pin.number}"
+        pn = conn.pin_terminal(pin)
+        if pn in ("", "-"):
+            continue
+        part = find_terminal(pn) if find_terminal else None
+        if part is None:
+            if find_terminal is not None and pn not in unknown:
+                unknown.add(pn)
+                add(INFO, "term-unknown",
+                    "Terminal {0} is not in the libraries: it cannot be "
+                    "verified.", pn)
+            continue
+        t = TermSpec.from_part(part)
+        tg = [("connector", conn.id)] + [("hwire", w.id) for w, _ in lst]
+        for w, gauge in lst:
+            if awg_in_range(gauge, t.range) is False:
+                add(ERROR, "term-gauge",
+                    "{0}: {1} AWG wire with terminal {2} for {3} AWG ({4}).",
+                    harness.endpoint_label(w.b if w.a.node == cid else w.a)
+                    + " → " + label, gauge, pn,
+                    fmt_awg_range(t.awg_from, t.awg_to), label, targets=tg)
+        if len(lst) > t.wires:
+            add(ERROR, "term-wires",
+                "{0}: {1} wires in terminal {2}, which admits {3}.",
+                label, len(lst), pn, t.wires, targets=tg)
+        cpart = find_connector(conn) if find_connector else None
+        compat = [c for c in (getattr(cpart, "compatible_terminals", None)
+                              or []) if c]
+        if compat and pn not in compat:
+            add(WARNING, "term-compat",
+                "{0}: terminal {1} is not in the compatible list of {2}.",
+                label, pn, conn.part_number, targets=tg)
+    return out
+
+
+# ===========================================================================
+def check_project(project, find_terminal: TermLookup = None,
+                  find_connector: TermLookup = None) -> list[Issue]:
+    out: list[Issue] = []
+    for h in getattr(project, "assemblies", []):
+        out += check_harness(h, find_terminal, find_connector)
+    for p in getattr(project, "panels", []):
+        out += check_panel(p, find_terminal)
+    out.sort(key=lambda i: (SEVERITY_ORDER.get(i.severity, 9), i.scope_kind,
+                            i.scope))
+    return out
+
+
+def apply_settings(issues: list[Issue], settings: dict | None) -> list[Issue]:
+    """Aplica las severidades del proyecto (``{"severities": {code: sev}}``)
+    y descarta las reglas ignoradas. Las exclusiones no se quitan aquí:
+    la interfaz las muestra aparte (filtro "Exclusions")."""
+    sev = (settings or {}).get("severities", {}) or {}
+    out = []
+    for i in issues:
+        s = sev.get(i.code)
+        if s == IGNORE:
+            continue
+        if s in SEVERITY_ORDER:
+            i.severity = s
+        out.append(i)
+    out.sort(key=lambda i: (SEVERITY_ORDER.get(i.severity, 9), i.scope_kind,
+                            i.scope))
+    return out
+
+
+def summary(issues: list[Issue]) -> tuple[int, int, int]:
+    e = sum(1 for i in issues if i.severity == ERROR)
+    w = sum(1 for i in issues if i.severity == WARNING)
+    return e, w, len(issues) - e - w
+
+
+__all__ = ["Issue", "ERROR", "WARNING", "INFO", "IGNORE", "RULES",
+           "check_panel", "check_harness", "check_project", "apply_settings",
+           "summary", "awg_value"]

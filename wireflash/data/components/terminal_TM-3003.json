@@ -5,5 +5,10 @@
   "kind": "terminal",
   "category": "Terminales",
   "orientation": "h",
-  "sku": "TM-3003"
+  "sku": "TM-3003",
+  "term_type": "fork",
+  "awg_from": "22",
+  "awg_to": "16",
+  "stud": "#6",
+  "term_color": "RD"
 }

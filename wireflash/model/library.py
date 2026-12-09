@@ -39,6 +39,11 @@ if _FROZEN and hasattr(sys, "_MEIPASS"):
 else:
     _DATA_DIR = os.path.join(_TOP_PKG_DIR, "data")
 _BUILTIN_DIR = os.path.join(_DATA_DIR, "components")
+# librerías embebidas adicionales (apodo -> carpeta dentro de data/). Cada
+# una separa un tipo de material: equipos de gabinete y terminales de
+# cableado no se mezclan con los conectores de arnés.
+_EXTRA_BUILTINS = (("Gabinete", "lib_gabinete"),
+                   ("Terminales", "lib_terminales"))
 
 
 def app_icon_path() -> str:
@@ -387,6 +392,13 @@ class TerminalPart:
     category: str = "Terminales"
     image: str = ""
     orientation: str = "h"    # "h" horizontal | "v" vertical
+    # datos físicos para el DRC (ver model/terminals.py)
+    term_type: str = ""       # ferrule | ring | fork | pin | blade | contact
+    awg_from: str = ""        # rango de calibre admitido (AWG, cualquier orden)
+    awg_to: str = ""
+    stud: str = ""            # perno para ojo/horquilla, p.ej. "M4"
+    wires: int = 1            # hilos por terminal: 1, 2 (doble) o 3 (triple)
+    term_color: str = ""      # color del aislante (rojo/azul/amarillo…)
     params: dict = field(default_factory=dict)        # parámetros personalizados
     field_labels: dict = field(default_factory=dict)  # etiquetas renombradas de campos fijos
     source_path: str = ""
@@ -409,6 +421,11 @@ class TerminalPart:
             "description": self.description, "category": self.category,
             "image": self.image, "orientation": self.orientation,
         }
+        for k in ("term_type", "awg_from", "awg_to", "stud", "term_color"):
+            if getattr(self, k):
+                d[k] = getattr(self, k)
+        if self.wires and self.wires != 1:
+            d["wires"] = int(self.wires)
         if self.params:
             d["params"] = dict(self.params)
         if self.field_labels:
@@ -424,10 +441,23 @@ class TerminalPart:
             category=d.get("category", "Terminales"),
             image=d.get("image", ""),
             orientation=d.get("orientation", "h"),
+            term_type=str(d.get("term_type", "") or ""),
+            awg_from=str(d.get("awg_from", "") or ""),
+            awg_to=str(d.get("awg_to", "") or ""),
+            stud=str(d.get("stud", "") or ""),
+            wires=_int(d.get("wires", 1), 1),
+            term_color=str(d.get("term_color", "") or ""),
             params=dict(d.get("params", {})),
             field_labels=dict(d.get("field_labels", {})),
             source_path=source_path,
         )
+
+
+def _int(v, default: int) -> int:
+    try:
+        return max(1, int(v))
+    except (TypeError, ValueError):
+        return default
 
 
 # ===================================================================
@@ -524,6 +554,20 @@ class ComponentLibrary:
     @classmethod
     def load_builtin(cls) -> "ComponentLibrary":
         return cls.load(_BUILTIN_DIR, name="Estándar")
+
+    @classmethod
+    def load_builtins(cls) -> list["ComponentLibrary"]:
+        """Todas las librerías de fábrica: Estándar + Gabinete + Terminales."""
+        libs = [cls.load_builtin()]
+        for nick, sub in _EXTRA_BUILTINS:
+            d = os.path.join(_DATA_DIR, sub)
+            if os.path.isdir(d):
+                libs.append(cls.load(d, name=nick))
+        return libs
+
+    @staticmethod
+    def builtin_names() -> set[str]:
+        return {"Estándar"} | {n for n, _ in _EXTRA_BUILTINS}
 
     def _path_for(self, comp) -> str:
         base = _slug(comp.sku or comp.part_number)

@@ -1,0 +1,13 @@
+{
+  "kind": "terminal",
+  "sku": "TM-4002",
+  "part_number": "FER-20",
+  "manufacturer": "",
+  "description": "Puntera aislada 0.5 mm² (AWG 20)",
+  "category": "Punteras",
+  "image": "",
+  "orientation": "h",
+  "term_type": "ferrule",
+  "awg_from": "20",
+  "awg_to": "20"
+}

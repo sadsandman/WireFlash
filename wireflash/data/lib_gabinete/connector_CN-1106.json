@@ -1,10 +1,10 @@
 {
   "kind": "connector",
-  "sku": "CN-1102",
-  "part_number": "DIN-TB-2L",
+  "sku": "CN-1106",
+  "part_number": "DIN-TB-3L",
   "manufacturer": "",
-  "description": "Bornera DIN de dos pisos (genérica)",
-  "category": "DIN rail/Borneras",
+  "description": "Bornera DIN de tres pisos (genérica)",
+  "category": "Borneras",
   "color": "#9e9e9e",
   "image": "",
   "terminal": "",
@@ -13,11 +13,13 @@
     "1",
     "2",
     "3",
-    "4"
+    "4",
+    "5",
+    "6"
   ],
   "footprint": {
     "width": 6.2,
-    "height": 80,
+    "height": 100,
     "pads": {
       "1": [
         3.1,
@@ -25,7 +27,7 @@
       ],
       "2": [
         3.1,
-        74
+        94
       ],
       "3": [
         3.1,
@@ -33,7 +35,15 @@
       ],
       "4": [
         3.1,
-        60
+        80
+      ],
+      "5": [
+        3.1,
+        34
+      ],
+      "6": [
+        3.1,
+        66
       ]
     },
     "bridges": [
@@ -44,7 +54,17 @@
       [
         "3",
         "4"
+      ],
+      [
+        "5",
+        "6"
       ]
-    ]
+    ],
+    "spec": {
+      "type": "screw",
+      "awg_from": "26",
+      "awg_to": "12",
+      "max_entries": 1
+    }
   }
 }

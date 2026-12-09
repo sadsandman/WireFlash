@@ -1,0 +1,15 @@
+{
+  "kind": "terminal",
+  "sku": "TM-4036",
+  "part_number": "FORK-M3-12-10",
+  "manufacturer": "",
+  "description": "Terminal de horquilla M3, AWG 12–10 (amarillo)",
+  "category": "Horquillas",
+  "image": "",
+  "orientation": "h",
+  "term_type": "fork",
+  "awg_from": "12",
+  "awg_to": "10",
+  "stud": "M3",
+  "term_color": "YE"
+}

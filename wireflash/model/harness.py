@@ -646,6 +646,8 @@ class Project:
         self.assemblies: list[Harness] = []
         # planchas / cajas del modo Instalación (ver model/install.py)
         self.panels: list = []
+        # DRC: severidades por regla y exclusiones (ver model/drc.py)
+        self.drc_settings: dict = {"severities": {}, "exclusions": []}
 
     def add_assembly(self, h: Harness) -> Harness:
         self.assemblies.append(h)
@@ -673,6 +675,7 @@ class Project:
             "field_templates": list(self.field_templates),
             "assemblies": [h.to_dict(slim=slim) for h in self.assemblies],
             "panels": [pn.to_dict() for pn in self.panels],
+            "drc": self.drc_settings,
         }
 
     @classmethod
@@ -687,6 +690,7 @@ class Project:
                                  if str(x).strip()]
             p.assemblies = [Harness.from_dict(a) for a in d.get("assemblies", [])]
             p.panels = _load_panels(d)
+            p.drc_settings = _load_drc(d)
             if not p.assemblies:
                 p.assemblies = [Harness("Ensamblaje 1")]
             return p
@@ -739,6 +743,7 @@ class Project:
             "field_templates": list(self.field_templates),
             "assembly_files": refs,
             "panels": [pn.to_dict() for pn in self.panels],
+            "drc": self.drc_settings,
         }
         with open(project_file, "w", encoding="utf-8") as f:
             json.dump(data, f, indent=2, ensure_ascii=False)
@@ -759,6 +764,7 @@ class Project:
             p.field_templates = [str(x) for x in d.get("field_templates", [])
                                  if str(x).strip()]
             p.panels = _load_panels(d)
+            p.drc_settings = _load_drc(d)
             p.assemblies = []
             for fname in d.get("assembly_files", []):
                 h = Harness.load(os.path.join(folder, fname))
@@ -769,6 +775,14 @@ class Project:
             return p
         # si no, es el formato antiguo (todo embebido)
         return cls.from_dict(d)
+
+
+def _load_drc(d: dict) -> dict:
+    raw = d.get("drc") if isinstance(d.get("drc"), dict) else {}
+    sev = raw.get("severities") if isinstance(raw.get("severities"), dict) else {}
+    exc = raw.get("exclusions") if isinstance(raw.get("exclusions"), list) else []
+    return {"severities": {str(k): str(v) for k, v in sev.items()},
+            "exclusions": [str(x) for x in exc]}
 
 
 def _load_panels(d: dict) -> list:

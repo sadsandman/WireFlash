@@ -1,0 +1,42 @@
+{
+  "kind": "connector",
+  "sku": "CN-1107",
+  "part_number": "DIN-TB-PE",
+  "manufacturer": "",
+  "description": "Bornera de tierra PE (genérica)",
+  "category": "Borneras",
+  "color": "#7cb342",
+  "image": "",
+  "terminal": "",
+  "terminal_desc": "",
+  "pins": [
+    "1",
+    "2"
+  ],
+  "footprint": {
+    "width": 6.2,
+    "height": 60,
+    "pads": {
+      "1": [
+        3.1,
+        6
+      ],
+      "2": [
+        3.1,
+        54
+      ]
+    },
+    "bridges": [
+      [
+        "1",
+        "2"
+      ]
+    ],
+    "spec": {
+      "type": "screw",
+      "awg_from": "26",
+      "awg_to": "10",
+      "max_entries": 1
+    }
+  }
+}

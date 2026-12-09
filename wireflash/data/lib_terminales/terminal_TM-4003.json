@@ -1,0 +1,13 @@
+{
+  "kind": "terminal",
+  "sku": "TM-4003",
+  "part_number": "FER-18",
+  "manufacturer": "",
+  "description": "Puntera aislada 0.75 mm² (AWG 18)",
+  "category": "Punteras",
+  "image": "",
+  "orientation": "h",
+  "term_type": "ferrule",
+  "awg_from": "18",
+  "awg_to": "18"
+}

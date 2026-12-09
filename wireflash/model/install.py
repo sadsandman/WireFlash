@@ -30,6 +30,7 @@ from dataclasses import asdict, dataclass, field
 from typing import Optional
 
 from .harness import WIRE_COLORS, _filter, _new_id
+from .terminals import PadSpec
 
 # holgura por defecto (mm) que se suma a la longitud medida de cada hilo
 DEFAULT_SLACK_MM = 30.0
@@ -93,9 +94,18 @@ class Footprint:
     # grupos de bornes unidos internamente (p.ej. entrada/salida de una
     # bornera): los hilos que llegan a ellos cuentan como conectados
     bridges: list = field(default_factory=list)  # [["1", "2"], …]
+    # qué admite cada borne (tipo, AWG, perno, entradas): uno por defecto y
+    # excepciones por pin (ver model/terminals.PadSpec)
+    spec: dict = field(default_factory=dict)
+    pad_specs: dict = field(default_factory=dict)  # pin -> dict
 
     def is_empty(self) -> bool:
         return self.width <= 0 or self.height <= 0
+
+    def pad_spec(self, pin) -> PadSpec:
+        base = PadSpec.from_dict(self.spec)
+        ov = self.pad_specs.get(str(pin))
+        return base.merged(PadSpec.from_dict(ov) if ov else None)
 
     def to_dict(self) -> dict:
         d: dict = {"width": self.width, "height": self.height}
@@ -106,6 +116,14 @@ class Footprint:
                          for k, v in self.pads.items()}
         if self.bridges:
             d["bridges"] = [[str(p) for p in g] for g in self.bridges]
+        sp = PadSpec.from_dict(self.spec).to_dict()
+        if sp:
+            d["spec"] = sp
+        ps = {str(k): PadSpec.from_dict(v).to_dict()
+              for k, v in self.pad_specs.items()}
+        ps = {k: v for k, v in ps.items() if v}
+        if ps:
+            d["pad_specs"] = ps
         return d
 
     @classmethod
@@ -119,10 +137,14 @@ class Footprint:
                 continue
         bridges = [[str(p) for p in g] for g in (d.get("bridges") or [])
                    if isinstance(g, (list, tuple)) and len(g) >= 2]
+        spec = d.get("spec") if isinstance(d.get("spec"), dict) else {}
+        pss = d.get("pad_specs") if isinstance(d.get("pad_specs"), dict) else {}
         return cls(width=float(d.get("width", 0) or 0),
                    height=float(d.get("height", 0) or 0),
                    image=str(d.get("image", "") or ""), pads=pads,
-                   bridges=bridges)
+                   bridges=bridges, spec=dict(spec),
+                   pad_specs={str(k): dict(v) for k, v in pss.items()
+                              if isinstance(v, dict)})
 
     # ----- huella genérica ------------------------------------------
     @staticmethod
@@ -148,7 +170,9 @@ class Footprint:
                 for i, pin in enumerate(row):
                     pads[str(pin)] = [w * (i + 1) / (n + 1), y]
         return Footprint(width=w, height=h, image=self.image, pads=pads,
-                         bridges=[list(g) for g in self.bridges])
+                         bridges=[list(g) for g in self.bridges],
+                         spec=dict(self.spec),
+                         pad_specs={k: dict(v) for k, v in self.pad_specs.items()})
 
 
 # ===================================================================
@@ -318,18 +342,35 @@ class PanelWire:
     b: PadRef
     color: str = "BK"
     gauge: str = "14"
-    terminal: str = ""          # PN/descripción del terminal (tubular, ojo…)
+    # terminal crimpado en cada extremo (PN de librería o texto libre)
+    terminal_a: str = ""
+    terminal_b: str = ""
     signal: str = ""
     points: list = field(default_factory=list)   # [[x, y], …]
     length_mm: float = 0.0
     step: str = ""              # id del paso
     id: str = field(default_factory=_new_id)
 
+    def terminal_at(self, side: str) -> str:
+        return (self.terminal_a if side == "A" else self.terminal_b).strip()
+
+    @property
+    def terminal(self) -> str:
+        """Texto para tablas: un solo PN si ambos extremos coinciden."""
+        a, b = self.terminal_a.strip(), self.terminal_b.strip()
+        if a == b:
+            return a
+        return f"{a or '—'} / {b or '—'}"
+
+    def set_terminals(self, pn: str) -> None:
+        self.terminal_a = self.terminal_b = pn
+
     def to_dict(self) -> dict:
         return {
             "a": self.a.to_dict(), "b": self.b.to_dict(),
             "color": self.color, "gauge": self.gauge,
-            "terminal": self.terminal, "signal": self.signal,
+            "terminal_a": self.terminal_a, "terminal_b": self.terminal_b,
+            "signal": self.signal,
             "points": [[float(x), float(y)] for x, y in self.points],
             "length_mm": self.length_mm, "step": self.step, "id": self.id,
         }
@@ -339,9 +380,12 @@ class PanelWire:
         a, b = PadRef.from_dict(d.get("a")), PadRef.from_dict(d.get("b"))
         if a is None or b is None:
             return None
+        old = d.get("terminal", "")        # formato anterior: uno para ambos
         return cls(a=a, b=b, color=d.get("color", "BK"),
                    gauge=str(d.get("gauge", "14")),
-                   terminal=d.get("terminal", ""), signal=d.get("signal", ""),
+                   terminal_a=d.get("terminal_a", old) or "",
+                   terminal_b=d.get("terminal_b", old) or "",
+                   signal=d.get("signal", ""),
                    points=[[float(p[0]), float(p[1])]
                            for p in d.get("points", []) if len(p) >= 2],
                    length_mm=float(d.get("length_mm", 0) or 0),
@@ -369,11 +413,19 @@ class PanelCable:
     ends: dict = field(default_factory=dict)
     # extremos aterrizados por el diagrama (los demás son manuales)
     auto_ends: list = field(default_factory=list)
+    # terminal de los conductores aterrizados en la plancha: uno por defecto
+    # y excepciones por extremo ("<idx>:A|B" -> PN)
+    terminal: str = ""
+    end_terminals: dict = field(default_factory=dict)
     step: str = ""
     id: str = field(default_factory=_new_id)
 
     def end(self, idx: int, side: str) -> Optional[PadRef]:
         return self.ends.get(f"{idx}:{side}")
+
+    def terminal_at(self, idx: int, side: str) -> str:
+        return (self.end_terminals.get(f"{idx}:{side}")
+                or self.terminal or "").strip()
 
     def to_dict(self) -> dict:
         d = asdict(self)
@@ -393,6 +445,38 @@ class PanelCable:
         d["points"] = [[float(p[0]), float(p[1])]
                        for p in d.get("points", []) if len(p) >= 2]
         return cls(**d)
+
+
+@dataclass
+class PanelJumper:
+    """Puente enchufable (peine) entre bornes vecinos de la misma fila: une
+    eléctricamente todos los ``pads`` sin hilo ni longitud de corte."""
+
+    pads: list = field(default_factory=list)      # [PadRef, …] (2 o más)
+    part_number: str = ""
+    step: str = ""
+    id: str = field(default_factory=_new_id)
+
+    @property
+    def poles(self) -> int:
+        return len(self.pads)
+
+    def label(self) -> str:
+        return self.part_number or f"JMP-{self.poles}P"
+
+    def to_dict(self) -> dict:
+        return {"pads": [p.to_dict() for p in self.pads],
+                "part_number": self.part_number, "step": self.step,
+                "id": self.id}
+
+    @classmethod
+    def from_dict(cls, d: dict) -> Optional["PanelJumper"]:
+        pads = [p for p in (PadRef.from_dict(x) for x in d.get("pads", []))
+                if p is not None]
+        if len(pads) < 2:
+            return None
+        return cls(pads=pads, part_number=d.get("part_number", ""),
+                   step=d.get("step", ""), id=d.get("id") or _new_id())
 
 
 @dataclass
@@ -427,6 +511,7 @@ class Panel:
         self.devices: list[PanelDevice] = []
         self.wires: list[PanelWire] = []
         self.cables: list[PanelCable] = []
+        self.jumpers: list[PanelJumper] = []
         self.steps: list[Step] = []
 
     # ----- búsqueda ---------------------------------------------------
@@ -492,6 +577,38 @@ class Panel:
 
     def remove_cable(self, cid: str) -> None:
         self.cables = [c for c in self.cables if c.id != cid]
+
+    def jumper(self, jid: str) -> Optional[PanelJumper]:
+        return next((j for j in self.jumpers if j.id == jid), None)
+
+    def add_jumper(self, j: PanelJumper) -> PanelJumper:
+        self.jumpers.append(j)
+        return j
+
+    def remove_jumper(self, jid: str) -> None:
+        self.jumpers = [j for j in self.jumpers if j.id != jid]
+
+    def wires_at(self, pr: PadRef) -> list[tuple[PanelWire, str]]:
+        """Hilos que llegan al borne, con el lado ("A"/"B") que llega."""
+        out = []
+        for w in self.wires:
+            if w.a.key() == pr.key():
+                out.append((w, "A"))
+            if w.b.key() == pr.key():
+                out.append((w, "B"))
+        return out
+
+    def conductors_at(self, pr: PadRef) -> list[tuple[PanelCable, int, str]]:
+        out = []
+        for c in self.cables:
+            for k, e in c.ends.items():
+                if e.key() == pr.key():
+                    i, _, side = k.partition(":")
+                    try:
+                        out.append((c, int(i), side))
+                    except ValueError:
+                        pass
+        return out
 
     def add_step(self, title: str = "") -> Step:
         s = Step(title=title)
@@ -582,6 +699,12 @@ class Panel:
         for w in self.wires:
             parent[find(("w", w.id))] = find(("p",) + w.a.key())
             parent[find(("w", w.id))] = find(("p",) + w.b.key())
+        # puentes enchufables: unen todos sus bornes
+        for j in self.jumpers:
+            first = ("p",) + j.pads[0].key()
+            for pr in j.pads[1:]:
+                parent[find(("p",) + pr.key())] = find(first)
+            parent[find(("j", j.id))] = find(first)
         # puentes internos de cada equipo (bornera: entrada = salida)
         for d in self.devices:
             for grp in d.footprint.bridges:
@@ -591,6 +714,8 @@ class Panel:
         groups: dict = {}
         for w in self.wires:
             groups.setdefault(find(("w", w.id)), []).append(w.id)
+        for j in self.jumpers:
+            groups.setdefault(find(("j", j.id)), []).append(j.id)
         return list(groups.values())
 
     def auto_steps(self, keep_titles: bool = True) -> list[Step]:
@@ -602,7 +727,7 @@ class Panel:
         paso anterior con el que comparte MÁS elementos (por contenido, no
         por posición); cada paso viejo se reutiliza una sola vez."""
         old_members: dict[str, set] = {}
-        for x in (*self.wires, *self.cables):
+        for x in (*self.wires, *self.cables, *self.jumpers):
             if x.step:
                 old_members.setdefault(x.step, set()).add(x.id)
         old_steps = {s.id: s for s in self.steps} if keep_titles else {}
@@ -623,13 +748,16 @@ class Panel:
                     new.title = old.title
                 new.note = old.note
 
-        by_id = {w.id: w for w in self.wires}
+        by_id: dict = {w.id: w for w in self.wires}
+        by_id.update({j.id: j for j in self.jumpers})
+
+        def pads_of(x):
+            return x.pads if isinstance(x, PanelJumper) else (x.a, x.b)
 
         def top_of(ids):
             ys = []
             for wid in ids:
-                w = by_id[wid]
-                for pr in (w.a, w.b):
+                for pr in pads_of(by_id[wid]):
                     p = self.pad_pos(pr)
                     if p:
                         ys.append((p[1], p[0]))
@@ -656,10 +784,17 @@ class Panel:
         return ([w for w in self.wires if w.step == sid],
                 [c for c in self.cables if c.step == sid])
 
+    def jumpers_in_step(self, sid: str) -> list[PanelJumper]:
+        return [j for j in self.jumpers if j.step == sid]
+
     def unassigned(self):
         known = {s.id for s in self.steps}
         return ([w for w in self.wires if w.step not in known],
                 [c for c in self.cables if c.step not in known])
+
+    def unassigned_jumpers(self) -> list[PanelJumper]:
+        known = {s.id for s in self.steps}
+        return [j for j in self.jumpers if j.step not in known]
 
     # ----- etiquetas --------------------------------------------------
     def pad_label(self, pr: Optional[PadRef]) -> str:
@@ -678,6 +813,7 @@ class Panel:
             "devices": [d.to_dict() for d in self.devices],
             "wires": [w.to_dict() for w in self.wires],
             "cables": [c.to_dict() for c in self.cables],
+            "jumpers": [j.to_dict() for j in self.jumpers],
             "steps": [s.to_dict() for s in self.steps],
         }
 
@@ -695,6 +831,8 @@ class Panel:
         p.wires = [w for w in (PanelWire.from_dict(x)
                                for x in d.get("wires", [])) if w is not None]
         p.cables = [PanelCable.from_dict(x) for x in d.get("cables", [])]
+        p.jumpers = [j for j in (PanelJumper.from_dict(x)
+                                 for x in d.get("jumpers", [])) if j is not None]
         p.steps = [Step.from_dict(s) for s in d.get("steps", [])]
         return p
 
@@ -703,15 +841,17 @@ def _group_title(panel: Panel, wire_ids: list[str]) -> str:
     """Título sugerido de un grupo: señal común o equipos que une."""
     by_id = {w.id: w for w in panel.wires}
     wires = [by_id[i] for i in wire_ids if i in by_id]
+    jumpers = [j for j in panel.jumpers if j.id in set(wire_ids)]
     signals = sorted({w.signal.strip() for w in wires if w.signal.strip()})
     if signals:
         return " / ".join(signals[:3])
     refs: list[str] = []
-    for w in wires:
-        for pr in (w.a, w.b):
-            dev = panel.device(pr.device)
-            if dev and dev.ref not in refs:
-                refs.append(dev.ref)
+    pads = [pr for w in wires for pr in (w.a, w.b)]
+    pads += [pr for j in jumpers for pr in j.pads]
+    for pr in pads:
+        dev = panel.device(pr.device)
+        if dev and dev.ref not in refs:
+            refs.append(dev.ref)
     return " – ".join(refs[:4])
 
 
@@ -851,9 +991,12 @@ def rows_for(panel: Panel, wires, cables) -> list[InstallRow]:
         for i, col in enumerate(c.conductor_colors):
             a, b = c.end(i, "A"), c.end(i, "B")
             n += 1
+            ta = c.terminal_at(i, "A") if a else ""
+            tb = c.terminal_at(i, "B") if b else ""
+            term = ta if ta == tb else f"{ta or '—'} / {tb or '—'}"
             rows.append(InstallRow(n, "conductor", c.ref, col, c.gauge,
                                    panel.pad_label(a), panel.pad_label(b),
-                                   "", "", total))
+                                   term, "", total))
     return rows
 
 
@@ -866,9 +1009,11 @@ class InstallBomRow:
     unit: str
 
 
-def install_bom(panel: Panel) -> list[InstallBomRow]:
+def install_bom(panel: Panel, term_wires=None) -> list[InstallBomRow]:
     """Lista de materiales de la plancha: equipos por PN, rieles por metro,
-    hilo por color/calibre (metros) y cables jalados por PN (metros)."""
+    hilo por color/calibre (metros), terminales y puentes (piezas) y cables
+    jalados por PN (metros). ``term_wires(pn) -> int`` da cuántos hilos
+    admite un terminal (2 = doble, 3 = triple) para no contarlo de más."""
     out: list[InstallBomRow] = []
     devs: dict = {}
     for d in panel.devices:
@@ -891,11 +1036,36 @@ def install_bom(panel: Panel) -> list[InstallBomRow]:
         out.append(InstallBomRow("wire", f"{g}AWG {col}", "",
                                  round(mm / 1000, 3), "m"))
     terms: dict = {}
+    # terminales: uno por extremo; los dobles/triples cuentan una pieza por
+    # cada 2/3 hilos que comparten borne y PN
+    shared: dict = {}
     for w in panel.wires:
-        if w.terminal.strip():
-            terms[w.terminal.strip()] = terms.get(w.terminal.strip(), 0) + 2
+        for side, pr in (("A", w.a), ("B", w.b)):
+            pn = w.terminal_at(side)
+            if not pn:
+                continue
+            cap = term_wires(pn) if term_wires else 1
+            if cap > 1:
+                k = (pn, pr.key())
+                shared[k] = shared.get(k, 0) + 1
+            else:
+                terms[pn] = terms.get(pn, 0) + 1
+    for c in panel.cables:
+        for k in c.ends:
+            i, _, side = k.partition(":")
+            pn = c.terminal_at(int(i), side) if i.isdigit() else ""
+            if pn:
+                terms[pn] = terms.get(pn, 0) + 1
+    for (pn, _), n in shared.items():
+        cap = term_wires(pn)
+        terms[pn] = terms.get(pn, 0) + -(-n // cap)
     for t, q in sorted(terms.items()):
         out.append(InstallBomRow("terminal", t, "", q, "pcs"))
+    jmp: dict = {}
+    for j in panel.jumpers:
+        jmp[j.label()] = jmp.get(j.label(), 0) + 1
+    for t, q in sorted(jmp.items()):
+        out.append(InstallBomRow("jumper", t, "", q, "pcs"))
     cabs: dict = {}
     for c in panel.cables:
         key = c.part_number or c.cable_type or c.ref

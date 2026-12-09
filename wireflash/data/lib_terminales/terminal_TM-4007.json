@@ -1,0 +1,13 @@
+{
+  "kind": "terminal",
+  "sku": "TM-4007",
+  "part_number": "FER-10",
+  "manufacturer": "",
+  "description": "Puntera aislada 6 mm² (AWG 10)",
+  "category": "Punteras",
+  "image": "",
+  "orientation": "h",
+  "term_type": "ferrule",
+  "awg_from": "10",
+  "awg_to": "10"
+}

@@ -5,5 +5,10 @@
   "kind": "terminal",
   "category": "Terminales",
   "orientation": "h",
-  "sku": "TM-3002"
+  "sku": "TM-3002",
+  "term_type": "ring",
+  "awg_from": "22",
+  "awg_to": "16",
+  "stud": "M5",
+  "term_color": "RD"
 }

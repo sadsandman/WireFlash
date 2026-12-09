@@ -5,5 +5,8 @@
   "kind": "terminal",
   "category": "Terminales",
   "orientation": "h",
-  "sku": "TM-3004"
+  "sku": "TM-3004",
+  "term_type": "contact",
+  "awg_from": "20",
+  "awg_to": "16"
 }

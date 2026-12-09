@@ -1,0 +1,42 @@
+{
+  "kind": "connector",
+  "sku": "CN-1108",
+  "part_number": "DIN-TB-SP",
+  "manufacturer": "",
+  "description": "Bornera de resorte / push-in (genérica)",
+  "category": "Borneras",
+  "color": "#bdbdbd",
+  "image": "",
+  "terminal": "",
+  "terminal_desc": "",
+  "pins": [
+    "1",
+    "2"
+  ],
+  "footprint": {
+    "width": 5.2,
+    "height": 60,
+    "pads": {
+      "1": [
+        2.6,
+        6
+      ],
+      "2": [
+        2.6,
+        54
+      ]
+    },
+    "bridges": [
+      [
+        "1",
+        "2"
+      ]
+    ],
+    "spec": {
+      "type": "spring",
+      "awg_from": "24",
+      "awg_to": "14",
+      "max_entries": 1
+    }
+  }
+}

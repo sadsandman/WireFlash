@@ -1,0 +1,13 @@
+{
+  "kind": "terminal",
+  "sku": "TM-4008",
+  "part_number": "FER-8",
+  "manufacturer": "",
+  "description": "Puntera aislada 10 mm² (AWG 8)",
+  "category": "Punteras",
+  "image": "",
+  "orientation": "h",
+  "term_type": "ferrule",
+  "awg_from": "8",
+  "awg_to": "8"
+}

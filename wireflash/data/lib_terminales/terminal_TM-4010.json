@@ -1,0 +1,14 @@
+{
+  "kind": "terminal",
+  "sku": "TM-4010",
+  "part_number": "FER2-18",
+  "manufacturer": "",
+  "description": "Puntera doble 2×0.75 mm² (2 hilos AWG 18)",
+  "category": "Punteras dobles/triples",
+  "image": "",
+  "orientation": "h",
+  "term_type": "ferrule",
+  "awg_from": "18",
+  "awg_to": "18",
+  "wires": 2
+}

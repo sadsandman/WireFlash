@@ -1,0 +1,14 @@
+{
+  "kind": "terminal",
+  "sku": "TM-4039",
+  "part_number": "PIN-12-10",
+  "manufacturer": "",
+  "description": "Terminal pin aislado, AWG 12–10 (amarillo)",
+  "category": "Pines",
+  "image": "",
+  "orientation": "h",
+  "term_type": "pin",
+  "awg_from": "12",
+  "awg_to": "10",
+  "term_color": "YE"
+}

@@ -1,0 +1,15 @@
+{
+  "kind": "terminal",
+  "sku": "TM-4029",
+  "part_number": "FORK-M5-16-14",
+  "manufacturer": "",
+  "description": "Terminal de horquilla M5, AWG 16–14 (azul)",
+  "category": "Horquillas",
+  "image": "",
+  "orientation": "h",
+  "term_type": "fork",
+  "awg_from": "16",
+  "awg_to": "14",
+  "stud": "M5",
+  "term_color": "BU"
+}
