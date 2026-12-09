@@ -71,6 +71,7 @@ from ..model.library import (
     package_image_into_project,
     recovery_file_path,
     register_libraries,
+    resolve_image,
     set_project_dir,
     LibraryTable,
     load_global_table,
@@ -1914,6 +1915,11 @@ class MainWindow(QMainWindow):
         import copy
         clone = copy.deepcopy(comp)
         clone.image = comp.image_abs()   # absoluta: se re-importará al guardar
+        fp = getattr(clone, "footprint", None)
+        if fp and fp.get("image") and comp.source_path:
+            # la imagen de la huella también se copia a la librería destino
+            fp["image"] = resolve_image(fp["image"],
+                                        os.path.dirname(comp.source_path))
         clone.source_path = ""
         clone.part_number = comp.part_number + self.tr("-copy")
         dlg = ComponentEditorDialog(self.libraries, self, component=clone)
@@ -2458,7 +2464,12 @@ class MainWindow(QMainWindow):
 
     def delete_selection(self) -> None:
         if self._in_install_mode():
-            self.install_widget.delete_selected()
+            iw = self.install_widget
+            # Supr sobre la lista de pasos borra el paso, no el lienzo
+            if iw.step_list.hasFocus():
+                iw.remove_step()
+            elif not iw.step_note.hasFocus():
+                iw.delete_selected()
         else:
             self.scene.delete_selected()
 

@@ -467,7 +467,7 @@ class InstallScene(QGraphicsScene):
         self._rubber.setZValue(60)
         self._rubber.setPen(QPen(QColor("#00b0ff"), 1.2, Qt.DashLine))
         self.addItem(self._rubber)
-        self.addItem(PlateItem(self.panel))
+        self.addItem(PlateItem(self.panel, D.panel_background(self.panel)))
         for r in self.panel.rails:
             self._add(r.id, RailItem(r))
         for d in self.panel.devices:
@@ -480,6 +480,10 @@ class InstallScene(QGraphicsScene):
         for k in sel:
             if k in self._items:
                 self._items[k].setSelected(True)
+        # el clear() se hizo con señales bloqueadas: se informa la selección
+        # real para que el panel de propiedades no siga apuntando a un objeto
+        # borrado
+        self._on_selection()
         self.apply_step()
         self._update_used()
         self._update_rect()
@@ -730,6 +734,14 @@ class InstallScene(QGraphicsScene):
         self.status.emit(_tr("Wire {0} → {1}: {2}").format(
             self.panel.pad_label(w.a), self.panel.pad_label(w.b),
             D.fmt_length(self.panel.wire_length(w))))
+
+    def mouseDoubleClickEvent(self, e):
+        # con la herramienta Hilo el doble clic no debe editar otros hilos
+        # (agregar/quitar quiebres): se trata como un clic más
+        if self.tool == self.TOOL_WIRE:
+            self.mousePressEvent(e)
+            return
+        super().mouseDoubleClickEvent(e)
 
     def keyPressEvent(self, e):
         if self.tool == self.TOOL_WIRE and self._drawing is not None:

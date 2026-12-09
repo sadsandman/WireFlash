@@ -120,6 +120,11 @@ _LIBRARY_OBJECTS: list = []
 _PROJECT_DIR: str = ""
 
 
+def project_dir() -> str:
+    """Carpeta del proyecto abierto ("" si no se ha guardado aún)."""
+    return _PROJECT_DIR
+
+
 def set_project_dir(path: str) -> None:
     """Fija la carpeta del proyecto abierto (para el caché de imágenes)."""
     global _PROJECT_DIR

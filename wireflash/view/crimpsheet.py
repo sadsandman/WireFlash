@@ -16,7 +16,6 @@ from PySide6.QtWidgets import (
     QListWidget,
     QScrollArea,
     QSplitter,
-    QVBoxLayout,
     QWidget,
 )
 

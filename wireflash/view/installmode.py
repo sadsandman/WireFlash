@@ -16,6 +16,7 @@ Mantiene su propio historial deshacer/rehacer por plancha (instantáneas).
 from __future__ import annotations
 
 import copy
+import os
 
 from PySide6.QtCore import QPointF, Qt, QTimer, Signal
 from PySide6.QtGui import QAction, QColor, QKeySequence
@@ -35,7 +36,6 @@ from PySide6.QtWidgets import (
     QPlainTextEdit,
     QPushButton,
     QScrollArea,
-    QSpinBox,
     QSplitter,
     QStackedWidget,
     QTableWidget,
@@ -61,6 +61,7 @@ from ..model.install import (
     pull_cable,
     sync_cable_ends,
 )
+from ..model.library import project_dir
 from . import icons
 from . import installdraw as D
 from .installscene import InstallScene, InstallView
@@ -306,8 +307,13 @@ class InstallModeWidget(QWidget):
         b_img = QPushButton("…")
         b_img.setFixedWidth(30)
         b_img.clicked.connect(self._pick_panel_image)
+        b_noimg = QPushButton("×")
+        b_noimg.setFixedWidth(30)
+        b_noimg.setToolTip(self.tr("Remove the background image"))
+        b_noimg.clicked.connect(self._clear_panel_image)
         img_row.addWidget(self.p_image, 1)
         img_row.addWidget(b_img)
+        img_row.addWidget(b_noimg)
         f.addRow(QLabel("<b>" + self.tr("Panel") + "</b>"))
         f.addRow(self.tr("Name"), self.p_name)
         f.addRow(self.tr("Width"), self.p_w)
@@ -529,6 +535,10 @@ class InstallModeWidget(QWidget):
             self._show_panel(self.project.panels[index])
 
     def _show_panel(self, panel: Panel | None) -> None:
+        # confirma el cambio pendiente en la plancha que se deja
+        if self._snap_timer.isActive():
+            self._snap_timer.stop()
+            self._commit_snapshot()
         self.panel = panel
         self.scene.panel = panel if panel is not None else Panel()
         self.scene.current_step = None
@@ -749,12 +759,10 @@ class InstallModeWidget(QWidget):
         step = self.panel.step(sid) if (self.panel and sid) else None
         if step is None:
             return
-        text = it.text().strip()
-        # quita el prefijo "N. " que pone la lista
-        head, _, rest = text.partition(". ")
-        if head.isdigit():
-            text = rest
-        step.title = text
+        # quita SOLO el prefijo "N. " que pone la lista (un número que el
+        # usuario escriba en el título se respeta)
+        prefix = f"{self.panel.step_index(sid) + 1}. "
+        step.title = it.text().strip().removeprefix(prefix)
         self._on_scene_changed()
 
     def _on_step_note(self) -> None:
@@ -908,8 +916,24 @@ class InstallModeWidget(QWidget):
         path, _ = QFileDialog.getOpenFileName(
             self, self.tr("Panel background image"), "",
             self.tr("Images (*.png *.jpg *.jpeg *.bmp *.svg)"))
-        self.panel.image = path or ""
+        if not path:
+            return              # cancelar no borra la imagen actual
+        # dentro de la carpeta del proyecto se guarda relativa (portátil)
+        proj = project_dir()
+        if proj:
+            rel = os.path.relpath(path, proj)
+            if not rel.startswith(".."):
+                path = rel
+        self.panel.image = path
         self.p_image.setText(self.panel.image)
+        self.scene.rebuild()
+        self._on_scene_changed()
+
+    def _clear_panel_image(self) -> None:
+        if self.panel is None or not self.panel.image:
+            return
+        self.panel.image = ""
+        self.p_image.setText("")
         self.scene.rebuild()
         self._on_scene_changed()
 
@@ -995,6 +1019,8 @@ class InstallModeWidget(QWidget):
                     n += 1
         self._drop_orphans()
         self.scene.rebuild()
+        if n:
+            self._on_scene_changed()      # sucio + punto de deshacer
         return n
 
     def _drop_orphans(self) -> None:
@@ -1122,9 +1148,8 @@ class InstallModeWidget(QWidget):
         fresh = Panel.from_dict(copy.deepcopy(state))
         self.panel.__dict__.update(fresh.__dict__)
         self._last = state
-        self.scene.rebuild()
+        self.scene.rebuild()          # informa la selección restaurada
         self.refresh_steps(keep_row=True)
-        self._show_props(None)
         self.changed.emit()
 
     def undo(self) -> bool:
@@ -1138,6 +1163,9 @@ class InstallModeWidget(QWidget):
         return True
 
     def redo(self) -> bool:
+        # un cambio pendiente invalida el rehacer (se confirma primero)
+        self._snap_timer.stop()
+        self._commit_snapshot()
         stack = self._redo.get(self._key(), [])
         if self.panel is None or not stack:
             return False

@@ -23,7 +23,9 @@ from PySide6.QtGui import (
 )
 
 from ..model.install import Panel, PanelCable, PanelDevice, Rail, wire_color_hex
-from ..model.library import resolve_instance_image
+import os
+
+from ..model.library import project_dir, resolve_instance_image
 
 # opacidad de lo hecho en pasos anteriores
 FADE_OPACITY = 0.30
@@ -77,6 +79,21 @@ def fmt_length(mm: float) -> str:
 def device_pixmap(dev: PanelDevice) -> QPixmap | None:
     path = resolve_instance_image(dev.library, dev.footprint.image or "")
     if not path:
+        return None
+    if path not in _PIX_CACHE:
+        pm = QPixmap(path)
+        _PIX_CACHE[path] = None if pm.isNull() else pm
+    return _PIX_CACHE[path]
+
+
+def panel_background(panel: Panel) -> QPixmap | None:
+    """Imagen de fondo de la plancha: ruta absoluta o relativa a la carpeta
+    del proyecto (portátil si la imagen vive dentro del proyecto)."""
+    img = (panel.image or "").strip()
+    if not img:
+        return None
+    path = img if os.path.isabs(img) else os.path.join(project_dir(), img)
+    if not os.path.exists(path):
         return None
     if path not in _PIX_CACHE:
         pm = QPixmap(path)
@@ -454,6 +471,8 @@ def paint_panel(p: QPainter, panel: Panel, current: int | None = None,
     (``None`` = vista general)."""
     p.setRenderHint(QPainter.Antialiasing, True)
     p.setRenderHint(QPainter.SmoothPixmapTransform, True)
+    if background is None:
+        background = panel_background(panel)
     paint_plate(p, panel, background)
     for r in panel.rails:
         paint_rail(p, r)
