@@ -644,6 +644,8 @@ class Project:
         # defecto; el valor por instancia vive en ``comp.params[nombre]``
         self.field_templates: list[str] = []
         self.assemblies: list[Harness] = []
+        # planchas / cajas del modo Instalación (ver model/install.py)
+        self.panels: list = []
 
     def add_assembly(self, h: Harness) -> Harness:
         self.assemblies.append(h)
@@ -670,6 +672,7 @@ class Project:
             "logo": self.logo,
             "field_templates": list(self.field_templates),
             "assemblies": [h.to_dict(slim=slim) for h in self.assemblies],
+            "panels": [pn.to_dict() for pn in self.panels],
         }
 
     @classmethod
@@ -683,6 +686,7 @@ class Project:
             p.field_templates = [str(x) for x in d.get("field_templates", [])
                                  if str(x).strip()]
             p.assemblies = [Harness.from_dict(a) for a in d.get("assemblies", [])]
+            p.panels = _load_panels(d)
             if not p.assemblies:
                 p.assemblies = [Harness("Ensamblaje 1")]
             return p
@@ -732,7 +736,9 @@ class Project:
             "author": self.author,
             "version": self.version,
             "logo": self.logo,
+            "field_templates": list(self.field_templates),
             "assembly_files": refs,
+            "panels": [pn.to_dict() for pn in self.panels],
         }
         with open(project_file, "w", encoding="utf-8") as f:
             json.dump(data, f, indent=2, ensure_ascii=False)
@@ -750,6 +756,9 @@ class Project:
             p.author = d.get("author", "")
             p.version = d.get("version", "")
             p.logo = d.get("logo", "")
+            p.field_templates = [str(x) for x in d.get("field_templates", [])
+                                 if str(x).strip()]
+            p.panels = _load_panels(d)
             p.assemblies = []
             for fname in d.get("assembly_files", []):
                 h = Harness.load(os.path.join(folder, fname))
@@ -760,3 +769,8 @@ class Project:
             return p
         # si no, es el formato antiguo (todo embebido)
         return cls.from_dict(d)
+
+
+def _load_panels(d: dict) -> list:
+    from .install import Panel   # import diferido: install importa harness
+    return [Panel.from_dict(x) for x in d.get("panels", [])]

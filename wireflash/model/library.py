@@ -234,6 +234,9 @@ class Part:
     pins: list[str] = field(default_factory=list)
     params: dict = field(default_factory=dict)  # parámetros personalizados (clave->valor)
     field_labels: dict = field(default_factory=dict)  # etiquetas renombradas de campos fijos
+    # huella física para el modo Instalación (ancho/alto mm, imagen frontal,
+    # posición de bornes); vacía = huella genérica
+    footprint: dict = field(default_factory=dict)
     source_path: str = ""                       # archivo del que proviene (para reescribir)
     library: str = ""                           # nickname de la librería (se asigna al cargar)
 
@@ -272,6 +275,8 @@ class Part:
             d["params"] = dict(self.params)
         if self.field_labels:
             d["field_labels"] = dict(self.field_labels)
+        if self.footprint:
+            d["footprint"] = dict(self.footprint)
         return d
 
     @classmethod
@@ -287,7 +292,8 @@ class Part:
             compatible_terminals=list(d.get("compatible_terminals", [])),
             pins=list(d.get("pins", [])),
             params=dict(d.get("params", {})),
-            field_labels=dict(d.get("field_labels", {})), source_path=source_path,
+            field_labels=dict(d.get("field_labels", {})),
+            footprint=dict(d.get("footprint") or {}), source_path=source_path,
         )
 
 

@@ -1,0 +1,791 @@
+"""Modo Instalación: tablero / caja NEMA con equipos, rieles y cableado.
+
+Es el equivalente "físico" del diagrama (como el PCB frente al esquema en
+KiCad). Todas las medidas van en **milímetros** reales sobre la plancha:
+
+- ``Panel``: una plancha de montaje (caja NEMA, gabinete, tablero) con su
+  tamaño, color, imagen de fondo opcional, rieles, equipos, hilos, cables y
+  la lista ordenada de **pasos** de cableado.
+- ``Footprint``: huella física de un componente de librería (ancho, alto,
+  imagen frontal opcional y posición de cada borne). Sin datos propios se
+  genera una huella genérica (bornes repartidos arriba y abajo).
+- ``PanelDevice``: equipo colocado (instancia de un ``Part`` de librería),
+  con su huella copiada para que el archivo sea autocontenido.
+- ``PanelWire``: hilo de borne a borne con ruta (puntos intermedios), color,
+  calibre, terminal y paso al que pertenece. La longitud se calcula sobre la
+  ruta (+ holgura) salvo que se fije a mano.
+- ``PanelCable``: cable multiconductor **jalado** desde un ensamblaje del
+  proyecto. Su chaqueta tiene ruta propia y cada conductor puede aterrizar
+  en un borne de cada extremo (abanico).
+
+Los pasos se pueden proponer automáticamente agrupando por conexiones
+(``auto_steps``): los hilos que comparten bornes forman un mismo paso y cada
+cable jalado es un paso propio, como en un manual de fabricación.
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import asdict, dataclass, field
+from typing import Optional
+
+from .harness import WIRE_COLORS, _filter, _new_id
+
+# holgura por defecto (mm) que se suma a la longitud medida de cada hilo
+DEFAULT_SLACK_MM = 30.0
+# redondeo de longitudes de corte (mm): 10 = al centímetro
+LENGTH_ROUND_MM = 10.0
+
+RAIL_KINDS = ("din", "duct")          # riel DIN 35 mm / canaleta
+RAIL_WIDTH = {"din": 35.0, "duct": 40.0}
+
+
+def _round_up(v: float, step: float = LENGTH_ROUND_MM) -> float:
+    if v <= 0:
+        return 0.0
+    return math.ceil(v / step - 1e-9) * step
+
+
+# ===================================================================
+#  Huella física (vive en la librería, se copia a cada instancia)
+# ===================================================================
+@dataclass
+class Footprint:
+    """Geometría física de un componente: caja de ``width`` x ``height`` mm,
+    imagen frontal opcional (ruta relativa a la librería) y posición de cada
+    borne relativa a la esquina superior izquierda (mm)."""
+
+    width: float = 0.0
+    height: float = 0.0
+    image: str = ""
+    pads: dict = field(default_factory=dict)     # número de pin -> [x, y] mm
+    # grupos de bornes unidos internamente (p.ej. entrada/salida de una
+    # bornera): los hilos que llegan a ellos cuentan como conectados
+    bridges: list = field(default_factory=list)  # [["1", "2"], …]
+
+    def is_empty(self) -> bool:
+        return self.width <= 0 or self.height <= 0
+
+    def to_dict(self) -> dict:
+        d: dict = {"width": self.width, "height": self.height}
+        if self.image:
+            d["image"] = self.image
+        if self.pads:
+            d["pads"] = {str(k): [float(v[0]), float(v[1])]
+                         for k, v in self.pads.items()}
+        if self.bridges:
+            d["bridges"] = [[str(p) for p in g] for g in self.bridges]
+        return d
+
+    @classmethod
+    def from_dict(cls, d: dict | None) -> "Footprint":
+        d = d or {}
+        pads = {}
+        for k, v in (d.get("pads") or {}).items():
+            try:
+                pads[str(k)] = [float(v[0]), float(v[1])]
+            except (TypeError, ValueError, IndexError):
+                continue
+        bridges = [[str(p) for p in g] for g in (d.get("bridges") or [])
+                   if isinstance(g, (list, tuple)) and len(g) >= 2]
+        return cls(width=float(d.get("width", 0) or 0),
+                   height=float(d.get("height", 0) or 0),
+                   image=str(d.get("image", "") or ""), pads=pads,
+                   bridges=bridges)
+
+    # ----- huella genérica ------------------------------------------
+    @staticmethod
+    def generic_size(pin_count: int) -> tuple[float, float]:
+        """Tamaño genérico tipo equipo de riel DIN: 18 mm por cada 2 bornes
+        (uno arriba y otro abajo), 90 mm de alto."""
+        per_row = max(1, math.ceil(max(pin_count, 1) / 2))
+        return max(18.0, per_row * 9.0 + 9.0), 90.0
+
+    def resolved(self, pins: list[str]) -> "Footprint":
+        """Huella completa para los pines dados: rellena tamaño y bornes que
+        falten con la distribución genérica (mitad arriba, mitad abajo)."""
+        w, h = self.width, self.height
+        if w <= 0 or h <= 0:
+            w, h = self.generic_size(len(pins))
+        pads = {str(k): list(v) for k, v in self.pads.items()}
+        missing = [p for p in pins if str(p) not in pads]
+        if missing:
+            top = missing[: math.ceil(len(missing) / 2)]
+            bottom = missing[len(top):]
+            for row, y in ((top, 6.0), (bottom, h - 6.0)):
+                n = len(row)
+                for i, pin in enumerate(row):
+                    pads[str(pin)] = [w * (i + 1) / (n + 1), y]
+        return Footprint(width=w, height=h, image=self.image, pads=pads,
+                         bridges=[list(g) for g in self.bridges])
+
+
+# ===================================================================
+#  Elementos de la plancha
+# ===================================================================
+@dataclass
+class Rail:
+    """Riel DIN o canaleta: barra horizontal o vertical sobre la plancha."""
+
+    kind: str = "din"
+    x: float = 0.0
+    y: float = 0.0
+    length: float = 300.0
+    vertical: bool = False
+    id: str = field(default_factory=_new_id)
+
+    @property
+    def thickness(self) -> float:
+        return RAIL_WIDTH.get(self.kind, 35.0)
+
+    def rect(self) -> tuple[float, float, float, float]:
+        t = self.thickness
+        if self.vertical:
+            return self.x, self.y, t, self.length
+        return self.x, self.y, self.length, t
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+    @classmethod
+    def from_dict(cls, d: dict) -> "Rail":
+        return cls(**_filter(cls, d))
+
+
+@dataclass
+class PanelDevice:
+    """Equipo colocado en la plancha (instancia de un componente de librería).
+
+    ``x``/``y`` es la esquina superior izquierda en mm; ``rotation`` en
+    múltiplos de 90°. ``link_ref`` opcional enlaza el equipo con un conector
+    del diagrama (mismo ref) para aterrizar solos los cables jalados."""
+
+    ref: str
+    part_number: str = ""
+    library: str = ""
+    description: str = ""
+    color: str = "#cfd8dc"
+    x: float = 0.0
+    y: float = 0.0
+    rotation: int = 0
+    pins: list[str] = field(default_factory=list)
+    footprint: Footprint = field(default_factory=Footprint)
+    link_ref: str = ""
+    id: str = field(default_factory=_new_id)
+
+    def size(self) -> tuple[float, float]:
+        fp = self.footprint.resolved(self.pins)
+        if self.rotation % 180:
+            return fp.height, fp.width
+        return fp.width, fp.height
+
+    def pad_local(self, pin: str) -> Optional[tuple[float, float]]:
+        """Posición del borne relativa a la esquina del equipo YA rotado."""
+        fp = self.footprint.resolved(self.pins)
+        pos = fp.pads.get(str(pin))
+        if pos is None:
+            return None
+        x, y = pos
+        w, h = fp.width, fp.height
+        r = self.rotation % 360
+        if r == 90:
+            return h - y, x
+        if r == 180:
+            return w - x, h - y
+        if r == 270:
+            return y, w - x
+        return x, y
+
+    def pad_pos(self, pin: str) -> Optional[tuple[float, float]]:
+        loc = self.pad_local(pin)
+        if loc is None:
+            return None
+        return self.x + loc[0], self.y + loc[1]
+
+    def to_dict(self) -> dict:
+        d = asdict(self)
+        d["footprint"] = self.footprint.to_dict()
+        return d
+
+    @classmethod
+    def from_dict(cls, d: dict) -> "PanelDevice":
+        d = _filter(cls, d)
+        d["footprint"] = Footprint.from_dict(d.get("footprint"))
+        d["pins"] = [str(p) for p in d.get("pins", [])]
+        return cls(**d)
+
+
+@dataclass
+class PadRef:
+    """Extremo de un hilo: borne ``pin`` del equipo ``device``."""
+
+    device: str
+    pin: str
+
+    def key(self) -> tuple[str, str]:
+        return (self.device, str(self.pin))
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+    @classmethod
+    def from_dict(cls, d: dict | None) -> Optional["PadRef"]:
+        if not d or not d.get("device"):
+            return None
+        return cls(device=str(d["device"]), pin=str(d.get("pin", "")))
+
+
+@dataclass
+class PanelWire:
+    """Hilo de borne a borne. ``points`` son los quiebres intermedios (mm);
+    ``length_mm`` > 0 fija la longitud a mano, si no se calcula de la ruta."""
+
+    a: PadRef
+    b: PadRef
+    color: str = "BK"
+    gauge: str = "14"
+    terminal: str = ""          # PN/descripción del terminal (tubular, ojo…)
+    signal: str = ""
+    points: list = field(default_factory=list)   # [[x, y], …]
+    length_mm: float = 0.0
+    step: str = ""              # id del paso
+    id: str = field(default_factory=_new_id)
+
+    def to_dict(self) -> dict:
+        return {
+            "a": self.a.to_dict(), "b": self.b.to_dict(),
+            "color": self.color, "gauge": self.gauge,
+            "terminal": self.terminal, "signal": self.signal,
+            "points": [[float(x), float(y)] for x, y in self.points],
+            "length_mm": self.length_mm, "step": self.step, "id": self.id,
+        }
+
+    @classmethod
+    def from_dict(cls, d: dict) -> Optional["PanelWire"]:
+        a, b = PadRef.from_dict(d.get("a")), PadRef.from_dict(d.get("b"))
+        if a is None or b is None:
+            return None
+        return cls(a=a, b=b, color=d.get("color", "BK"),
+                   gauge=str(d.get("gauge", "14")),
+                   terminal=d.get("terminal", ""), signal=d.get("signal", ""),
+                   points=[[float(p[0]), float(p[1])]
+                           for p in d.get("points", []) if len(p) >= 2],
+                   length_mm=float(d.get("length_mm", 0) or 0),
+                   step=d.get("step", ""), id=d.get("id") or _new_id())
+
+
+@dataclass
+class PanelCable:
+    """Cable multiconductor jalado desde un ensamblaje del proyecto.
+
+    ``points`` es la ruta de la chaqueta (al menos dos puntos: extremo A y
+    extremo B). ``ends`` asigna cada extremo de conductor a un borne:
+    clave ``"<idx>:A"`` / ``"<idx>:B"`` -> PadRef. Los conductores sin borne
+    quedan libres en el extremo de la chaqueta."""
+
+    ref: str
+    assembly: str = ""          # nombre del ensamblaje de origen
+    source_id: str = ""         # Cable.id en ese ensamblaje
+    part_number: str = ""
+    cable_type: str = ""
+    gauge: str = "22"
+    conductor_colors: list[str] = field(default_factory=list)
+    length_mm: float = 0.0      # longitud del diagrama (0 = medir la ruta)
+    points: list = field(default_factory=list)
+    ends: dict = field(default_factory=dict)
+    step: str = ""
+    id: str = field(default_factory=_new_id)
+
+    def end(self, idx: int, side: str) -> Optional[PadRef]:
+        return self.ends.get(f"{idx}:{side}")
+
+    def to_dict(self) -> dict:
+        d = asdict(self)
+        d["points"] = [[float(x), float(y)] for x, y in self.points]
+        d["ends"] = {k: v.to_dict() for k, v in self.ends.items()}
+        return d
+
+    @classmethod
+    def from_dict(cls, d: dict) -> "PanelCable":
+        d = _filter(cls, d)
+        ends = {}
+        for k, v in (d.get("ends") or {}).items():
+            pr = PadRef.from_dict(v)
+            if pr is not None:
+                ends[str(k)] = pr
+        d["ends"] = ends
+        d["points"] = [[float(p[0]), float(p[1])]
+                       for p in d.get("points", []) if len(p) >= 2]
+        return cls(**d)
+
+
+@dataclass
+class Step:
+    """Paso de cableado del manual: título + nota libre."""
+
+    title: str = ""
+    note: str = ""
+    id: str = field(default_factory=_new_id)
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+    @classmethod
+    def from_dict(cls, d: dict) -> "Step":
+        return cls(**_filter(cls, d))
+
+
+# ===================================================================
+#  Plancha
+# ===================================================================
+class Panel:
+    def __init__(self, name: str = "Panel") -> None:
+        self.name = name
+        self.width = 400.0           # mm
+        self.height = 500.0          # mm
+        self.color = "#b5651d"       # plancha naranja/galvanizada
+        self.image = ""              # imagen de fondo opcional (ruta)
+        self.slack_mm = DEFAULT_SLACK_MM
+        self.rails: list[Rail] = []
+        self.devices: list[PanelDevice] = []
+        self.wires: list[PanelWire] = []
+        self.cables: list[PanelCable] = []
+        self.steps: list[Step] = []
+
+    # ----- búsqueda ---------------------------------------------------
+    def device(self, did: str) -> Optional[PanelDevice]:
+        return next((d for d in self.devices if d.id == did), None)
+
+    def device_by_ref(self, ref: str) -> Optional[PanelDevice]:
+        return next((d for d in self.devices if d.ref == ref), None)
+
+    def wire(self, wid: str) -> Optional[PanelWire]:
+        return next((w for w in self.wires if w.id == wid), None)
+
+    def cable(self, cid: str) -> Optional[PanelCable]:
+        return next((c for c in self.cables if c.id == cid), None)
+
+    def step(self, sid: str) -> Optional[Step]:
+        return next((s for s in self.steps if s.id == sid), None)
+
+    def step_index(self, sid: str) -> int:
+        """Índice 0-based del paso (-1 si no tiene)."""
+        for i, s in enumerate(self.steps):
+            if s.id == sid:
+                return i
+        return -1
+
+    # ----- refs -------------------------------------------------------
+    def next_device_ref(self, prefix: str = "K") -> str:
+        existing = {d.ref for d in self.devices}
+        n = 1
+        while f"{prefix}{n}" in existing:
+            n += 1
+        return f"{prefix}{n}"
+
+    # ----- altas / bajas ----------------------------------------------
+    def add_device(self, d: PanelDevice) -> PanelDevice:
+        self.devices.append(d)
+        return d
+
+    def remove_device(self, did: str) -> None:
+        self.devices = [d for d in self.devices if d.id != did]
+        self.wires = [w for w in self.wires
+                      if w.a.device != did and w.b.device != did]
+        for c in self.cables:
+            c.ends = {k: v for k, v in c.ends.items() if v.device != did}
+
+    def add_wire(self, w: PanelWire) -> PanelWire:
+        self.wires.append(w)
+        return w
+
+    def remove_wire(self, wid: str) -> None:
+        self.wires = [w for w in self.wires if w.id != wid]
+
+    def add_rail(self, r: Rail) -> Rail:
+        self.rails.append(r)
+        return r
+
+    def remove_rail(self, rid: str) -> None:
+        self.rails = [r for r in self.rails if r.id != rid]
+
+    def add_cable(self, c: PanelCable) -> PanelCable:
+        self.cables.append(c)
+        return c
+
+    def remove_cable(self, cid: str) -> None:
+        self.cables = [c for c in self.cables if c.id != cid]
+
+    def add_step(self, title: str = "") -> Step:
+        s = Step(title=title)
+        self.steps.append(s)
+        return s
+
+    def remove_step(self, sid: str) -> None:
+        self.steps = [s for s in self.steps if s.id != sid]
+        for x in (*self.wires, *self.cables):
+            if x.step == sid:
+                x.step = ""
+
+    def move_step(self, sid: str, delta: int) -> None:
+        i = self.step_index(sid)
+        j = i + delta
+        if i < 0 or not 0 <= j < len(self.steps):
+            return
+        self.steps[i], self.steps[j] = self.steps[j], self.steps[i]
+
+    # ----- geometría --------------------------------------------------
+    def pad_pos(self, pr: PadRef) -> Optional[tuple[float, float]]:
+        d = self.device(pr.device)
+        return d.pad_pos(pr.pin) if d else None
+
+    def wire_path(self, w: PanelWire) -> list[tuple[float, float]]:
+        pa, pb = self.pad_pos(w.a), self.pad_pos(w.b)
+        pts = [tuple(p) for p in w.points]
+        if pa is not None:
+            pts.insert(0, pa)
+        if pb is not None:
+            pts.append(pb)
+        return pts
+
+    def cable_path(self, c: PanelCable) -> list[tuple[float, float]]:
+        return [tuple(p) for p in c.points]
+
+    @staticmethod
+    def polyline_length(pts) -> float:
+        return sum(math.dist(pts[i], pts[i + 1]) for i in range(len(pts) - 1))
+
+    def measured_length(self, w: PanelWire) -> float:
+        return self.polyline_length(self.wire_path(w))
+
+    def wire_length(self, w: PanelWire) -> float:
+        """Longitud de corte: la fijada a mano o la medida + holgura,
+        redondeada al centímetro hacia arriba."""
+        if w.length_mm > 0:
+            return w.length_mm
+        return _round_up(self.measured_length(w) + self.slack_mm)
+
+    def breakout_path(self, c: PanelCable, idx: int,
+                      side: str) -> list[tuple[float, float]]:
+        """Tramo de un conductor desde el extremo de la chaqueta a su borne."""
+        pts = self.cable_path(c)
+        pr = c.end(idx, side)
+        if len(pts) < 2 or pr is None:
+            return []
+        start = pts[0] if side == "A" else pts[-1]
+        dest = self.pad_pos(pr)
+        return [start, dest] if dest is not None else []
+
+    def cable_length(self, c: PanelCable) -> float:
+        """Longitud del cable: la del diagrama si existe; si no, la chaqueta
+        medida + el tramo de abanico más largo de cada extremo + holgura."""
+        if c.length_mm > 0:
+            return c.length_mm
+        body = self.polyline_length(self.cable_path(c))
+        fan = 0.0
+        for side in ("A", "B"):
+            fan += max((self.polyline_length(self.breakout_path(c, i, side))
+                        for i in range(len(c.conductor_colors))), default=0.0)
+        return _round_up(body + fan + self.slack_mm)
+
+    # ----- pasos automáticos ------------------------------------------
+    def connection_groups(self) -> list[list[str]]:
+        """Agrupa los HILOS por conexiones: dos hilos van juntos si comparten
+        un borne (union-find sobre bornes). Devuelve listas de ids de hilo en
+        orden de aparición."""
+        parent: dict = {}
+
+        def find(x):
+            parent.setdefault(x, x)
+            while parent[x] != x:
+                parent[x] = parent[parent[x]]
+                x = parent[x]
+            return x
+
+        for w in self.wires:
+            parent[find(("w", w.id))] = find(("p",) + w.a.key())
+            parent[find(("w", w.id))] = find(("p",) + w.b.key())
+        # puentes internos de cada equipo (bornera: entrada = salida)
+        for d in self.devices:
+            for grp in d.footprint.bridges:
+                first = ("p", d.id, str(grp[0]))
+                for pin in grp[1:]:
+                    parent[find(("p", d.id, str(pin)))] = find(first)
+        groups: dict = {}
+        for w in self.wires:
+            groups.setdefault(find(("w", w.id)), []).append(w.id)
+        return list(groups.values())
+
+    def auto_steps(self, keep_titles: bool = True) -> list[Step]:
+        """Propone los pasos: un paso por grupo de hilos unidos por bornes y
+        un paso por cable jalado. Orden: grupos de hilos de arriba abajo
+        (según el borne más alto de cada grupo) y luego los cables. Los
+        títulos previos se reutilizan por posición si ``keep_titles``."""
+        old_titles = [s.title for s in self.steps] if keep_titles else []
+
+        by_id = {w.id: w for w in self.wires}
+
+        def top_of(ids):
+            ys = []
+            for wid in ids:
+                w = by_id[wid]
+                for pr in (w.a, w.b):
+                    p = self.pad_pos(pr)
+                    if p:
+                        ys.append((p[1], p[0]))
+            return min(ys) if ys else (0.0, 0.0)
+
+        groups = sorted(self.connection_groups(), key=top_of)
+        self.steps = []
+        for ids in groups:
+            s = Step()
+            self.steps.append(s)
+            for wid in ids:
+                by_id[wid].step = s.id
+            s.title = _group_title(self, ids)
+        for c in self.cables:
+            s = Step(title=f"{c.ref} {c.cable_type}".strip())
+            self.steps.append(s)
+            c.step = s.id
+        for i, t in enumerate(old_titles[: len(self.steps)]):
+            if t.strip():
+                self.steps[i].title = t
+        return self.steps
+
+    def items_in_step(self, sid: str):
+        return ([w for w in self.wires if w.step == sid],
+                [c for c in self.cables if c.step == sid])
+
+    def unassigned(self):
+        known = {s.id for s in self.steps}
+        return ([w for w in self.wires if w.step not in known],
+                [c for c in self.cables if c.step not in known])
+
+    # ----- etiquetas --------------------------------------------------
+    def pad_label(self, pr: Optional[PadRef]) -> str:
+        if pr is None:
+            return ""
+        d = self.device(pr.device)
+        return f"{d.ref}:{pr.pin}" if d else "?"
+
+    # ----- serialización ----------------------------------------------
+    def to_dict(self) -> dict:
+        return {
+            "name": self.name, "width": self.width, "height": self.height,
+            "color": self.color, "image": self.image,
+            "slack_mm": self.slack_mm,
+            "rails": [r.to_dict() for r in self.rails],
+            "devices": [d.to_dict() for d in self.devices],
+            "wires": [w.to_dict() for w in self.wires],
+            "cables": [c.to_dict() for c in self.cables],
+            "steps": [s.to_dict() for s in self.steps],
+        }
+
+    @classmethod
+    def from_dict(cls, d: dict) -> "Panel":
+        p = cls(d.get("name", "Panel"))
+        p.width = float(d.get("width", p.width))
+        p.height = float(d.get("height", p.height))
+        p.color = d.get("color", p.color)
+        p.image = d.get("image", "")
+        p.slack_mm = float(d.get("slack_mm", DEFAULT_SLACK_MM))
+        p.rails = [Rail.from_dict(r) for r in d.get("rails", [])]
+        p.devices = [PanelDevice.from_dict(x) for x in d.get("devices", [])]
+        p.wires = [w for w in (PanelWire.from_dict(x)
+                               for x in d.get("wires", [])) if w is not None]
+        p.cables = [PanelCable.from_dict(x) for x in d.get("cables", [])]
+        p.steps = [Step.from_dict(s) for s in d.get("steps", [])]
+        return p
+
+
+def _group_title(panel: Panel, wire_ids: list[str]) -> str:
+    """Título sugerido de un grupo: señal común o equipos que une."""
+    by_id = {w.id: w for w in panel.wires}
+    wires = [by_id[i] for i in wire_ids if i in by_id]
+    signals = sorted({w.signal.strip() for w in wires if w.signal.strip()})
+    if signals:
+        return " / ".join(signals[:3])
+    refs: list[str] = []
+    for w in wires:
+        for pr in (w.a, w.b):
+            dev = panel.device(pr.device)
+            if dev and dev.ref not in refs:
+                refs.append(dev.ref)
+    return " – ".join(refs[:4])
+
+
+def device_from_part(part, ref: str, x: float = 0.0,
+                     y: float = 0.0) -> PanelDevice:
+    """Instancia un componente de librería (``Part``) como equipo de la
+    plancha, copiando su huella física (o la genérica si no tiene)."""
+    return PanelDevice(ref=ref, part_number=part.part_number,
+                       library=getattr(part, "library", ""),
+                       description=part.description,
+                       color=getattr(part, "color", "#cfd8dc") or "#cfd8dc",
+                       x=x, y=y, pins=[str(p) for p in part.pins],
+                       footprint=Footprint.from_dict(
+                           getattr(part, "footprint", None)))
+
+
+def apply_part_to_device(part, dev: PanelDevice) -> None:
+    """Re-aplica el catálogo (descripción, pines, huella) de la librería a
+    un equipo ya colocado (sincronizar, como F5 en el diagrama)."""
+    dev.description = part.description
+    dev.color = getattr(part, "color", dev.color) or dev.color
+    dev.pins = [str(p) for p in part.pins]
+    dev.footprint = Footprint.from_dict(getattr(part, "footprint", None))
+
+
+# ===================================================================
+#  Jalar cables del diagrama
+# ===================================================================
+def pull_cable(panel: Panel, assembly, cable,
+               at: tuple[float, float] = (0.0, 0.0)) -> PanelCable:
+    """Crea en ``panel`` un ``PanelCable`` a partir del ``Cable`` del
+    ensamblaje ``assembly`` (un ``Harness``). Cada extremo de conductor que
+    en el diagrama llega a un conector con equipo enlazado en la plancha
+    (``PanelDevice.link_ref`` o mismo ref) queda aterrizado en el borne del
+    mismo número de pin. La chaqueta se traza entre los centros de los
+    equipos de cada lado (o en horizontal desde ``at`` si no hay)."""
+    pc = PanelCable(ref=cable.ref, assembly=assembly.name,
+                    source_id=cable.id, part_number=cable.part_number,
+                    cable_type=cable.type_label(), gauge=cable.gauge,
+                    conductor_colors=list(cable.conductor_colors),
+                    length_mm=cable.length_mm)
+    sync_cable_ends(panel, assembly, cable, pc)
+    side_pts = {}
+    for side in ("A", "B"):
+        pads = [panel.pad_pos(pr) for k, pr in pc.ends.items()
+                if k.endswith(":" + side)]
+        pads = [p for p in pads if p is not None]
+        if pads:
+            side_pts[side] = (sum(p[0] for p in pads) / len(pads),
+                              sum(p[1] for p in pads) / len(pads) + 40.0)
+    a = side_pts.get("A", at)
+    b = side_pts.get("B", (a[0] + 150.0, a[1]))
+    pc.points = [list(a), list(b)]
+    panel.add_cable(pc)
+    return pc
+
+
+def _device_for_connector(panel: Panel, conn) -> Optional[PanelDevice]:
+    for d in panel.devices:
+        if d.link_ref and d.link_ref == conn.ref:
+            return d
+    return panel.device_by_ref(conn.ref)
+
+
+def sync_cable_ends(panel: Panel, assembly, cable, pc: PanelCable) -> int:
+    """(Re)asigna los extremos de ``pc`` según el diagrama: el lado L del
+    conductor es el extremo A y el R el B. Conserva asignaciones manuales
+    que el diagrama no resuelve. Devuelve cuántos extremos se aterrizaron."""
+    landed = 0
+    for i in range(cable.conductor_count):
+        for port_side, side in (("L", "A"), ("R", "B")):
+            ep = assembly.counterpart(cable.id, f"{i}:{port_side}")
+            if ep is None or ep.kind != "conn":
+                continue
+            conn = assembly.connector_by_id(ep.node)
+            pin = conn.pin_by_id(ep.port) if conn else None
+            if conn is None or pin is None:
+                continue
+            dev = _device_for_connector(panel, conn)
+            if dev is None or str(pin.number) not in dev.pins:
+                continue
+            pc.ends[f"{i}:{side}"] = PadRef(dev.id, str(pin.number))
+            landed += 1
+    return landed
+
+
+def wire_color_hex(code: str) -> str:
+    """Color de pantalla de un código de hilo (BK, RD…) o '#rrggbb'."""
+    if code.startswith("#"):
+        return code
+    return WIRE_COLORS.get(code, "#888888")
+
+
+# ===================================================================
+#  Reportes del modo Instalación
+# ===================================================================
+@dataclass
+class InstallRow:
+    index: int
+    kind: str          # "wire" | "conductor"
+    item: str          # ref del cable o "" para hilos sueltos
+    color: str
+    gauge: str
+    from_label: str
+    to_label: str
+    terminal: str
+    signal: str
+    length_mm: float
+
+
+def step_rows(panel: Panel, sid: str) -> list[InstallRow]:
+    """Tabla de un paso: los hilos y los conductores aterrizados."""
+    wires, cables = panel.items_in_step(sid)
+    rows: list[InstallRow] = []
+    n = 0
+    for w in wires:
+        n += 1
+        rows.append(InstallRow(n, "wire", "", w.color, w.gauge,
+                               panel.pad_label(w.a), panel.pad_label(w.b),
+                               w.terminal, w.signal, panel.wire_length(w)))
+    for c in cables:
+        total = panel.cable_length(c)
+        for i, col in enumerate(c.conductor_colors):
+            a, b = c.end(i, "A"), c.end(i, "B")
+            n += 1
+            rows.append(InstallRow(n, "conductor", c.ref, col, c.gauge,
+                                   panel.pad_label(a), panel.pad_label(b),
+                                   "", "", total))
+    return rows
+
+
+@dataclass
+class InstallBomRow:
+    category: str
+    part_number: str
+    description: str
+    qty: float
+    unit: str
+
+
+def install_bom(panel: Panel) -> list[InstallBomRow]:
+    """Lista de materiales de la plancha: equipos por PN, rieles por metro,
+    hilo por color/calibre (metros) y cables jalados por PN (metros)."""
+    out: list[InstallBomRow] = []
+    devs: dict = {}
+    for d in panel.devices:
+        key = d.part_number or d.ref
+        row = devs.setdefault(key, [d.description, 0])
+        row[1] += 1
+    for pn, (desc, qty) in sorted(devs.items()):
+        out.append(InstallBomRow("device", pn, desc, qty, "pcs"))
+    rails: dict = {}
+    for r in panel.rails:
+        rails[r.kind] = rails.get(r.kind, 0.0) + r.length
+    for kind, mm in sorted(rails.items()):
+        out.append(InstallBomRow("rail", kind.upper(), "", round(mm / 1000, 3),
+                                 "m"))
+    wires: dict = {}
+    for w in panel.wires:
+        k = (w.gauge, w.color)
+        wires[k] = wires.get(k, 0.0) + panel.wire_length(w)
+    for (g, col), mm in sorted(wires.items()):
+        out.append(InstallBomRow("wire", f"{g}AWG {col}", "",
+                                 round(mm / 1000, 3), "m"))
+    terms: dict = {}
+    for w in panel.wires:
+        if w.terminal.strip():
+            terms[w.terminal.strip()] = terms.get(w.terminal.strip(), 0) + 2
+    for t, q in sorted(terms.items()):
+        out.append(InstallBomRow("terminal", t, "", q, "pcs"))
+    cabs: dict = {}
+    for c in panel.cables:
+        key = c.part_number or c.cable_type or c.ref
+        row = cabs.setdefault(key, [c.cable_type, 0.0])
+        row[1] += panel.cable_length(c)
+    for pn, (desc, mm) in sorted(cabs.items()):
+        out.append(InstallBomRow("cable", pn, desc, round(mm / 1000, 3), "m"))
+    return out
