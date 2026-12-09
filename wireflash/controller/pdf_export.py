@@ -30,7 +30,7 @@ from PySide6.QtGui import (
 )
 
 from ..model import reports
-from ..model.install import install_bom, step_rows, wire_color_hex
+from ..model.install import install_bom, rows_for, step_rows, wire_color_hex
 from ..view import buildsheet
 from ..view import crimpsheet
 from ..view import items
@@ -567,10 +567,15 @@ def _draw_scaled_doc(painter, doc: QTextDocument, x: float, y: float,
     painter.translate(x, y)
     painter.scale(k, k)
     if page_index >= 0:
+        # se pinta SOLO la franja de la página: QSvgGenerator no escribe
+        # recortes, así que un setClipRect no basta (y en PDF dejaría el
+        # resto de filas como texto oculto)
         ps = doc.pageSize()
-        painter.setClipRect(QRectF(0, 0, ps.width(), ps.height()))
         painter.translate(0, -page_index * ps.height())
-    doc.drawContents(painter)
+        doc.drawContents(painter, QRectF(0, page_index * ps.height(),
+                                         ps.width(), ps.height()))
+    else:
+        doc.drawContents(painter)
     painter.restore()
 
 
@@ -599,15 +604,19 @@ def _draw_panel_figure(painter, panel, area: QRectF, current, caption: str,
     fig = QRectF(area.x(), area.y(), area.width(),
                  max(1.0, area.height() - cap_h))
     b = panel_bounds(panel)
-    s = min(fig.width() / b.width(), fig.height() / b.height()) * zoom
+    # el factor de diagrama solo REDUCE: el dibujo nunca sale de su recuadro
+    # (el SVG no admite recortes y taparía la tabla)
+    s = min(fig.width() / b.width(), fig.height() / b.height()) * min(zoom, 1.0)
     w, h = b.width() * s, b.height() * s
     x = fig.x() + max(0.0, (fig.width() - w) / 2)
     y = fig.y() + max(0.0, (fig.height() - h) / 2)
 
     pic = QPicture()
     pp = QPainter(pic)
-    paint_panel(pp, panel, current)
-    pp.end()
+    try:
+        paint_panel(pp, panel, current)
+    finally:
+        pp.end()
 
     # drawPicture ya escala por la relación de dpi picture→dispositivo: se
     # compensa para que 1 mm de la plancha mida exactamente ``s`` px
@@ -651,15 +660,32 @@ def _install_pages(panel, content: QRectF, dpi: float, bom_pt: int = 9,
     bounds = panel_bounds(panel)
     n_steps = len(panel.steps)
 
+    def heading_doc(title_html, note):
+        """Encabezado + nota, sin pasar del 30 % del alto útil: una nota
+        muy larga se recorta por líneas y termina en «…»."""
+        lines = note.strip().splitlines() if note.strip() else []
+        limit = content.height() * 0.30
+        cut = False
+        while True:
+            body = "<br>".join(html.escape(x) for x in lines)
+            if cut:
+                body += " …"
+            doc = _flow_doc(title_html + (f"<p>{body}</p>" if body else ""),
+                            width, bom_pt, k)
+            if not lines or doc.size().height() * k <= limit:
+                return doc
+            lines = lines[:-1]
+            cut = True
+
     def add_sheet(heading_html, current, caption, rows, make_html,
-                  cont_title):
-        head = _flow_doc(heading_html, width, bom_pt, k)
+                  cont_title, note=""):
+        head = heading_doc(heading_html, note)
         top = content.y() + head.size().height() * k + gap
         avail = content.bottom() - top
         # alto que necesita el dibujo a todo el ancho (+ pie de figura): una
         # plancha apaisada no llena el alto reservado y la tabla sube
-        natural = (width * bounds.height() / bounds.width() * diagram_scale
-                   + _mm(_INSTALL_CAPTION_MM, dpi))
+        natural = (width * bounds.height() / bounds.width()
+                   * min(diagram_scale, 1.0) + _mm(_INSTALL_CAPTION_MM, dpi))
         first = None
         if rows:
             fig_h = min(avail * _INSTALL_FIG_FRAC, natural)
@@ -675,7 +701,7 @@ def _install_pages(panel, content: QRectF, dpi: float, bom_pt: int = 9,
                 table_top = top + fig_h + gap
         else:
             fig_h, table_top, n_fit = avail, content.bottom(), 0
-        fig = QRectF(content.x(), top, width, fig_h)
+        fig = QRectF(content.x(), top, width, max(1.0, fig_h))
 
         def draw(painter, head=head, fig=fig, first=first,
                  table_top=table_top):
@@ -708,12 +734,20 @@ def _install_pages(panel, content: QRectF, dpi: float, bom_pt: int = 9,
     for i, step in enumerate(panel.steps):
         label = _tr("Wiring step {0} of {1}").format(i + 1, n_steps)
         heading = f"<h2>{html.escape(label)}: {html.escape(step.title)}</h2>"
-        if step.note.strip():
-            note = html.escape(step.note.strip()).replace("\n", "<br>")
-            heading += f"<p>{note}</p>"
         add_sheet(heading, i,
                   _tr("Figure {0}: {1}").format(first_figure + 1 + i, label),
                   step_rows(panel, step.id),
+                  lambda rs, ct="": _step_table_html(rs, ct),
+                  label + " " + _tr("(continued)"), step.note)
+
+    # ---- hilos/cables sin paso: no se omiten del manual ------------------
+    loose_w, loose_c = panel.unassigned()
+    if loose_w or loose_c:
+        label = _tr("Wiring without step")
+        add_sheet(f"<h2>{html.escape(label)}</h2>", None,
+                  _tr("Figure {0}: {1}").format(first_figure + 1 + n_steps,
+                                               label),
+                  rows_for(panel, loose_w, loose_c),
                   lambda rs, ct="": _step_table_html(rs, ct),
                   label + " " + _tr("(continued)"))
     return pages
@@ -727,7 +761,8 @@ def _install_descriptors(panels, content: QRectF, dpi: float, bom_pt: int,
     for panel in panels:
         out.extend(_install_pages(panel, content, dpi, bom_pt, fig,
                                   include_bom, diagram_scale))
-        fig += 1 + len(panel.steps)
+        loose_w, loose_c = panel.unassigned()
+        fig += 1 + len(panel.steps) + (1 if (loose_w or loose_c) else 0)
     return out
 
 

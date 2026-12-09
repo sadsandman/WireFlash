@@ -771,7 +771,8 @@ class InstallModeWidget(QWidget):
         if self.panel.steps and QMessageBox.question(
                 self, self.tr("Group by connections"),
                 self.tr("Regroup all wires and cables into steps by their "
-                        "connections? Step titles are kept by position.")
+                        "connections? Titles and notes stay with the step "
+                        "that keeps most of their wires.")
         ) != QMessageBox.Yes:
             return
         self.panel.auto_steps()
@@ -1066,6 +1067,8 @@ class InstallModeWidget(QWidget):
             c.ends.pop(key, None)
         else:
             c.ends[key] = PadRef(pr.device, pr.pin)
+        # elegido a mano: ya no lo gobierna el diagrama al re-aterrizar
+        c.auto_ends = [k for k in c.auto_ends if k != key]
         self.scene.refresh_object(c)
         self._on_scene_changed()
 

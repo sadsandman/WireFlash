@@ -293,6 +293,8 @@ class PanelCable:
     length_mm: float = 0.0      # longitud del diagrama (0 = medir la ruta)
     points: list = field(default_factory=list)
     ends: dict = field(default_factory=dict)
+    # extremos aterrizados por el diagrama (los demás son manuales)
+    auto_ends: list = field(default_factory=list)
     step: str = ""
     id: str = field(default_factory=_new_id)
 
@@ -519,9 +521,32 @@ class Panel:
     def auto_steps(self, keep_titles: bool = True) -> list[Step]:
         """Propone los pasos: un paso por grupo de hilos unidos por bornes y
         un paso por cable jalado. Orden: grupos de hilos de arriba abajo
-        (según el borne más alto de cada grupo) y luego los cables. Los
-        títulos previos se reutilizan por posición si ``keep_titles``."""
-        old_titles = [s.title for s in self.steps] if keep_titles else []
+        (según el borne más alto de cada grupo) y luego los cables.
+
+        Con ``keep_titles`` cada paso nuevo hereda el título y la nota del
+        paso anterior con el que comparte MÁS elementos (por contenido, no
+        por posición); cada paso viejo se reutiliza una sola vez."""
+        old_members: dict[str, set] = {}
+        for x in (*self.wires, *self.cables):
+            if x.step:
+                old_members.setdefault(x.step, set()).add(x.id)
+        old_steps = {s.id: s for s in self.steps} if keep_titles else {}
+        used_old: set[str] = set()
+
+        def inherit(new: Step, members: set) -> None:
+            best, overlap = None, 0
+            for sid, ids in old_members.items():
+                if sid in used_old or sid not in old_steps:
+                    continue
+                n = len(ids & members)
+                if n > overlap:
+                    best, overlap = sid, n
+            if best is not None:
+                used_old.add(best)
+                old = old_steps[best]
+                if old.title.strip():
+                    new.title = old.title
+                new.note = old.note
 
         by_id = {w.id: w for w in self.wires}
 
@@ -536,20 +561,20 @@ class Panel:
             return min(ys) if ys else (0.0, 0.0)
 
         groups = sorted(self.connection_groups(), key=top_of)
-        self.steps = []
+        new_steps: list[tuple[Step, set]] = []
         for ids in groups:
-            s = Step()
-            self.steps.append(s)
+            s = Step(title=_group_title(self, ids))
+            new_steps.append((s, set(ids)))
             for wid in ids:
                 by_id[wid].step = s.id
-            s.title = _group_title(self, ids)
         for c in self.cables:
             s = Step(title=f"{c.ref} {c.cable_type}".strip())
-            self.steps.append(s)
+            new_steps.append((s, {c.id}))
             c.step = s.id
-        for i, t in enumerate(old_titles[: len(self.steps)]):
-            if t.strip():
-                self.steps[i].title = t
+        # primero los grupos más grandes eligen su paso de origen
+        for s, members in sorted(new_steps, key=lambda t: -len(t[1])):
+            inherit(s, members)
+        self.steps = [s for s, _ in new_steps]
         return self.steps
 
     def items_in_step(self, sid: str):
@@ -677,8 +702,14 @@ def _device_for_connector(panel: Panel, conn) -> Optional[PanelDevice]:
 
 def sync_cable_ends(panel: Panel, assembly, cable, pc: PanelCable) -> int:
     """(Re)asigna los extremos de ``pc`` según el diagrama: el lado L del
-    conductor es el extremo A y el R el B. Conserva asignaciones manuales
-    que el diagrama no resuelve. Devuelve cuántos extremos se aterrizaron."""
+    conductor es el extremo A y el R el B. Los extremos que el diagrama ya
+    no resuelve y que habían sido aterrizados automáticamente se sueltan;
+    las asignaciones manuales se conservan. Se descartan los extremos de
+    conductores que ya no existen. Devuelve cuántos extremos se aterrizaron."""
+    n = cable.conductor_count
+    pc.ends = {k: v for k, v in pc.ends.items()
+               if k.split(":")[0].isdigit() and int(k.split(":")[0]) < n}
+    resolved: set[str] = set()
     landed = 0
     for i in range(cable.conductor_count):
         for port_side, side in (("L", "A"), ("R", "B")):
@@ -693,7 +724,11 @@ def sync_cable_ends(panel: Panel, assembly, cable, pc: PanelCable) -> int:
             if dev is None or str(pin.number) not in dev.pins:
                 continue
             pc.ends[f"{i}:{side}"] = PadRef(dev.id, str(pin.number))
+            resolved.add(f"{i}:{side}")
             landed += 1
+    for key in set(pc.auto_ends) - resolved:
+        pc.ends.pop(key, None)
+    pc.auto_ends = sorted(resolved)
     return landed
 
 
@@ -723,7 +758,11 @@ class InstallRow:
 
 def step_rows(panel: Panel, sid: str) -> list[InstallRow]:
     """Tabla de un paso: los hilos y los conductores aterrizados."""
-    wires, cables = panel.items_in_step(sid)
+    return rows_for(panel, *panel.items_in_step(sid))
+
+
+def rows_for(panel: Panel, wires, cables) -> list[InstallRow]:
+    """Filas de tabla para los hilos y cables dados."""
     rows: list[InstallRow] = []
     n = 0
     for w in wires:

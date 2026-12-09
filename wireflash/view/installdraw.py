@@ -490,6 +490,15 @@ def panel_bounds(panel: Panel) -> QRectF:
         for x, y in panel.cable_path(c):
             xs.append(x)
             ys.append(y)
+    # equipos y rieles fuera de la plancha (p.ej. un piloto en la puerta)
+    for d in panel.devices:
+        w, h = d.size()
+        xs += [d.x, d.x + w]
+        ys += [d.y, d.y + h]
+    for r in panel.rails:
+        x, y, w, h = r.rect()
+        xs += [x, x + w]
+        ys += [y, y + h]
     m = 12.0
     return QRectF(min(xs) - m, min(ys) - m, max(xs) - min(xs) + 2 * m,
                   max(ys) - min(ys) + 2 * m)

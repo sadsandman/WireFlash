@@ -71,6 +71,7 @@ _REPORT_LABELS = (
     QT_TRANSLATE_NOOP("reports", "JUMPER"),
     QT_TRANSLATE_NOOP("reports", "Category"),
     # manual de instalación (pdf_export)
+    QT_TRANSLATE_NOOP("reports", "Wiring without step"),
     QT_TRANSLATE_NOOP("reports", "(continued)"),
     QT_TRANSLATE_NOOP("reports", "Bill of materials"),
     QT_TRANSLATE_NOOP("reports", "Device"),
