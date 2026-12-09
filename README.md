@@ -43,7 +43,10 @@ fabricación paso a paso**, como los de un gabinete de control:
 3. **Hilos**: herramienta *Hilo* (`W`): clic en un borne, quiebres en ángulo
    recto sobre la plancha (`Mayús` = libre) y clic en otro borne. La longitud
    de corte se mide sobre la ruta + holgura y se redondea al centímetro (o se
-   fija a mano). Color, AWG, terminal y señal por hilo.
+   fija a mano). Color, AWG, **terminal en cada extremo** (puntera, ojo,
+   horquilla, pin, faston) y señal por hilo; si el terminal no corresponde al
+   calibre se avisa al momento.
+   **Puentes**: herramienta *Puente* (`J`): primer y último borne de la fila.
 4. **Jalar del diagrama**: los cables de los ensamblajes se traen a la plancha
    con *Jalar a la plancha*; sus conductores se **aterrizan solos** en los
    equipos enlazados al conector del diagrama (misma referencia o campo
@@ -52,12 +55,22 @@ fabricación paso a paso**, como los de un gabinete de control:
    unidos por bornes en común (incluidos los puentes internos) y un paso por
    cable. Se pueden renombrar, ordenar, anotar y reasignar. Al elegir un paso,
    lo anterior se ve atenuado y lo nuevo a color con su longitud.
-6. **Exportar ▸ Manual de instalación** (PDF, SVG o vista previa): hoja general
+6. **DRC** (*Inspeccionar ▸ Verificador de reglas*, `Ctrl+Mayús+D`), al
+   estilo de KiCad: terminal vs calibre, tipo de terminal vs borne (tornillo,
+   resorte, perno, lengüeta), perno, entradas por borne, terminales dobles y
+   triples, compatibilidad con el conector del diagrama, equipos fuera o
+   solapados y elementos sin paso. Clic para ir al problema, exclusiones,
+   severidad por regla e informe `.rpt`.
+7. **Exportar ▸ Manual de instalación** (PDF, SVG o vista previa): hoja general
    con la lista de materiales y una hoja por paso con su figura y tabla.
 
-La librería estándar incluye equipos **genéricos** de riel DIN (borneras,
-interruptor 2P, fuente 24 VDC, relé) para empezar; los equipos propios se
-crean como componentes de una librería.
+Librerías de fábrica separadas: **Estándar** (arnés), **Gabinete** (equipos
+genéricos de riel DIN: borneras de 1, 2 y 3 pisos, PE, resorte, interruptor,
+fuente, relé, barra de tierra) y **Terminales** (punteras simples, dobles y
+triples, ojos, horquillas, pines y faston). Los equipos propios se crean como
+componentes de una librería.
+
+Manual gráfico de uso: [`docs/Manual_Modo_Instalacion.pdf`](docs/Manual_Modo_Instalacion.pdf).
 
 ## Ejecutar (desarrollo)
 
@@ -111,10 +124,11 @@ el diagrama. Ejemplo completo en `plantillas/generica.svg`.
 
 | Ruta | Rol |
 |---|---|
-| `wireflash/model/` | modelo: `harness.py` (proyecto, ensamblajes, netlist), `install.py` (planchas del modo Instalación), `library.py`, `reports.py`, `templates.py` |
-| `wireflash/view/` | lienzo del diagrama (`scene.py`, `items.py`, `canvas.py`), modos Armado/Crimpado (`buildsheet.py`, `crimpsheet.py`), modo Instalación (`installmode.py`, `installscene.py`, `installdraw.py`), diálogos y editor de huella (`dialogs.py`, `footprint_editor.py`), `theme.py`, `icons.py` |
+| `wireflash/model/` | modelo: `harness.py` (proyecto, ensamblajes, netlist), `install.py` (planchas del modo Instalación), `terminals.py` y `drc.py` (terminales y verificador de reglas), `library.py`, `reports.py`, `templates.py` |
+| `wireflash/view/` | lienzo del diagrama (`scene.py`, `items.py`, `canvas.py`), modos Armado/Crimpado (`buildsheet.py`, `crimpsheet.py`), modo Instalación (`installmode.py`, `installscene.py`, `installdraw.py`), diálogos y editor de huella (`dialogs.py`, `footprint_editor.py`), DRC (`drcdialog.py`), `theme.py`, `icons.py` |
 | `wireflash/controller/` | `mainwindow.py` (ventana, menús, modos) y `pdf_export.py` (PDF/SVG y manual de instalación) |
 | `wireflash/i18n.py`, `i18n/wireflash_es.ts` | idiomas (fuente `.ts`; compilado en `wireflash/data/i18n/`) |
-| `wireflash/data/components/` | librería estándar (un JSON por componente) |
+| `wireflash/data/components/`, `lib_gabinete/`, `lib_terminales/` | librerías de fábrica Estándar, Gabinete y Terminales (un JSON por componente) |
+| `docs/` | manual gráfico del modo Instalación |
 | `librerias/`, `plantillas/`, `ejemplo_arnes.json` | datos de ejemplo |
 | `WireFlash.spec`, `build.bat`, `build-appimage.sh`, `packaging/` | empaquetado |

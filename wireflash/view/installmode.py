@@ -600,6 +600,12 @@ class InstallModeWidget(QWidget):
         self.j_step.currentIndexChanged.connect(self._apply_jumper_props)
         self.props.addWidget(jg)
 
+        # combos con textos largos (gabinetes, terminales) no deben ensanchar
+        # el panel: se adaptan al ancho disponible
+        for cb in self.props.findChildren(QComboBox):
+            cb.setSizeAdjustPolicy(
+                QComboBox.AdjustToMinimumContentsLengthWithIcon)
+            cb.setMinimumContentsLength(6)
         sc = QScrollArea()
         sc.setWidgetResizable(True)
         sc.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
