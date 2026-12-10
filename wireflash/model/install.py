@@ -56,6 +56,11 @@ PANEL_PRESETS = [
     ("nema-48x36", "NEMA 48×36 in", 838.0, 1143.0),
     ("nema-60x36", "NEMA 60×36 in", 838.0, 1448.0),
     ("nema-72x36", "NEMA 72×36 in", 838.0, 1753.0),
+    # cajas de paso / derivación (plástico o metal, IP65-67)
+    ("jb-160x160", "Junction box 160×160 mm", 130.0, 130.0),
+    ("jb-250x200", "Junction box 250×200 mm", 160.0, 210.0),
+    ("jb-300x250", "Junction box 300×250 mm", 210.0, 260.0),
+    # gabinetes métricos (IEC / IP66)
     ("iec-300x200", "300×200 mm", 160.0, 250.0),
     ("iec-400x300", "400×300 mm", 250.0, 350.0),
     ("iec-500x400", "500×400 mm", 350.0, 450.0),

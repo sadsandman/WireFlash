@@ -67,6 +67,8 @@ from ..view.dialogs import (
 )
 from ..model.templates import FrameTemplate
 from ..model.library import (
+    BUILTIN_PANEL_DEVICES,
+    LEGACY_LIBRARY_NAMES,
     ComponentLibrary,
     app_icon_path,
     assembly_path_for,
@@ -359,7 +361,7 @@ class MainWindow(QMainWindow):
         # 2 = Crimpado (hoja por puenteo, con imágenes de terminales)
         self.build_widget = BuildModeWidget()
         self.crimp_widget = CrimpModeWidget()
-        # 3 = Instalación: plancha / caja NEMA con equipos y pasos de cableado
+        # 3 = Instalación: plancha de un gabinete con equipos y pasos de cableado
         self.install_widget = InstallModeWidget()
         self.install_widget.find_component = self.find_component
         self.install_widget.find_part = (
@@ -386,9 +388,10 @@ class MainWindow(QMainWindow):
         self.system_widget = SystemModeWidget()
         self.system_widget.list_cables = lambda: [
             c for lib in self.libraries for c in lib.cables]
+        # conectores de arnés: todo menos los equipos de la plancha
         self.system_widget.list_connectors = lambda: [
             c for lib in self.libraries for c in lib.connectors
-            if lib.name not in ComponentLibrary.builtin_names()]
+            if lib.name != BUILTIN_PANEL_DEVICES]
         self.system_widget.find_part = (
             lambda pn: self._find_part_for("connector", "", pn))
         self.system_widget.find_mates = (
@@ -1009,17 +1012,17 @@ class MainWindow(QMainWindow):
         self.act_mode_install.setCheckable(True)
         self.act_mode_install.setShortcut("F6")
         self.act_mode_install.setToolTip(
-            self.tr("Installation mode: devices on the panel / NEMA "
-                    "enclosure, wiring by steps (F6)"))
+            self.tr("Installation mode: devices on the mounting plate of "
+                    "an enclosure, wiring by steps (F6)"))
         self.act_mode_install.triggered.connect(lambda: self.set_mode(3))
         self.act_mode_system = QAction(icons.system_icon(),
                                        self.tr("System"), self)
         self.act_mode_system.setCheckable(True)
         self.act_mode_system.setShortcut("F4")
         self.act_mode_system.setToolTip(
-            self.tr("System mode: NEMA enclosures, field devices and the "
-                    "cables between them; start here and go down to each "
-                    "panel and each cable (F4)"))
+            self.tr("System mode: enclosures, field devices and the cables "
+                    "between them; start here and go down to each panel and "
+                    "each cable (F4)"))
         self.act_mode_system.triggered.connect(lambda: self.set_mode(4))
         for a in (self.act_mode_system, self.act_mode_diagram,
                   self.act_mode_build, self.act_mode_crimp,
@@ -1863,6 +1866,9 @@ class MainWindow(QMainWindow):
         """Busca el Part de catalogo para una instancia. Prioriza la libreria
         con el nickname indicado; si no, cae a cualquier libreria que tenga ese
         part number (para instancias antiguas sin nickname)."""
+        # apodos antiguos: "Gabinete" → "Equipos de tablero"; "Estándar" se
+        # repartió por tipo y se resuelve por número de parte
+        library = LEGACY_LIBRARY_NAMES.get(library, library)
         if library:
             for lib in self.libraries:
                 if lib.name == library:

@@ -1,4 +1,4 @@
-"""Widget del modo Instalación (caja NEMA / tablero).
+"""Widget del modo Instalación (gabinete / tablero).
 
 Reúne el lienzo de la plancha con:
 
@@ -18,7 +18,7 @@ from __future__ import annotations
 import copy
 import os
 
-from PySide6.QtCore import QPointF, Qt, QTimer, Signal
+from PySide6.QtCore import QCoreApplication, QPointF, Qt, QTimer, Signal
 from PySide6.QtGui import QAction, QColor, QCursor, QKeySequence
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -754,7 +754,7 @@ class InstallModeWidget(QWidget):
         dlg = QDialog(self)
         dlg.setWindowTitle(self.tr("New panel"))
         form = QFormLayout(dlg)
-        e_name = QLineEdit(self.tr("NEMA enclosure {0}").format(
+        e_name = QLineEdit(self.tr("Enclosure {0}").format(
             len(self.project.panels) + 1))
         e_encl = QComboBox()
         self._fill_enclosures(e_encl)
@@ -1271,6 +1271,7 @@ class InstallModeWidget(QWidget):
         combo.addItem(self.tr("Custom size"), "")
         for key, label, w, h in PANEL_PRESETS:
             plate = self.tr("plate {0}×{1} mm").format(f"{w:g}", f"{h:g}")
+            label = QCoreApplication.translate("presets", label)
             combo.addItem(f"{label}  —  {plate}", key)
 
     def _on_enclosure_chosen(self, *_) -> None:

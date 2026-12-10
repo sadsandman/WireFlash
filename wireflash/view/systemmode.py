@@ -1,4 +1,4 @@
-"""Modo Sistema: cajas NEMA / tableros, equipos de campo y los cables que
+"""Modo Sistema: gabinetes (NEMA, IP, cajas de paso o plancha suelta), equipos de campo y los cables que
 los unen por sus puertos (prensaestopas, pasamuros, conectores).
 
 Es el punto de partida del diseño: de cada caja se baja a su plancha (modo
@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import math
 
-from PySide6.QtCore import QPointF, QRectF, Qt, Signal
+from PySide6.QtCore import QCoreApplication, QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import (
     QAction,
     QBrush,
@@ -44,7 +44,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ..model.install import PANEL_PRESETS, wire_color_hex
+from ..model.install import PANEL_PRESETS, panel_preset, wire_color_hex
 from ..model.system import (
     BLOCK_DEVICE,
     BLOCK_ENCLOSURE,
@@ -179,8 +179,10 @@ class BlockItem(QGraphicsItem):
         if inline and len(b.ports) == 2:
             sub = f"{b.ports[0].part_number} ↔ {b.ports[1].part_number}"
         elif enc and b.part_number:
-            sub = (sub + " · " if sub else "") + b.part_number.replace(
-                "nema-", "NEMA ").replace("iec-", "")
+            pre = panel_preset(b.part_number)
+            sub = (sub + " · " if sub else "") + (
+                QCoreApplication.translate("presets", pre[1]) if pre
+                else b.part_number)
         elif b.part_number:
             sub = (sub + " · " if sub else "") + b.part_number
         p.setPen(QColor("#455a64"))
@@ -574,11 +576,12 @@ class SystemModeWidget(QWidget):
         split.setSizes([900, 340])
         root.addWidget(split, 1)
         self._empty = QLabel(self.tr(
-            "<h3>System</h3>Start the design here: add the NEMA enclosures "
-            "and the field devices, give them ports (cable glands, bulkhead "
-            "or device connectors) and join them with cables.<br><br>"
-            "Double click an enclosure to lay out its panel; double click a "
-            "cable to draw its assembly."), self.view)
+            "<h3>System</h3>Start the design here: add the enclosures "
+            "(NEMA or IP cabinet, junction box, or just a mounting plate "
+            "inside a machine) and the field devices, give them ports "
+            "(cable glands, bulkhead or device connectors) and join them "
+            "with cables.<br><br>Double click an enclosure to lay out its "
+            "panel; double click a cable to draw its assembly."), self.view)
         self._empty.setWordWrap(True)
         self._empty.setStyleSheet("color:#455a64; background: transparent;")
         self._empty.setFixedWidth(420)
@@ -609,7 +612,7 @@ class SystemModeWidget(QWidget):
             a.setCheckable(True)
         self.act_select.setChecked(True)
         tb.addSeparator()
-        self._act(tb, self.tr("NEMA enclosure"), self.add_enclosure,
+        self._act(tb, self.tr("Enclosure"), self.add_enclosure,
                   self.tr("Add an enclosure / panel (it gets its own plate "
                           "in Installation mode)"))
         self._act(tb, self.tr("Field device"), self.add_device,
@@ -952,7 +955,7 @@ class SystemModeWidget(QWidget):
             m.addSeparator()
             m.addAction(self.tr("Delete"), self.delete_selected)
         else:
-            m.addAction(self.tr("NEMA enclosure"), self.add_enclosure)
+            m.addAction(self.tr("Enclosure"), self.add_enclosure)
             m.addAction(self.tr("Field device"), self.add_device)
         m.exec(screen_pos if screen_pos is not None else QCursor.pos())
 
@@ -986,15 +989,17 @@ class SystemModeWidget(QWidget):
 
     def _load_block(self, b: SystemBlock) -> None:
         enc = b.kind == BLOCK_ENCLOSURE
-        self.b_title.setText("<b>" + (self.tr("NEMA enclosure / panel") if enc
+        self.b_title.setText("<b>" + (self.tr("Enclosure / panel") if enc
                                       else self.tr("Field device")) + "</b>")
         self.b_ref.setText(b.ref)
         self.b_name.setText(b.name)
         self.b_size.clear()
         if enc:
             self.b_size_label.setText(self.tr("Enclosure"))
+            self.b_size.addItem(self.tr("Custom size / no enclosure"), "")
             for key, label, *_ in PANEL_PRESETS:
-                self.b_size.addItem(label, key)
+                self.b_size.addItem(
+                    QCoreApplication.translate("presets", label), key)
             i = self.b_size.findData(b.part_number)
             if i >= 0:
                 self.b_size.setCurrentIndex(i)

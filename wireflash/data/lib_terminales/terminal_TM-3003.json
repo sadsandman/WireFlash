@@ -3,7 +3,7 @@
   "manufacturer": "TE Connectivity",
   "description": "Terminal de horquilla (spade) #6, AWG16-22",
   "kind": "terminal",
-  "category": "Terminales",
+  "category": "Horquillas",
   "orientation": "h",
   "sku": "TM-3003",
   "term_type": "fork",

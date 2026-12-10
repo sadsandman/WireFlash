@@ -39,11 +39,17 @@ if _FROZEN and hasattr(sys, "_MEIPASS"):
 else:
     _DATA_DIR = os.path.join(_TOP_PKG_DIR, "data")
 _BUILTIN_DIR = os.path.join(_DATA_DIR, "components")
-# librerías embebidas adicionales (apodo -> carpeta dentro de data/). Cada
-# una separa un tipo de material: equipos de gabinete y terminales de
-# cableado no se mezclan con los conectores de arnés.
-_EXTRA_BUILTINS = (("Gabinete", "lib_gabinete"),
-                   ("Terminales", "lib_terminales"))
+# Librerías de fábrica, una por tipo de material (apodo -> carpeta dentro
+# de data/): conectores de arnés, cables, terminales/contactos y equipos que
+# se montan en la plancha del gabinete.
+BUILTIN_CONNECTORS = "Conectores"
+BUILTIN_PANEL_DEVICES = "Equipos de tablero"
+_EXTRA_BUILTINS = (("Cables", "lib_cables"),
+                   ("Terminales", "lib_terminales"),
+                   (BUILTIN_PANEL_DEVICES, "lib_tablero"))
+# apodos de versiones anteriores (los proyectos viejos los guardan en cada
+# instancia): se siguen resolviendo
+LEGACY_LIBRARY_NAMES = {"Estándar": "", "Gabinete": BUILTIN_PANEL_DEVICES}
 
 
 def app_icon_path() -> str:
@@ -579,11 +585,12 @@ class ComponentLibrary:
 
     @classmethod
     def load_builtin(cls) -> "ComponentLibrary":
-        return cls.load(_BUILTIN_DIR, name="Estándar")
+        return cls.load(_BUILTIN_DIR, name=BUILTIN_CONNECTORS)
 
     @classmethod
     def load_builtins(cls) -> list["ComponentLibrary"]:
-        """Todas las librerías de fábrica: Estándar + Gabinete + Terminales."""
+        """Todas las librerías de fábrica: Conectores, Cables, Terminales y
+        Equipos de tablero."""
         libs = [cls.load_builtin()]
         for nick, sub in _EXTRA_BUILTINS:
             d = os.path.join(_DATA_DIR, sub)
@@ -593,7 +600,8 @@ class ComponentLibrary:
 
     @staticmethod
     def builtin_names() -> set[str]:
-        return {"Estándar"} | {n for n, _ in _EXTRA_BUILTINS}
+        return ({BUILTIN_CONNECTORS} | {n for n, _ in _EXTRA_BUILTINS}
+                | set(LEGACY_LIBRARY_NAMES))
 
     def _path_for(self, comp) -> str:
         base = _slug(comp.sku or comp.part_number)

@@ -4,7 +4,7 @@
   "part_number": "CEE-16A-5P-6h-SOCKET",
   "manufacturer": "IEC 60309",
   "description": "CEE panel-mounted socket 16A 5P 400V 6h (e.g. Mennekes)",
-  "category": "Industrial power/IEC 60309",
+  "category": "Potencia industrial/IEC 60309 (CEE)",
   "color": "#c62828",
   "image": "",
   "footprint": {
