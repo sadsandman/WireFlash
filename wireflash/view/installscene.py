@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import math
 
-from PySide6.QtCore import QCoreApplication, QPointF, QRectF, Qt, Signal
+from PySide6.QtCore import QCoreApplication, QPointF, QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import (
     QColor,
     QPainter,
@@ -34,6 +34,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..model.install import (
+    _clean_bends,
     PadRef,
     Panel,
     PanelCable,
@@ -247,26 +248,29 @@ class DeviceItem(_MovableMixin, QGraphicsItem):
 
 
 class HandleItem(QGraphicsItem):
-    """Asa de un quiebre (de hilo o de cable): arrastrable."""
+    """Asa de un quiebre (de hilo o de cable): arrastrable. Tiene tamaño fijo
+    en pantalla para poder tomarla con cualquier zoom."""
 
-    SIZE = 3.6
+    SIZE = 7.0        # px (radio de captura)
 
     def __init__(self, owner, index: int):
         super().__init__()
         self.owner = owner
         self.index = index
         self.setFlags(QGraphicsItem.ItemIsMovable
-                      | QGraphicsItem.ItemSendsGeometryChanges)
+                      | QGraphicsItem.ItemSendsGeometryChanges
+                      | QGraphicsItem.ItemIgnoresTransformations)
         self.setZValue(50)
         self.setCursor(Qt.SizeAllCursor)
+        self.setToolTip(_tr("Drag to move the bend · double click removes it"))
 
     def boundingRect(self) -> QRectF:
         s = self.SIZE
         return QRectF(-s, -s, 2 * s, 2 * s)
 
     def paint(self, p, opt, widget=None):
-        s = self.SIZE * 0.7
-        p.setPen(QPen(QColor("#01579b"), 0.6))
+        s = 4.5
+        p.setPen(QPen(QColor("#01579b"), 1.5))
         p.setBrush(QColor("#ffffff"))
         p.drawRect(QRectF(-s, -s, 2 * s, 2 * s))
 
@@ -377,6 +381,105 @@ class _RouteItem(QGraphicsObject):
     def min_points(self) -> int:
         return 0
 
+    # --- arrastrar un tramo (como en KiCad): se mueve en perpendicular y
+    #     los extremos fijos (bornes, chaqueta) quedan unidos con un quiebre
+    def fixed_head(self) -> int:
+        """Puntos iniciales de ``route()`` que no se mueven."""
+        return 1
+
+    def _segment_at(self, pos: QPointF) -> int:
+        pts = self.route()
+        best_i, best_d = -1, float("inf")
+        for i in range(len(pts) - 1):
+            d = _seg_dist((pos.x(), pos.y()), pts[i], pts[i + 1])
+            if d < best_d:
+                best_i, best_d = i, d
+        return best_i
+
+    def begin_drag(self) -> None:
+        """Antes de editar (los conductores fijan sus quiebres automáticos)."""
+
+    def mousePressEvent(self, e):
+        super().mousePressEvent(e)
+        sc = self.scene()
+        self._drag = None
+        if (e.button() == Qt.LeftButton and isinstance(sc, InstallScene)
+                and sc.tool == sc.TOOL_SELECT
+                and not (e.modifiers() & (Qt.ControlModifier
+                                          | Qt.ShiftModifier))):
+            self._drag = {"pos": e.scenePos(), "seg": self._segment_at(
+                e.scenePos()), "route": list(self.route()), "moved": False}
+            e.accept()
+
+    def mouseMoveEvent(self, e):
+        d = getattr(self, "_drag", None)
+        if d is None:
+            super().mouseMoveEvent(e)
+            return
+        delta = e.scenePos() - d["pos"]
+        if not d["moved"] and math.hypot(delta.x(), delta.y()) < 1.0:
+            return
+        if not d["moved"]:
+            d["moved"] = True
+            self.begin_drag()
+        self.drag_by(d, delta.x(), delta.y())
+        self.prepareGeometryChange()
+        self._place_handles()
+        self.update()
+        sc = self.scene()
+        if isinstance(sc, InstallScene):
+            sc.route_dragging(self)
+
+    def mouseReleaseEvent(self, e):
+        d = getattr(self, "_drag", None)
+        self._drag = None
+        super().mouseReleaseEvent(e)
+        if d is not None and d["moved"]:
+            self.finish_drag()
+            self._rebuild_handles()
+            self.refresh()
+            sc = self.scene()
+            if isinstance(sc, InstallScene):
+                sc.route_edited(self)
+
+    def drag_by(self, d: dict, dx: float, dy: float) -> None:
+        """Mueve el tramo ``d['seg']`` de la ruta original."""
+        R = [tuple(p) for p in d["route"]]
+        i = d["seg"]
+        head = self.fixed_head()
+        if i < 0 or i >= len(R) - 1 or i < head - 1:
+            return
+        a, b = R[i], R[i + 1]
+        horizontal = abs(b[0] - a[0]) >= abs(b[1] - a[1])
+        if horizontal:
+            v = _snap(a[1] + dy, 1.0)
+            na, nb = (a[0], v), (b[0], v)
+        else:
+            v = _snap(a[0] + dx, 1.0)
+            na, nb = (v, a[1]), (v, b[1])
+        # los extremos fijos se quedan y se unen con un quiebre nuevo
+        new = R[:i] + ([a, na] if i < head else [na])
+        if i + 1 >= len(R) - 1:
+            new += [nb, b]
+        else:
+            new += [nb] + R[i + 2:]
+        self.set_route(new)
+
+    def set_route(self, full: list) -> None:
+        """Guarda los quiebres a partir de la ruta completa."""
+        head = self.fixed_head()
+        self.obj.points[:] = [[round(x, 2), round(y, 2)]
+                              for x, y in full[head:-1]]
+
+    def finish_drag(self) -> None:
+        """Quita quiebres alineados o repetidos tras arrastrar."""
+        R = self.route()
+        head = self.fixed_head()
+        if len(R) < head + 1:
+            return
+        bends = _clean_bends(R[head - 1], R[head:-1], R[-1])
+        self.obj.points[:] = bends
+
     def mouseDoubleClickEvent(self, e):
         """Doble clic sobre la ruta: agrega un quiebre en ese punto."""
         pos = e.scenePos()
@@ -444,12 +547,22 @@ class CableItem(_RouteItem):
         self.setZValue(20)
 
     def route(self):
+        return list(self.panel.cable_path(self.obj))
+
+    def boundingRect(self) -> QRectF:
         pts = list(self.panel.cable_path(self.obj))
-        # incluye el abanico para la caja envolvente
+        # incluye el abanico y las colas sueltas para la caja envolvente
         for i in range(len(self.obj.conductor_colors)):
             for side in ("A", "B"):
                 pts += self.panel.breakout_path(self.obj, i, side)
-        return pts
+                pts += self.panel.free_tail(self.obj, i, side)
+        if not pts:
+            return QRectF()
+        xs = [x for x, _ in pts]
+        ys = [y for _, y in pts]
+        m = D.CABLE_W + 12
+        return QRectF(min(xs) - m, min(ys) - m, max(xs) - min(xs) + 2 * m,
+                      max(ys) - min(ys) + 2 * m)
 
     def shape(self) -> QPainterPath:
         pts = self.panel.cable_path(self.obj)
@@ -479,10 +592,131 @@ class CableItem(_RouteItem):
     def _width(self) -> float:
         return D.CABLE_W
 
+    # arrastrar la chaqueta mueve el cable entero (los bornes quedan)
+    def drag_by(self, d: dict, dx: float, dy: float) -> None:
+        dx, dy = _snap(dx, 1.0), _snap(dy, 1.0)
+        done = d.setdefault("done", (0.0, 0.0))
+        self.panel.move_cable(self.obj, dx - done[0], dy - done[1])
+        d["done"] = (dx, dy)
+
+    def finish_drag(self) -> None:
+        pass
+
+    # puntas de los conductores: se arrastran hasta un borne
+    def _rebuild_handles(self):
+        super()._rebuild_handles()
+        sc = self.scene()
+        for t in getattr(self, "_tips", []):
+            if sc is not None and t.scene() is sc:
+                sc.removeItem(t)
+        self._tips = []
+        if not self.isSelected() or sc is None:
+            return
+        for i in range(len(self.obj.conductor_colors)):
+            for side in ("A", "B"):
+                t = TipHandle(self, i, side)
+                sc.addItem(t)
+                self._tips.append(t)
+        self._place_handles()
+
+    def _place_handles(self):
+        super()._place_handles()
+        for t in getattr(self, "_tips", []):
+            t.place()
+
+    def tip_pos(self, idx: int, side: str):
+        pr = self.obj.end(idx, side)
+        if pr is not None:
+            return self.panel.pad_pos(pr)
+        tail = self.panel.free_tail(self.obj, idx, side)
+        return tail[-1] if tail else None
+
     def paint(self, p, opt, widget=None):
         p.setRenderHint(QPainter.Antialiasing, True)
         D.paint_cable(p, self.panel, self.obj, state=self.state,
                       selected=self.isSelected())
+
+
+class TipHandle(QGraphicsItem):
+    """Punta de un conductor de cable: se arrastra hasta un borne para
+    aterrizarlo; soltada lejos de un borne lo deja suelto."""
+
+    R = 6.5   # px
+
+    def __init__(self, owner: "CableItem", idx: int, side: str):
+        super().__init__()
+        self.owner = owner
+        self.idx = idx
+        self.side = side
+        self.setFlags(QGraphicsItem.ItemIgnoresTransformations)
+        self.setZValue(55)
+        self.setCursor(Qt.PointingHandCursor)
+        self.setAcceptedMouseButtons(Qt.LeftButton)
+        code = owner.obj.conductor_colors[idx]
+        self.setToolTip(_tr("Conductor {0} ({1}), end {2}: drag it onto a "
+                            "terminal").format(idx + 1, code, side))
+        self._drag = False
+
+    def place(self):
+        pos = self.owner.tip_pos(self.idx, self.side)
+        self.setVisible(pos is not None)
+        if pos is not None and not self._drag:
+            self.setPos(*pos)
+
+    def boundingRect(self) -> QRectF:
+        r = self.R + 2
+        return QRectF(-r, -r, 2 * r, 2 * r)
+
+    def paint(self, p, opt, widget=None):
+        p.setRenderHint(QPainter.Antialiasing, True)
+        code = self.owner.obj.conductor_colors[self.idx]
+        landed = self.owner.obj.end(self.idx, self.side) is not None
+        p.setPen(QPen(QColor("#00b0ff" if not landed else "#2e7d32"), 2))
+        p.setBrush(QColor(D.wire_color_hex(code)))
+        p.drawEllipse(QPointF(0, 0), self.R, self.R)
+
+    def mousePressEvent(self, e):
+        self._drag = True
+        e.accept()
+
+    def mouseMoveEvent(self, e):
+        sc = self.scene()
+        pos = e.scenePos()
+        pad = sc.pad_at(pos) if isinstance(sc, InstallScene) else None
+        if pad is not None:
+            pp = sc.panel.pad_pos(pad)
+            if pp is not None:
+                pos = QPointF(*pp)
+        self.setPos(pos)
+        if isinstance(sc, InstallScene):
+            start = sc.panel._fan_start(self.owner.obj, self.idx, self.side)
+            path = QPainterPath()
+            if start is not None:
+                path.moveTo(QPointF(*start))
+                path.lineTo(pos)
+            sc._rubber.setPath(path)
+            sc.status.emit(sc.panel.pad_label(pad) if pad is not None
+                           else _tr("Drop it on a terminal"))
+
+    def mouseReleaseEvent(self, e):
+        self._drag = False
+        sc = self.scene()
+        if not isinstance(sc, InstallScene):
+            return
+        sc._rubber.setPath(QPainterPath())
+        pad = sc.pad_at(e.scenePos())
+        c = self.owner.obj
+        if pad is not None:
+            sc.land_end(c, self.idx, self.side, pad)
+        elif c.end(self.idx, self.side) is not None:
+            start = sc.panel.pad_pos(c.end(self.idx, self.side))
+            if start is not None and math.dist(
+                    start, (e.scenePos().x(), e.scenePos().y())) > 8:
+                sc.unland_end(c, self.idx, self.side)
+            else:
+                self.place()
+        else:
+            self.place()
 
 
 class _EndRoute:
@@ -537,6 +771,12 @@ class ConductorItem(_RouteItem):
     def _route_index_to_points(self, seg_index: int) -> int:
         # la ruta es [chaqueta, salida del abanico, quiebres…, borne]
         return max(0, seg_index - 1)
+
+    def fixed_head(self) -> int:
+        return 2
+
+    def begin_drag(self) -> None:
+        self.obj.materialize()
 
     def handle_moved(self, index, pos):
         self.obj.materialize()
@@ -781,6 +1021,45 @@ class InstallScene(QGraphicsScene):
         if self._drc is not None:
             self._drc.update()
         self.changed.emit()
+
+    def route_dragging(self, item) -> None:
+        """Durante el arrastre: repinta lo que depende de esa ruta."""
+        obj = getattr(item.obj, "cable", item.obj)
+        if isinstance(obj, PanelCable):
+            for it in self._items.values():
+                if (it is not item and isinstance(it, (CableItem, ConductorItem))
+                        and getattr(it.obj, "cable", it.obj) is obj):
+                    it.prepareGeometryChange()
+                    it._place_handles()
+                    it.update()
+
+    def land_end(self, c: PanelCable, idx: int, side: str,
+                 pad: PadRef) -> None:
+        key = f"{idx}:{side}"
+        c.ends[key] = PadRef(pad.device, pad.pin)
+        c.auto_ends = [k for k in c.auto_ends if k != key]
+        c.end_points.pop(key, None)
+        self._after_land(c)
+        self.status.emit(_tr("{0} conductor {1} ({2}) → {3}").format(
+            c.ref, idx + 1, c.conductor_colors[idx], self.panel.pad_label(pad)))
+
+    def unland_end(self, c: PanelCable, idx: int, side: str) -> None:
+        key = f"{idx}:{side}"
+        c.ends.pop(key, None)
+        c.auto_ends = [k for k in c.auto_ends if k != key]
+        c.end_points.pop(key, None)
+        self._after_land(c)
+
+    def _after_land(self, c: PanelCable) -> None:
+        def later():
+            self.refresh_object(c)
+            it = self._items.get(c.id)
+            if it is not None:
+                it._rebuild_handles()
+            self.changed.emit()
+            self.selection_info.emit(c)
+        # se difiere: la punta que se suelta se borra al reconstruir
+        QTimer.singleShot(0, later)
 
     def route_edited(self, item) -> None:
         obj = item.obj

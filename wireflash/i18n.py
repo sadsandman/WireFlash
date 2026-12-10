@@ -117,6 +117,12 @@ _INSTALLSCENE_LABELS = (
     QT_TRANSLATE_NOOP("installscene", "Cancelled"),
     QT_TRANSLATE_NOOP("installscene", "Click on a terminal"),
     QT_TRANSLATE_NOOP("installscene", "Landing finished"),
+    QT_TRANSLATE_NOOP("installscene",
+                      "Drag to move the bend · double click removes it"),
+    QT_TRANSLATE_NOOP("installscene", "Conductor {0} ({1}), end {2}: drag it "
+                      "onto a terminal"),
+    QT_TRANSLATE_NOOP("installscene", "Drop it on a terminal"),
+    QT_TRANSLATE_NOOP("installscene", "{0} conductor {1} ({2}) → {3}"),
     QT_TRANSLATE_NOOP("installscene", "{0} end {1}: click the terminal for "
                       "conductor {2} ({3}) · Esc ends"),
 )

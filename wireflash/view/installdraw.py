@@ -633,6 +633,14 @@ def paint_cable(p: QPainter, panel: Panel, c: PanelCable, *,
         for side in ("A", "B"):
             seg = panel.breakout_path(c, i, side)
             if len(seg) < 2:
+                # conductor suelto: cola corta con la punta marcada
+                tail = panel.free_tail(c, i, side)
+                if len(tail) >= 2:
+                    col = QColor(wire_color_hex(code))
+                    _stroke(p, rounded_path(tail, 2.0), col, w)
+                    p.setPen(QPen(QColor("#212121"), 0.3))
+                    p.setBrush(col)
+                    p.drawEllipse(QPointF(*tail[-1]), w * 0.9, w * 0.9)
                 continue
             # sale de la chaqueta en abanico y sigue sus quiebres
             _stroke(p, rounded_path(seg, 3.0),

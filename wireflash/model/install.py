@@ -880,6 +880,33 @@ class Panel:
                                box_b=self._device_box(pr),
                                shift=sgn * rel * 2.5)
 
+    FREE_TAIL = 16.0     # largo (mm) de un conductor suelto fuera de la chaqueta
+
+    def free_tail(self, c: PanelCable, idx: int,
+                  side: str) -> list[tuple[float, float]]:
+        """Conductor sin borne: cola corta que sale de la chaqueta en
+        abanico; su punta se arrastra hasta el borne para aterrizarlo."""
+        if c.end(idx, side) is not None:
+            return []
+        je = self._jacket_end(c, side)
+        start = self._fan_start(c, idx, side)
+        if je is None or start is None:
+            return []
+        end, (vx, vy) = je
+        rank, k = self._fan_rank(c, idx, side)
+        o = (rank - (max(1, k) - 1) / 2) * 6.0     # puntas bien separadas
+        tip = (start[0] + vx * self.FREE_TAIL - vy * o,
+               start[1] + vy * self.FREE_TAIL + vx * o)
+        return [end, start, tip]
+
+    def move_cable(self, c: PanelCable, dx: float, dy: float) -> None:
+        """Desplaza la chaqueta y los quiebres propios de sus conductores
+        (los bornes no se mueven)."""
+        c.points = [[round(x + dx, 2), round(y + dy, 2)] for x, y in c.points]
+        for k, pts in c.end_points.items():
+            c.end_points[k] = [[round(x + dx, 2), round(y + dy, 2)]
+                               for x, y in pts]
+
     def breakout_path(self, c: PanelCable, idx: int,
                       side: str) -> list[tuple[float, float]]:
         """Tramo de un conductor desde el extremo de la chaqueta a su borne
