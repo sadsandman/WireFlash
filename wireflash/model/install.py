@@ -98,9 +98,19 @@ class Footprint:
     # excepciones por pin (ver model/terminals.PadSpec)
     spec: dict = field(default_factory=dict)
     pad_specs: dict = field(default_factory=dict)  # pin -> dict
+    # montaje: "din" (riel DIN), "plate" (atornillado a la plancha),
+    # "wall" (pared del gabinete: prensaestopas, pasamuros) o "" (sin dato)
+    mount: str = ""
 
     def is_empty(self) -> bool:
         return self.width <= 0 or self.height <= 0
+
+    def din_mountable(self) -> bool:
+        """¿Se encaja en un riel DIN? Sin dato, solo los componentes con
+        huella física propia (los conectores de arnés no)."""
+        if self.mount:
+            return self.mount == "din"
+        return bool(self.spec or self.pad_specs or self.pads)
 
     def pad_spec(self, pin) -> PadSpec:
         base = PadSpec.from_dict(self.spec)
@@ -111,6 +121,8 @@ class Footprint:
         d: dict = {"width": self.width, "height": self.height}
         if self.image:
             d["image"] = self.image
+        if self.mount:
+            d["mount"] = self.mount
         if self.pads:
             d["pads"] = {str(k): [float(v[0]), float(v[1])]
                          for k, v in self.pads.items()}
@@ -144,7 +156,8 @@ class Footprint:
                    image=str(d.get("image", "") or ""), pads=pads,
                    bridges=bridges, spec=dict(spec),
                    pad_specs={str(k): dict(v) for k, v in pss.items()
-                              if isinstance(v, dict)})
+                              if isinstance(v, dict)},
+                   mount=str(d.get("mount", "") or ""))
 
     # ----- huella genérica ------------------------------------------
     @staticmethod
@@ -172,7 +185,8 @@ class Footprint:
         return Footprint(width=w, height=h, image=self.image, pads=pads,
                          bridges=[list(g) for g in self.bridges],
                          spec=dict(self.spec),
-                         pad_specs={k: dict(v) for k, v in self.pad_specs.items()})
+                         pad_specs={k: dict(v) for k, v in self.pad_specs.items()},
+                         mount=self.mount)
 
 
 # ===================================================================

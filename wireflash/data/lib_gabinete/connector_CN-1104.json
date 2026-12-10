@@ -66,6 +66,7 @@
       "awg_from": "24",
       "awg_to": "12",
       "max_entries": 1
-    }
+    },
+    "mount": "din"
   }
 }

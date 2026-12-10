@@ -1127,6 +1127,9 @@ class InstallScene(QGraphicsScene):
     def rail_snap_y(self, dev: PanelDevice, x: float, y: float) -> float:
         """Si el equipo queda sobre un riel DIN horizontal, centra su
         altura en el riel (como al encajarlo)."""
+        # solo los equipos de riel DIN se encajan (un conector de arnés no)
+        if not dev.footprint.din_mountable():
+            return y
         _, h = dev.size()
         w, _ = dev.size()
         cy = y + h / 2
