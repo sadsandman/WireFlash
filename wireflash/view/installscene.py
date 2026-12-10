@@ -485,6 +485,83 @@ class CableItem(_RouteItem):
                       selected=self.isSelected())
 
 
+class _EndRoute:
+    """Vista de los quiebres de un conductor de cable (``end_points``) con
+    la interfaz de un hilo para reusar las asas de edición."""
+
+    def __init__(self, panel: Panel, cable: PanelCable, idx: int, side: str):
+        self.panel = panel
+        self.cable = cable
+        self.idx = idx
+        self.side = side
+        self.key = f"{idx}:{side}"
+
+    @property
+    def id(self) -> str:
+        return f"{self.cable.id}#{self.key}"
+
+    @property
+    def step(self) -> str:
+        return self.cable.step
+
+    @property
+    def points(self) -> list:
+        if self.key in self.cable.end_points:
+            return self.cable.end_points[self.key]
+        return self.panel.auto_breakout(self.cable, self.idx, self.side)
+
+    def materialize(self) -> None:
+        """Al editarlo a mano, los quiebres automáticos pasan a ser propios."""
+        if self.key not in self.cable.end_points:
+            self.cable.end_points[self.key] = [
+                list(p) for p in
+                self.panel.auto_breakout(self.cable, self.idx, self.side)]
+
+
+class ConductorItem(_RouteItem):
+    """Tramo de un conductor desde la chaqueta hasta su borne: se dibuja con
+    el cable; este item solo permite seleccionarlo y editar sus quiebres."""
+
+    def __init__(self, panel: Panel, cable: PanelCable, idx: int, side: str):
+        super().__init__(_EndRoute(panel, cable, idx, side))
+        self.panel = panel
+        self.setZValue(40)
+
+    def route(self):
+        return self.panel.breakout_path(self.obj.cable, self.obj.idx,
+                                        self.obj.side)
+
+    def _width(self) -> float:
+        return D.wire_width(self.obj.cable.gauge) + 2
+
+    def _route_index_to_points(self, seg_index: int) -> int:
+        # la ruta es [chaqueta, salida del abanico, quiebres…, borne]
+        return max(0, seg_index - 1)
+
+    def handle_moved(self, index, pos):
+        self.obj.materialize()
+        super().handle_moved(index, pos)
+
+    def remove_point(self, index):
+        self.obj.materialize()
+        super().remove_point(index)
+
+    def mouseDoubleClickEvent(self, e):
+        self.obj.materialize()
+        super().mouseDoubleClickEvent(e)
+
+    def paint(self, p, opt, widget=None):
+        if not self.isSelected():
+            return
+        pts = self.route()
+        if len(pts) < 2:
+            return
+        p.setRenderHint(QPainter.Antialiasing, True)
+        p.setPen(QPen(QColor(0, 176, 255, 150), self._width() + 2,
+                      Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+        p.drawPath(D.rounded_path(pts, 3.0))
+
+
 # ===================================================================
 #  Escena
 # ===================================================================
@@ -564,6 +641,7 @@ class InstallScene(QGraphicsScene):
     selection_info = Signal(object)    # objeto del modelo seleccionado o None
     status = Signal(str)               # mensajes para la barra de estado
     context_requested = Signal(object)  # QPoint de pantalla (menú contextual)
+    landing_changed = Signal(bool)     # aterrizando conductores con clic
 
     TOOL_SELECT = "select"
     TOOL_WIRE = "wire"
@@ -578,6 +656,10 @@ class InstallScene(QGraphicsScene):
         # valores por defecto de los hilos nuevos (los fija el widget)
         self.wire_defaults = {"color": "BK", "gauge": "14", "terminal": ""}
         self.default_step = ""
+        # hilos sin quiebres: se enrutan solos en ángulo recto / canaleta
+        self.auto_route = True
+        # aterrizar conductores de un cable con clic: [(cable, idx, lado), …]
+        self._land_queue: list = []
         self._items: dict[str, QGraphicsItem] = {}
         self._drawing: dict | None = None
         self._jumper_start: PadRef | None = None
@@ -610,6 +692,7 @@ class InstallScene(QGraphicsScene):
             self._add(w.id, WireItem(self.panel, w))
         for c in self.panel.cables:
             self._add(c.id, CableItem(self.panel, c))
+            self._add_conductors(c)
         for j in self.panel.jumpers:
             self._add(j.id, JumperItem(self.panel, j))
         self._drc = DrcOverlay(self.panel)
@@ -630,6 +713,21 @@ class InstallScene(QGraphicsScene):
     def _add(self, key: str, item: QGraphicsItem) -> None:
         self._items[key] = item
         self.addItem(item)
+
+    def _add_conductors(self, c: PanelCable) -> None:
+        """Un item por cada extremo de conductor aterrizado (quiebres)."""
+        for k in [k for k, it in self._items.items()
+                  if isinstance(it, ConductorItem) and it.obj.cable is c]:
+            it = self._items.pop(k)
+            for h in it._handles:
+                if h.scene() is self:
+                    self.removeItem(h)
+            self.removeItem(it)
+        for i in range(len(c.conductor_colors)):
+            for side in ("A", "B"):
+                if c.end(i, side) is not None:
+                    ci = ConductorItem(self.panel, c, i, side)
+                    self._add(ci.obj.id, ci)
 
     def item_for(self, obj_id: str):
         return self._items.get(obj_id)
@@ -685,8 +783,17 @@ class InstallScene(QGraphicsScene):
         self.changed.emit()
 
     def route_edited(self, item) -> None:
+        obj = item.obj
+        if isinstance(obj, _EndRoute):
+            obj = obj.cable
+        # la chaqueta y sus conductores se repintan juntos
+        if isinstance(obj, PanelCable):
+            for it in self._items.values():
+                if (it is not item and isinstance(it, (CableItem, ConductorItem))
+                        and getattr(it.obj, "cable", it.obj) is obj):
+                    it.refresh()
         self.changed.emit()
-        self.selection_info.emit(item.obj)
+        self.selection_info.emit(obj)
 
     def carry_devices(self, devices, dx: float, dy: float) -> None:
         """Mueve los equipos montados junto con su riel."""
@@ -762,9 +869,17 @@ class InstallScene(QGraphicsScene):
         out = []
         for it in self.selectedItems():
             obj = getattr(it, "obj", None)
-            if obj is not None:
+            if isinstance(obj, _EndRoute):
+                obj = obj.cable
+            if obj is not None and not any(o is obj for o in out):
                 out.append(obj)
         return out
+
+    def selected_conductors(self) -> list:
+        """(cable, índice, lado) de los conductores seleccionados."""
+        return [(it.obj.cable, it.obj.idx, it.obj.side)
+                for it in self.selectedItems()
+                if isinstance(it, ConductorItem)]
 
     def select_object(self, obj_id: str) -> None:
         self.clearSelection()
@@ -790,6 +905,7 @@ class InstallScene(QGraphicsScene):
         if cab not in self.panel.cables:
             self.panel.add_cable(cab)
         self._add(cab.id, CableItem(self.panel, cab))
+        self._add_conductors(cab)
         self.apply_step()
         self._update_used()
         self._update_rect()
@@ -829,6 +945,8 @@ class InstallScene(QGraphicsScene):
 
     def refresh_object(self, obj) -> None:
         """Repinta tras editar propiedades del objeto."""
+        if isinstance(obj, PanelCable) and obj in self.panel.cables:
+            self._add_conductors(obj)
         it = self._items.get(getattr(obj, "id", ""))
         if it is not None and hasattr(it, "refresh"):
             it.refresh()
@@ -839,8 +957,98 @@ class InstallScene(QGraphicsScene):
         self._update_used()
         self.update()
 
+    # ----- aterrizar conductores con clic ---------------------------------
+    def start_landing(self, cable: PanelCable, side: str,
+                      first: int = 0) -> None:
+        """Clic en bornes para aterrizar los conductores ``first``… del lado
+        ``side`` en orden; Esc o clic derecho termina."""
+        n = len(cable.conductor_colors)
+        self._land_queue = [(cable, i, side) for i in range(first, n)]
+        self._prompt_landing()
+
+    def stop_landing(self) -> None:
+        if self._land_queue:
+            self._land_queue = []
+            self.status.emit(_tr("Landing finished"))
+            self.landing_changed.emit(False)
+
+    def is_landing(self) -> bool:
+        return bool(self._land_queue)
+
+    def _prompt_landing(self) -> None:
+        if not self._land_queue:
+            self.landing_changed.emit(False)
+            return
+        c, i, side = self._land_queue[0]
+        self.landing_changed.emit(True)
+        self.status.emit(_tr("{0} end {1}: click the terminal for conductor "
+                             "{2} ({3}) · Esc ends").format(
+            c.ref, side, i + 1, c.conductor_colors[i]))
+
+    def _land_next(self, pad: PadRef) -> None:
+        c, i, side = self._land_queue.pop(0)
+        key = f"{i}:{side}"
+        c.ends[key] = PadRef(pad.device, pad.pin)
+        c.auto_ends = [k for k in c.auto_ends if k != key]
+        c.end_points.pop(key, None)
+        self.refresh_object(c)
+        self.changed.emit()
+        self.selection_info.emit(c)
+        self._prompt_landing()
+
+    def reroute_selected(self) -> int:
+        """Enrutado automático de los hilos y conductores seleccionados (o
+        de todos los conductores de los cables seleccionados)."""
+        n = 0
+        conds = self.selected_conductors()
+        for it in self.selectedItems():
+            obj = getattr(it, "obj", None)
+            if isinstance(obj, PanelWire):
+                obj.points = self.panel.auto_route_wire(obj)
+                n += 1
+            elif isinstance(obj, PanelCable):
+                obj.end_points.clear()
+                n += 1
+        for c, i, side in conds:
+            c.end_points.pop(f"{i}:{side}", None)
+            n += 1
+        if n:
+            self._refresh_routes()
+        return n
+
+    def straighten_selected(self) -> int:
+        """Quita los quiebres (tramo recto) de lo seleccionado."""
+        n = 0
+        for it in self.selectedItems():
+            obj = getattr(it, "obj", None)
+            if isinstance(obj, PanelWire):
+                obj.points = []
+                n += 1
+            elif isinstance(obj, PanelCable):
+                for i in range(len(obj.conductor_colors)):
+                    for side in ("A", "B"):
+                        if obj.end(i, side) is not None:
+                            obj.end_points[f"{i}:{side}"] = []
+                n += 1
+        for c, i, side in self.selected_conductors():
+            c.end_points[f"{i}:{side}"] = []
+            n += 1
+        if n:
+            self._refresh_routes()
+        return n
+
+    def _refresh_routes(self) -> None:
+        for it in self._items.values():
+            if isinstance(it, _RouteItem):
+                it._rebuild_handles()
+                it.refresh()
+        self.changed.emit()
+        sel = self.selected_objects()
+        self.selection_info.emit(sel[0] if len(sel) == 1 else None)
+
     # ----- herramienta Hilo ------------------------------------------------
     def set_tool(self, tool: str) -> None:
+        self.stop_landing()
         self.cancel_drawing()
         self._jumper_start = None
         self.tool = tool
@@ -950,6 +1158,18 @@ class InstallScene(QGraphicsScene):
             self.status.emit(_tr("Cancelled"))
             e.accept()
             return
+        if self._land_queue and e.button() == Qt.RightButton:
+            self.stop_landing()
+            e.accept()
+            return
+        if self._land_queue and e.button() == Qt.LeftButton:
+            pad = self.pad_at(e.scenePos())
+            if pad is None:
+                self.status.emit(_tr("Click on a terminal"))
+                return
+            self._land_next(pad)
+            e.accept()
+            return
         if self.tool == self.TOOL_JUMPER and e.button() == Qt.LeftButton:
             pad = self.pad_at(e.scenePos())
             if pad is None:
@@ -1028,6 +1248,8 @@ class InstallScene(QGraphicsScene):
                       terminal_a=self.wire_defaults.get("terminal", ""),
                       terminal_b=self.wire_defaults.get("terminal", ""),
                       step=self.default_step)
+        if not w.points and self.auto_route:
+            w.points = self.panel.auto_route_wire(w)
         self.panel.add_wire(w)
         self._add(w.id, WireItem(self.panel, w))
         self.apply_step()
@@ -1047,6 +1269,10 @@ class InstallScene(QGraphicsScene):
         super().mouseDoubleClickEvent(e)
 
     def keyPressEvent(self, e):
+        if self._land_queue and e.key() == Qt.Key_Escape:
+            self.stop_landing()
+            e.accept()
+            return
         if self._jumper_start is not None and e.key() == Qt.Key_Escape:
             self.cancel_drawing()
             e.accept()

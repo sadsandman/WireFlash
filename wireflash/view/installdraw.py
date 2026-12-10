@@ -634,12 +634,10 @@ def paint_cable(p: QPainter, panel: Panel, c: PanelCable, *,
             seg = panel.breakout_path(c, i, side)
             if len(seg) < 2:
                 continue
-            # pequeño codo para que no salgan todos del mismo punto
-            (x0, y0), (x1, y1) = seg
-            mid = (x0, y1) if abs(y1 - y0) > abs(x1 - x0) else (x1, y0)
-            _stroke(p, rounded_path([(x0, y0), mid, (x1, y1)], 3.0),
+            # sale de la chaqueta en abanico y sigue sus quiebres
+            _stroke(p, rounded_path(seg, 3.0),
                     QColor(wire_color_hex(code)), w)
-            paint_terminal(p, (x1, y1), mid, c.terminal_at(i, side), w)
+            paint_terminal(p, seg[-1], seg[-2], c.terminal_at(i, side), w)
     path = rounded_path(pts, 14.0)
     if selected:
         p.setPen(QPen(QColor(0, 176, 255, 140), CABLE_W + 4, Qt.SolidLine,

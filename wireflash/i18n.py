@@ -116,6 +116,9 @@ _INSTALLSCENE_LABELS = (
     QT_TRANSLATE_NOOP("installscene", "Jumper {0}: {1} → {2}"),
     QT_TRANSLATE_NOOP("installscene", "Cancelled"),
     QT_TRANSLATE_NOOP("installscene", "Click on a terminal"),
+    QT_TRANSLATE_NOOP("installscene", "Landing finished"),
+    QT_TRANSLATE_NOOP("installscene", "{0} end {1}: click the terminal for "
+                      "conductor {2} ({3}) · Esc ends"),
 )
 
 # etiquetas de las hojas de armado (modo Armado y export), traducidas vía el

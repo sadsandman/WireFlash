@@ -417,6 +417,9 @@ class PanelCable:
     # y excepciones por extremo ("<idx>:A|B" -> PN)
     terminal: str = ""
     end_terminals: dict = field(default_factory=dict)
+    # quiebres de cada conductor entre la chaqueta y su borne
+    # ("<idx>:A|B" -> [[x, y], …]); sin clave = enrutado automático
+    end_points: dict = field(default_factory=dict)
     step: str = ""
     id: str = field(default_factory=_new_id)
 
@@ -444,6 +447,10 @@ class PanelCable:
         d["ends"] = ends
         d["points"] = [[float(p[0]), float(p[1])]
                        for p in d.get("points", []) if len(p) >= 2]
+        d["end_points"] = {
+            str(k): [[float(p[0]), float(p[1])] for p in (v or [])
+                     if len(p) >= 2]
+            for k, v in (d.get("end_points") or {}).items()}
         return cls(**d)
 
 
@@ -659,16 +666,237 @@ class Panel:
             return w.length_mm
         return _round_up(self.measured_length(w) + self.slack_mm)
 
+    # ----- enrutado ----------------------------------------------------
+    def pad_exit(self, pr: PadRef) -> Optional[tuple[float, float]]:
+        """Dirección por la que sale un hilo del borne: hacia el borde del
+        equipo más cercano al borne (arriba/abajo o izquierda/derecha)."""
+        d = self.device(pr.device)
+        pos = self.pad_pos(pr)
+        if d is None or pos is None:
+            return None
+        w, h = d.size()
+        dx = (pos[0] - (d.x + w / 2)) / max(w, 1e-6)
+        dy = (pos[1] - (d.y + h / 2)) / max(h, 1e-6)
+        if abs(dy) >= abs(dx):
+            return (0.0, -1.0) if dy < 0 else (0.0, 1.0)
+        return (-1.0, 0.0) if dx < 0 else (1.0, 0.0)
+
+    def _ducts(self) -> list:
+        return [r for r in self.rails if r.kind == "duct"]
+
+    def auto_route(self, a: tuple[float, float], b: tuple[float, float],
+                   dir_a=None, dir_b=None, *, lane: int = 0,
+                   use_ducts: bool = True, box_a=None,
+                   box_b=None, shift: float = 0.0) -> list[list[float]]:
+        """Quiebres en ángulo recto para ir de ``a`` a ``b``. Si hay una
+        canaleta conveniente el recorrido sale del borne, corre por la
+        canaleta y entra al otro borne, como se cablea un tablero; si no,
+        sale perpendicular de cada borne y se une con un tramo recto.
+        ``dir_*`` es la salida del borne y ``box_*`` el contorno de su
+        equipo (x0, y0, x1, y1): si hay que ir al lado contrario de la
+        salida, el hilo sale, rodea el equipo y sigue. ``lane`` separa los
+        hilos que comparten canaleta."""
+        # los rodeos de varios hilos se separan según su carril
+        spread = (lane % 5) * 1.6
+        STUB = 8.0 + spread
+        CLEAR = 5.0 + spread
+
+        def manhattan(pts):
+            return sum(abs(pts[i][0] - pts[i + 1][0])
+                       + abs(pts[i][1] - pts[i + 1][1])
+                       for i in range(len(pts) - 1))
+
+        def leg_h(p, d, box, ty, toward_x):
+            """De un borne a la línea horizontal y = ty (en vertical)."""
+            px, py = p
+            if d is None or d[0] != 0 or (ty - py) * d[1] >= 0:
+                return [(px, ty)]
+            sy = py + d[1] * STUB
+            if box is not None:
+                left, right = box[0] - CLEAR, box[2] + CLEAR
+                sx = left if abs(toward_x - left) <= abs(toward_x - right) \
+                    else right
+            else:
+                sx = px + CLEAR * 2
+            return [(px, sy), (sx, sy), (sx, ty)]
+
+        def leg_v(p, d, box, tx, toward_y):
+            """De un borne a la línea vertical x = tx (en horizontal)."""
+            px, py = p
+            if d is None or d[1] != 0 or (tx - px) * d[0] >= 0:
+                if d is not None and d[1] != 0:
+                    sy = py + d[1] * STUB
+                    return [(px, sy), (tx, sy)]
+                return [(tx, py)]
+            sx = px + d[0] * STUB
+            if box is not None:
+                top, bot = box[1] - CLEAR, box[3] + CLEAR
+                sy = top if abs(toward_y - top) <= abs(toward_y - bot) else bot
+            else:
+                sy = py + CLEAR * 2
+            return [(sx, py), (sx, sy), (tx, sy)]
+
+        ax, ay = a
+        bx, by = b
+        cands = []
+        # directo: cada borne sale por su lado y se unen por un tramo
+        vert = ((dir_a is None or dir_a[0] == 0)
+                and (dir_b is None or dir_b[0] == 0))
+        if vert:
+            if dir_a and dir_b and dir_a == dir_b:
+                ym = (min(ay, by) - STUB if dir_a[1] < 0
+                      else max(ay, by) + STUB)
+            elif dir_a and not dir_b:
+                ym = by
+            elif dir_b and not dir_a:
+                ym = ay
+            else:
+                ym = (ay + by) / 2 + shift
+            bends = (leg_h(a, dir_a, box_a, ym, bx)
+                     + leg_h(b, dir_b, box_b, ym, ax)[::-1])
+        else:
+            xm = (ax + bx) / 2 + shift
+            bends = (leg_v(a, dir_a, box_a, xm, by)
+                     + leg_v(b, dir_b, box_b, xm, ay)[::-1])
+        cands.append((manhattan([a, *bends, b]), bends))
+        if use_ducts:
+            for r in self._ducts():
+                off = ((lane % 7) - 3) * min(2.5, r.thickness / 8)
+                if r.vertical:
+                    xd = r.axis() + off
+                    if not (r.y - 5 <= ay <= r.y + r.length + 5
+                            and r.y - 5 <= by <= r.y + r.length + 5):
+                        continue
+                    bends = (leg_v(a, dir_a, box_a, xd, by)
+                             + leg_v(b, dir_b, box_b, xd, ay)[::-1])
+                else:
+                    yd = r.axis() + off
+                    if not (r.x - 5 <= ax <= r.x + r.length + 5
+                            and r.x - 5 <= bx <= r.x + r.length + 5):
+                        continue
+                    bends = (leg_h(a, dir_a, box_a, yd, bx)
+                             + leg_h(b, dir_b, box_b, yd, ax)[::-1])
+                # por la canaleta se prefiere aunque sea algo más largo
+                cands.append((manhattan([a, *bends, b]) * 0.55, bends))
+        best = min(cands, key=lambda c: c[0])[1]
+        return _clean_bends(a, best, b)
+
+    def _device_box(self, pr: PadRef):
+        """Contorno del equipo del borne, extendido a los vecinos pegados de
+        la misma fila (una tira de borneras se rodea entera)."""
+        d = self.device(pr.device)
+        if d is None:
+            return None
+        w, h = d.size()
+        x0, y0, x1, y1 = d.x, d.y, d.x + w, d.y + h
+        grown = True
+        while grown:
+            grown = False
+            for o in self.devices:
+                ow, oh = o.size()
+                ox0, oy0, ox1, oy1 = o.x, o.y, o.x + ow, o.y + oh
+                if min(y1, oy1) - max(y0, oy0) <= 0.5:
+                    continue
+                touching = ox0 <= x1 + 1.5 and ox1 >= x0 - 1.5
+                if touching and (ox0 < x0 or ox1 > x1):
+                    x0, x1 = min(x0, ox0), max(x1, ox1)
+                    y0, y1 = min(y0, oy0), max(y1, oy1)
+                    grown = True
+        return (x0, y0, x1, y1)
+
+    def auto_route_wire(self, w: PanelWire) -> list[list[float]]:
+        pa, pb = self.pad_pos(w.a), self.pad_pos(w.b)
+        if pa is None or pb is None:
+            return []
+        lane = next((i for i, x in enumerate(self.wires) if x is w),
+                    len(self.wires))
+        return self.auto_route(pa, pb, self.pad_exit(w.a),
+                               self.pad_exit(w.b), lane=lane,
+                               box_a=self._device_box(w.a),
+                               box_b=self._device_box(w.b))
+
+    def _jacket_end(self, c: PanelCable, side: str):
+        """Extremo de la chaqueta y su dirección unitaria (hacia afuera)."""
+        pts = self.cable_path(c)
+        if len(pts) < 2:
+            return None
+        end, prev = (pts[0], pts[1]) if side == "A" else (pts[-1], pts[-2])
+        vx, vy = end[0] - prev[0], end[1] - prev[1]
+        n = math.hypot(vx, vy) or 1.0
+        return end, (vx / n, vy / n)
+
+    def _fan_rank(self, c: PanelCable, idx: int, side: str):
+        """Puesto del conductor en el abanico: se ordenan por la posición
+        de su borne a lo ancho de la chaqueta, para que no se crucen."""
+        je = self._jacket_end(c, side)
+        k = len(c.conductor_colors)
+        if je is None:
+            return idx, k
+        _, (vx, vy) = je
+        keys = []
+        for i in range(k):
+            pr = c.end(i, side)
+            pos = self.pad_pos(pr) if pr is not None else None
+            # libres: en su orden, después de los aterrizados
+            keys.append((0, pos[0] * -vy + pos[1] * vx, i) if pos
+                        else (1, 0.0, i))
+        order = sorted(range(k), key=lambda i: keys[i])
+        return order.index(idx), k
+
+    def _fan_start(self, c: PanelCable, idx: int,
+                   side: str) -> Optional[tuple[float, float]]:
+        """Punto donde el conductor sale de la chaqueta: los conductores se
+        abren en abanico, separados en perpendicular al último tramo."""
+        je = self._jacket_end(c, side)
+        if je is None:
+            return None
+        end, (vx, vy) = je
+        rank, k = self._fan_rank(c, idx, side)
+        o = (rank - (max(1, k) - 1) / 2) * 2.2
+        # un poco más allá del corte de la chaqueta y separado en abanico
+        return (end[0] + vx * 4.0 - vy * o, end[1] + vy * 4.0 + vx * o)
+
+    def auto_breakout(self, c: PanelCable, idx: int,
+                      side: str) -> list[list[float]]:
+        pr = c.end(idx, side)
+        start = self._fan_start(c, idx, side)
+        dest = self.pad_pos(pr) if pr is not None else None
+        if start is None or dest is None:
+            return []
+        _, (vx, vy) = self._jacket_end(c, side)
+        d0 = ((0.0, 1.0 if vy > 0 else -1.0) if abs(vy) >= abs(vx)
+              else (1.0 if vx > 0 else -1.0, 0.0))
+        # tramos de cruce escalonados para que no se encimen: el que va más
+        # lejos hacia un lado dobla primero
+        rank, k = self._fan_rank(c, idx, side)
+        rel = rank - (k - 1) / 2
+        dx, dy = dest[0] - start[0], dest[1] - start[1]
+        if d0[0] == 0:
+            sgn = -(1 if dx >= 0 else -1) * (1 if dy >= 0 else -1)
+        else:
+            sgn = -(1 if dy >= 0 else -1) * (1 if dx >= 0 else -1)
+        return self.auto_route(start, dest, d0, self.pad_exit(pr),
+                               lane=idx, use_ducts=False,
+                               box_b=self._device_box(pr),
+                               shift=sgn * rel * 2.5)
+
     def breakout_path(self, c: PanelCable, idx: int,
                       side: str) -> list[tuple[float, float]]:
-        """Tramo de un conductor desde el extremo de la chaqueta a su borne."""
+        """Tramo de un conductor desde el extremo de la chaqueta a su borne
+        (con sus quiebres propios o los automáticos)."""
         pts = self.cable_path(c)
         pr = c.end(idx, side)
         if len(pts) < 2 or pr is None:
             return []
-        start = pts[0] if side == "A" else pts[-1]
         dest = self.pad_pos(pr)
-        return [start, dest] if dest is not None else []
+        start = self._fan_start(c, idx, side)
+        if dest is None or start is None:
+            return []
+        key = f"{idx}:{side}"
+        bends = (c.end_points[key] if key in c.end_points
+                 else self.auto_breakout(c, idx, side))
+        jacket = pts[0] if side == "A" else pts[-1]
+        return [jacket, start] + [tuple(p) for p in bends] + [dest]
 
     def cable_length(self, c: PanelCable) -> float:
         """Longitud del cable: la del diagrama si existe; si no, la chaqueta
@@ -880,6 +1108,41 @@ def apply_part_to_device(part, dev: PanelDevice) -> None:
 # ===================================================================
 #  Jalar cables del diagrama
 # ===================================================================
+def _clean_bends(a, bends, b) -> list[list[float]]:
+    """Quita quiebres repetidos o alineados con sus vecinos."""
+    pts = [tuple(a)] + [tuple(p) for p in bends] + [tuple(b)]
+    out = [pts[0]]
+    for p in pts[1:]:
+        if math.dist(p, out[-1]) > 0.05:
+            out.append(p)
+    changed = True
+    while changed and len(out) > 2:
+        changed = False
+        for i in range(1, len(out) - 1):
+            (x0, y0), (x1, y1), (x2, y2) = out[i - 1], out[i], out[i + 1]
+            if abs((x1 - x0) * (y2 - y1) - (y1 - y0) * (x2 - x1)) < 1e-6:
+                del out[i]
+                changed = True
+                break
+    return [[round(x, 2), round(y, 2)] for x, y in out[1:-1]]
+
+
+def cable_from_part(panel: Panel, part, at: tuple[float, float]) -> PanelCable:
+    """Cable de librería colocado directo en la plancha (sin diagrama): la
+    chaqueta empieza en ``at`` y baja 80 mm; los conductores se aterrizan
+    luego borne por borne."""
+    n = 1
+    refs = {c.ref for c in panel.cables}
+    while f"W{n}" in refs:
+        n += 1
+    x, y = at
+    return PanelCable(ref=f"W{n}", part_number=part.part_number,
+                      cable_type=part.type_label(), gauge=part.gauge,
+                      conductor_colors=list(part.conductor_colors),
+                      points=[[round(x, 1), round(y, 1)],
+                              [round(x, 1), round(y + 80.0, 1)]])
+
+
 def pull_cable(panel: Panel, assembly, cable,
                at: tuple[float, float] = (0.0, 0.0)) -> PanelCable:
     """Crea en ``panel`` un ``PanelCable`` a partir del ``Cable`` del

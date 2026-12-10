@@ -66,6 +66,7 @@ from ..model.install import (
     PanelWire,
     Rail,
     apply_part_to_device,
+    cable_from_part,
     device_from_part,
     panel_preset,
     pull_cable,
@@ -293,6 +294,16 @@ class InstallModeWidget(QWidget):
                                          "new wires (from the libraries or "
                                          "free text)"))
         tb.addWidget(self.def_term)
+        self.auto_route = QCheckBox(self.tr("Auto route"))
+        self.auto_route.setChecked(True)
+        self.auto_route.setToolTip(self.tr(
+            "Wires finished without bends are routed at right angles, "
+            "through the duct when there is one. Bends can then be dragged, "
+            "added (double click on the wire) or removed (double click on "
+            "a bend)"))
+        self.auto_route.toggled.connect(
+            lambda on: setattr(self.scene, "auto_route", on))
+        tb.addWidget(self.auto_route)
         for w in (self.def_color, self.def_gauge):
             w.currentIndexChanged.connect(self._sync_wire_defaults)
         self.def_color.editTextChanged.connect(self._sync_wire_defaults)
@@ -575,9 +586,28 @@ class InstallModeWidget(QWidget):
         self.c_ends.verticalHeader().setVisible(False)
         self.c_ends.horizontalHeader().setStretchLastSection(True)
         v.addWidget(self.c_ends, 1)
-        b_land = QPushButton(self.tr("Land ends from the diagram"))
-        b_land.clicked.connect(self._reland_cable)
-        v.addWidget(b_land)
+        click_row = QHBoxLayout()
+        self.c_land_side = QComboBox()
+        self.c_land_side.addItem(self.tr("End A"), "A")
+        self.c_land_side.addItem(self.tr("End B"), "B")
+        self.c_land_btn = QPushButton(self.tr("Land by clicking terminals"))
+        self.c_land_btn.setCheckable(True)
+        self.c_land_btn.setToolTip(self.tr(
+            "Click the terminals on the panel in conductor order (from the "
+            "row selected in the table); Esc or right click ends"))
+        self.c_land_btn.clicked.connect(self._toggle_landing)
+        click_row.addWidget(self.c_land_side)
+        click_row.addWidget(self.c_land_btn, 1)
+        v.addLayout(click_row)
+        b_route = QPushButton(self.tr("Auto route conductors"))
+        b_route.setToolTip(self.tr("Fan the conductors out of the jacket "
+                                   "and route them at right angles (drops "
+                                   "the bends edited by hand)"))
+        b_route.clicked.connect(self.reroute_selected)
+        v.addWidget(b_route)
+        self.c_reland = QPushButton(self.tr("Land ends from the diagram"))
+        self.c_reland.clicked.connect(self._reland_cable)
+        v.addWidget(self.c_reland)
         self.c_step.currentIndexChanged.connect(self._apply_cable_props)
         self.c_len.editingFinished.connect(self._apply_cable_props)
         self.c_term.activated.connect(self._apply_cable_props)
@@ -793,6 +823,9 @@ class InstallModeWidget(QWidget):
         self.scene.selection_info.connect(self._show_props)
         self.scene.status.connect(self.status.emit)
         self.scene.context_requested.connect(self._context_menu)
+        self.scene.landing_changed.connect(self._on_landing_changed)
+        if hasattr(self, "auto_route"):
+            self.scene.auto_route = self.auto_route.isChecked()
         self._sync_wire_defaults()
 
     def _on_scene_changed(self) -> None:
@@ -841,10 +874,16 @@ class InstallModeWidget(QWidget):
         if self.find_component is None or self.ensure_panel() is None:
             return
         part = self.find_component(spec)
+        if part is not None and getattr(part, "kind", "") == "cable":
+            pc = cable_from_part(self.panel, part, (pos.x(), pos.y()))
+            if self.scene.current_step is not None and self.panel.steps:
+                pc.step = self.panel.steps[self.scene.current_step].id
+            self.scene.add_cable(pc)
+            self.status.emit(self.tr(
+                "Cable {0} placed: drag the jacket ends, then 'Land by "
+                "clicking terminals' in its properties").format(pc.ref))
+            return
         if part is None or getattr(part, "kind", "") != "connector":
-            self.status.emit(self.tr("Only connectors / devices can be placed "
-                                     "on the panel; cables are pulled from "
-                                     "the diagram"))
             return
         count = 1
         if QApplication.keyboardModifiers() & Qt.ShiftModifier:
@@ -1432,10 +1471,15 @@ class InstallModeWidget(QWidget):
 
     def _load_cable(self, c: PanelCable) -> None:
         p = self.panel
-        self.c_info.setText(
-            f"<b>{c.ref}</b> · {c.cable_type}<br>"
-            + self.tr("From assembly '{0}' · {1}").format(
-                c.assembly, D.fmt_length(p.cable_length(c))))
+        if c.assembly:
+            origin = self.tr("From assembly '{0}' · {1}").format(
+                c.assembly, D.fmt_length(p.cable_length(c)))
+        else:
+            origin = self.tr("From library ({0}) · {1}").format(
+                c.part_number or "—", D.fmt_length(p.cable_length(c)))
+        self.c_info.setText(f"<b>{c.ref}</b> · {c.cable_type}<br>" + origin)
+        self.c_reland.setEnabled(bool(c.assembly))
+        self.c_land_btn.setChecked(self.scene.is_landing())
         self._refresh_step_combos()
         self.c_step.setCurrentIndex(max(0, self.c_step.findData(c.step)))
         self.c_len.setValue(c.length_mm / 10.0)
@@ -1459,6 +1503,37 @@ class InstallModeWidget(QWidget):
                     self._set_cable_end(i, side, cb.currentData()))
                 self.c_ends.setCellWidget(i, col, cb)
         self.c_ends.resizeColumnToContents(0)
+
+    def _toggle_landing(self, on: bool) -> None:
+        c = getattr(self, "_sel", None)
+        if not on or not isinstance(c, PanelCable):
+            self.scene.stop_landing()
+            self.c_land_btn.setChecked(False)
+            return
+        side = self.c_land_side.currentData() or "A"
+        row = self.c_ends.currentRow()
+        if row < 0:
+            # primer conductor libre de ese lado
+            row = next((i for i in range(len(c.conductor_colors))
+                        if c.end(i, side) is None), 0)
+        self.set_tool("select")
+        self.scene.start_landing(c, side, row)
+        self.view.setFocus()
+
+    def _on_landing_changed(self, on: bool) -> None:
+        self.c_land_btn.setChecked(on)
+        if not on:
+            self.c_ends.clearSelection()
+
+    def reroute_selected(self) -> None:
+        n = self.scene.reroute_selected()
+        if n:
+            self._on_scene_changed()
+            self.status.emit(self.tr("{0} routed automatically").format(n))
+
+    def straighten_selected(self) -> None:
+        if self.scene.straighten_selected():
+            self._on_scene_changed()
 
     def _set_cable_end(self, idx: int, side: str, pr) -> None:
         c = getattr(self, "_sel", None)
@@ -1526,6 +1601,10 @@ class InstallModeWidget(QWidget):
                           lambda: self._ctx_move(routable, None))
             sub.addAction(self.tr("No step"),
                           lambda: self._ctx_move(routable, ""))
+        if any(isinstance(o, (PanelWire, PanelCable)) for o in objs):
+            m.addAction(self.tr("Auto route"), self.reroute_selected)
+            m.addAction(self.tr("Straight (no bends)"),
+                        self.straighten_selected)
         if devs or any(isinstance(o, Rail) for o in objs):
             m.addAction(self.tr("Rotate 90°") + "\tR", self.rotate_selected)
         if devs:
