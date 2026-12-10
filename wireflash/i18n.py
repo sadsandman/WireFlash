@@ -201,6 +201,13 @@ _DRC_LABELS = (
     QT_TRANSLATE_NOOP("drc", "Cable with more conductors than connector "
                       "pins"),
     QT_TRANSLATE_NOOP("drc", "System port without cable"),
+    QT_TRANSLATE_NOOP("drc", "Same gender at both sides of a system port"),
+    QT_TRANSLATE_NOOP("drc", "Cable outside the clamping range of its "
+                      "gland"),
+    QT_TRANSLATE_NOOP("drc", "{0}: cable {1} is {2} mm but {3} clamps "
+                      "{4}–{5} mm."),
+    QT_TRANSLATE_NOOP("drc", "{0}: {1} and {2} are both pins or both "
+                      "sockets."),
     QT_TRANSLATE_NOOP("drc", "Port {0}:{1} has no cable."),
     QT_TRANSLATE_NOOP("drc", "{0}: the cable {1} gets {2} itself; its mating "
                       "connector is {3}."),

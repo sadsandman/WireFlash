@@ -10,6 +10,8 @@
     "Micro-Fit 43020-06",
     "Micro-Fit 43045-06"
   ],
+  "gender": "female",
+  "shape": "rect",
   "pins": [
     "1",
     "2",

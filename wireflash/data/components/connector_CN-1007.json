@@ -9,6 +9,8 @@
   "mating": [
     "Superseal 1.5 3w-T"
   ],
+  "gender": "female",
+  "shape": "rect",
   "pins": [
     "1",
     "2",

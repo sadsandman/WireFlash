@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
     QDialogButtonBox,
+    QDoubleSpinBox,
     QFileDialog,
     QFontComboBox,
     QFormLayout,
@@ -990,6 +991,33 @@ class ComponentEditorDialog(QDialog):
         form.addRow(self.mate_label, self.mate_w)
         self._refresh_mate_view()
 
+        # cara del conector: macho / hembra, forma y codificación (con esto
+        # se dibuja como es en el modo Sistema)
+        face_row = QHBoxLayout(); face_row.setContentsMargins(0, 0, 0, 0)
+        self.gender = QComboBox()
+        self.gender.addItem(self.tr("(auto)"), "")
+        self.gender.addItem(self.tr("Male (pins)"), "male")
+        self.gender.addItem(self.tr("Female (sockets)"), "female")
+        self.shape = QComboBox()
+        self.shape.addItem(self.tr("(auto)"), "")
+        self.shape.addItem(self.tr("Circular"), "circular")
+        self.shape.addItem(self.tr("Rectangular"), "rect")
+        self.coding = QLineEdit(getattr(component, "coding", "")
+                                if isinstance(component, Part) else "")
+        self.coding.setPlaceholderText(self.tr("coding: A, B, D, 6h…"))
+        self.coding.setMaximumWidth(120)
+        if isinstance(component, Part):
+            self.gender.setCurrentIndex(
+                max(0, self.gender.findData(component.gender)))
+            self.shape.setCurrentIndex(
+                max(0, self.shape.findData(component.shape)))
+        face_row.addWidget(self.gender)
+        face_row.addWidget(self.shape)
+        face_row.addWidget(self.coding)
+        self.face_w = _wrap(face_row)
+        self.face_label = QLabel(self.tr("Face"))
+        form.addRow(self.face_label, self.face_w)
+
         # --- campos de cable ---
         self.ctype = QLineEdit(getattr(component, "cable_type", "")
                                if isinstance(component, CablePart) else "")
@@ -1008,6 +1036,15 @@ class ComponentEditorDialog(QDialog):
             self.tr("Color codes: RD BK WH GN …"))
         self.cond_label = QLabel(self.tr("Conductors"))
         form.addRow(self.cond_label, self.conductors)
+        self.od = QDoubleSpinBox()
+        self.od.setRange(0, 200)
+        self.od.setDecimals(1)
+        self.od.setSuffix(" mm")
+        self.od.setSpecialValueText(self.tr("not set"))
+        self.od.setValue(getattr(component, "od_mm", 0.0)
+                         if isinstance(component, CablePart) else 0.0)
+        self.od_label = QLabel(self.tr("Outer Ø"))
+        form.addRow(self.od_label, self.od)
 
         # --- campos de terminal ---
         self.orient = QComboBox()
@@ -1094,6 +1131,8 @@ class ComponentEditorDialog(QDialog):
         self.compat_terms_w.setVisible(is_conn); self.compat_terms_label.setVisible(is_conn)
         self.def_term.setVisible(is_conn); self.def_term_label.setVisible(is_conn)
         self.mate_w.setVisible(is_conn); self.mate_label.setVisible(is_conn)
+        self.face_w.setVisible(is_conn); self.face_label.setVisible(is_conn)
+        self.od.setVisible(is_cable); self.od_label.setVisible(is_cable)
         self.ctype.setVisible(is_cable); self.ctype_label.setVisible(is_cable)
         self.gauge.setVisible(is_cable); self.gauge_label.setVisible(is_cable)
         self.conductors.setVisible(is_cable)
@@ -1384,6 +1423,9 @@ class ComponentEditorDialog(QDialog):
                         terminal_desc=self._term_desc.get(def_term, ""),
                         compatible_terminals=compat,
                         mating=list(self._mating),
+                        gender=self.gender.currentData() or "",
+                        shape=self.shape.currentData() or "",
+                        coding=self.coding.text().strip(),
                         pins=pins, params=params, field_labels=field_labels,
                         footprint=footprint, **common)
         elif kind == "terminal":
@@ -1406,7 +1448,8 @@ class ComponentEditorDialog(QDialog):
                 return
             comp = CablePart(cable_type=self.ctype.text().strip(),
                              gauge=self.gauge.text().strip() or "22",
-                             conductor_colors=cond, params=params,
+                             conductor_colors=cond, od_mm=self.od.value(),
+                             params=params,
                              field_labels=field_labels, **common)
         if self.editing:
             lib.update_component(self.original, comp)

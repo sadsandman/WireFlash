@@ -11,6 +11,9 @@
     "CEE-16A-3P-6h-SOCKET",
     "CEE-16A-3P-6h-COUPLER"
   ],
+  "gender": "male",
+  "shape": "circular",
+  "coding": "6h",
   "pins": [
     "L",
     "N",

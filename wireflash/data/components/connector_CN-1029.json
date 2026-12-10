@@ -10,6 +10,9 @@
   "footprint": {
     "mount": "wall"
   },
+  "gender": "female",
+  "shape": "circular",
+  "coding": "6h",
   "pins": [
     "L",
     "N",

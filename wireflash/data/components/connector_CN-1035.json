@@ -11,6 +11,9 @@
     "CEE-32A-5P-6h-SOCKET",
     "CEE-32A-5P-6h-COUPLER"
   ],
+  "gender": "male",
+  "shape": "circular",
+  "coding": "6h",
   "pins": [
     "L1",
     "L2",

@@ -10,6 +10,8 @@
   "mating": [
     "DT04-12PA"
   ],
+  "gender": "female",
+  "shape": "rect",
   "pins": [
     "1",
     "2",

@@ -10,6 +10,8 @@
   "mating": [
     "DTM04-4P"
   ],
+  "gender": "female",
+  "shape": "rect",
   "pins": [
     "1",
     "2",

@@ -60,6 +60,9 @@ RULES = {
     "sys-mate-mismatch": (WARNING, "Connectors at a system port do not mate"),
     "sys-pins": (ERROR, "Cable with more conductors than connector pins"),
     "sys-port-free": (INFO, "System port without cable"),
+    "sys-gender": (WARNING, "Same gender at both sides of a system port"),
+    "sys-gland-range": (WARNING, "Cable outside the clamping range of its "
+                                 "gland"),
 }
 
 
@@ -359,7 +362,7 @@ def check_system(design, find_part: TermLookup = None,
                  find_mates: TermLookup = None) -> list[Issue]:
     """Sistema: en cada puerto con conector, el cable debe llevar la pareja
     del conector del bloque y tener pines para todos sus conductores."""
-    from .system import PORT_GLAND, cable_connector_pn
+    from .system import PORT_GLAND, cable_connector_pn, gland_range
     out: list[Issue] = []
 
     def add(sev, code, template, *args, targets=()):
@@ -384,9 +387,27 @@ def check_system(design, find_part: TermLookup = None,
         n = len(ln.conductor_colors)
         for side in ("a", "b"):
             b, p = design.endpoint(ln, side)
-            if b is None or p is None or p.kind == PORT_GLAND:
+            if b is None or p is None:
                 continue
             tag = f"{b.ref}:{p.name}"
+            if p.kind == PORT_GLAND:
+                rng = gland_range(p.part_number)
+                od = getattr(ln, "od_mm", 0) or 0
+                if rng and od and not (rng[0] <= od <= rng[1]):
+                    add(WARNING, "sys-gland-range",
+                        "{0}: cable {1} is {2} mm but {3} clamps {4}–{5} "
+                        "mm.", tag, ln.ref, f"{od:g}", p.part_number,
+                        f"{rng[0]:g}", f"{rng[1]:g}",
+                        targets=[("link", ln.id)])
+                continue
+            if p.part_number and p.mate:
+                ga = getattr(part(p.part_number), "gender", "")
+                gb = getattr(part(p.mate), "gender", "")
+                if ga and ga == gb:
+                    add(WARNING, "sys-gender",
+                        "{0}: {1} and {2} are both pins or both sockets.",
+                        tag, p.part_number, p.mate,
+                        targets=[("link", ln.id)])
             if p.part_number and not p.mate:
                 own = mates(p.part_number)
                 if own:

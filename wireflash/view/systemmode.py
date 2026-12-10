@@ -15,10 +15,13 @@ from PySide6.QtGui import (
     QColor,
     QCursor,
     QFont,
+    QFontMetricsF,
     QPainter,
     QPainterPath,
     QPainterPathStroker,
+    QIcon,
     QPen,
+    QStandardItemModel,
 )
 from PySide6.QtWidgets import (
     QComboBox,
@@ -45,11 +48,14 @@ from PySide6.QtWidgets import (
 )
 
 from ..model.install import PANEL_PRESETS, panel_preset, wire_color_hex
+from .connface import draw_face, draw_gland, face_of, face_pixmap
 from ..model.system import (
     BLOCK_DEVICE,
     BLOCK_ENCLOSURE,
     BLOCK_INLINE,
-    GLAND_SIZES,
+    GLAND_TYPES,
+    gland_family,
+    gland_range,
     GRID,
     PORT_BULKHEAD,
     PORT_CONNECTOR,
@@ -193,29 +199,59 @@ class BlockItem(QGraphicsItem):
             x, y = b.port_pos(port)
             x, y = x - b.x, y - b.y
             used = bool(self.design.links_at(b.id, port.id))
-            p.setPen(QPen(QColor("#263238"), 1.2))
-            if port.kind == PORT_GLAND:
-                p.setBrush(QColor("#455a64") if used else QColor("#b0bec5"))
-                p.drawEllipse(QPointF(x, y), 6, 6)
-                p.setBrush(Qt.NoBrush)
-                p.drawEllipse(QPointF(x, y), 3, 3)
-            else:
-                p.setBrush(QColor("#ffb300") if port.kind == PORT_BULKHEAD
-                           else QColor("#1e88e5"))
-                p.drawRect(QRectF(x - 6, y - 6, 12, 12))
             vx, vy = _side_vec(port.side)
+            sc = self.scene()
+            find = getattr(sc, "find_part", None) or (lambda pn: None)
+            if port.kind == PORT_GLAND:
+                draw_gland(p, QPointF(x, y), 8.5, used,
+                           gland_family(port.part_number))
+            else:
+                # conector del bloque, como es (macho / hembra)
+                if port.part_number:
+                    draw_face(p, QPointF(x, y), 9.0,
+                              face_of(find(port.part_number),
+                                      port.part_number))
+                else:
+                    p.setPen(QPen(QColor("#263238"), 1.2))
+                    p.setBrush(QColor("#ffb300") if port.kind == PORT_BULKHEAD
+                               else QColor("#1e88e5"))
+                    p.drawRect(QRectF(x - 6, y - 6, 12, 12))
+                # el del cable, enchufado por fuera
+                cable_pn = port.mate or port.part_number
+                if used and cable_pn:
+                    c = QPointF(x + vx * 21, y + vy * 21)
+                    p.setPen(QPen(QColor("#212121"), 1.0))
+                    p.setBrush(QColor("#37474f"))
+                    # cuerpo del conector del cable (bota)
+                    if vx:
+                        p.drawRect(QRectF(x + vx * 9 - (0 if vx > 0 else 4),
+                                          y - 5, 4, 10))
+                    else:
+                        p.drawRect(QRectF(x - 5, y + vy * 9
+                                          - (0 if vy > 0 else 4), 10, 4))
+                    draw_face(p, c, 8.0, face_of(find(cable_pn), cable_pn))
             f.setPixelSize(10)
             p.setFont(f)
             p.setPen(QColor("#263238"))
             text = port.name + (f" {port.part_number}" if port.part_number
                                 else "")
+            rng = gland_range(port.part_number) if port.kind == PORT_GLAND \
+                else None
+            if rng:
+                text += f" ({rng[0]:g}–{rng[1]:g})"
+            fm = QFontMetricsF(f)
             if vy:   # arriba / abajo: rótulo hacia adentro
-                tr = QRectF(x - 50, y - vy * 22 - 7, 100, 14)
-                p.drawText(tr, Qt.AlignCenter, text)
+                same = [q for q in b.ports if q.side == port.side]
+                w = min(150.0, b.w / max(1, len(same)) - 4)
+                tr = QRectF(x - w / 2, y - vy * 22 - 7, w, 14)
+                p.drawText(tr, Qt.AlignCenter,
+                           fm.elidedText(text, Qt.ElideRight, w))
             else:
-                tr = QRectF(x - vx * 8 - (96 if vx > 0 else 0), y - 7, 96, 14)
+                w = min(150.0, b.w / 2 - 16)
+                tr = QRectF(x - vx * 13 - (w if vx > 0 else 0), y - 7, w, 14)
                 p.drawText(tr, (Qt.AlignRight if vx > 0 else Qt.AlignLeft)
-                           | Qt.AlignVCenter, text)
+                           | Qt.AlignVCenter,
+                           fm.elidedText(text, Qt.ElideRight, w))
 
     def mouseDoubleClickEvent(self, e):
         sc = self.scene()
@@ -339,6 +375,7 @@ class SystemScene(QGraphicsScene):
     def __init__(self, design: SystemDesign):
         super().__init__()
         self.design = design
+        self.find_part = lambda pn: None      # conector por PN (caras)
         self.tool = self.TOOL_SELECT
         self._items: dict = {}
         self._start = None
@@ -723,6 +760,15 @@ class SystemModeWidget(QWidget):
         f.addRow(self.tr("Reference"), self.l_ref)
         f.addRow(self.tr("Cable"), self.l_part)
         f.addRow(self.tr("Length"), self.l_len)
+        self.l_od = QDoubleSpinBox()
+        self.l_od.setRange(0, 200)
+        self.l_od.setDecimals(1)
+        self.l_od.setSuffix(" mm")
+        self.l_od.setSpecialValueText(self.tr("not set"))
+        self.l_od.setToolTip(self.tr("Outer diameter of the cable: it is "
+                                     "checked against the clamping range "
+                                     "of the glands it goes through."))
+        f.addRow(self.tr("Outer Ø"), self.l_od)
         v.addLayout(f)
         self.l_asm = QLabel()
         self.l_asm.setWordWrap(True)
@@ -734,6 +780,7 @@ class SystemModeWidget(QWidget):
         self.l_ref.editingFinished.connect(self._apply_link)
         self.l_part.activated.connect(self._apply_link)
         self.l_len.editingFinished.connect(self._apply_link)
+        self.l_od.editingFinished.connect(self._apply_link)
         self.props.addWidget(lw)
         return self.props
 
@@ -750,6 +797,7 @@ class SystemModeWidget(QWidget):
 
     def _connect_scene(self) -> None:
         sc = self.scene
+        sc.find_part = lambda pn: self.find_part(pn)
         sc.changed.connect(self._on_changed)
         sc.selection_info.connect(self._show_props)
         sc.status.connect(self.status.emit)
@@ -914,6 +962,8 @@ class SystemModeWidget(QWidget):
         ln.cable_type = part.type_label()
         ln.gauge = part.gauge
         ln.conductor_colors = list(part.conductor_colors)
+        if getattr(part, "od_mm", 0):
+            ln.od_mm = part.od_mm
 
     # ----- borrar / abrir ---------------------------------------------
     def delete_selected(self) -> int:
@@ -1022,7 +1072,7 @@ class SystemModeWidget(QWidget):
                  (self.tr("Device connector"), PORT_CONNECTOR))
         side_labels = {"left": self.tr("Left"), "right": self.tr("Right"),
                        "top": self.tr("Top"), "bottom": self.tr("Bottom")}
-        conn_pns = [c.part_number for c in self.list_connectors()]
+        conn_parts = self.list_connectors()
         for r, p in enumerate(b.ports):
             name = QLineEdit(p.name)
             name.editingFinished.connect(
@@ -1037,8 +1087,10 @@ class SystemModeWidget(QWidget):
             t.setCellWidget(r, 1, kc)
             pc = QComboBox()
             pc.setEditable(True)
-            pc.addItems([""] + (GLAND_SIZES if p.kind == PORT_GLAND
-                                else conn_pns))
+            if p.kind == PORT_GLAND:
+                self._fill_glands(pc)
+            else:
+                self._fill_connectors(pc, conn_parts)
             pc.setEditText(p.part_number)
             pc.activated.connect(
                 lambda _=0, p=p, w=pc: self._set_port(
@@ -1053,7 +1105,7 @@ class SystemModeWidget(QWidget):
                 mc.setEnabled(False)
                 mc.setEditText("—")
             else:
-                mc.addItems([""] + conn_pns)
+                self._fill_connectors(mc, conn_parts)
                 mc.setEditText(p.mate)
                 mc.activated.connect(
                     lambda _=0, p=p, w=mc: self._set_port(
@@ -1071,6 +1123,32 @@ class SystemModeWidget(QWidget):
             t.setCellWidget(r, 4, sc)
         t.resizeColumnsToContents()
         t.horizontalHeader().setSectionResizeMode(2, QHeaderView.Stretch)
+
+    def _fill_connectors(self, combo: QComboBox, parts) -> None:
+        """Conectores con el icono de su cara (macho / hembra)."""
+        combo.addItem("")
+        for c in sorted(parts, key=lambda c: c.part_number):
+            combo.addItem(QIcon(face_pixmap(face_of(c))), c.part_number)
+            combo.setItemData(combo.count() - 1, c.description,
+                              Qt.ToolTipRole)
+
+    def _fill_glands(self, combo: QComboBox) -> None:
+        """Prensaestopas agrupados por tipo de rosca, con su rango de
+        sujeción del cable."""
+        titles = {"PG": self.tr("PG thread (DIN 40430)"),
+                  "M": self.tr("Metric thread (EN 62444)"),
+                  "NPT": self.tr("NPT thread (conduit)")}
+        model = combo.model()
+        for fam, sizes in GLAND_TYPES.items():
+            combo.addItem("— " + titles.get(fam, fam) + " —")
+            if isinstance(model, QStandardItemModel):
+                model.item(combo.count() - 1).setEnabled(False)
+            for name, lo, hi in sizes:
+                combo.addItem(name)
+                combo.setItemData(
+                    combo.count() - 1,
+                    self.tr("Clamps cables of {0}–{1} mm").format(
+                        f"{lo:g}", f"{hi:g}"), Qt.ToolTipRole)
 
     def _set_port(self, port, **kw) -> None:
         if self._loading:
@@ -1130,6 +1208,7 @@ class SystemModeWidget(QWidget):
                  0)
         self.l_part.setCurrentIndex(i)
         self.l_len.setValue(ln.length_mm / 1000.0)
+        self.l_od.setValue(getattr(ln, "od_mm", 0.0))
         if ln.assembly:
             self.l_asm.setText(self.tr("Assembly: {0}").format(ln.assembly))
             self.l_open.setText(self.tr("Open cable assembly ▸"))
@@ -1148,6 +1227,7 @@ class SystemModeWidget(QWidget):
         if part is not None:
             self._set_link_part(ln, part)
         ln.length_mm = self.l_len.value() * 1000.0
+        ln.od_mm = self.l_od.value()
         self.scene.refresh_all()
         self._on_changed()
         self._loading = True

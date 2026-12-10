@@ -10,6 +10,8 @@
     "Mini-Fit 5559-04",
     "Mini-Fit 5569-04"
   ],
+  "gender": "female",
+  "shape": "rect",
   "pins": [
     "1",
     "2",

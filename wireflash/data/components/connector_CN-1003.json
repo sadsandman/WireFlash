@@ -16,6 +16,8 @@
   "mating": [
     "DT06-6S"
   ],
+  "gender": "male",
+  "shape": "rect",
   "pins": [
     "1",
     "2",

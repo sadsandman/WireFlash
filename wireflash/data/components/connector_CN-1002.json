@@ -10,6 +10,8 @@
   "mating": [
     "DTM06-4S"
   ],
+  "gender": "male",
+  "shape": "rect",
   "pins": [
     "1",
     "2",

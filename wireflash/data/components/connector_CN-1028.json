@@ -10,6 +10,9 @@
   "mating": [
     "CEE-16A-3P-6h-INLET"
   ],
+  "gender": "female",
+  "shape": "circular",
+  "coding": "6h",
   "pins": [
     "L",
     "N",

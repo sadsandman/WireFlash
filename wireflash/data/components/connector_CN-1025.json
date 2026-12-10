@@ -7,6 +7,8 @@
   "category": "D-Sub",
   "color": "#37474f",
   "image": "",
+  "gender": "male",
+  "shape": "rect",
   "pins": [
     "1",
     "2",

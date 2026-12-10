@@ -250,6 +250,11 @@ class Part:
     # conectores pareja (p. ej. DT04-4P ↔ DT06-4S): el que lleva el cable
     # que se enchufa a éste
     mating: list[str] = field(default_factory=list)
+    # cara del conector (para dibujarlo como es): male = pines,
+    # female = alojamientos; circular / rect; codificación (A, B, D, 6h…)
+    gender: str = ""
+    shape: str = ""
+    coding: str = ""
     pins: list[str] = field(default_factory=list)
     params: dict = field(default_factory=dict)  # parámetros personalizados (clave->valor)
     field_labels: dict = field(default_factory=dict)  # etiquetas renombradas de campos fijos
@@ -292,6 +297,9 @@ class Part:
             d["compatible_terminals"] = list(self.compatible_terminals)
         if self.mating:
             d["mating"] = list(self.mating)
+        for k in ("gender", "shape", "coding"):
+            if getattr(self, k):
+                d[k] = getattr(self, k)
         if self.params:
             d["params"] = dict(self.params)
         if self.field_labels:
@@ -312,6 +320,8 @@ class Part:
             terminal_desc=d.get("terminal_desc", ""),
             compatible_terminals=list(d.get("compatible_terminals", [])),
             mating=[str(x) for x in d.get("mating", []) if str(x).strip()],
+            gender=d.get("gender", ""), shape=d.get("shape", ""),
+            coding=d.get("coding", ""),
             pins=list(d.get("pins", [])),
             params=dict(d.get("params", {})),
             field_labels=dict(d.get("field_labels", {})),
@@ -351,6 +361,7 @@ class CablePart:
     cable_type: str = ""                   # etiqueta legible: "4H 22AWG", "2+2AWG 120OHMS"
     gauge: str = "22"
     conductor_colors: list[str] = field(default_factory=list)
+    od_mm: float = 0.0                     # diámetro exterior (0 = sin dato)
     image: str = ""
     params: dict = field(default_factory=dict)   # parámetros personalizados
     field_labels: dict = field(default_factory=dict)  # etiquetas renombradas de campos fijos
@@ -392,6 +403,8 @@ class CablePart:
             "cable_type": self.cable_type, "gauge": self.gauge,
             "conductor_colors": list(self.conductor_colors), "image": self.image,
         }
+        if self.od_mm:
+            d["od_mm"] = self.od_mm
         if self.params:
             d["params"] = dict(self.params)
         if self.field_labels:
@@ -407,6 +420,7 @@ class CablePart:
             category=d.get("category", "Cables"),
             cable_type=d.get("cable_type", ""), gauge=d.get("gauge", "22"),
             conductor_colors=list(d.get("conductor_colors", [])),
+            od_mm=float(d.get("od_mm", 0) or 0),
             image=d.get("image", ""),
             params=dict(d.get("params", {})),
             field_labels=dict(d.get("field_labels", {})), source_path=source_path,

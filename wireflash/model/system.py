@@ -25,8 +25,35 @@ PORT_CONNECTOR = "connector"      # conector del equipo (p. ej. Deutsch)
 SIDES = ("left", "right", "top", "bottom")
 
 # prensaestopas habituales (rosca PG y métrica)
-GLAND_SIZES = ["PG7", "PG9", "PG11", "PG13.5", "PG16", "PG21", "PG29",
-               "M12", "M16", "M20", "M25", "M32", "M40"]
+# Prensaestopas por tipo de rosca: (medida, sujeción mín. mm, máx. mm).
+# Rangos de sujeción típicos de catálogo (orientativos: cada fabricante
+# varía; se pueden escribir medidas propias).
+GLAND_TYPES = {
+    "PG": [("PG7", 3.0, 6.5), ("PG9", 4.0, 8.0), ("PG11", 5.0, 10.0),
+           ("PG13.5", 6.0, 12.0), ("PG16", 10.0, 14.0),
+           ("PG21", 13.0, 18.0), ("PG29", 18.0, 25.0)],
+    "M": [("M12", 3.0, 6.5), ("M16", 4.5, 10.0), ("M20", 6.0, 12.0),
+          ("M25", 9.0, 17.0), ("M32", 13.0, 21.0), ("M40", 19.0, 28.0)],
+    "NPT": [('NPT 1/2"', 3.0, 9.5), ('NPT 3/4"', 6.0, 13.0),
+            ('NPT 1"', 11.0, 18.0)],
+}
+GLAND_SIZES = [g[0] for v in GLAND_TYPES.values() for g in v]
+
+
+def gland_range(size: str):
+    """(mín, máx) de sujeción del prensaestopas, o None si no se conoce."""
+    for v in GLAND_TYPES.values():
+        for name, lo, hi in v:
+            if name == size:
+                return lo, hi
+    return None
+
+
+def gland_family(size: str) -> str:
+    for fam, v in GLAND_TYPES.items():
+        if any(name == size for name, *_ in v):
+            return fam
+    return ""
 
 PORT_PREFIX = {PORT_GLAND: "PG", PORT_BULKHEAD: "XS", PORT_CONNECTOR: "J"}
 
@@ -133,6 +160,7 @@ class SystemLink:
     gauge: str = "22"
     conductor_colors: list = field(default_factory=list)
     length_mm: float = 0.0
+    od_mm: float = 0.0           # diámetro exterior (para el prensaestopas)
     assembly: str = ""           # nombre del ensamblaje generado
     id: str = field(default_factory=_new_id)
 

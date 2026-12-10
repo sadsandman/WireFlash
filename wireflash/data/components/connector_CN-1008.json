@@ -9,6 +9,8 @@
   "mating": [
     "DB9-M"
   ],
+  "gender": "female",
+  "shape": "rect",
   "pins": [
     "1",
     "2",

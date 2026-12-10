@@ -3,12 +3,15 @@
   "manufacturer": "Generic",
   "description": "M12 A-coded 4-pin",
   "category": "Circulares/M12",
-  "color": "#00695c",
+  "color": "#546e7a",
   "kind": "connector",
   "sku": "CN-1009",
   "mating": [
     "M12-A-4S"
   ],
+  "gender": "male",
+  "shape": "circular",
+  "coding": "A",
   "pins": [
     "1",
     "2",
