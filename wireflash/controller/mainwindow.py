@@ -50,6 +50,7 @@ from ..view import theme
 from ..view.buildsheet import BuildModeWidget
 from ..view.crimpsheet import CrimpModeWidget
 from ..view.installmode import InstallModeWidget
+from ..view.systemmode import SystemModeWidget
 from ..view.drcdialog import DrcDialog
 from ..view import installdraw
 from ..model import drc as drcmod
@@ -379,6 +380,23 @@ class MainWindow(QMainWindow):
         self._center.addWidget(self.build_widget)
         self._center.addWidget(self.crimp_widget)
         self._center.addWidget(self.install_widget)
+        # 4 = Sistema: cajas, equipos de campo y cables entre ellos (de aquí
+        # se baja a cada plancha y a cada ensamblaje)
+        self.system_widget = SystemModeWidget()
+        self.system_widget.list_cables = lambda: [
+            c for lib in self.libraries for c in lib.cables]
+        self.system_widget.list_connectors = lambda: [
+            c for lib in self.libraries for c in lib.connectors
+            if lib.name not in ComponentLibrary.builtin_names()]
+        self.system_widget.changed.connect(self._mark_dirty)
+        self.system_widget.status.connect(
+            lambda m: self.statusBar().showMessage(m, 6000))
+        self.system_widget.open_panel_requested.connect(
+            self._open_system_panel)
+        self.system_widget.open_assembly_requested.connect(
+            self._open_system_assembly)
+        self.system_widget.set_project(self.project)
+        self._center.addWidget(self.system_widget)
         self.setCentralWidget(self._center)
 
         self._build_project_dock()
@@ -988,8 +1006,18 @@ class MainWindow(QMainWindow):
             self.tr("Installation mode: devices on the panel / NEMA "
                     "enclosure, wiring by steps (F6)"))
         self.act_mode_install.triggered.connect(lambda: self.set_mode(3))
-        for a in (self.act_mode_diagram, self.act_mode_build,
-                  self.act_mode_crimp, self.act_mode_install):
+        self.act_mode_system = QAction(icons.system_icon(),
+                                       self.tr("System"), self)
+        self.act_mode_system.setCheckable(True)
+        self.act_mode_system.setShortcut("F4")
+        self.act_mode_system.setToolTip(
+            self.tr("System mode: NEMA enclosures, field devices and the "
+                    "cables between them; start here and go down to each "
+                    "panel and each cable (F4)"))
+        self.act_mode_system.triggered.connect(lambda: self.set_mode(4))
+        for a in (self.act_mode_system, self.act_mode_diagram,
+                  self.act_mode_build, self.act_mode_crimp,
+                  self.act_mode_install):
             self._mode_group.addAction(a)
             tb.addAction(a)
         tb.addSeparator()
@@ -2446,7 +2474,8 @@ class MainWindow(QMainWindow):
         prev = self._center.currentIndex()
         self._center.setCurrentIndex(index)
         (self.act_mode_diagram, self.act_mode_build,
-         self.act_mode_crimp, self.act_mode_install)[index].setChecked(True)
+         self.act_mode_crimp, self.act_mode_install,
+         self.act_mode_system)[index].setChecked(True)
         self._toggle_diagram_docks(index, prev)
         if index == 1:
             self.build_widget.set_harness(self.harness)
@@ -2458,6 +2487,10 @@ class MainWindow(QMainWindow):
             self.install_widget.refresh_sources()
             self._push_drc_marks()
             self.install_widget.view.setFocus()
+        elif index == 4:
+            self._sync_system_project()
+            self.system_widget.refresh()
+            self.system_widget.view.setFocus()
 
     def _toggle_diagram_docks(self, index: int, prev: int) -> None:
         """En Instalación los paneles Propiedades/Reportes del diagrama no
@@ -2467,14 +2500,15 @@ class MainWindow(QMainWindow):
                              getattr(self, "_reports_dock", None),
                              getattr(self, "_preview_dock", None)) if d]
         # la barra del diagrama (hilo suelto, girar, alinear…) no aplica
+        own = (3, 4)          # modos con sus propios paneles
         tb = getattr(self, "_diagram_tb", None)
         if tb is not None:
-            tb.setVisible(index != 3)
-        if index == 3 and prev != 3:
+            tb.setVisible(index not in own)
+        if index in own and prev not in own:
             self._docks_before_install = {d: d.isVisible() for d in docks}
             for d in docks:
                 d.hide()
-        elif prev == 3 and index != 3:
+        elif prev in own and index not in own:
             for d, vis in getattr(self, "_docks_before_install", {}).items():
                 d.setVisible(vis)
 
@@ -2487,7 +2521,76 @@ class MainWindow(QMainWindow):
     def _in_install_mode(self) -> bool:
         return self._center.currentIndex() == 3
 
+    def _sync_system_project(self) -> None:
+        if self.system_widget.project is not self.project:
+            self.system_widget.set_project(self.project)
+
+    # ----- bajar del sistema a cada pieza --------------------------------
+    def _open_system_panel(self, block) -> None:
+        """Caja del sistema → su plancha en el modo Instalación (se crea con
+        el tamaño de gabinete del bloque si todavía no existe)."""
+        from ..model.install import Panel, panel_preset
+        panel = next((p for p in self.project.panels
+                      if block.panel_id and p.id == block.panel_id), None)
+        if panel is None:
+            panel = Panel(f"{block.ref} {block.name}".strip())
+            pre = panel_preset(block.part_number or "")
+            if pre:
+                panel.enclosure = pre[0]
+                panel.width, panel.height = pre[2], pre[3]
+            self.project.panels.append(panel)
+            block.panel_id = panel.id
+            self._mark_dirty()
+        self._sync_install_project()
+        self.set_mode(3)
+        iw = self.install_widget
+        iw._reload_panels(self.project.panels.index(panel))
+        iw.refresh_sources()
+        self.statusBar().showMessage(
+            self.tr("Panel of {0}: pull its cables from 'From the diagram' "
+                    "(they enter through their gland)").format(block.ref),
+            7000)
+
+    def _open_system_assembly(self, link) -> None:
+        """Cable del sistema → su ensamblaje (se genera con el cable y los
+        conectores de cada extremo si todavía no existe)."""
+        from ..model.system import build_assembly
+        design = self.project.system
+        h = next((a for a in self.project.assemblies
+                  if link.assembly and a.name == link.assembly), None)
+        if h is None:
+            name = self.project.unique_name(
+                f"{link.ref} {design.describe(link)}")
+            h = build_assembly(
+                design, link, name,
+                find_connector=lambda lib, pn: self._find_part_for(
+                    "connector", lib, pn),
+                find_cable=lambda lib, pn: self._find_part_for(
+                    "cable", lib, pn))
+            # el proyecto nuevo trae un ensamblaje vacío: se reemplaza
+            if (len(self.project.assemblies) == 1
+                    and not self.project.assemblies[0].connectors
+                    and not self.project.assemblies[0].cables
+                    and not design.link_for_assembly(
+                        self.project.assemblies[0].name)):
+                self.project.assemblies = []
+            self.project.add_assembly(h)
+            link.assembly = h.name
+            self._mark_dirty()
+        idx = self.project.assemblies.index(h)
+        self._active = idx
+        self.harness = h
+        self._refresh_assembly_list()
+        self._reload_scene()
+        self.set_mode(0)
+        self.statusBar().showMessage(
+            self.tr("Assembly of cable {0}: {1}").format(
+                link.ref, design.describe(link)), 7000)
+
     def delete_selection(self) -> None:
+        if self._center.currentIndex() == 4:
+            self.system_widget.delete_selected()
+            return
         if self._in_install_mode():
             iw = self.install_widget
             # Supr sobre la lista de pasos borra el paso, no el lienzo
@@ -3289,6 +3392,8 @@ class MainWindow(QMainWindow):
     def _reload_scene(self):
         if hasattr(self, "install_widget"):
             self._sync_install_project()
+        if hasattr(self, "system_widget"):
+            self._sync_system_project()
         self._make_scene()
         self.scene.default_gauge = self.gauge_combo.currentText()
         self.scene.default_color = self.color_combo.currentText()

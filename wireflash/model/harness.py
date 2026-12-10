@@ -648,6 +648,9 @@ class Project:
         self.panels: list = []
         # DRC: severidades por regla y exclusiones (ver model/drc.py)
         self.drc_settings: dict = {"severities": {}, "exclusions": []}
+        # vista de sistema: cajas, equipos y cables entre ellos
+        from .system import SystemDesign
+        self.system = SystemDesign()
 
     def add_assembly(self, h: Harness) -> Harness:
         self.assemblies.append(h)
@@ -676,6 +679,7 @@ class Project:
             "assemblies": [h.to_dict(slim=slim) for h in self.assemblies],
             "panels": [pn.to_dict() for pn in self.panels],
             "drc": self.drc_settings,
+            "system": self.system.to_dict(),
         }
 
     @classmethod
@@ -691,6 +695,7 @@ class Project:
             p.assemblies = [Harness.from_dict(a) for a in d.get("assemblies", [])]
             p.panels = _load_panels(d)
             p.drc_settings = _load_drc(d)
+            p.system = _load_system(d)
             if not p.assemblies:
                 p.assemblies = [Harness("Ensamblaje 1")]
             return p
@@ -744,6 +749,7 @@ class Project:
             "assembly_files": refs,
             "panels": [pn.to_dict() for pn in self.panels],
             "drc": self.drc_settings,
+            "system": self.system.to_dict(),
         }
         with open(project_file, "w", encoding="utf-8") as f:
             json.dump(data, f, indent=2, ensure_ascii=False)
@@ -765,6 +771,7 @@ class Project:
                                  if str(x).strip()]
             p.panels = _load_panels(d)
             p.drc_settings = _load_drc(d)
+            p.system = _load_system(d)
             p.assemblies = []
             for fname in d.get("assembly_files", []):
                 h = Harness.load(os.path.join(folder, fname))
@@ -775,6 +782,11 @@ class Project:
             return p
         # si no, es el formato antiguo (todo embebido)
         return cls.from_dict(d)
+
+
+def _load_system(d: dict):
+    from .system import SystemDesign
+    return SystemDesign.from_dict(d.get("system"))
 
 
 def _load_drc(d: dict) -> dict:

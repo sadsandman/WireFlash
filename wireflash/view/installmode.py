@@ -928,13 +928,18 @@ class InstallModeWidget(QWidget):
                 self._on_scene_changed()
                 return
             pc = pull_cable(self.panel, h, obj, (center.x(), center.y()))
+            port = self._enter_through_port(pc, h)
             if self.scene.current_step is not None and self.panel.steps:
                 pc.step = self.panel.steps[self.scene.current_step].id
             self.scene.add_cable(pc)
             landed = len(pc.ends)
             total = 2 * len(pc.conductor_colors)
             missing = self._unlinked_connectors(h, obj)
-            if landed < total and missing:
+            if port is not None:
+                msg = self.tr("Cable {0} enters through {1}: select it and "
+                              "drag the tip of each conductor onto its "
+                              "terminal").format(pc.ref, port)
+            elif landed < total and missing:
                 msg = self.tr("Cable {0} pulled: {1} of {2} ends landed. Not "
                               "on the panel: {3} — pull those connectors or "
                               "set 'Diagram link' on a device, then press "
@@ -947,6 +952,27 @@ class InstallModeWidget(QWidget):
         else:
             self._place_linked_connector(h, obj, center)
         self.refresh_sources()
+
+    def _enter_through_port(self, pc: PanelCable, h):
+        """Si el cable viene del modo Sistema y uno de sus extremos entra a
+        esta caja, la chaqueta entra por el borde de la plancha del lado de
+        su prensaestopas (el extremo interior queda listo para aterrizar)."""
+        design = getattr(self.project, "system", None)
+        if design is None:
+            return None
+        from ..model.system import entry_points, link_side_in_panel
+        ln = design.link_for_assembly(h.name)
+        if ln is None:
+            return None
+        side = link_side_in_panel(design, ln, self.panel.id)
+        if not side:
+            return None
+        block, port = design.endpoint(ln, side)
+        same = [p for p in block.ports if p.side == port.side]
+        pts = entry_points(self.panel, port, same.index(port), len(same))
+        # extremo A del cable = lado "a" del sistema (L del ensamblaje)
+        pc.points = pts if side == "a" else list(reversed(pts))
+        return f"{port.name} {port.part_number}".strip()
 
     def _place_linked_connector(self, h, con, center) -> None:
         if any(d.link_ref == con.ref or d.ref == con.ref

@@ -116,6 +116,10 @@ _INSTALLSCENE_LABELS = (
     QT_TRANSLATE_NOOP("installscene", "Jumper {0}: {1} → {2}"),
     QT_TRANSLATE_NOOP("installscene", "Cancelled"),
     QT_TRANSLATE_NOOP("installscene", "Click on a terminal"),
+    QT_TRANSLATE_NOOP("SystemScene", "Cable: click a port (gland or "
+                      "connector) and then the port at the other end · Esc "
+                      "cancels"),
+    QT_TRANSLATE_NOOP("SystemScene", "Click on a port"),
     QT_TRANSLATE_NOOP("installscene", "Landing finished"),
     QT_TRANSLATE_NOOP("installscene",
                       "Drag to move the bend · double click removes it"),

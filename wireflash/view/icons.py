@@ -246,3 +246,24 @@ def install_icon() -> QIcon:
         path.lineTo(14.8, 17.5)
         p.drawPath(path)
     return _make(d)
+
+
+def system_icon() -> QIcon:
+    def d(p):
+        # dos cajas unidas por un cable y un equipo de campo
+        p.setPen(QPen(QColor("#455a64"), 1.2))
+        p.setBrush(QBrush(QColor("#cfd8dc")))
+        p.drawRoundedRect(QRectF(2, 3, 8, 9), 1.5, 1.5)
+        p.drawRoundedRect(QRectF(14, 3, 8, 9), 1.5, 1.5)
+        p.setBrush(QBrush(QColor("#fff59d")))
+        p.drawRoundedRect(QRectF(8, 16, 8, 6), 1.5, 1.5)
+        p.setPen(QPen(QColor("#212121"), 1.6, Qt.SolidLine, Qt.RoundCap,
+                      Qt.RoundJoin))
+        p.setBrush(Qt.NoBrush)
+        path = QPainterPath(QPointF(6, 12))
+        path.lineTo(6, 14)
+        path.lineTo(18, 14)
+        path.lineTo(18, 12)
+        p.drawPath(path)
+        p.drawLine(QPointF(12, 14), QPointF(12, 16))
+    return _make(d)

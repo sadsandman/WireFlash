@@ -1,0 +1,1064 @@
+"""Modo Sistema: cajas NEMA / tableros, equipos de campo y los cables que
+los unen por sus puertos (prensaestopas, pasamuros, conectores).
+
+Es el punto de partida del diseño: de cada caja se baja a su plancha (modo
+Instalación) y de cada cable a su ensamblaje (modo Diagrama)."""
+
+from __future__ import annotations
+
+import math
+
+from PySide6.QtCore import QPointF, QRectF, Qt, Signal
+from PySide6.QtGui import (
+    QAction,
+    QBrush,
+    QColor,
+    QCursor,
+    QFont,
+    QPainter,
+    QPainterPath,
+    QPainterPathStroker,
+    QPen,
+)
+from PySide6.QtWidgets import (
+    QComboBox,
+    QDialog,
+    QDialogButtonBox,
+    QDoubleSpinBox,
+    QFormLayout,
+    QGraphicsItem,
+    QGraphicsPathItem,
+    QGraphicsScene,
+    QGraphicsView,
+    QHBoxLayout,
+    QHeaderView,
+    QLabel,
+    QLineEdit,
+    QMenu,
+    QPushButton,
+    QSplitter,
+    QStackedWidget,
+    QTableWidget,
+    QToolBar,
+    QVBoxLayout,
+    QWidget,
+)
+
+from ..model.install import PANEL_PRESETS, wire_color_hex
+from ..model.system import (
+    BLOCK_DEVICE,
+    BLOCK_ENCLOSURE,
+    GLAND_SIZES,
+    GRID,
+    PORT_BULKHEAD,
+    PORT_CONNECTOR,
+    PORT_GLAND,
+    SIDES,
+    SystemBlock,
+    SystemDesign,
+    SystemLink,
+)
+
+PORT_HIT = 9.0
+STUB = 24.0
+
+
+def _snap(v: float) -> float:
+    return round(v / GRID) * GRID
+
+
+def _side_vec(side: str) -> tuple[float, float]:
+    return {"left": (-1.0, 0.0), "right": (1.0, 0.0),
+            "top": (0.0, -1.0)}.get(side, (0.0, 1.0))
+
+
+def link_path(design: SystemDesign, ln: SystemLink) -> list:
+    """Recorrido en ángulo recto entre los dos puertos: sale perpendicular
+    de cada bloque y se une por el medio."""
+    pts = []
+    ends = []
+    for side in ("a", "b"):
+        b, p = design.endpoint(ln, side)
+        if b is None or p is None:
+            return []
+        pos = b.port_pos(p)
+        v = _side_vec(p.side)
+        ends.append((pos, (pos[0] + v[0] * STUB, pos[1] + v[1] * STUB), v))
+    (pa, sa, va), (pb, sb, vb) = ends
+    pts = [pa, sa]
+    if va[0] == 0 and vb[0] == 0:            # ambos verticales
+        ym = (sa[1] + sb[1]) / 2 if va != vb else (
+            min(sa[1], sb[1]) if va[1] < 0 else max(sa[1], sb[1]))
+        pts += [(sa[0], ym), (sb[0], ym)]
+    elif va[1] == 0 and vb[1] == 0:          # ambos horizontales
+        xm = (sa[0] + sb[0]) / 2 if va != vb else (
+            min(sa[0], sb[0]) if va[0] < 0 else max(sa[0], sb[0]))
+        pts += [(xm, sa[1]), (xm, sb[1])]
+    elif va[0] == 0:                         # vertical → horizontal
+        pts += [(sa[0], sb[1])]
+    else:
+        pts += [(sb[0], sa[1])]
+    pts += [sb, pb]
+    out = [pts[0]]
+    for q in pts[1:]:
+        if math.dist(q, out[-1]) > 0.01:
+            out.append(q)
+    return out
+
+
+# ===================================================================
+#  Items
+# ===================================================================
+class BlockItem(QGraphicsItem):
+    def __init__(self, design: SystemDesign, block: SystemBlock):
+        super().__init__()
+        self.design = design
+        self.obj = block
+        self.setFlags(QGraphicsItem.ItemIsSelectable
+                      | QGraphicsItem.ItemIsMovable
+                      | QGraphicsItem.ItemSendsGeometryChanges)
+        self.setPos(block.x, block.y)
+        self.setZValue(10)
+
+    def boundingRect(self) -> QRectF:
+        b = self.obj
+        return QRectF(-60, -40, b.w + 120, b.h + 80)
+
+    def shape(self) -> QPainterPath:
+        path = QPainterPath()
+        path.addRect(QRectF(0, 0, self.obj.w, self.obj.h))
+        return path
+
+    def itemChange(self, change, value):
+        if change == QGraphicsItem.ItemPositionChange:
+            return QPointF(_snap(value.x()), _snap(value.y()))
+        if change == QGraphicsItem.ItemPositionHasChanged:
+            self.obj.x, self.obj.y = self.pos().x(), self.pos().y()
+            sc = self.scene()
+            if isinstance(sc, SystemScene):
+                sc.block_moved()
+        return super().itemChange(change, value)
+
+    def paint(self, p, opt, widget=None):
+        p.setRenderHint(QPainter.Antialiasing, True)
+        b = self.obj
+        r = QRectF(0, 0, b.w, b.h)
+        enc = b.kind == BLOCK_ENCLOSURE
+        p.setPen(QPen(QColor("#00b0ff") if self.isSelected()
+                      else QColor("#37474f"), 2.5 if self.isSelected() else 1.6))
+        p.setBrush(QColor("#cfd8dc") if enc else QColor("#fffde7"))
+        p.drawRoundedRect(r, 6, 6)
+        if enc:
+            # puerta de la caja: marco interior y bisagras
+            p.setPen(QPen(QColor("#90a4ae"), 1.0))
+            p.setBrush(Qt.NoBrush)
+            p.drawRoundedRect(r.adjusted(8, 26, -8, -8), 3, 3)
+            p.setBrush(QColor("#78909c"))
+            for y in (r.top() + 34, r.bottom() - 22):
+                p.drawRect(QRectF(r.left() + 3, y, 4, 12))
+        # título
+        p.setPen(QColor("#212121"))
+        f = QFont()
+        f.setBold(True)
+        f.setPixelSize(14)
+        p.setFont(f)
+        p.drawText(QRectF(8, 4, b.w - 16, 20), Qt.AlignLeft | Qt.AlignVCenter,
+                   b.ref)
+        f.setBold(False)
+        f.setPixelSize(11)
+        p.setFont(f)
+        sub = b.name or ""
+        if enc and b.part_number:
+            sub = (sub + " · " if sub else "") + b.part_number.replace(
+                "nema-", "NEMA ").replace("iec-", "")
+        elif b.part_number:
+            sub = (sub + " · " if sub else "") + b.part_number
+        p.setPen(QColor("#455a64"))
+        p.drawText(QRectF(12, 30, b.w - 24, 30),
+                   Qt.AlignHCenter | Qt.AlignTop | Qt.TextWordWrap, sub)
+        # puertos
+        for port in b.ports:
+            x, y = b.port_pos(port)
+            x, y = x - b.x, y - b.y
+            used = bool(self.design.links_at(b.id, port.id))
+            p.setPen(QPen(QColor("#263238"), 1.2))
+            if port.kind == PORT_GLAND:
+                p.setBrush(QColor("#455a64") if used else QColor("#b0bec5"))
+                p.drawEllipse(QPointF(x, y), 6, 6)
+                p.setBrush(Qt.NoBrush)
+                p.drawEllipse(QPointF(x, y), 3, 3)
+            else:
+                p.setBrush(QColor("#ffb300") if port.kind == PORT_BULKHEAD
+                           else QColor("#1e88e5"))
+                p.drawRect(QRectF(x - 6, y - 6, 12, 12))
+            vx, vy = _side_vec(port.side)
+            f.setPixelSize(10)
+            p.setFont(f)
+            p.setPen(QColor("#263238"))
+            text = port.name + (f" {port.part_number}" if port.part_number
+                                else "")
+            if vy:   # arriba / abajo: rótulo hacia adentro
+                tr = QRectF(x - 50, y - vy * 22 - 7, 100, 14)
+                p.drawText(tr, Qt.AlignCenter, text)
+            else:
+                tr = QRectF(x - vx * 8 - (96 if vx > 0 else 0), y - 7, 96, 14)
+                p.drawText(tr, (Qt.AlignRight if vx > 0 else Qt.AlignLeft)
+                           | Qt.AlignVCenter, text)
+
+    def mouseDoubleClickEvent(self, e):
+        sc = self.scene()
+        if isinstance(sc, SystemScene):
+            sc.open_block.emit(self.obj)
+        e.accept()
+
+
+class LinkItem(QGraphicsItem):
+    def __init__(self, design: SystemDesign, link: SystemLink):
+        super().__init__()
+        self.design = design
+        self.obj = link
+        self.setFlags(QGraphicsItem.ItemIsSelectable)
+        self.setZValue(5)
+
+    def _pts(self):
+        return link_path(self.design, self.obj)
+
+    def refresh(self):
+        self.prepareGeometryChange()
+        self.update()
+
+    def boundingRect(self) -> QRectF:
+        pts = self._pts()
+        if not pts:
+            return QRectF()
+        xs = [x for x, _ in pts]
+        ys = [y for _, y in pts]
+        return QRectF(min(xs) - 120, min(ys) - 30, max(xs) - min(xs) + 240,
+                      max(ys) - min(ys) + 60)
+
+    def shape(self) -> QPainterPath:
+        pts = self._pts()
+        path = QPainterPath()
+        if len(pts) < 2:
+            return path
+        path.moveTo(*pts[0])
+        for q in pts[1:]:
+            path.lineTo(*q)
+        st = QPainterPathStroker()
+        st.setWidth(10)
+        return st.createStroke(path)
+
+    def paint(self, p, opt, widget=None):
+        pts = self._pts()
+        if len(pts) < 2:
+            return
+        p.setRenderHint(QPainter.Antialiasing, True)
+        path = QPainterPath()
+        path.moveTo(*pts[0])
+        for q in pts[1:]:
+            path.lineTo(*q)
+        if self.isSelected():
+            p.setPen(QPen(QColor(0, 176, 255, 140), 9, Qt.SolidLine,
+                          Qt.RoundCap, Qt.RoundJoin))
+            p.drawPath(path)
+        p.setPen(QPen(QColor("#212121"), 4.5, Qt.SolidLine, Qt.FlatCap,
+                      Qt.RoundJoin))
+        p.drawPath(path)
+        # franjas con los colores de los conductores
+        cols = self.obj.conductor_colors[:6]
+        if cols:
+            w = 3.4 / len(cols)
+            for k, code in enumerate(cols):
+                pen = QPen(QColor(wire_color_hex(code)), w * 0.8)
+                p.setPen(pen)
+                off = (k - (len(cols) - 1) / 2) * w
+                path2 = QPainterPath()
+                (x0, y0) = pts[1]
+                (x1, y1) = pts[2] if len(pts) > 2 else pts[-1]
+                if abs(y1 - y0) < 1e-6:
+                    path2.moveTo(x0, y0 + off)
+                    path2.lineTo(x1, y1 + off)
+                else:
+                    path2.moveTo(x0 + off, y0)
+                    path2.lineTo(x1 + off, y1)
+                p.drawPath(path2)
+        # rótulo en el tramo más largo
+        best = max(range(len(pts) - 1), key=lambda i: math.dist(
+            pts[i], pts[i + 1]))
+        mx = (pts[best][0] + pts[best + 1][0]) / 2
+        my = (pts[best][1] + pts[best + 1][1]) / 2
+        text = self.obj.label()
+        if self.obj.length_mm > 0:
+            text += f" · {self.obj.length_mm / 1000:.2f} m"
+        f = QFont()
+        f.setPixelSize(11)
+        p.setFont(f)
+        fm = p.fontMetrics()
+        tw = fm.horizontalAdvance(text) + 10
+        r = QRectF(mx - tw / 2, my - 18, tw, 15)
+        p.setPen(QPen(QColor("#616161"), 0.8))
+        p.setBrush(QColor(255, 255, 255, 230))
+        p.drawRoundedRect(r, 3, 3)
+        p.setPen(QColor("#212121"))
+        p.drawText(r, Qt.AlignCenter, text)
+
+    def mouseDoubleClickEvent(self, e):
+        sc = self.scene()
+        if isinstance(sc, SystemScene):
+            sc.open_link.emit(self.obj)
+        e.accept()
+
+
+# ===================================================================
+#  Escena
+# ===================================================================
+class SystemScene(QGraphicsScene):
+    changed = Signal()
+    selection_info = Signal(object)
+    status = Signal(str)
+    open_block = Signal(object)
+    open_link = Signal(object)
+    link_requested = Signal(object, object, object, object)  # bA, pA, bB, pB
+    context_requested = Signal(object)
+
+    TOOL_SELECT = "select"
+    TOOL_CABLE = "cable"
+
+    def __init__(self, design: SystemDesign):
+        super().__init__()
+        self.design = design
+        self.tool = self.TOOL_SELECT
+        self._items: dict = {}
+        self._start = None
+        self._rubber = QGraphicsPathItem()
+        self._rubber.setZValue(50)
+        self._rubber.setPen(QPen(QColor("#00b0ff"), 2, Qt.DashLine))
+        self.selectionChanged.connect(self._on_selection)
+        self.rebuild()
+
+    def rebuild(self) -> None:
+        sel = {k for k, it in self._items.items() if it.isSelected()}
+        self.blockSignals(True)
+        self.clear()
+        self._items = {}
+        self._rubber = QGraphicsPathItem()
+        self._rubber.setZValue(50)
+        self._rubber.setPen(QPen(QColor("#00b0ff"), 2, Qt.DashLine))
+        self.addItem(self._rubber)
+        for b in self.design.blocks:
+            it = BlockItem(self.design, b)
+            self._items[b.id] = it
+            self.addItem(it)
+        for ln in self.design.links:
+            it = LinkItem(self.design, ln)
+            self._items[ln.id] = it
+            self.addItem(it)
+        self.blockSignals(False)
+        for k in sel:
+            if k in self._items:
+                self._items[k].setSelected(True)
+        self._on_selection()
+        self._update_rect()
+
+    def _update_rect(self) -> None:
+        r = self.itemsBoundingRect()
+        if r.isNull():
+            r = QRectF(0, 0, 800, 500)
+        self.setSceneRect(r.adjusted(-400, -300, 400, 300))
+
+    def item_for(self, oid: str):
+        return self._items.get(oid)
+
+    def block_moved(self) -> None:
+        for it in self._items.values():
+            if isinstance(it, LinkItem):
+                it.refresh()
+        self.changed.emit()
+
+    def refresh_all(self) -> None:
+        for it in self._items.values():
+            if isinstance(it, BlockItem):
+                it.prepareGeometryChange()
+                it.setPos(it.obj.x, it.obj.y)
+            it.update()
+            if isinstance(it, LinkItem):
+                it.refresh()
+        self._update_rect()
+
+    def selected_objects(self) -> list:
+        return [it.obj for it in self.selectedItems()
+                if hasattr(it, "obj")]
+
+    def _on_selection(self) -> None:
+        sel = self.selected_objects()
+        self.selection_info.emit(sel[0] if len(sel) == 1 else None)
+
+    def select_object(self, oid: str) -> None:
+        self.clearSelection()
+        it = self._items.get(oid)
+        if it is not None:
+            it.setSelected(True)
+
+    def port_at(self, pos: QPointF):
+        best = None
+        for b in self.design.blocks:
+            for p in b.ports:
+                x, y = b.port_pos(p)
+                d = math.hypot(pos.x() - x, pos.y() - y)
+                if d <= PORT_HIT and (best is None or d < best[0]):
+                    best = (d, b, p)
+        return (best[1], best[2]) if best else (None, None)
+
+    def set_tool(self, tool: str) -> None:
+        self.tool = tool
+        self._start = None
+        self._rubber.setPath(QPainterPath())
+        for it in self._items.values():
+            if isinstance(it, BlockItem):
+                it.setFlag(QGraphicsItem.ItemIsMovable,
+                           tool == self.TOOL_SELECT)
+        if tool == self.TOOL_CABLE:
+            self.status.emit(QApplication_tr(
+                "Cable: click a port (gland or connector) and then the port "
+                "at the other end · Esc cancels"))
+
+    def mousePressEvent(self, e):
+        if self.tool == self.TOOL_CABLE:
+            if e.button() == Qt.RightButton:
+                self.set_tool(self.TOOL_CABLE)
+                e.accept()
+                return
+            if e.button() != Qt.LeftButton:
+                return
+            b, p = self.port_at(e.scenePos())
+            if p is None:
+                self.status.emit(QApplication_tr("Click on a port"))
+                return
+            if self._start is None:
+                self._start = (b, p)
+                return
+            sb, sp = self._start
+            self._start = None
+            self._rubber.setPath(QPainterPath())
+            if sp is p:
+                return
+            self.link_requested.emit(sb, sp, b, p)
+            e.accept()
+            return
+        super().mousePressEvent(e)
+
+    def mouseMoveEvent(self, e):
+        if self.tool == self.TOOL_CABLE and self._start is not None:
+            b, p = self._start
+            path = QPainterPath(QPointF(*b.port_pos(p)))
+            path.lineTo(e.scenePos())
+            self._rubber.setPath(path)
+        super().mouseMoveEvent(e)
+
+    def keyPressEvent(self, e):
+        if e.key() == Qt.Key_Escape and self._start is not None:
+            self._start = None
+            self._rubber.setPath(QPainterPath())
+            e.accept()
+            return
+        super().keyPressEvent(e)
+
+    def contextMenuEvent(self, e):
+        it = self.itemAt(e.scenePos(), self.views()[0].transform()
+                         if self.views() else e.widget().transform())
+        if it is not None and hasattr(it, "obj") and not it.isSelected():
+            self.clearSelection()
+            it.setSelected(True)
+        self.context_requested.emit(e.screenPos())
+        e.accept()
+
+
+def QApplication_tr(text: str) -> str:
+    from PySide6.QtCore import QCoreApplication
+    return QCoreApplication.translate("SystemScene", text)
+
+
+class SystemView(QGraphicsView):
+    def __init__(self, scene: SystemScene):
+        super().__init__(scene)
+        self.setRenderHint(QPainter.Antialiasing, True)
+        self.setDragMode(QGraphicsView.RubberBandDrag)
+        self.setTransformationAnchor(QGraphicsView.AnchorUnderMouse)
+        self.setBackgroundBrush(QBrush(QColor("#eceff1")))
+        self._pan = None
+
+    def wheelEvent(self, e):
+        f = 1.15 if e.angleDelta().y() > 0 else 1 / 1.15
+        self.scale(f, f)
+
+    def mousePressEvent(self, e):
+        if e.button() == Qt.MiddleButton:
+            self._pan = e.position()
+            self.setCursor(Qt.ClosedHandCursor)
+            e.accept()
+            return
+        super().mousePressEvent(e)
+
+    def mouseMoveEvent(self, e):
+        if self._pan is not None:
+            d = e.position() - self._pan
+            self._pan = e.position()
+            self.horizontalScrollBar().setValue(
+                int(self.horizontalScrollBar().value() - d.x()))
+            self.verticalScrollBar().setValue(
+                int(self.verticalScrollBar().value() - d.y()))
+            e.accept()
+            return
+        super().mouseMoveEvent(e)
+
+    def mouseReleaseEvent(self, e):
+        if self._pan is not None and e.button() == Qt.MiddleButton:
+            self._pan = None
+            self.unsetCursor()
+            e.accept()
+            return
+        super().mouseReleaseEvent(e)
+
+    def fit(self) -> None:
+        r = self.scene().itemsBoundingRect()
+        if r.isNull():
+            return
+        self.fitInView(r.adjusted(-60, -60, 60, 60), Qt.KeepAspectRatio)
+        if self.transform().m11() > 1.6:
+            self.resetTransform()
+            self.scale(1.6, 1.6)
+            self.centerOn(r.center())
+
+
+# ===================================================================
+#  Widget del modo
+# ===================================================================
+class SystemModeWidget(QWidget):
+    changed = Signal()
+    status = Signal(str)
+    open_panel_requested = Signal(object)        # SystemBlock (caja)
+    open_assembly_requested = Signal(object)     # SystemLink
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.project = None
+        # el host inyecta: listas de partes de las librerías
+        self.list_cables = lambda: []            # [CablePart]
+        self.list_connectors = lambda: []        # [Part]
+        self._loading = False
+        self._sel = None
+        self.design = SystemDesign()
+        self.scene = SystemScene(self.design)
+        self.view = SystemView(self.scene)
+
+        root = QVBoxLayout(self)
+        root.setContentsMargins(0, 0, 0, 0)
+        root.setSpacing(0)
+        root.addWidget(self._build_toolbar())
+        split = QSplitter(Qt.Horizontal)
+        split.addWidget(self.view)
+        split.addWidget(self._build_props())
+        split.setStretchFactor(0, 1)
+        split.setSizes([900, 340])
+        root.addWidget(split, 1)
+        self._empty = QLabel(self.tr(
+            "<h3>System</h3>Start the design here: add the NEMA enclosures "
+            "and the field devices, give them ports (cable glands, bulkhead "
+            "or device connectors) and join them with cables.<br><br>"
+            "Double click an enclosure to lay out its panel; double click a "
+            "cable to draw its assembly."), self.view)
+        self._empty.setWordWrap(True)
+        self._empty.setStyleSheet("color:#455a64; background: transparent;")
+        self._empty.setFixedWidth(420)
+        self._empty.move(30, 30)
+        self._connect_scene()
+
+    # ----- construcción ---------------------------------------------
+    def _act(self, tb, text, slot, tip="", shortcut=None) -> QAction:
+        a = QAction(text, self)
+        a.setToolTip(tip or text)
+        if shortcut:
+            a.setShortcut(shortcut)
+            a.setShortcutContext(Qt.WidgetWithChildrenShortcut)
+        a.triggered.connect(slot)
+        tb.addAction(a)
+        return a
+
+    def _build_toolbar(self) -> QToolBar:
+        tb = QToolBar()
+        self.act_select = self._act(tb, self.tr("Select"),
+                                    lambda: self.set_tool("select"),
+                                    self.tr("Select and move (S)"), "S")
+        self.act_cable = self._act(tb, self.tr("Cable"),
+                                   lambda: self.set_tool("cable"),
+                                   self.tr("Join two ports with a cable (C)"),
+                                   "C")
+        for a in (self.act_select, self.act_cable):
+            a.setCheckable(True)
+        self.act_select.setChecked(True)
+        tb.addSeparator()
+        self._act(tb, self.tr("NEMA enclosure"), self.add_enclosure,
+                  self.tr("Add an enclosure / panel (it gets its own plate "
+                          "in Installation mode)"))
+        self._act(tb, self.tr("Field device"), self.add_device,
+                  self.tr("Add a device outside the enclosures (motor, "
+                          "sensor, another machine…)"))
+        self._act(tb, self.tr("Port"), self.add_port_to_selection,
+                  self.tr("Add a port to the selected block: cable gland, "
+                          "bulkhead connector or device connector"))
+        self._act(tb, self.tr("Delete"), self.delete_selected,
+                  self.tr("Delete selection"))
+        tb.addSeparator()
+        self._act(tb, self.tr("Fit"), lambda: self.view.fit(),
+                  self.tr("Fit the system in the view"))
+        tb.addSeparator()
+        self._act(tb, self.tr("Open ▸"), self.open_selected,
+                  self.tr("Go down: enclosure → its panel (Installation); "
+                          "cable → its assembly (Diagram)"))
+        hint = QLabel("   " + self.tr("Double click: enclosure → panel · "
+                                      "cable → assembly"))
+        hint.setStyleSheet("color: gray")
+        tb.addWidget(hint)
+        return tb
+
+    def _build_props(self) -> QWidget:
+        self.props = QStackedWidget()
+        self.props.setMinimumWidth(300)
+        # 0: nada
+        w0 = QLabel(self.tr("Select a block or a cable."))
+        w0.setAlignment(Qt.AlignTop | Qt.AlignLeft)
+        w0.setWordWrap(True)
+        w0.setContentsMargins(8, 8, 8, 8)
+        self.summary = w0
+        self.props.addWidget(w0)
+
+        # 1: bloque
+        bw = QWidget()
+        v = QVBoxLayout(bw)
+        f = QFormLayout()
+        self.b_title = QLabel()
+        v.addWidget(self.b_title)
+        self.b_ref = QLineEdit()
+        self.b_name = QLineEdit()
+        self.b_size = QComboBox()
+        self.b_size.setEditable(True)
+        self.b_w = QDoubleSpinBox()
+        self.b_h = QDoubleSpinBox()
+        for sp in (self.b_w, self.b_h):
+            sp.setRange(60, 2000)
+            sp.setSingleStep(10)
+        f.addRow(self.tr("Reference"), self.b_ref)
+        f.addRow(self.tr("Name"), self.b_name)
+        self.b_size_label = QLabel(self.tr("Enclosure"))
+        f.addRow(self.b_size_label, self.b_size)
+        f.addRow(self.tr("Block width"), self.b_w)
+        f.addRow(self.tr("Block height"), self.b_h)
+        v.addLayout(f)
+        v.addWidget(QLabel(self.tr("Ports:")))
+        self.b_ports = QTableWidget(0, 4)
+        self.b_ports.setHorizontalHeaderLabels(
+            [self.tr("Name"), self.tr("Type"), self.tr("Part"),
+             self.tr("Side")])
+        self.b_ports.verticalHeader().setVisible(False)
+        self.b_ports.horizontalHeader().setSectionResizeMode(
+            2, QHeaderView.Stretch)
+        v.addWidget(self.b_ports, 1)
+        row = QHBoxLayout()
+        b_add = QPushButton(self.tr("+ Port"))
+        b_add.clicked.connect(self.add_port_to_selection)
+        b_del = QPushButton(self.tr("Remove port"))
+        b_del.clicked.connect(self._remove_port)
+        row.addWidget(b_add)
+        row.addWidget(b_del)
+        v.addLayout(row)
+        self.b_open = QPushButton()
+        self.b_open.clicked.connect(self.open_selected)
+        v.addWidget(self.b_open)
+        for wdg in (self.b_ref, self.b_name):
+            wdg.editingFinished.connect(self._apply_block)
+        self.b_size.activated.connect(self._apply_block)
+        self.b_size.lineEdit().editingFinished.connect(self._apply_block)
+        for sp in (self.b_w, self.b_h):
+            sp.editingFinished.connect(self._apply_block)
+        self.props.addWidget(bw)
+
+        # 2: cable
+        lw = QWidget()
+        v = QVBoxLayout(lw)
+        self.l_title = QLabel()
+        self.l_title.setWordWrap(True)
+        v.addWidget(self.l_title)
+        f = QFormLayout()
+        self.l_ref = QLineEdit()
+        self.l_part = QComboBox()
+        self.l_part.setEditable(True)
+        self.l_len = QDoubleSpinBox()
+        self.l_len.setRange(0, 100000)
+        self.l_len.setDecimals(2)
+        self.l_len.setSuffix(" m")
+        self.l_len.setSpecialValueText(self.tr("not set"))
+        f.addRow(self.tr("Reference"), self.l_ref)
+        f.addRow(self.tr("Cable"), self.l_part)
+        f.addRow(self.tr("Length"), self.l_len)
+        v.addLayout(f)
+        self.l_asm = QLabel()
+        self.l_asm.setWordWrap(True)
+        v.addWidget(self.l_asm)
+        self.l_open = QPushButton(self.tr("Open cable assembly ▸"))
+        self.l_open.clicked.connect(self.open_selected)
+        v.addWidget(self.l_open)
+        v.addStretch(1)
+        self.l_ref.editingFinished.connect(self._apply_link)
+        self.l_part.activated.connect(self._apply_link)
+        self.l_len.editingFinished.connect(self._apply_link)
+        self.props.addWidget(lw)
+        return self.props
+
+    # ----- proyecto ---------------------------------------------------
+    def set_project(self, project) -> None:
+        self.project = project
+        self.design = project.system if project is not None else SystemDesign()
+        self.scene.selectionChanged.disconnect()
+        self.scene = SystemScene(self.design)
+        self.view.setScene(self.scene)
+        self._connect_scene()
+        self._update_empty()
+        self.view.fit()
+
+    def _connect_scene(self) -> None:
+        sc = self.scene
+        sc.changed.connect(self._on_changed)
+        sc.selection_info.connect(self._show_props)
+        sc.status.connect(self.status.emit)
+        sc.open_block.connect(self._open_block)
+        sc.open_link.connect(self.open_assembly_requested.emit)
+        sc.link_requested.connect(self._create_link)
+        sc.context_requested.connect(self._context_menu)
+
+    def _update_empty(self) -> None:
+        self._empty.setVisible(self.design.is_empty())
+
+    def _on_changed(self) -> None:
+        self._update_empty()
+        self.changed.emit()
+
+    def refresh(self) -> None:
+        self.scene.rebuild()
+        self._update_empty()
+
+    def set_tool(self, tool: str) -> None:
+        self.scene.set_tool(tool)
+        self.act_select.setChecked(tool == "select")
+        self.act_cable.setChecked(tool == "cable")
+
+    # ----- altas ------------------------------------------------------
+    def _free_spot(self, w: float, h: float) -> tuple[float, float]:
+        if not self.design.blocks:
+            return 0.0, 0.0
+        right = max(b.x + b.w for b in self.design.blocks)
+        top = min(b.y for b in self.design.blocks)
+        return _snap(right + 120), _snap(top)
+
+    def add_enclosure(self) -> SystemBlock:
+        ref = self.design.next_ref(BLOCK_ENCLOSURE)
+        x, y = self._free_spot(220, 160)
+        b = SystemBlock(ref, BLOCK_ENCLOSURE, name=self.tr("Control panel"),
+                        part_number="nema-24x20", x=x, y=y, w=220, h=160)
+        b.add_port("gland", "PG13.5", "bottom")
+        self._add_block(b)
+        return b
+
+    def add_device(self) -> SystemBlock:
+        ref = self.design.next_ref(BLOCK_DEVICE)
+        x, y = self._free_spot(140, 90)
+        b = SystemBlock(ref, BLOCK_DEVICE, name=self.tr("Device"), x=x,
+                        y=y + 220, w=140, h=90)
+        b.add_port("connector", "", "top")
+        self._add_block(b)
+        return b
+
+    def _add_block(self, b: SystemBlock) -> None:
+        self.design.add_block(b)
+        self.scene.rebuild()
+        self.scene.select_object(b.id)
+        self._on_changed()
+        self.view.fit()
+
+    def add_port_to_selection(self) -> None:
+        b = self._sel if isinstance(self._sel, SystemBlock) else None
+        if b is None:
+            self.status.emit(self.tr("Select an enclosure or a device first"))
+            return
+        kind = "gland" if b.kind == BLOCK_ENCLOSURE else "connector"
+        b.add_port(kind, "PG13.5" if kind == "gland" else "",
+                   "bottom" if b.kind == BLOCK_ENCLOSURE else "top")
+        self.scene.refresh_all()
+        self._show_props(b)
+        self._on_changed()
+
+    def _remove_port(self) -> None:
+        b = self._sel if isinstance(self._sel, SystemBlock) else None
+        row = self.b_ports.currentRow()
+        if b is None or not (0 <= row < len(b.ports)):
+            return
+        self.design.remove_port(b, b.ports[row].id)
+        self.scene.rebuild()
+        self.scene.select_object(b.id)
+        self._on_changed()
+
+    def _create_link(self, ba, pa, bb, pb) -> None:
+        part = self._ask_cable()
+        if part is False:
+            return
+        ln = SystemLink(self.design.next_link_ref(), ba.id, pa.id, bb.id,
+                        pb.id)
+        if part is not None:
+            self._set_link_part(ln, part)
+        self.design.add_link(ln)
+        self.scene.rebuild()
+        self.scene.select_object(ln.id)
+        self._on_changed()
+        self.status.emit(self.tr("Cable {0}: {1}").format(
+            ln.ref, self.design.describe(ln)))
+
+    def _ask_cable(self):
+        """Diálogo para elegir el cable de la librería. None = sin definir,
+        False = cancelado."""
+        dlg = QDialog(self)
+        dlg.setWindowTitle(self.tr("Cable between ports"))
+        f = QFormLayout(dlg)
+        cb = QComboBox()
+        cb.addItem(self.tr("(not defined yet)"), None)
+        for c in self.list_cables():
+            cb.addItem(f"{c.part_number} · {c.type_label()}", c)
+        f.addRow(self.tr("Cable"), cb)
+        bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        bb.accepted.connect(dlg.accept)
+        bb.rejected.connect(dlg.reject)
+        f.addRow(bb)
+        if dlg.exec() != QDialog.Accepted:
+            return False
+        return cb.currentData()
+
+    @staticmethod
+    def _set_link_part(ln: SystemLink, part) -> None:
+        ln.part_number = part.part_number
+        ln.library = getattr(part, "library", "")
+        ln.cable_type = part.type_label()
+        ln.gauge = part.gauge
+        ln.conductor_colors = list(part.conductor_colors)
+
+    # ----- borrar / abrir ---------------------------------------------
+    def delete_selected(self) -> int:
+        objs = self.scene.selected_objects()
+        for o in objs:
+            if isinstance(o, SystemBlock):
+                self.design.remove_block(o.id)
+            elif isinstance(o, SystemLink):
+                self.design.remove_link(o.id)
+        if objs:
+            self.scene.rebuild()
+            self._on_changed()
+        return len(objs)
+
+    def open_selected(self) -> None:
+        o = self._sel
+        if isinstance(o, SystemBlock):
+            self._open_block(o)
+        elif isinstance(o, SystemLink):
+            self.open_assembly_requested.emit(o)
+
+    def _open_block(self, b: SystemBlock) -> None:
+        if b.kind == BLOCK_ENCLOSURE:
+            self.open_panel_requested.emit(b)
+        else:
+            self.b_name.setFocus()
+
+    def _context_menu(self, screen_pos) -> None:
+        objs = self.scene.selected_objects()
+        m = QMenu(self)
+        if len(objs) == 1 and isinstance(objs[0], SystemBlock):
+            b = objs[0]
+            if b.kind == BLOCK_ENCLOSURE:
+                m.addAction(self.tr("Open panel ▸"), self.open_selected)
+            m.addAction(self.tr("Add port"), self.add_port_to_selection)
+        elif len(objs) == 1 and isinstance(objs[0], SystemLink):
+            m.addAction(self.tr("Open cable assembly ▸"), self.open_selected)
+        if objs:
+            m.addSeparator()
+            m.addAction(self.tr("Delete"), self.delete_selected)
+        else:
+            m.addAction(self.tr("NEMA enclosure"), self.add_enclosure)
+            m.addAction(self.tr("Field device"), self.add_device)
+        m.exec(screen_pos if screen_pos is not None else QCursor.pos())
+
+    # ----- propiedades --------------------------------------------------
+    def _show_props(self, obj) -> None:
+        self._loading = True
+        try:
+            if isinstance(obj, SystemBlock):
+                self._load_block(obj)
+                self.props.setCurrentIndex(1)
+            elif isinstance(obj, SystemLink):
+                self._load_link(obj)
+                self.props.setCurrentIndex(2)
+            else:
+                self._load_summary()
+                self.props.setCurrentIndex(0)
+        finally:
+            self._loading = False
+        self._sel = obj
+
+    def _load_summary(self) -> None:
+        d = self.design
+        n_enc = sum(1 for b in d.blocks if b.kind == BLOCK_ENCLOSURE)
+        n_dev = len(d.blocks) - n_enc
+        total = sum(ln.length_mm for ln in d.links) / 1000
+        self.summary.setText(
+            "<b>" + self.tr("System") + "</b><br>"
+            + self.tr("{0} enclosures · {1} devices · {2} cables ({3:.1f} m)")
+            .format(n_enc, n_dev, len(d.links), total)
+            + "<br><br>" + self.tr("Select a block or a cable."))
+
+    def _load_block(self, b: SystemBlock) -> None:
+        enc = b.kind == BLOCK_ENCLOSURE
+        self.b_title.setText("<b>" + (self.tr("NEMA enclosure / panel") if enc
+                                      else self.tr("Field device")) + "</b>")
+        self.b_ref.setText(b.ref)
+        self.b_name.setText(b.name)
+        self.b_size.clear()
+        if enc:
+            self.b_size_label.setText(self.tr("Enclosure"))
+            for key, label, *_ in PANEL_PRESETS:
+                self.b_size.addItem(label, key)
+            i = self.b_size.findData(b.part_number)
+            if i >= 0:
+                self.b_size.setCurrentIndex(i)
+            else:
+                self.b_size.setEditText(b.part_number)
+        else:
+            self.b_size_label.setText(self.tr("Part number"))
+            self.b_size.setEditText(b.part_number)
+        self.b_w.setValue(b.w)
+        self.b_h.setValue(b.h)
+        self.b_open.setVisible(enc)
+        self.b_open.setText(self.tr("Open panel of {0} ▸").format(b.ref))
+        self._load_ports(b)
+
+    def _load_ports(self, b: SystemBlock) -> None:
+        t = self.b_ports
+        t.setRowCount(len(b.ports))
+        kinds = ((self.tr("Cable gland"), PORT_GLAND),
+                 (self.tr("Bulkhead connector"), PORT_BULKHEAD),
+                 (self.tr("Device connector"), PORT_CONNECTOR))
+        side_labels = {"left": self.tr("Left"), "right": self.tr("Right"),
+                       "top": self.tr("Top"), "bottom": self.tr("Bottom")}
+        conn_pns = [c.part_number for c in self.list_connectors()]
+        for r, p in enumerate(b.ports):
+            name = QLineEdit(p.name)
+            name.editingFinished.connect(
+                lambda p=p, w=name: self._set_port(p, name=w.text().strip()))
+            t.setCellWidget(r, 0, name)
+            kc = QComboBox()
+            for label, val in kinds:
+                kc.addItem(label, val)
+            kc.setCurrentIndex(max(0, kc.findData(p.kind)))
+            kc.currentIndexChanged.connect(
+                lambda _=0, p=p, w=kc: self._set_port(p, kind=w.currentData()))
+            t.setCellWidget(r, 1, kc)
+            pc = QComboBox()
+            pc.setEditable(True)
+            pc.addItems([""] + (GLAND_SIZES if p.kind == PORT_GLAND
+                                else conn_pns))
+            pc.setEditText(p.part_number)
+            pc.activated.connect(
+                lambda _=0, p=p, w=pc: self._set_port(
+                    p, part_number=w.currentText().strip()))
+            pc.lineEdit().editingFinished.connect(
+                lambda p=p, w=pc: self._set_port(
+                    p, part_number=w.currentText().strip()))
+            t.setCellWidget(r, 2, pc)
+            sc = QComboBox()
+            for s in SIDES:
+                sc.addItem(side_labels[s], s)
+            sc.setCurrentIndex(max(0, sc.findData(p.side)))
+            sc.currentIndexChanged.connect(
+                lambda _=0, p=p, w=sc: self._set_port(p, side=w.currentData()))
+            t.setCellWidget(r, 3, sc)
+        t.resizeColumnsToContents()
+        t.horizontalHeader().setSectionResizeMode(2, QHeaderView.Stretch)
+
+    def _set_port(self, port, **kw) -> None:
+        if self._loading:
+            return
+        changed_kind = "kind" in kw and kw["kind"] != port.kind
+        for k, v in kw.items():
+            if v is not None and (v or k == "part_number"):
+                setattr(port, k, v)
+        if changed_kind:
+            port.part_number = "PG13.5" if port.kind == PORT_GLAND else ""
+        # el conector del puerto define los hilos del cable que llega
+        self.scene.refresh_all()
+        self._on_changed()
+        if changed_kind and isinstance(self._sel, SystemBlock):
+            self._loading = True
+            try:
+                self._load_ports(self._sel)
+            finally:
+                self._loading = False
+
+    def _apply_block(self, *_) -> None:
+        b = self._sel
+        if self._loading or not isinstance(b, SystemBlock):
+            return
+        b.ref = self.b_ref.text().strip() or b.ref
+        b.name = self.b_name.text().strip()
+        if b.kind == BLOCK_ENCLOSURE:
+            b.part_number = (self.b_size.currentData()
+                             if self.b_size.currentText()
+                             == self.b_size.itemText(
+                                 self.b_size.currentIndex())
+                             else self.b_size.currentText().strip()) or ""
+        else:
+            b.part_number = self.b_size.currentText().strip()
+        b.w, b.h = self.b_w.value(), self.b_h.value()
+        self.scene.refresh_all()
+        self._on_changed()
+
+    def _load_link(self, ln: SystemLink) -> None:
+        self.l_title.setText(f"<b>{ln.ref}</b><br>{self.design.describe(ln)}")
+        self.l_ref.setText(ln.ref)
+        self.l_part.clear()
+        self.l_part.addItem(self.tr("(not defined yet)"), None)
+        for c in self.list_cables():
+            self.l_part.addItem(f"{c.part_number} · {c.type_label()}", c)
+        i = next((k for k in range(1, self.l_part.count())
+                  if self.l_part.itemData(k).part_number == ln.part_number),
+                 0)
+        self.l_part.setCurrentIndex(i)
+        self.l_len.setValue(ln.length_mm / 1000.0)
+        if ln.assembly:
+            self.l_asm.setText(self.tr("Assembly: {0}").format(ln.assembly))
+            self.l_open.setText(self.tr("Open cable assembly ▸"))
+        else:
+            self.l_asm.setText(self.tr(
+                "No assembly yet: it is created with the cable and the "
+                "connectors of each end when you open it."))
+            self.l_open.setText(self.tr("Create and open assembly ▸"))
+
+    def _apply_link(self, *_) -> None:
+        ln = self._sel
+        if self._loading or not isinstance(ln, SystemLink):
+            return
+        ln.ref = self.l_ref.text().strip() or ln.ref
+        part = self.l_part.currentData()
+        if part is not None:
+            self._set_link_part(ln, part)
+        ln.length_mm = self.l_len.value() * 1000.0
+        self.scene.refresh_all()
+        self._on_changed()
+        self._loading = True
+        try:
+            self._load_link(ln)
+        finally:
+            self._loading = False

@@ -521,6 +521,7 @@ class Step:
 # ===================================================================
 class Panel:
     def __init__(self, name: str = "Panel") -> None:
+        self.id = _new_id()          # enlace desde el modo Sistema
         self.name = name
         self.width = 400.0           # mm
         self.height = 500.0          # mm
@@ -1075,6 +1076,7 @@ class Panel:
     # ----- serialización ----------------------------------------------
     def to_dict(self) -> dict:
         return {
+            "id": self.id,
             "name": self.name, "width": self.width, "height": self.height,
             "color": self.color, "image": self.image,
             "enclosure": self.enclosure, "slack_mm": self.slack_mm,
@@ -1089,6 +1091,8 @@ class Panel:
     @classmethod
     def from_dict(cls, d: dict) -> "Panel":
         p = cls(d.get("name", "Panel"))
+        if d.get("id"):
+            p.id = str(d["id"])
         p.width = float(d.get("width", p.width))
         p.height = float(d.get("height", p.height))
         p.color = d.get("color", p.color)
