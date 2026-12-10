@@ -27,6 +27,17 @@ Construido con Python + PySide6 (Qt).
 - **Multiidioma** (inglés / español) con Qt Linguist.
 - **Temas** claro/oscuro y más.
 
+## Modo Sistema (punto de partida)
+
+El diseño empieza en **Sistema** (F4): cajas NEMA / tableros y equipos de
+campo unidos por cables que salen por **puertos** (prensaestopas PG/M,
+conector pasamuros o conector del equipo, p. ej. Deutsch). Herramienta
+*Cable* (`C`) de puerto a puerto con el cable de la librería. De ahí se baja
+a cada pieza: doble clic en una **caja** abre (o crea) su plancha en el modo
+Instalación; doble clic en un **cable** abre (o genera) su ensamblaje en el
+Diagrama con el conector de cada extremo. Al jalar en la caja un cable del
+sistema, entra por el borde del lado de su prensaestopas.
+
 ## Modo Instalación (caja NEMA / tablero)
 
 Representa la plancha de montaje en milímetros reales y genera un **manual de
@@ -124,11 +135,11 @@ el diagrama. Ejemplo completo en `plantillas/generica.svg`.
 
 | Ruta | Rol |
 |---|---|
-| `wireflash/model/` | modelo: `harness.py` (proyecto, ensamblajes, netlist), `install.py` (planchas del modo Instalación), `terminals.py` y `drc.py` (terminales y verificador de reglas), `library.py`, `reports.py`, `templates.py` |
-| `wireflash/view/` | lienzo del diagrama (`scene.py`, `items.py`, `canvas.py`), modos Armado/Crimpado (`buildsheet.py`, `crimpsheet.py`), modo Instalación (`installmode.py`, `installscene.py`, `installdraw.py`), diálogos y editor de huella (`dialogs.py`, `footprint_editor.py`), DRC (`drcdialog.py`), `theme.py`, `icons.py` |
+| `wireflash/model/` | modelo: `harness.py` (proyecto, ensamblajes, netlist), `system.py` (modo Sistema), `install.py` (planchas del modo Instalación), `terminals.py` y `drc.py` (terminales y verificador de reglas), `library.py`, `reports.py`, `templates.py` |
+| `wireflash/view/` | lienzo del diagrama (`scene.py`, `items.py`, `canvas.py`), modos Armado/Crimpado (`buildsheet.py`, `crimpsheet.py`), modo Sistema (`systemmode.py`), modo Instalación (`installmode.py`, `installscene.py`, `installdraw.py`), diálogos y editor de huella (`dialogs.py`, `footprint_editor.py`), DRC (`drcdialog.py`), `theme.py`, `icons.py` |
 | `wireflash/controller/` | `mainwindow.py` (ventana, menús, modos) y `pdf_export.py` (PDF/SVG y manual de instalación) |
 | `wireflash/i18n.py`, `i18n/wireflash_es.ts` | idiomas (fuente `.ts`; compilado en `wireflash/data/i18n/`) |
 | `wireflash/data/components/`, `lib_gabinete/`, `lib_terminales/` | librerías de fábrica Estándar, Gabinete y Terminales (un JSON por componente) |
-| `docs/` | manual gráfico del modo Instalación |
+| `docs/` | manual gráfico (Sistema e Instalación) |
 | `librerias/`, `plantillas/`, `ejemplo_arnes.json` | datos de ejemplo |
 | `WireFlash.spec`, `build.bat`, `build-appimage.sh`, `packaging/` | empaquetado |
