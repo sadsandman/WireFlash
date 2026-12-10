@@ -9,6 +9,13 @@
   "image": "images/2026-06-22_21-22-ebb32b.png",
   "terminal": "",
   "terminal_desc": "",
+  "compatible_terminals": [
+    "Deutsch 0462-201-16141",
+    "Molex 0039000038"
+  ],
+  "mating": [
+    "DT06-6S"
+  ],
   "pins": [
     "1",
     "2",
@@ -16,9 +23,5 @@
     "4",
     "5",
     "6"
-  ],
-  "compatible_terminals": [
-    "Deutsch 0462-201-16141",
-    "Molex 0039000038"
   ]
 }

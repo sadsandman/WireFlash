@@ -193,6 +193,17 @@ _DRC_LABELS = (
                       "rail"),
     QT_TRANSLATE_NOOP("drc", "Items not in any step of the manual"),
     QT_TRANSLATE_NOOP("drc", "Cable conductors not landed on the plate"),
+    QT_TRANSLATE_NOOP("drc", "System port without its mating connector"),
+    QT_TRANSLATE_NOOP("drc", "Connectors at a system port do not mate"),
+    QT_TRANSLATE_NOOP("drc", "Cable with more conductors than connector "
+                      "pins"),
+    QT_TRANSLATE_NOOP("drc", "System port without cable"),
+    QT_TRANSLATE_NOOP("drc", "Port {0}:{1} has no cable."),
+    QT_TRANSLATE_NOOP("drc", "{0}: the cable {1} gets {2} itself; its mating "
+                      "connector is {3}."),
+    QT_TRANSLATE_NOOP("drc", "{0}: {1} does not mate with {2}."),
+    QT_TRANSLATE_NOOP("drc", "Cable {0} has {1} conductors but {2} at {3} "
+                      "has {4} pins."),
 )
 
 # referencias vivas: Qt no retiene los QTranslator instalados

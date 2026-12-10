@@ -1,0 +1,17 @@
+{
+  "kind": "connector",
+  "sku": "CN-1012",
+  "part_number": "DT04-2P",
+  "manufacturer": "TE / Deutsch",
+  "description": "DT Receptacle 2-way",
+  "category": "Automotive sealed",
+  "color": "#455a64",
+  "image": "",
+  "mating": [
+    "DT06-2S"
+  ],
+  "pins": [
+    "1",
+    "2"
+  ]
+}

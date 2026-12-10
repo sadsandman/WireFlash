@@ -241,6 +241,9 @@ class Part:
     terminal: str = ""                          # PN del terminal/contacto por defecto
     terminal_desc: str = ""                     # descripcion (tubular, herradura, size 16…)
     compatible_terminals: list[str] = field(default_factory=list)  # PNs válidos para este conector
+    # conectores pareja (p. ej. DT04-4P ↔ DT06-4S): el que lleva el cable
+    # que se enchufa a éste
+    mating: list[str] = field(default_factory=list)
     pins: list[str] = field(default_factory=list)
     params: dict = field(default_factory=dict)  # parámetros personalizados (clave->valor)
     field_labels: dict = field(default_factory=dict)  # etiquetas renombradas de campos fijos
@@ -281,6 +284,8 @@ class Part:
         }
         if self.compatible_terminals:
             d["compatible_terminals"] = list(self.compatible_terminals)
+        if self.mating:
+            d["mating"] = list(self.mating)
         if self.params:
             d["params"] = dict(self.params)
         if self.field_labels:
@@ -300,6 +305,7 @@ class Part:
             terminal=d.get("terminal", ""),
             terminal_desc=d.get("terminal_desc", ""),
             compatible_terminals=list(d.get("compatible_terminals", [])),
+            mating=[str(x) for x in d.get("mating", []) if str(x).strip()],
             pins=list(d.get("pins", [])),
             params=dict(d.get("params", {})),
             field_labels=dict(d.get("field_labels", {})),

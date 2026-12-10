@@ -1,0 +1,19 @@
+{
+  "kind": "connector",
+  "sku": "CN-1015",
+  "part_number": "DT06-4S",
+  "manufacturer": "TE / Deutsch",
+  "description": "DT Plug 4-way",
+  "category": "Automotive sealed",
+  "color": "#37474f",
+  "image": "",
+  "mating": [
+    "DT04-4P"
+  ],
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4"
+  ]
+}

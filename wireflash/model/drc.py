@@ -56,6 +56,10 @@ RULES = {
     "dev-mount": (WARNING, "Device that is not DIN mountable on a DIN rail"),
     "no-step": (WARNING, "Items not in any step of the manual"),
     "cable-free": (INFO, "Cable conductors not landed on the plate"),
+    "sys-mate-missing": (WARNING, "System port without its mating connector"),
+    "sys-mate-mismatch": (WARNING, "Connectors at a system port do not mate"),
+    "sys-pins": (ERROR, "Cable with more conductors than connector pins"),
+    "sys-port-free": (INFO, "System port without cable"),
 }
 
 
@@ -351,9 +355,64 @@ def check_harness(harness, find_terminal: TermLookup = None,
 
 
 # ===========================================================================
-def check_project(project, find_terminal: TermLookup = None,
-                  find_connector: TermLookup = None) -> list[Issue]:
+def check_system(design, find_part: TermLookup = None) -> list[Issue]:
+    """Sistema: en cada puerto con conector, el cable debe llevar la pareja
+    del conector del bloque y tener pines para todos sus conductores."""
+    from .system import PORT_GLAND, cable_connector_pn
     out: list[Issue] = []
+
+    def add(sev, code, template, *args, targets=()):
+        out.append(Issue(sev, code, template, tuple(args), "system", "",
+                         list(targets)))
+
+    def part(pn):
+        return find_part(pn) if (find_part and pn) else None
+
+    for b in design.blocks:
+        for p in b.ports:
+            if not design.links_at(b.id, p.id):
+                add(INFO, "sys-port-free", "Port {0}:{1} has no cable.",
+                    b.ref, p.name, targets=[("block", b.id)])
+    for ln in design.links:
+        n = len(ln.conductor_colors)
+        for side in ("a", "b"):
+            b, p = design.endpoint(ln, side)
+            if b is None or p is None or p.kind == PORT_GLAND:
+                continue
+            tag = f"{b.ref}:{p.name}"
+            if p.part_number and not p.mate:
+                own = part(p.part_number)
+                if own is not None and getattr(own, "mating", None):
+                    add(WARNING, "sys-mate-missing",
+                        "{0}: the cable {1} gets {2} itself; its mating "
+                        "connector is {3}.", tag, ln.ref, p.part_number,
+                        ", ".join(own.mating), targets=[("link", ln.id)])
+            if p.part_number and p.mate:
+                a, m = part(p.part_number), part(p.mate)
+                if a is not None and m is not None:
+                    ok = (p.mate in (a.mating or [])
+                          or p.part_number in (m.mating or []))
+                    if (a.mating or m.mating) and not ok:
+                        add(WARNING, "sys-mate-mismatch",
+                            "{0}: {1} does not mate with {2}.", tag,
+                            p.mate, p.part_number,
+                            targets=[("link", ln.id)])
+            con = part(cable_connector_pn(p))
+            if con is not None and n and len(con.pins) < n:
+                add(ERROR, "sys-pins",
+                    "Cable {0} has {1} conductors but {2} at {3} has {4} "
+                    "pins.", ln.ref, n, con.part_number, tag, len(con.pins),
+                    targets=[("link", ln.id)])
+    return out
+
+
+def check_project(project, find_terminal: TermLookup = None,
+                  find_connector: TermLookup = None,
+                  find_part: TermLookup = None) -> list[Issue]:
+    out: list[Issue] = []
+    system = getattr(project, "system", None)
+    if system is not None:
+        out += check_system(system, find_part)
     for h in getattr(project, "assemblies", []):
         out += check_harness(h, find_terminal, find_connector)
     for p in getattr(project, "panels", []):

@@ -48,6 +48,7 @@ from ..model.install import PANEL_PRESETS, wire_color_hex
 from ..model.system import (
     BLOCK_DEVICE,
     BLOCK_ENCLOSURE,
+    BLOCK_INLINE,
     GLAND_SIZES,
     GRID,
     PORT_BULKHEAD,
@@ -57,6 +58,7 @@ from ..model.system import (
     SystemBlock,
     SystemDesign,
     SystemLink,
+    suggest_mate,
 )
 
 PORT_HIT = 9.0
@@ -144,10 +146,16 @@ class BlockItem(QGraphicsItem):
         b = self.obj
         r = QRectF(0, 0, b.w, b.h)
         enc = b.kind == BLOCK_ENCLOSURE
+        inline = b.kind == BLOCK_INLINE
         p.setPen(QPen(QColor("#00b0ff") if self.isSelected()
                       else QColor("#37474f"), 2.5 if self.isSelected() else 1.6))
-        p.setBrush(QColor("#cfd8dc") if enc else QColor("#fffde7"))
-        p.drawRoundedRect(r, 6, 6)
+        p.setBrush(QColor("#cfd8dc") if enc else (
+            QColor("#bbdefb") if inline else QColor("#fffde7")))
+        p.drawRoundedRect(r, 6 if not inline else 14, 6 if not inline else 14)
+        if inline:
+            # par de conectores enchufados: dos mitades y la línea de unión
+            p.setPen(QPen(QColor("#1565c0"), 1.2, Qt.DashLine))
+            p.drawLine(QPointF(b.w / 2, 6), QPointF(b.w / 2, b.h - 6))
         if enc:
             # puerta de la caja: marco interior y bisagras
             p.setPen(QPen(QColor("#90a4ae"), 1.0))
@@ -168,7 +176,9 @@ class BlockItem(QGraphicsItem):
         f.setPixelSize(11)
         p.setFont(f)
         sub = b.name or ""
-        if enc and b.part_number:
+        if inline and len(b.ports) == 2:
+            sub = f"{b.ports[0].part_number} ↔ {b.ports[1].part_number}"
+        elif enc and b.part_number:
             sub = (sub + " · " if sub else "") + b.part_number.replace(
                 "nema-", "NEMA ").replace("iec-", "")
         elif b.part_number:
@@ -545,6 +555,7 @@ class SystemModeWidget(QWidget):
         # el host inyecta: listas de partes de las librerías
         self.list_cables = lambda: []            # [CablePart]
         self.list_connectors = lambda: []        # [Part]
+        self.find_part = lambda pn: None         # conector por PN
         self._loading = False
         self._sel = None
         self.design = SystemDesign()
@@ -603,6 +614,10 @@ class SystemModeWidget(QWidget):
         self._act(tb, self.tr("Field device"), self.add_device,
                   self.tr("Add a device outside the enclosures (motor, "
                           "sensor, another machine…)"))
+        self._act(tb, self.tr("Inline joint"), self.add_inline,
+                  self.tr("Connector pair between two cables (e.g. a "
+                          "Deutsch DT04 plugged into a DT06): each cable "
+                          "gets its half"))
         self._act(tb, self.tr("Port"), self.add_port_to_selection,
                   self.tr("Add a port to the selected block: cable gland, "
                           "bulkhead connector or device connector"))
@@ -655,10 +670,14 @@ class SystemModeWidget(QWidget):
         f.addRow(self.tr("Block height"), self.b_h)
         v.addLayout(f)
         v.addWidget(QLabel(self.tr("Ports:")))
-        self.b_ports = QTableWidget(0, 4)
+        self.b_ports = QTableWidget(0, 5)
         self.b_ports.setHorizontalHeaderLabels(
-            [self.tr("Name"), self.tr("Type"), self.tr("Part"),
-             self.tr("Side")])
+            [self.tr("Name"), self.tr("Type"), self.tr("On the block"),
+             self.tr("Cable gets"), self.tr("Side")])
+        self.b_ports.setToolTip(self.tr(
+            "On the block: gland size or connector of the device. Cable "
+            "gets: the mating connector crimped on the cable (taken from "
+            "the library, e.g. DT06-4S for a DT04-4P)."))
         self.b_ports.verticalHeader().setVisible(False)
         self.b_ports.horizontalHeader().setSectionResizeMode(
             2, QHeaderView.Stretch)
@@ -774,6 +793,43 @@ class SystemModeWidget(QWidget):
         b = SystemBlock(ref, BLOCK_DEVICE, name=self.tr("Device"), x=x,
                         y=y + 220, w=140, h=90)
         b.add_port("connector", "", "top")
+        self._add_block(b)
+        return b
+
+    def add_inline(self) -> SystemBlock | None:
+        """Unión en línea: par de conectores pareja entre dos cables."""
+        dlg = QDialog(self)
+        dlg.setWindowTitle(self.tr("Inline joint"))
+        f = QFormLayout(dlg)
+        cb = QComboBox()
+        cb.setEditable(True)
+        pairs = [c for c in self.list_connectors()
+                 if getattr(c, "mating", None)]
+        for c in pairs:
+            cb.addItem(f"{c.part_number}  ↔  {c.mating[0]}", c.part_number)
+        f.addRow(QLabel(self.tr("Connector of the first cable and its mate "
+                                "on the second cable:")))
+        f.addRow(self.tr("Pair"), cb)
+        bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        bb.accepted.connect(dlg.accept)
+        bb.rejected.connect(dlg.reject)
+        f.addRow(bb)
+        if dlg.exec() != QDialog.Accepted:
+            return None
+        pn = cb.currentData() if cb.currentIndex() >= 0 and \
+            cb.currentText() == cb.itemText(cb.currentIndex()) \
+            else cb.currentText().strip()
+        mate = suggest_mate(pn, self.find_part)
+        return self._make_inline(pn, mate)
+
+    def _make_inline(self, pn: str, mate: str) -> SystemBlock:
+        ref = self.design.next_ref(BLOCK_INLINE)
+        x, y = self._free_spot(110, 60)
+        b = SystemBlock(ref, BLOCK_INLINE, x=x, y=y + 120, w=120, h=60)
+        # cada lado: el conector del bloque es la pareja del que lleva el
+        # cable de ese lado
+        b.add_port(PORT_CONNECTOR, mate or pn, "left", name="A").mate = pn
+        b.add_port(PORT_CONNECTOR, pn, "right", name="B").mate = mate or pn
         self._add_block(b)
         return b
 
@@ -978,13 +1034,28 @@ class SystemModeWidget(QWidget):
                 lambda p=p, w=pc: self._set_port(
                     p, part_number=w.currentText().strip()))
             t.setCellWidget(r, 2, pc)
+            mc = QComboBox()
+            mc.setEditable(True)
+            if p.kind == PORT_GLAND:
+                mc.setEnabled(False)
+                mc.setEditText("—")
+            else:
+                mc.addItems([""] + conn_pns)
+                mc.setEditText(p.mate)
+                mc.activated.connect(
+                    lambda _=0, p=p, w=mc: self._set_port(
+                        p, mate=w.currentText().strip()))
+                mc.lineEdit().editingFinished.connect(
+                    lambda p=p, w=mc: self._set_port(
+                        p, mate=w.currentText().strip()))
+            t.setCellWidget(r, 3, mc)
             sc = QComboBox()
             for s in SIDES:
                 sc.addItem(side_labels[s], s)
             sc.setCurrentIndex(max(0, sc.findData(p.side)))
             sc.currentIndexChanged.connect(
                 lambda _=0, p=p, w=sc: self._set_port(p, side=w.currentData()))
-            t.setCellWidget(r, 3, sc)
+            t.setCellWidget(r, 4, sc)
         t.resizeColumnsToContents()
         t.horizontalHeader().setSectionResizeMode(2, QHeaderView.Stretch)
 
@@ -992,11 +1063,20 @@ class SystemModeWidget(QWidget):
         if self._loading:
             return
         changed_kind = "kind" in kw and kw["kind"] != port.kind
+        old_pn, old_mate = port.part_number, port.mate
         for k, v in kw.items():
-            if v is not None and (v or k == "part_number"):
+            if v is not None and (v or k in ("part_number", "mate")):
                 setattr(port, k, v)
         if changed_kind:
             port.part_number = "PG13.5" if port.kind == PORT_GLAND else ""
+            port.mate = ""
+        # al cambiar el conector del bloque se propone su pareja
+        if "part_number" in kw and port.kind != PORT_GLAND \
+                and port.part_number != old_pn \
+                and (not old_mate
+                     or old_mate == suggest_mate(old_pn, self.find_part)):
+            port.mate = suggest_mate(port.part_number, self.find_part)
+            changed_kind = True          # recarga la tabla para mostrarla
         # el conector del puerto define los hilos del cable que llega
         self.scene.refresh_all()
         self._on_changed()

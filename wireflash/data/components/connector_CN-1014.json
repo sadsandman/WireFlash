@@ -1,0 +1,17 @@
+{
+  "kind": "connector",
+  "sku": "CN-1014",
+  "part_number": "DT06-2S",
+  "manufacturer": "TE / Deutsch",
+  "description": "DT Plug 2-way",
+  "category": "Automotive sealed",
+  "color": "#37474f",
+  "image": "",
+  "mating": [
+    "DT04-2P"
+  ],
+  "pins": [
+    "1",
+    "2"
+  ]
+}

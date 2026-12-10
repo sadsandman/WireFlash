@@ -246,8 +246,7 @@ class DrcDialog(QDialog):
             key = (issue.scope_kind, issue.scope)
             parent = groups.get(key)
             if parent is None:
-                label = (self.tr("Panel: {0}") if issue.scope_kind == "panel"
-                         else self.tr("Assembly: {0}")).format(issue.scope)
+                label = self._scope_label(issue)
                 parent = QTreeWidgetItem([label])
                 f = parent.font(0)
                 f.setBold(True)
@@ -319,6 +318,12 @@ class DrcDialog(QDialog):
         self.results_changed.emit(self.active_issues())
 
     # ----- informe ---------------------------------------------------------
+    def _scope_label(self, issue) -> str:
+        if issue.scope_kind == "system":
+            return self.tr("System")
+        return (self.tr("Panel: {0}") if issue.scope_kind == "panel"
+                else self.tr("Assembly: {0}")).format(issue.scope)
+
     def report_text(self) -> str:
         name = getattr(self.project, "name", "") if self.project else ""
         act = self.active_issues()
@@ -330,8 +335,7 @@ class DrcDialog(QDialog):
                                             - len(act)), ""]
         for issue in self.issues:
             tag = "excluded" if self.excluded(issue) else issue.severity
-            scope = (self.tr("Panel: {0}") if issue.scope_kind == "panel"
-                     else self.tr("Assembly: {0}")).format(issue.scope)
+            scope = self._scope_label(issue)
             lines.append(f"[{issue.code}] ({tag}) {scope}")
             lines.append(f"    {issue.text(_tr_drc)}")
         lines += ["", "** " + self.tr("End of report") + " **"]

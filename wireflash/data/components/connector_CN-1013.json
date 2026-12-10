@@ -1,0 +1,19 @@
+{
+  "kind": "connector",
+  "sku": "CN-1013",
+  "part_number": "DT04-4P",
+  "manufacturer": "TE / Deutsch",
+  "description": "DT Receptacle 4-way",
+  "category": "Automotive sealed",
+  "color": "#455a64",
+  "image": "",
+  "mating": [
+    "DT06-4S"
+  ],
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4"
+  ]
+}

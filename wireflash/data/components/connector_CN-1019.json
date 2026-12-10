@@ -1,0 +1,19 @@
+{
+  "kind": "connector",
+  "sku": "CN-1019",
+  "part_number": "DTM06-4S",
+  "manufacturer": "TE / Deutsch",
+  "description": "DTM Plug 4-way",
+  "category": "Automotive sealed",
+  "color": "#37474f",
+  "image": "",
+  "mating": [
+    "DTM04-4P"
+  ],
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4"
+  ]
+}

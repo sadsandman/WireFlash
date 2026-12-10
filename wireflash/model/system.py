@@ -16,6 +16,7 @@ from .harness import Endpoint, Harness, Wire, _filter, _new_id
 
 BLOCK_ENCLOSURE = "enclosure"     # caja NEMA / tablero (tiene plancha)
 BLOCK_DEVICE = "device"           # equipo de campo (motor, sensor, otro…)
+BLOCK_INLINE = "inline"           # unión en línea: par de conectores pareja
 
 PORT_GLAND = "gland"              # prensaestopas: el cable entra a la caja
 PORT_BULKHEAD = "bulkhead"        # conector pasamuros en la pared de la caja
@@ -38,8 +39,11 @@ class SystemPort:
 
     name: str
     kind: str = PORT_GLAND
-    part_number: str = ""        # PG13.5, DT04-4P…
+    part_number: str = ""        # en el bloque: PG13.5, DT04-4P…
     library: str = ""
+    # conector que lleva el CABLE en este puerto (la pareja del de arriba,
+    # p. ej. DT06-4S para un DT04-4P); vacío = el mismo número de parte
+    mate: str = ""
     side: str = "bottom"
     id: str = field(default_factory=_new_id)
 
@@ -178,7 +182,8 @@ class SystemDesign:
                       and (ln.b_block, ln.b_port) != (block.id, pid)]
 
     def next_ref(self, kind: str) -> str:
-        prefix = "CAJA-" if kind == BLOCK_ENCLOSURE else "EQ-"
+        prefix = {BLOCK_ENCLOSURE: "CAJA-",
+                  BLOCK_INLINE: "UL-"}.get(kind, "EQ-")
         used = {b.ref for b in self.blocks}
         n = 1
         while f"{prefix}{n}" in used:
@@ -272,28 +277,53 @@ def build_assembly(design: SystemDesign, ln: SystemLink, name: str,
     if ln.conductor_colors:
         cab.conductor_colors = list(ln.conductor_colors)
     h.add_cable(cab)
+    used_refs: set[str] = set()
     for side, cside, x in (("a", "L", 100.0), ("b", "R", 680.0)):
         b, p = design.endpoint(ln, side)
         if p is None or p.kind == PORT_GLAND:
             continue
-        part = find_connector(p.library, p.part_number) if (
-            find_connector and p.part_number) else None
+        # el cable lleva la PAREJA del conector del bloque
+        pn = cable_connector_pn(p)
+        part = find_connector("", pn) if (find_connector and pn) else None
         n = len(cab.conductor_colors)
+        # referencia única: el nombre del puerto o «BLOQUE-PUERTO»
+        ref = p.name if p.name not in used_refs else f"{b.ref}-{p.name}"
+        if b is not None and b.kind == BLOCK_INLINE:
+            ref = f"{b.ref}-{p.name}"
+        used_refs.add(ref)
         if part is not None:
-            con = part.instantiate(p.name, x, 160.0)
+            con = part.instantiate(ref, x, 160.0)
         else:
             from .harness import Connector, Pin
-            con = Connector(p.name, part_number=p.part_number, x=x, y=160.0,
+            con = Connector(ref, part_number=pn, x=x, y=160.0,
                             pins=[Pin(str(i + 1)) for i in range(n)])
         # los pines miran hacia el cable
         con.side = "right" if side == "a" else "left"
-        con.description = (con.description or
-                           f"{b.ref if b else ''} {b.name if b else ''}".strip())
+        where = f"{b.ref if b else ''} {b.name if b else ''}".strip()
+        if p.mate and p.part_number:
+            where += f" · ↔ {p.part_number}"
+        con.description = where or con.description
         h.add_connector(con)
         for i in range(min(n, len(con.pins))):
             h.add_wire(Wire(Endpoint("conn", con.id, con.pins[i].id),
                             Endpoint("cable", cab.id, f"{i}:{cside}")))
     return h
+
+
+def cable_connector_pn(port: SystemPort) -> str:
+    """Número de parte del conector que lleva el cable en ese puerto."""
+    return (port.mate or port.part_number or "").strip()
+
+
+def mating_of(part) -> list[str]:
+    return list(getattr(part, "mating", []) or [])
+
+
+def suggest_mate(part_number: str, find_part: Callable | None) -> str:
+    """Pareja sugerida por la librería para el conector del bloque."""
+    part = find_part(part_number) if (find_part and part_number) else None
+    m = mating_of(part)
+    return m[0] if m else ""
 
 
 def link_side_in_panel(design: SystemDesign, ln: SystemLink,

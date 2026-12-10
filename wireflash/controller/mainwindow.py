@@ -388,7 +388,10 @@ class MainWindow(QMainWindow):
         self.system_widget.list_connectors = lambda: [
             c for lib in self.libraries for c in lib.connectors
             if lib.name not in ComponentLibrary.builtin_names()]
+        self.system_widget.find_part = (
+            lambda pn: self._find_part_for("connector", "", pn))
         self.system_widget.changed.connect(self._mark_dirty)
+        self.system_widget.changed.connect(self._drc_live_refresh)
         self.system_widget.status.connect(
             lambda m: self.statusBar().showMessage(m, 6000))
         self.system_widget.open_panel_requested.connect(
@@ -3186,7 +3189,8 @@ class MainWindow(QMainWindow):
         return drcmod.check_project(
             self.project, self._find_terminal,
             lambda c: self._find_part_for("connector", c.library,
-                                          c.part_number))
+                                          c.part_number),
+            lambda pn: self._find_part_for("connector", "", pn))
 
     def open_drc(self) -> None:
         """Verificación de reglas (DRC) en un diálogo no modal, como KiCad."""
@@ -3228,6 +3232,16 @@ class MainWindow(QMainWindow):
 
     def _drc_navigate(self, issue) -> None:
         ids = {tid for _, tid in issue.targets}
+        if issue.scope_kind == "system":
+            self.set_mode(4)
+            sw = self.system_widget
+            sw.scene.clearSelection()
+            for i in ids:
+                it = sw.scene.item_for(i)
+                if it is not None:
+                    it.setSelected(True)
+                    sw.view.centerOn(it)
+            return
         if issue.scope_kind == "panel":
             idx = next((k for k, p in enumerate(self.project.panels)
                         if p.name == issue.scope), -1)

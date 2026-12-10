@@ -9,6 +9,12 @@
   "image": "",
   "terminal": "",
   "terminal_desc": "",
+  "compatible_terminals": [
+    "TE 160878"
+  ],
+  "mating": [
+    "DT06-12SA"
+  ],
   "pins": [
     "1",
     "2",
@@ -22,8 +28,5 @@
     "10",
     "11",
     "12"
-  ],
-  "compatible_terminals": [
-    "TE 160878"
   ]
 }

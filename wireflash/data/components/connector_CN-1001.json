@@ -9,11 +9,14 @@
   "image": "images/2026-06-22_21-22-be42ec.png",
   "terminal": "sad",
   "terminal_desc": "sad",
+  "compatible_terminals": [
+    "Molex 0039000038"
+  ],
+  "mating": [
+    "DTM06-2S"
+  ],
   "pins": [
     "1",
     "2"
-  ],
-  "compatible_terminals": [
-    "Molex 0039000038"
   ]
 }
