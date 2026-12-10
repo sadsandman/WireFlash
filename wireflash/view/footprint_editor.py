@@ -442,6 +442,19 @@ class FootprintEditorWidget(QWidget):
         self.spec_scope.setStyleSheet("color:#90a4ae;")
         g.addWidget(self.override_chk, 2, 0, 1, 2)
         g.addWidget(self.spec_scope, 2, 2, 1, 2)
+        self.mount_combo = QComboBox()
+        for label, val in ((self.tr("Automatic"), ""),
+                           (self.tr("DIN rail"), "din"),
+                           (self.tr("Screwed to the plate"), "plate"),
+                           (self.tr("Enclosure wall (gland, bulkhead)"),
+                            "wall")):
+            self.mount_combo.addItem(label, val)
+        self.mount_combo.setToolTip(self.tr(
+            "How the device is mounted. Only DIN rail devices snap onto a "
+            "rail. Automatic: DIN rail if the component has its own "
+            "footprint, otherwise free (harness connectors)."))
+        g.addWidget(QLabel(self.tr("Mounting")), 3, 0)
+        g.addWidget(self.mount_combo, 3, 1)
         g.setColumnStretch(1, 1)
         g.setColumnStretch(3, 1)
 
@@ -489,6 +502,8 @@ class FootprintEditorWidget(QWidget):
         self._spec = PadSpec.from_dict(fp.spec).to_dict()
         self._pad_specs = {k: PadSpec.from_dict(v).to_dict()
                            for k, v in fp.pad_specs.items()}
+        self.mount_combo.setCurrentIndex(
+            max(0, self.mount_combo.findData(fp.mount)))
         self._loading = False
         self._reload_pin_list()
         self._validate_bridges()
@@ -518,11 +533,12 @@ class FootprintEditorWidget(QWidget):
         bridges = self._bridges(valid_only=True)
         image = self.image.text().strip()
         spec, pad_specs = self._specs_for_pins()
-        if not (w or image or pads or bridges or spec or pad_specs):
+        mount = self.mount_combo.currentData() or ""
+        if not (w or image or pads or bridges or spec or pad_specs or mount):
             return {}
         return Footprint(width=w, height=h, image=image, pads=pads,
-                         bridges=bridges, spec=spec,
-                         pad_specs=pad_specs).to_dict()
+                         bridges=bridges, spec=spec, pad_specs=pad_specs,
+                         mount=mount).to_dict()
 
     def resolved(self) -> Footprint:
         """Huella efectiva (con tamaño y bornes genéricos donde falten)."""

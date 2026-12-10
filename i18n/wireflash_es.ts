@@ -764,7 +764,7 @@ Los bornes se pueden arrastrar. Selecciona varios pines para crear un puente.</t
     </message>
     <message>
         <location filename="../wireflash/view/footprint_editor.py" line="435"/>
-        <location filename="../wireflash/view/footprint_editor.py" line="604"/>
+        <location filename="../wireflash/view/footprint_editor.py" line="620"/>
         <source>Override for selected pin</source>
         <translation>Excepción para el pin seleccionado</translation>
     </message>
@@ -774,47 +774,77 @@ Los bornes se pueden arrastrar. Selecciona varios pines para crear un puente.</t
         <translation>Marcado: los campos de arriba valen solo para el pin seleccionado (excepción). Si no, valen para todos los bornes.</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/footprint_editor.py" line="603"/>
+        <location filename="../wireflash/view/footprint_editor.py" line="446"/>
+        <source>Automatic</source>
+        <translation>Automático</translation>
+    </message>
+    <message>
+        <location filename="../wireflash/view/footprint_editor.py" line="447"/>
+        <source>DIN rail</source>
+        <translation>Riel DIN</translation>
+    </message>
+    <message>
+        <location filename="../wireflash/view/footprint_editor.py" line="448"/>
+        <source>Screwed to the plate</source>
+        <translation>Atornillado a la plancha</translation>
+    </message>
+    <message>
+        <location filename="../wireflash/view/footprint_editor.py" line="449"/>
+        <source>Enclosure wall (gland, bulkhead)</source>
+        <translation>Pared del gabinete (prensaestopas, pasamuros)</translation>
+    </message>
+    <message>
+        <location filename="../wireflash/view/footprint_editor.py" line="453"/>
+        <source>How the device is mounted. Only DIN rail devices snap onto a rail. Automatic: DIN rail if the component has its own footprint, otherwise free (harness connectors).</source>
+        <translation>Cómo se monta el equipo. Solo los de riel DIN se encajan en un riel. Automático: riel DIN si el componente tiene huella propia; si no, libre (conectores de arnés).</translation>
+    </message>
+    <message>
+        <location filename="../wireflash/view/footprint_editor.py" line="456"/>
+        <source>Mounting</source>
+        <translation>Montaje</translation>
+    </message>
+    <message>
+        <location filename="../wireflash/view/footprint_editor.py" line="619"/>
         <source>Override for pin {0}</source>
         <translation>Excepción para el pin {0}</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/footprint_editor.py" line="618"/>
+        <location filename="../wireflash/view/footprint_editor.py" line="634"/>
         <source>Editing: pin {0} only</source>
         <translation>Editando: solo el pin {0}</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/footprint_editor.py" line="620"/>
+        <location filename="../wireflash/view/footprint_editor.py" line="636"/>
         <source>Editing: all terminals</source>
         <translation>Editando: todos los bornes</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/footprint_editor.py" line="776"/>
+        <location filename="../wireflash/view/footprint_editor.py" line="792"/>
         <source>Unknown pins: {0}</source>
         <translation>Pines desconocidos: {0}</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/footprint_editor.py" line="780"/>
+        <location filename="../wireflash/view/footprint_editor.py" line="796"/>
         <source>A bridge needs at least two pins.</source>
         <translation>Un puente necesita al menos dos pines.</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/footprint_editor.py" line="789"/>
+        <location filename="../wireflash/view/footprint_editor.py" line="805"/>
         <source>Generic ({0:g} mm)</source>
         <translation>Genérico ({0:g} mm)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/footprint_editor.py" line="802"/>
+        <location filename="../wireflash/view/footprint_editor.py" line="818"/>
         <source>Click to place pin {0}</source>
         <translation>Clic para ubicar el pin {0}</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/footprint_editor.py" line="804"/>
+        <location filename="../wireflash/view/footprint_editor.py" line="820"/>
         <source>Select a pin to place it</source>
         <translation>Selecciona un pin para ubicarlo</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/footprint_editor.py" line="806"/>
+        <location filename="../wireflash/view/footprint_editor.py" line="822"/>
         <source>generic layout</source>
         <translation>distribución genérica</translation>
     </message>
@@ -4173,121 +4203,131 @@ Aquí puedes añadir carpetas EXTERNAS adicionales (cada carpeta es una librerí
     </message>
     <message>
         <location filename="../wireflash/i18n.py" line="164"/>
+        <source>{0} ({1}) is not a DIN rail device but sits on a DIN rail.</source>
+        <translation>{0} ({1}) no es un equipo de riel DIN pero está sobre un riel DIN.</translation>
+    </message>
+    <message>
+        <location filename="../wireflash/i18n.py" line="166"/>
         <source>{0} wire(s)/cable(s)/jumper(s) are not in any step of the manual.</source>
         <translation>{0} hilo(s)/cable(s)/puente(s) no están en ningún paso del manual.</translation>
     </message>
     <message>
-        <location filename="../wireflash/i18n.py" line="165"/>
+        <location filename="../wireflash/i18n.py" line="167"/>
         <source>Cable {0}: {1} conductor(s) not landed on the plate.</source>
         <translation>Cable {0}: {1} conductor(es) sin aterrizar en la plancha.</translation>
     </message>
     <message>
-        <location filename="../wireflash/i18n.py" line="166"/>
+        <location filename="../wireflash/i18n.py" line="168"/>
         <source>{0}: {1} AWG wire with terminal {2} for {3} AWG ({4}).</source>
         <translation>{0}: hilo {1} AWG con terminal {2} para {3} AWG ({4}).</translation>
     </message>
     <message>
-        <location filename="../wireflash/i18n.py" line="167"/>
+        <location filename="../wireflash/i18n.py" line="169"/>
         <source>{0}: {1} AWG wire, terminal {2} admits {3} AWG.</source>
         <translation>{0}: hilo {1} AWG; el borne {2} admite {3} AWG.</translation>
     </message>
     <message>
-        <location filename="../wireflash/i18n.py" line="168"/>
+        <location filename="../wireflash/i18n.py" line="170"/>
         <source>{0}: terminal {1} ({2}) does not accept {3}.</source>
         <translation>{0}: el borne {1} ({2}) no acepta {3}.</translation>
     </message>
     <message>
-        <location filename="../wireflash/i18n.py" line="169"/>
+        <location filename="../wireflash/i18n.py" line="171"/>
         <source>{0}: terminal {1} is for {2} but the stud of {3} is {4}.</source>
         <translation>{0}: el terminal {1} es para {2} pero el perno de {3} es {4}.</translation>
     </message>
     <message>
-        <location filename="../wireflash/i18n.py" line="170"/>
+        <location filename="../wireflash/i18n.py" line="172"/>
         <source>{0}: {1} wires in terminal {2}, which admits {3}.</source>
         <translation>{0}: {1} hilos en el terminal {2}, que admite {3}.</translation>
     </message>
     <message>
-        <location filename="../wireflash/i18n.py" line="171"/>
+        <location filename="../wireflash/i18n.py" line="173"/>
         <source>{0}: terminal {1} is not in the compatible list of {2}.</source>
         <translation>{0}: el terminal {1} no está en la lista de compatibles de {2}.</translation>
     </message>
     <message>
-        <location filename="../wireflash/i18n.py" line="172"/>
+        <location filename="../wireflash/i18n.py" line="174"/>
         <source>Terminal wire range does not match the wire gauge</source>
         <translation>El rango del terminal no coincide con el calibre del hilo</translation>
     </message>
     <message>
-        <location filename="../wireflash/i18n.py" line="173"/>
+        <location filename="../wireflash/i18n.py" line="175"/>
         <source>More wires than the terminal admits (diagram)</source>
         <translation>Más hilos de los que admite el terminal (diagrama)</translation>
     </message>
     <message>
-        <location filename="../wireflash/i18n.py" line="174"/>
+        <location filename="../wireflash/i18n.py" line="176"/>
         <source>Terminal not in the connector&apos;s compatible list</source>
         <translation>Terminal fuera de la lista de compatibles del conector</translation>
     </message>
     <message>
-        <location filename="../wireflash/i18n.py" line="175"/>
+        <location filename="../wireflash/i18n.py" line="177"/>
         <source>Terminal not found in the libraries</source>
         <translation>Terminal que no está en las librerías</translation>
     </message>
     <message>
-        <location filename="../wireflash/i18n.py" line="176"/>
+        <location filename="../wireflash/i18n.py" line="178"/>
         <source>Twin/triple terminal not shared by its wires</source>
         <translation>Terminal doble/triple sin compartir entre sus hilos</translation>
     </message>
     <message>
-        <location filename="../wireflash/i18n.py" line="177"/>
+        <location filename="../wireflash/i18n.py" line="179"/>
         <source>Wire gauge outside the device terminal range</source>
         <translation>Calibre del hilo fuera del rango del borne</translation>
     </message>
     <message>
-        <location filename="../wireflash/i18n.py" line="178"/>
+        <location filename="../wireflash/i18n.py" line="180"/>
         <source>Terminal type not accepted by the device terminal</source>
         <translation>Tipo de terminal que el borne no acepta</translation>
     </message>
     <message>
-        <location filename="../wireflash/i18n.py" line="179"/>
+        <location filename="../wireflash/i18n.py" line="181"/>
         <source>Ring/fork size does not match the stud</source>
         <translation>Ojo/horquilla de otra medida que el perno</translation>
     </message>
     <message>
-        <location filename="../wireflash/i18n.py" line="180"/>
+        <location filename="../wireflash/i18n.py" line="182"/>
         <source>Too many wires/terminals in one device terminal</source>
         <translation>Demasiados hilos/terminales en un borne</translation>
     </message>
     <message>
-        <location filename="../wireflash/i18n.py" line="181"/>
+        <location filename="../wireflash/i18n.py" line="183"/>
         <source>Wire lands on a terminal that no longer exists</source>
         <translation>Hilo en un borne que ya no existe</translation>
     </message>
     <message>
-        <location filename="../wireflash/i18n.py" line="182"/>
+        <location filename="../wireflash/i18n.py" line="184"/>
         <source>Jumper on a terminal that no longer exists</source>
         <translation>Puente en un borne que ya no existe</translation>
     </message>
     <message>
-        <location filename="../wireflash/i18n.py" line="183"/>
+        <location filename="../wireflash/i18n.py" line="185"/>
         <source>Jumper joins two terminals of the same device</source>
         <translation>Puente entre dos bornes del mismo equipo</translation>
     </message>
     <message>
-        <location filename="../wireflash/i18n.py" line="184"/>
+        <location filename="../wireflash/i18n.py" line="186"/>
         <source>Device outside the plate</source>
         <translation>Equipo fuera de la plancha</translation>
     </message>
     <message>
-        <location filename="../wireflash/i18n.py" line="185"/>
+        <location filename="../wireflash/i18n.py" line="187"/>
         <source>Overlapping devices</source>
         <translation>Equipos solapados</translation>
     </message>
     <message>
-        <location filename="../wireflash/i18n.py" line="186"/>
+        <location filename="../wireflash/i18n.py" line="188"/>
+        <source>Device that is not DIN mountable on a DIN rail</source>
+        <translation>Equipo que no es de riel DIN sobre un riel DIN</translation>
+    </message>
+    <message>
+        <location filename="../wireflash/i18n.py" line="190"/>
         <source>Items not in any step of the manual</source>
         <translation>Elementos sin paso en el manual</translation>
     </message>
     <message>
-        <location filename="../wireflash/i18n.py" line="187"/>
+        <location filename="../wireflash/i18n.py" line="191"/>
         <source>Cable conductors not landed on the plate</source>
         <translation>Conductores de cable sin aterrizar</translation>
     </message>

@@ -161,6 +161,8 @@ _DRC_LABELS = (
     QT_TRANSLATE_NOOP("drc", "Jumper {0} joins two terminals of the same device."),
     QT_TRANSLATE_NOOP("drc", "Device {0} is outside the plate."),
     QT_TRANSLATE_NOOP("drc", "Devices {0} and {1} overlap."),
+    QT_TRANSLATE_NOOP("drc", "{0} ({1}) is not a DIN rail device but sits "
+                      "on a DIN rail."),
     QT_TRANSLATE_NOOP("drc", "{0} wire(s)/cable(s)/jumper(s) are not in any step of the manual."),
     QT_TRANSLATE_NOOP("drc", "Cable {0}: {1} conductor(s) not landed on the plate."),
     QT_TRANSLATE_NOOP("drc", "{0}: {1} AWG wire with terminal {2} for {3} AWG ({4})."),
@@ -183,6 +185,8 @@ _DRC_LABELS = (
     QT_TRANSLATE_NOOP("drc", "Jumper joins two terminals of the same device"),
     QT_TRANSLATE_NOOP("drc", "Device outside the plate"),
     QT_TRANSLATE_NOOP("drc", "Overlapping devices"),
+    QT_TRANSLATE_NOOP("drc", "Device that is not DIN mountable on a DIN "
+                      "rail"),
     QT_TRANSLATE_NOOP("drc", "Items not in any step of the manual"),
     QT_TRANSLATE_NOOP("drc", "Cable conductors not landed on the plate"),
 )

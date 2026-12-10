@@ -53,6 +53,7 @@ RULES = {
     "jumper-same": (WARNING, "Jumper joins two terminals of the same device"),
     "dev-outside": (WARNING, "Device outside the plate"),
     "dev-overlap": (WARNING, "Overlapping devices"),
+    "dev-mount": (WARNING, "Device that is not DIN mountable on a DIN rail"),
     "no-step": (WARNING, "Items not in any step of the manual"),
     "cable-free": (INFO, "Cable conductors not landed on the plate"),
 }
@@ -185,6 +186,17 @@ def check_panel(panel, find_terminal: TermLookup = None) -> list[Issue]:
             add(WARNING, "jumper-same",
                 "Jumper {0} joins two terminals of the same device.",
                 j.label(), targets=[("jumper", j.id)])
+
+    # ---- equipos sobre un riel DIN que no son de riel DIN -----------------
+    for r in panel.rails:
+        if r.kind != "din":
+            continue
+        for d in r.mounted(panel.devices):
+            if not d.footprint.din_mountable():
+                add(WARNING, "dev-mount",
+                    "{0} ({1}) is not a DIN rail device but sits on a DIN "
+                    "rail.", d.ref, d.part_number or "—",
+                    targets=[("device", d.id)])
 
     # ---- equipos: fuera de la plancha y solapes ---------------------------
     boxes = []
