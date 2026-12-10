@@ -313,6 +313,26 @@ class Part:
         )
 
 
+def mates_of(part_number: str, libraries) -> list[str]:
+    """Parejas de un conector en todas las librerías, en ambos sentidos:
+    las que declara él y las de los conectores que lo declaran a él."""
+    out: list[str] = []
+    if not part_number:
+        return out
+    for lib in libraries:
+        for p in getattr(lib, "connectors", []):
+            if p.part_number == part_number:
+                cand = list(p.mating)
+            elif part_number in (p.mating or []):
+                cand = [p.part_number]
+            else:
+                continue
+            for pn in cand:
+                if pn and pn != part_number and pn not in out:
+                    out.append(pn)
+    return out
+
+
 @dataclass
 class CablePart:
     """Plantilla de cable multiconductor."""

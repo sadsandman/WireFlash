@@ -75,6 +75,7 @@ from ..model.library import (
     ensure_assemblies_root,
     ensure_libraries_root,
     import_library_folder,
+    mates_of,
     package_image_into_project,
     recovery_file_path,
     register_libraries,
@@ -390,6 +391,8 @@ class MainWindow(QMainWindow):
             if lib.name not in ComponentLibrary.builtin_names()]
         self.system_widget.find_part = (
             lambda pn: self._find_part_for("connector", "", pn))
+        self.system_widget.find_mates = (
+            lambda pn: mates_of(pn, self.libraries))
         self.system_widget.changed.connect(self._mark_dirty)
         self.system_widget.changed.connect(self._drc_live_refresh)
         self.system_widget.status.connect(
@@ -3190,7 +3193,8 @@ class MainWindow(QMainWindow):
             self.project, self._find_terminal,
             lambda c: self._find_part_for("connector", c.library,
                                           c.part_number),
-            lambda pn: self._find_part_for("connector", "", pn))
+            lambda pn: self._find_part_for("connector", "", pn),
+            lambda pn: mates_of(pn, self.libraries))
 
     def open_drc(self) -> None:
         """Verificación de reglas (DRC) en un diálogo no modal, como KiCad."""

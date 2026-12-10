@@ -4,6 +4,11 @@
   "description": "D-Sub 9 female",
   "category": "D-Sub",
   "color": "#1565c0",
+  "kind": "connector",
+  "sku": "CN-1008",
+  "mating": [
+    "DB9-M"
+  ],
   "pins": [
     "1",
     "2",
@@ -14,7 +19,5 @@
     "7",
     "8",
     "9"
-  ],
-  "kind": "connector",
-  "sku": "CN-1008"
+  ]
 }

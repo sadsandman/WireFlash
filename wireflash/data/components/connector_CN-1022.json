@@ -1,0 +1,18 @@
+{
+  "kind": "connector",
+  "sku": "CN-1022",
+  "part_number": "Micro-Fit 43020-06",
+  "manufacturer": "Molex",
+  "description": "Micro-Fit 3.0 plug dual row 6 circuit (wire-to-wire)",
+  "category": "Wire-to-wire",
+  "color": "#37474f",
+  "image": "",
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6"
+  ]
+}

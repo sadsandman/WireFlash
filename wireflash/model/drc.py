@@ -355,7 +355,8 @@ def check_harness(harness, find_terminal: TermLookup = None,
 
 
 # ===========================================================================
-def check_system(design, find_part: TermLookup = None) -> list[Issue]:
+def check_system(design, find_part: TermLookup = None,
+                 find_mates: TermLookup = None) -> list[Issue]:
     """Sistema: en cada puerto con conector, el cable debe llevar la pareja
     del conector del bloque y tener pines para todos sus conductores."""
     from .system import PORT_GLAND, cable_connector_pn
@@ -367,6 +368,12 @@ def check_system(design, find_part: TermLookup = None) -> list[Issue]:
 
     def part(pn):
         return find_part(pn) if (find_part and pn) else None
+
+    def mates(pn):
+        if find_mates is not None:
+            return list(find_mates(pn) or [])
+        p = part(pn)
+        return list(getattr(p, "mating", None) or []) if p else []
 
     for b in design.blocks:
         for p in b.ports:
@@ -381,18 +388,17 @@ def check_system(design, find_part: TermLookup = None) -> list[Issue]:
                 continue
             tag = f"{b.ref}:{p.name}"
             if p.part_number and not p.mate:
-                own = part(p.part_number)
-                if own is not None and getattr(own, "mating", None):
+                own = mates(p.part_number)
+                if own:
                     add(WARNING, "sys-mate-missing",
                         "{0}: the cable {1} gets {2} itself; its mating "
                         "connector is {3}.", tag, ln.ref, p.part_number,
-                        ", ".join(own.mating), targets=[("link", ln.id)])
+                        ", ".join(own), targets=[("link", ln.id)])
             if p.part_number and p.mate:
-                a, m = part(p.part_number), part(p.mate)
-                if a is not None and m is not None:
-                    ok = (p.mate in (a.mating or [])
-                          or p.part_number in (m.mating or []))
-                    if (a.mating or m.mating) and not ok:
+                ma, mm = mates(p.part_number), mates(p.mate)
+                if ma or mm:
+                    ok = p.mate in ma or p.part_number in mm
+                    if not ok:
                         add(WARNING, "sys-mate-mismatch",
                             "{0}: {1} does not mate with {2}.", tag,
                             p.mate, p.part_number,
@@ -408,11 +414,12 @@ def check_system(design, find_part: TermLookup = None) -> list[Issue]:
 
 def check_project(project, find_terminal: TermLookup = None,
                   find_connector: TermLookup = None,
-                  find_part: TermLookup = None) -> list[Issue]:
+                  find_part: TermLookup = None,
+                  find_mates: TermLookup = None) -> list[Issue]:
     out: list[Issue] = []
     system = getattr(project, "system", None)
     if system is not None:
-        out += check_system(system, find_part)
+        out += check_system(system, find_part, find_mates)
     for h in getattr(project, "assemblies", []):
         out += check_harness(h, find_terminal, find_connector)
     for p in getattr(project, "panels", []):

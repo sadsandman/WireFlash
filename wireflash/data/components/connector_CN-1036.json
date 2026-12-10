@@ -1,0 +1,20 @@
+{
+  "kind": "connector",
+  "sku": "CN-1036",
+  "part_number": "CEE-32A-5P-6h-COUPLER",
+  "manufacturer": "IEC 60309",
+  "description": "CEE cable coupler 32A 5P 400V 6h (e.g. Mennekes)",
+  "category": "Industrial power/IEC 60309",
+  "color": "#c62828",
+  "image": "",
+  "mating": [
+    "CEE-32A-5P-6h-INLET"
+  ],
+  "pins": [
+    "L1",
+    "L2",
+    "L3",
+    "N",
+    "PE"
+  ]
+}

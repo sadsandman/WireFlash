@@ -814,9 +814,10 @@ class TerminalPickerDialog(QDialog):
     """Buscador para elegir terminales de la librería (multi-selección)."""
 
     def __init__(self, choices: list[tuple[str, str]],
-                 preselected: set[str], parent=None) -> None:
+                 preselected: set[str], parent=None, title: str = "",
+                 hint: str = "") -> None:
         super().__init__(parent)
-        self.setWindowTitle(self.tr("Select compatible terminals"))
+        self.setWindowTitle(title or self.tr("Select compatible terminals"))
         self.resize(440, 480)
         lay = QVBoxLayout(self)
 
@@ -834,7 +835,8 @@ class TerminalPickerDialog(QDialog):
             self.list.addItem(it)
         lay.addWidget(self.list)
 
-        hint = QLabel(self.tr("Check the terminals valid for this connector."))
+        hint = QLabel(hint or self.tr("Check the terminals valid for this "
+                                      "connector."))
         hint.setStyleSheet("color:#90a4ae;")
         lay.addWidget(hint)
 
@@ -964,6 +966,30 @@ class ComponentEditorDialog(QDialog):
         self._refresh_compat_view()
         self._refresh_default_term()
 
+        # conectores pareja: los que se enchufan a éste (en ambos sentidos)
+        self._mating: list[str] = list(
+            getattr(component, "mating", []) if isinstance(component, Part)
+            else [])
+        mate_box = QVBoxLayout(); mate_box.setContentsMargins(0, 0, 0, 0)
+        self.mate_view = QListWidget()
+        self.mate_view.setMaximumHeight(72)
+        self.mate_view.setToolTip(self.tr(
+            "Connectors that plug into this one (e.g. DT04-4P ↔ DT06-4S, a "
+            "CEE plug ↔ its socket). It is enough to declare it on one of "
+            "the two: the pair is recognised both ways."))
+        mate_box.addWidget(self.mate_view)
+        mrow = QHBoxLayout()
+        madd = QPushButton(self.tr("Add from library…"))
+        madd.clicked.connect(self._pick_mates)
+        mdel = QPushButton(self.tr("Remove"))
+        mdel.clicked.connect(self._remove_mate)
+        mrow.addWidget(madd); mrow.addWidget(mdel); mrow.addStretch(1)
+        mate_box.addLayout(mrow)
+        self.mate_w = _wrap(mate_box)
+        self.mate_label = QLabel(self.tr("Mating connectors"))
+        form.addRow(self.mate_label, self.mate_w)
+        self._refresh_mate_view()
+
         # --- campos de cable ---
         self.ctype = QLineEdit(getattr(component, "cable_type", "")
                                if isinstance(component, CablePart) else "")
@@ -1067,6 +1093,7 @@ class ComponentEditorDialog(QDialog):
         self.pins.setVisible(is_conn); self.pins_label.setVisible(is_conn)
         self.compat_terms_w.setVisible(is_conn); self.compat_terms_label.setVisible(is_conn)
         self.def_term.setVisible(is_conn); self.def_term_label.setVisible(is_conn)
+        self.mate_w.setVisible(is_conn); self.mate_label.setVisible(is_conn)
         self.ctype.setVisible(is_cable); self.ctype_label.setVisible(is_cable)
         self.gauge.setVisible(is_cable); self.gauge_label.setVisible(is_cable)
         self.conductors.setVisible(is_cable)
@@ -1168,6 +1195,44 @@ class ComponentEditorDialog(QDialog):
         # la vista previa de la huella necesita más espacio que el formulario
         if idx == self.fp_tab:
             self.resize(max(self.width(), 680), max(self.height(), 620))
+
+    # ----- conectores pareja ------------------------------------------
+    def _connector_choices(self) -> list[tuple[str, str]]:
+        own = self.pn.text().strip()
+        seen: dict[str, str] = {}
+        for lib in self.libraries:
+            for c in getattr(lib, "connectors", []):
+                if c.part_number and c.part_number != own \
+                        and c.part_number not in seen:
+                    d = c.description or ""
+                    seen[c.part_number] = (f"{c.part_number} — {d}" if d
+                                           else c.part_number)
+        return sorted(seen.items())
+
+    def _refresh_mate_view(self) -> None:
+        self.mate_view.clear()
+        for pn in self._mating:
+            it = QListWidgetItem(pn)
+            it.setData(Qt.UserRole, pn)
+            self.mate_view.addItem(it)
+
+    def _pick_mates(self) -> None:
+        choices = self._connector_choices()
+        have = {pn for pn, _ in choices}
+        choices += [(pn, pn) for pn in self._mating if pn not in have]
+        dlg = TerminalPickerDialog(
+            choices, set(self._mating), self,
+            title=self.tr("Select mating connectors"),
+            hint=self.tr("Check the connectors that plug into this one."))
+        if dlg.exec() == QDialog.Accepted:
+            self._mating = dlg.selected()
+            self._refresh_mate_view()
+
+    def _remove_mate(self) -> None:
+        it = self.mate_view.currentItem()
+        if it is not None:
+            self._mating.remove(it.data(Qt.UserRole))
+            self._refresh_mate_view()
 
     # ----- terminales compatibles ------------------------------------
     def _collect_terminal_descs(self) -> dict[str, str]:
@@ -1318,6 +1383,7 @@ class ComponentEditorDialog(QDialog):
                         terminal=def_term,
                         terminal_desc=self._term_desc.get(def_term, ""),
                         compatible_terminals=compat,
+                        mating=list(self._mating),
                         pins=pins, params=params, field_labels=field_labels,
                         footprint=footprint, **common)
         elif kind == "terminal":

@@ -556,6 +556,7 @@ class SystemModeWidget(QWidget):
         self.list_cables = lambda: []            # [CablePart]
         self.list_connectors = lambda: []        # [Part]
         self.find_part = lambda pn: None         # conector por PN
+        self.find_mates = lambda pn: []          # parejas de un PN
         self._loading = False
         self._sel = None
         self.design = SystemDesign()
@@ -803,10 +804,14 @@ class SystemModeWidget(QWidget):
         f = QFormLayout(dlg)
         cb = QComboBox()
         cb.setEditable(True)
-        pairs = [c for c in self.list_connectors()
-                 if getattr(c, "mating", None)]
-        for c in pairs:
-            cb.addItem(f"{c.part_number}  ↔  {c.mating[0]}", c.part_number)
+        seen: set = set()
+        for c in self.list_connectors():
+            for m in self.find_mates(c.part_number):
+                key = frozenset((c.part_number, m))
+                if key in seen:
+                    continue
+                seen.add(key)
+                cb.addItem(f"{c.part_number}  ↔  {m}", (c.part_number, m))
         f.addRow(QLabel(self.tr("Connector of the first cable and its mate "
                                 "on the second cable:")))
         f.addRow(self.tr("Pair"), cb)
@@ -816,10 +821,13 @@ class SystemModeWidget(QWidget):
         f.addRow(bb)
         if dlg.exec() != QDialog.Accepted:
             return None
-        pn = cb.currentData() if cb.currentIndex() >= 0 and \
-            cb.currentText() == cb.itemText(cb.currentIndex()) \
-            else cb.currentText().strip()
-        mate = suggest_mate(pn, self.find_part)
+        data = cb.currentData() if cb.currentIndex() >= 0 and \
+            cb.currentText() == cb.itemText(cb.currentIndex()) else None
+        if data:
+            pn, mate = data
+        else:
+            pn = cb.currentText().strip()
+            mate = suggest_mate(pn, self.find_mates)
         return self._make_inline(pn, mate)
 
     def _make_inline(self, pn: str, mate: str) -> SystemBlock:
@@ -1074,8 +1082,8 @@ class SystemModeWidget(QWidget):
         if "part_number" in kw and port.kind != PORT_GLAND \
                 and port.part_number != old_pn \
                 and (not old_mate
-                     or old_mate == suggest_mate(old_pn, self.find_part)):
-            port.mate = suggest_mate(port.part_number, self.find_part)
+                     or old_mate == suggest_mate(old_pn, self.find_mates)):
+            port.mate = suggest_mate(port.part_number, self.find_mates)
             changed_kind = True          # recarga la tabla para mostrarla
         # el conector del puerto define los hilos del cable que llega
         self.scene.refresh_all()

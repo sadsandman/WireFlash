@@ -1,0 +1,16 @@
+{
+  "kind": "connector",
+  "sku": "CN-1021",
+  "part_number": "Mini-Fit 5569-04",
+  "manufacturer": "Molex",
+  "description": "Mini-Fit Jr. header 4 circuit",
+  "category": "Wire-to-board",
+  "color": "#37474f",
+  "image": "",
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4"
+  ]
+}

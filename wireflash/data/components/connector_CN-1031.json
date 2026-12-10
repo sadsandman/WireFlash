@@ -1,0 +1,21 @@
+{
+  "kind": "connector",
+  "sku": "CN-1031",
+  "part_number": "CEE-16A-5P-6h-PLUG",
+  "manufacturer": "IEC 60309",
+  "description": "CEE plug 16A 5P 400V 6h (e.g. Mennekes)",
+  "category": "Industrial power/IEC 60309",
+  "color": "#c62828",
+  "image": "",
+  "mating": [
+    "CEE-16A-5P-6h-SOCKET",
+    "CEE-16A-5P-6h-COUPLER"
+  ],
+  "pins": [
+    "L1",
+    "L2",
+    "L3",
+    "N",
+    "PE"
+  ]
+}

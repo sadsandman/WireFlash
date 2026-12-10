@@ -315,14 +315,10 @@ def cable_connector_pn(port: SystemPort) -> str:
     return (port.mate or port.part_number or "").strip()
 
 
-def mating_of(part) -> list[str]:
-    return list(getattr(part, "mating", []) or [])
-
-
-def suggest_mate(part_number: str, find_part: Callable | None) -> str:
-    """Pareja sugerida por la librería para el conector del bloque."""
-    part = find_part(part_number) if (find_part and part_number) else None
-    m = mating_of(part)
+def suggest_mate(part_number: str, find_mates: Callable | None) -> str:
+    """Pareja sugerida por la librería para el conector del bloque
+    (``find_mates(pn) -> [pn…]``)."""
+    m = find_mates(part_number) if (find_mates and part_number) else []
     return m[0] if m else ""
 
 

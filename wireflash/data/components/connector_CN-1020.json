@@ -1,0 +1,16 @@
+{
+  "kind": "connector",
+  "sku": "CN-1020",
+  "part_number": "Mini-Fit 5559-04",
+  "manufacturer": "Molex",
+  "description": "Mini-Fit Jr. plug 4 circuit (wire-to-wire)",
+  "category": "Wire-to-wire",
+  "color": "#37474f",
+  "image": "",
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4"
+  ]
+}

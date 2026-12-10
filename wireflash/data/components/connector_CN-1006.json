@@ -4,6 +4,12 @@
   "description": "Micro-Fit 3.0 dual row 6 circuit",
   "category": "Wire-to-board",
   "color": "#4e342e",
+  "kind": "connector",
+  "sku": "CN-1006",
+  "mating": [
+    "Micro-Fit 43020-06",
+    "Micro-Fit 43045-06"
+  ],
   "pins": [
     "1",
     "2",
@@ -11,7 +17,5 @@
     "4",
     "5",
     "6"
-  ],
-  "kind": "connector",
-  "sku": "CN-1006"
+  ]
 }

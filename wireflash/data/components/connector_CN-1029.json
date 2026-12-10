@@ -1,0 +1,18 @@
+{
+  "kind": "connector",
+  "sku": "CN-1029",
+  "part_number": "CEE-16A-3P-6h-SOCKET",
+  "manufacturer": "IEC 60309",
+  "description": "CEE panel-mounted socket 16A 3P 230V 6h (e.g. Mennekes)",
+  "category": "Industrial power/IEC 60309",
+  "color": "#1565c0",
+  "image": "",
+  "footprint": {
+    "mount": "wall"
+  },
+  "pins": [
+    "L",
+    "N",
+    "PE"
+  ]
+}
