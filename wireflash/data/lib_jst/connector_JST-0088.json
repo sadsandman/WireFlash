@@ -1,0 +1,20 @@
+{
+  "kind": "connector",
+  "sku": "JST-0088",
+  "part_number": "BM02B-SRSS-TB",
+  "manufacturer": "JST",
+  "description": "SH header 2 vías, paso 1,0 mm",
+  "category": "SH",
+  "color": "#f5f5f5",
+  "image": "",
+  "gender": "male",
+  "shape": "rect",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta"
+  },
+  "pins": [
+    "1",
+    "2"
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "kind": "connector",
+  "sku": "CEE-0017",
+  "part_number": "CEE-32A-4P-6h-PLUG",
+  "manufacturer": "Genérico (IEC 60309)",
+  "description": "CEE clavija 32A 4P 400V 6h (p. ej. Mennekes)",
+  "category": "IEC 60309 (CEE)",
+  "color": "#c62828",
+  "image": "",
+  "mating": [
+    "CEE-32A-4P-6h-SOCKET",
+    "CEE-32A-4P-6h-COUPLER"
+  ],
+  "gender": "male",
+  "shape": "circular",
+  "coding": "6h",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "genérico"
+  },
+  "pins": [
+    "L1",
+    "L2",
+    "L3",
+    "PE"
+  ]
+}

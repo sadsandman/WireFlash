@@ -1,0 +1,16 @@
+{
+  "part_number": "0460-204-12141",
+  "manufacturer": "TE / Deutsch",
+  "description": "Contacto pin tamaño 12, níquel (DTP)",
+  "kind": "terminal",
+  "category": "Contactos de conector",
+  "orientation": "h",
+  "sku": "TM-5004",
+  "term_type": "contact",
+  "awg_from": "14",
+  "awg_to": "12",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta"
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "kind": "connector",
+  "sku": "MOL-0059",
+  "part_number": "43645-0600",
+  "manufacturer": "Molex",
+  "description": "Micro-Fit 3.0 receptáculo una fila 6 circuitos",
+  "category": "Micro-Fit 3.0",
+  "color": "#212121",
+  "image": "",
+  "terminal": "43030-0001",
+  "compatible_terminals": [
+    "43030-0001"
+  ],
+  "gender": "female",
+  "shape": "rect",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "media"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6"
+  ]
+}

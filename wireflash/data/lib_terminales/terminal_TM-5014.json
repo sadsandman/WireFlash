@@ -1,0 +1,16 @@
+{
+  "part_number": "SVH-21T-P1.1",
+  "manufacturer": "JST",
+  "description": "Contacto VH",
+  "kind": "terminal",
+  "category": "Contactos de conector",
+  "orientation": "h",
+  "sku": "TM-5014",
+  "term_type": "contact",
+  "awg_from": "22",
+  "awg_to": "18",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta"
+  }
+}

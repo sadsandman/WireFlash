@@ -1,0 +1,25 @@
+{
+  "kind": "connector",
+  "sku": "JST-0030",
+  "part_number": "B7B-PH-K-S",
+  "manufacturer": "JST",
+  "description": "PH header 7 vías, paso 2,0 mm",
+  "category": "PH",
+  "color": "#f5f5f5",
+  "image": "",
+  "gender": "male",
+  "shape": "rect",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7"
+  ]
+}

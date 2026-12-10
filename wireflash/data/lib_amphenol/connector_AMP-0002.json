@@ -1,0 +1,24 @@
+{
+  "kind": "connector",
+  "sku": "AMP-0002",
+  "part_number": "AT06-2S",
+  "manufacturer": "Amphenol Sine Systems",
+  "description": "AT plug 2 vías (sockets)",
+  "category": "AT",
+  "color": "#37474f",
+  "image": "",
+  "terminal": "AT62-201-16141",
+  "compatible_terminals": [
+    "AT62-201-16141"
+  ],
+  "gender": "female",
+  "shape": "rect",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta"
+  },
+  "pins": [
+    "1",
+    "2"
+  ]
+}

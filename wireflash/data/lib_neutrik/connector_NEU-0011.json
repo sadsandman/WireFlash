@@ -1,0 +1,24 @@
+{
+  "kind": "connector",
+  "sku": "NEU-0011",
+  "part_number": "NAC3FCB",
+  "manufacturer": "Neutrik",
+  "description": "powerCON conector de cable, salida (gris)",
+  "category": "powerCON",
+  "color": "#9e9e9e",
+  "image": "",
+  "mating": [
+    "NAC3MPB-1"
+  ],
+  "gender": "female",
+  "shape": "circular",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "media"
+  },
+  "pins": [
+    "L",
+    "N",
+    "PE"
+  ]
+}

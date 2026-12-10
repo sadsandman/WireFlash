@@ -1,0 +1,26 @@
+{
+  "kind": "connector",
+  "sku": "AMP-0006",
+  "part_number": "AT06-4S",
+  "manufacturer": "Amphenol Sine Systems",
+  "description": "AT plug 4 vías (sockets)",
+  "category": "AT",
+  "color": "#37474f",
+  "image": "",
+  "terminal": "AT62-201-16141",
+  "compatible_terminals": [
+    "AT62-201-16141"
+  ],
+  "gender": "female",
+  "shape": "rect",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4"
+  ]
+}

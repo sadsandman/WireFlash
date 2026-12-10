@@ -1,0 +1,37 @@
+{
+  "kind": "connector",
+  "sku": "JST-0085",
+  "part_number": "ZHR-12",
+  "manufacturer": "JST",
+  "description": "ZH housing 12 vías, paso 1,5 mm",
+  "category": "ZH",
+  "color": "#f5f5f5",
+  "image": "",
+  "terminal": "SZH-002T-P0.5",
+  "compatible_terminals": [
+    "SZH-002T-P0.5"
+  ],
+  "mating": [
+    "B12B-ZR"
+  ],
+  "gender": "female",
+  "shape": "rect",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12"
+  ]
+}

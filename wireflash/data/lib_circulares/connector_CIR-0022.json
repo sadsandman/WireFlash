@@ -1,0 +1,23 @@
+{
+  "kind": "connector",
+  "sku": "CIR-0022",
+  "part_number": "7/8-5S",
+  "manufacturer": "Genérico (7/8\"-16UN)",
+  "description": "7/8\" mini-change 5 polos hembra",
+  "category": "7-8 pulgada",
+  "color": "#546e7a",
+  "image": "",
+  "gender": "female",
+  "shape": "circular",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "genérico"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5"
+  ]
+}

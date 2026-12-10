@@ -1,0 +1,31 @@
+{
+  "kind": "connector",
+  "sku": "AMP-0007",
+  "part_number": "AT04-6P",
+  "manufacturer": "Amphenol Sine Systems",
+  "description": "AT receptáculo 6 vías (pines)",
+  "category": "AT",
+  "color": "#455a64",
+  "image": "",
+  "terminal": "AT60-202-16141",
+  "compatible_terminals": [
+    "AT60-202-16141"
+  ],
+  "mating": [
+    "AT06-6S"
+  ],
+  "gender": "male",
+  "shape": "rect",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6"
+  ]
+}

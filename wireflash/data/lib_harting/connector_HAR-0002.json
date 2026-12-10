@@ -1,0 +1,25 @@
+{
+  "kind": "connector",
+  "sku": "HAR-0002",
+  "part_number": "09 33 006 2701",
+  "manufacturer": "Harting",
+  "description": "Han 6E inserto hembra, tornillo",
+  "category": "Han E",
+  "color": "#9e9e9e",
+  "image": "",
+  "gender": "female",
+  "shape": "rect",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "media"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "PE"
+  ]
+}

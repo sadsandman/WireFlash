@@ -1,0 +1,33 @@
+{
+  "kind": "connector",
+  "sku": "DSB-0004",
+  "part_number": "DA15-F",
+  "manufacturer": "Genérico (D-Sub)",
+  "description": "D-Sub 15 polos hembra",
+  "category": "D-Sub",
+  "color": "#90a4ae",
+  "image": "",
+  "gender": "female",
+  "shape": "rect",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "genérico"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15"
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "kind": "connector",
+  "sku": "DEU-0025",
+  "part_number": "DTP04-2P",
+  "manufacturer": "TE / Deutsch",
+  "description": "DTP receptáculo 2 vías (pines, contactos tamaño 12)",
+  "category": "DTP",
+  "color": "#455a64",
+  "image": "",
+  "terminal": "0460-204-12141",
+  "compatible_terminals": [
+    "0460-204-12141"
+  ],
+  "mating": [
+    "DTP06-2S"
+  ],
+  "gender": "male",
+  "shape": "rect",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta"
+  },
+  "pins": [
+    "1",
+    "2"
+  ]
+}

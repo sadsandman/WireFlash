@@ -1,0 +1,29 @@
+{
+  "kind": "connector",
+  "sku": "MOL-0002",
+  "part_number": "39-01-2040",
+  "manufacturer": "Molex",
+  "description": "Mini-Fit Jr. receptáculo doble fila 4 circuitos (5557)",
+  "category": "Mini-Fit Jr.",
+  "color": "#eceff1",
+  "image": "",
+  "terminal": "Molex 0039000038",
+  "compatible_terminals": [
+    "Molex 0039000038"
+  ],
+  "mating": [
+    "39-28-1043"
+  ],
+  "gender": "female",
+  "shape": "rect",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4"
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "kind": "connector",
+  "sku": "CEE-0004",
+  "part_number": "CEE-16A-3P-6h-INLET",
+  "manufacturer": "Genérico (IEC 60309)",
+  "description": "CEE entrada de aparato 16A 3P 230V 6h (p. ej. Mennekes)",
+  "category": "IEC 60309 (CEE)",
+  "color": "#1565c0",
+  "image": "",
+  "gender": "male",
+  "shape": "circular",
+  "coding": "6h",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "genérico"
+  },
+  "footprint": {
+    "mount": "wall"
+  },
+  "pins": [
+    "L",
+    "N",
+    "PE"
+  ]
+}

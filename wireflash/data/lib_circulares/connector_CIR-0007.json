@@ -1,0 +1,27 @@
+{
+  "kind": "connector",
+  "sku": "CIR-0007",
+  "part_number": "M12-A-5P",
+  "manufacturer": "Genérico (IEC 61076-2-101/104)",
+  "description": "M12 codificación A 5 pines macho (sensores/actuadores)",
+  "category": "M12",
+  "color": "#546e7a",
+  "image": "",
+  "mating": [
+    "M12-A-5S"
+  ],
+  "gender": "male",
+  "shape": "circular",
+  "coding": "A",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "genérico"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5"
+  ]
+}

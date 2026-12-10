@@ -1,0 +1,16 @@
+{
+  "part_number": "0460-202-16141",
+  "manufacturer": "TE / Deutsch",
+  "description": "Contacto pin tamaño 16, níquel (DT, HD)",
+  "kind": "terminal",
+  "category": "Contactos de conector",
+  "orientation": "h",
+  "sku": "TM-5001",
+  "term_type": "contact",
+  "awg_from": "20",
+  "awg_to": "16",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta"
+  }
+}

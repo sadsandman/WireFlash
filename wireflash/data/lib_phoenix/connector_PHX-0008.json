@@ -1,0 +1,23 @@
+{
+  "kind": "connector",
+  "sku": "PHX-0008",
+  "part_number": "1757271",
+  "manufacturer": "Phoenix Contact",
+  "description": "MSTBA 2,5/5-G-5,08 base de placa",
+  "category": "COMBICON MSTB 5,08",
+  "color": "#2e7d32",
+  "image": "",
+  "gender": "male",
+  "shape": "rect",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "media"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5"
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "kind": "connector",
+  "sku": "HAR-0004",
+  "part_number": "09 33 010 2701",
+  "manufacturer": "Harting",
+  "description": "Han 10E inserto hembra, tornillo",
+  "category": "Han E",
+  "color": "#9e9e9e",
+  "image": "",
+  "gender": "female",
+  "shape": "rect",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "media"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "PE"
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "part_number": "SEH-001T-P0.6",
+  "manufacturer": "JST",
+  "description": "Contacto EH",
+  "kind": "terminal",
+  "category": "Contactos de conector",
+  "orientation": "h",
+  "sku": "TM-5013",
+  "term_type": "contact",
+  "awg_from": "30",
+  "awg_to": "22",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta"
+  }
+}

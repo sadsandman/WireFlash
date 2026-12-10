@@ -1,0 +1,21 @@
+{
+  "kind": "connector",
+  "sku": "TEC-0004",
+  "part_number": "282105-1",
+  "manufacturer": "TE Connectivity",
+  "description": "Superseal 1.5 housing tab 3 vías",
+  "category": "Superseal 1.5",
+  "color": "#212121",
+  "image": "",
+  "gender": "male",
+  "shape": "rect",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3"
+  ]
+}

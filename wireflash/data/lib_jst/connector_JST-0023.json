@@ -1,0 +1,29 @@
+{
+  "kind": "connector",
+  "sku": "JST-0023",
+  "part_number": "PHR-4",
+  "manufacturer": "JST",
+  "description": "PH housing 4 vías, paso 2,0 mm",
+  "category": "PH",
+  "color": "#f5f5f5",
+  "image": "",
+  "terminal": "SPH-002T-P0.5S",
+  "compatible_terminals": [
+    "SPH-002T-P0.5S"
+  ],
+  "mating": [
+    "B4B-PH-K-S"
+  ],
+  "gender": "female",
+  "shape": "rect",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4"
+  ]
+}

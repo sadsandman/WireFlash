@@ -1,0 +1,16 @@
+{
+  "part_number": "SZH-002T-P0.5",
+  "manufacturer": "JST",
+  "description": "Contacto ZH",
+  "kind": "terminal",
+  "category": "Contactos de conector",
+  "orientation": "h",
+  "sku": "TM-5015",
+  "term_type": "contact",
+  "awg_from": "32",
+  "awg_to": "26",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta"
+  }
+}

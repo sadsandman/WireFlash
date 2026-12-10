@@ -1,0 +1,37 @@
+{
+  "kind": "connector",
+  "sku": "AMP-0011",
+  "part_number": "AT04-12PA",
+  "manufacturer": "Amphenol Sine Systems",
+  "description": "AT receptáculo 12 vías (pines)",
+  "category": "AT",
+  "color": "#455a64",
+  "image": "",
+  "terminal": "AT60-202-16141",
+  "compatible_terminals": [
+    "AT60-202-16141"
+  ],
+  "mating": [
+    "AT06-12SA"
+  ],
+  "gender": "male",
+  "shape": "rect",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12"
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "kind": "connector",
+  "sku": "JST-0058",
+  "part_number": "B3P-VH",
+  "manufacturer": "JST",
+  "description": "VH header 3 vías, paso 3,96 mm",
+  "category": "VH",
+  "color": "#f5f5f5",
+  "image": "",
+  "gender": "male",
+  "shape": "rect",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3"
+  ]
+}

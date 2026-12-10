@@ -1,0 +1,26 @@
+{
+  "kind": "connector",
+  "sku": "JST-0050",
+  "part_number": "B8B-EH-A",
+  "manufacturer": "JST",
+  "description": "EH header 8 vías, paso 2,5 mm",
+  "category": "EH",
+  "color": "#f5f5f5",
+  "image": "",
+  "gender": "male",
+  "shape": "rect",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8"
+  ]
+}

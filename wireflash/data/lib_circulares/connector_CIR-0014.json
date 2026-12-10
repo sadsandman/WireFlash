@@ -1,0 +1,23 @@
+{
+  "kind": "connector",
+  "sku": "CIR-0014",
+  "part_number": "M12-D-4S",
+  "manufacturer": "Genérico (IEC 61076-2-101/104)",
+  "description": "M12 codificación D 4 polos hembra (Ethernet 100M)",
+  "category": "M12",
+  "color": "#546e7a",
+  "image": "",
+  "gender": "female",
+  "shape": "circular",
+  "coding": "D",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "genérico"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4"
+  ]
+}

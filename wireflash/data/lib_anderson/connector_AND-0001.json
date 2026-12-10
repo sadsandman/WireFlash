@@ -1,0 +1,22 @@
+{
+  "kind": "connector",
+  "sku": "AND-0001",
+  "part_number": "1327",
+  "manufacturer": "Anderson Power Products",
+  "description": "Powerpole PP15/45 carcasa negra (sin género)",
+  "category": "Powerpole",
+  "color": "#212121",
+  "image": "",
+  "mating": [
+    "1327",
+    "1327G6"
+  ],
+  "shape": "rect",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "media"
+  },
+  "pins": [
+    "1"
+  ]
+}

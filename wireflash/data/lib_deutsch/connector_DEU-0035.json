@@ -1,0 +1,34 @@
+{
+  "kind": "connector",
+  "sku": "DEU-0035",
+  "part_number": "HD10-9-1939P",
+  "manufacturer": "TE / Deutsch",
+  "description": "HD10 receptáculo circular 9 vías (diagnóstico J1939)",
+  "category": "HD10-HD16",
+  "color": "#455a64",
+  "image": "",
+  "terminal": "0460-202-16141",
+  "compatible_terminals": [
+    "0460-202-16141"
+  ],
+  "mating": [
+    "HD16-9-1939S"
+  ],
+  "gender": "male",
+  "shape": "circular",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "media"
+  },
+  "pins": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F",
+    "G",
+    "H",
+    "J"
+  ]
+}

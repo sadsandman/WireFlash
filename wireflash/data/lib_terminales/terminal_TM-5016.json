@@ -1,0 +1,16 @@
+{
+  "part_number": "SSH-003T-P0.2",
+  "manufacturer": "JST",
+  "description": "Contacto SH",
+  "kind": "terminal",
+  "category": "Contactos de conector",
+  "orientation": "h",
+  "sku": "TM-5016",
+  "term_type": "contact",
+  "awg_from": "32",
+  "awg_to": "28",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta"
+  }
+}

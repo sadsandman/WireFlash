@@ -1,0 +1,27 @@
+{
+  "kind": "connector",
+  "sku": "TEC-0009",
+  "part_number": "282090-1",
+  "manufacturer": "TE Connectivity",
+  "description": "Superseal 1.5 housing receptáculo 6 vías",
+  "category": "Superseal 1.5",
+  "color": "#212121",
+  "image": "",
+  "mating": [
+    "282108-1"
+  ],
+  "gender": "female",
+  "shape": "rect",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "media"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6"
+  ]
+}

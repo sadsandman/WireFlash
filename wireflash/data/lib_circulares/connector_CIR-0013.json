@@ -1,0 +1,26 @@
+{
+  "kind": "connector",
+  "sku": "CIR-0013",
+  "part_number": "M12-D-4P",
+  "manufacturer": "Genérico (IEC 61076-2-101/104)",
+  "description": "M12 codificación D 4 pines macho (Ethernet 100M)",
+  "category": "M12",
+  "color": "#546e7a",
+  "image": "",
+  "mating": [
+    "M12-D-4S"
+  ],
+  "gender": "male",
+  "shape": "circular",
+  "coding": "D",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "genérico"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4"
+  ]
+}

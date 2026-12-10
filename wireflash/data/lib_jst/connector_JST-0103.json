@@ -1,0 +1,27 @@
+{
+  "kind": "connector",
+  "sku": "JST-0103",
+  "part_number": "GHR-02V-S",
+  "manufacturer": "JST",
+  "description": "GH housing 2 vías, paso 1,25 mm",
+  "category": "GH",
+  "color": "#f5f5f5",
+  "image": "",
+  "terminal": "SSHL-002T-P0.2",
+  "compatible_terminals": [
+    "SSHL-002T-P0.2"
+  ],
+  "mating": [
+    "BM02B-GHS-TBT"
+  ],
+  "gender": "female",
+  "shape": "rect",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta"
+  },
+  "pins": [
+    "1",
+    "2"
+  ]
+}

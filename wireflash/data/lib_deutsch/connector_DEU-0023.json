@@ -1,0 +1,37 @@
+{
+  "kind": "connector",
+  "sku": "DEU-0023",
+  "part_number": "DTM04-12PA",
+  "manufacturer": "TE / Deutsch",
+  "description": "DTM receptáculo 12 vías (pines, contactos tamaño 20)",
+  "category": "DTM",
+  "color": "#455a64",
+  "image": "",
+  "terminal": "0460-202-20141",
+  "compatible_terminals": [
+    "0460-202-20141"
+  ],
+  "mating": [
+    "DTM06-12SA"
+  ],
+  "gender": "male",
+  "shape": "rect",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12"
+  ]
+}

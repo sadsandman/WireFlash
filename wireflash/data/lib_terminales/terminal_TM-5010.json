@@ -1,0 +1,16 @@
+{
+  "part_number": "08-50-0114",
+  "manufacturer": "Molex",
+  "description": "KK 254 terminal hembra (2759), estañado",
+  "kind": "terminal",
+  "category": "Contactos de conector",
+  "orientation": "h",
+  "sku": "TM-5010",
+  "term_type": "contact",
+  "awg_from": "30",
+  "awg_to": "22",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta"
+  }
+}

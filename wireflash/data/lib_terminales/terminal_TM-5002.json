@@ -1,0 +1,16 @@
+{
+  "part_number": "0460-202-20141",
+  "manufacturer": "TE / Deutsch",
+  "description": "Contacto pin tamaño 20, níquel (DTM)",
+  "kind": "terminal",
+  "category": "Contactos de conector",
+  "orientation": "h",
+  "sku": "TM-5002",
+  "term_type": "contact",
+  "awg_from": "24",
+  "awg_to": "20",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "kind": "connector",
+  "sku": "AMP-0001",
+  "part_number": "AT04-2P",
+  "manufacturer": "Amphenol Sine Systems",
+  "description": "AT receptáculo 2 vías (pines)",
+  "category": "AT",
+  "color": "#455a64",
+  "image": "",
+  "terminal": "AT60-202-16141",
+  "compatible_terminals": [
+    "AT60-202-16141"
+  ],
+  "mating": [
+    "AT06-2S"
+  ],
+  "gender": "male",
+  "shape": "rect",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta"
+  },
+  "pins": [
+    "1",
+    "2"
+  ]
+}

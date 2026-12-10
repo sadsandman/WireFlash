@@ -1,0 +1,16 @@
+{
+  "part_number": "SPH-002T-P0.5S",
+  "manufacturer": "JST",
+  "description": "Contacto PH",
+  "kind": "terminal",
+  "category": "Contactos de conector",
+  "orientation": "h",
+  "sku": "TM-5012",
+  "term_type": "contact",
+  "awg_from": "30",
+  "awg_to": "24",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "kind": "connector",
+  "sku": "NEU-0012",
+  "part_number": "NAC3MPB-1",
+  "manufacturer": "Neutrik",
+  "description": "powerCON base de chasis, salida (gris)",
+  "category": "powerCON",
+  "color": "#9e9e9e",
+  "image": "",
+  "gender": "male",
+  "shape": "circular",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "media"
+  },
+  "footprint": {
+    "mount": "wall"
+  },
+  "pins": [
+    "L",
+    "N",
+    "PE"
+  ]
+}

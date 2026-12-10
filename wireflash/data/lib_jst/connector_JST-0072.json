@@ -1,0 +1,21 @@
+{
+  "kind": "connector",
+  "sku": "JST-0072",
+  "part_number": "B3B-ZR",
+  "manufacturer": "JST",
+  "description": "ZH header 3 vías, paso 1,5 mm",
+  "category": "ZH",
+  "color": "#f5f5f5",
+  "image": "",
+  "gender": "male",
+  "shape": "rect",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3"
+  ]
+}

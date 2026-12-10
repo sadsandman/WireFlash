@@ -1,0 +1,25 @@
+{
+  "kind": "connector",
+  "sku": "NEU-0001",
+  "part_number": "NC3MXX",
+  "manufacturer": "Neutrik",
+  "description": "XLR 3 polos macho de cable (XX)",
+  "category": "XLR",
+  "color": "#424242",
+  "image": "",
+  "mating": [
+    "NC3FXX",
+    "NC3FD-LX"
+  ],
+  "gender": "male",
+  "shape": "circular",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3"
+  ]
+}

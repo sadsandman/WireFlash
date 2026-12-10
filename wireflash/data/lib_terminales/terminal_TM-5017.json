@@ -1,0 +1,16 @@
+{
+  "part_number": "SSHL-002T-P0.2",
+  "manufacturer": "JST",
+  "description": "Contacto GH",
+  "kind": "terminal",
+  "category": "Contactos de conector",
+  "orientation": "h",
+  "sku": "TM-5017",
+  "term_type": "contact",
+  "awg_from": "30",
+  "awg_to": "26",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "kind": "connector",
+  "sku": "DEU-0016",
+  "part_number": "DTM06-3S",
+  "manufacturer": "TE / Deutsch",
+  "description": "DTM plug 3 vías (sockets, contactos tamaño 20)",
+  "category": "DTM",
+  "color": "#37474f",
+  "image": "",
+  "terminal": "0462-201-20141",
+  "compatible_terminals": [
+    "0462-201-20141"
+  ],
+  "gender": "female",
+  "shape": "rect",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3"
+  ]
+}

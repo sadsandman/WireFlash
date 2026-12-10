@@ -1,0 +1,26 @@
+{
+  "kind": "connector",
+  "sku": "CIR-0021",
+  "part_number": "7/8-5P",
+  "manufacturer": "Genérico (7/8\"-16UN)",
+  "description": "7/8\" mini-change 5 pines macho (potencia / DeviceNet)",
+  "category": "7-8 pulgada",
+  "color": "#546e7a",
+  "image": "",
+  "mating": [
+    "7/8-5S"
+  ],
+  "gender": "male",
+  "shape": "circular",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "genérico"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5"
+  ]
+}

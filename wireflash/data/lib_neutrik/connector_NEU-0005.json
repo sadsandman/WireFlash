@@ -1,0 +1,27 @@
+{
+  "kind": "connector",
+  "sku": "NEU-0005",
+  "part_number": "NC5MXX",
+  "manufacturer": "Neutrik",
+  "description": "XLR 5 polos macho de cable (XX)",
+  "category": "XLR",
+  "color": "#424242",
+  "image": "",
+  "mating": [
+    "NC5FXX",
+    "NC5FD-LX"
+  ],
+  "gender": "male",
+  "shape": "circular",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5"
+  ]
+}

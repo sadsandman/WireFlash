@@ -1,0 +1,21 @@
+{
+  "kind": "connector",
+  "sku": "JST-0090",
+  "part_number": "BM03B-SRSS-TB",
+  "manufacturer": "JST",
+  "description": "SH header 3 vías, paso 1,0 mm",
+  "category": "SH",
+  "color": "#f5f5f5",
+  "image": "",
+  "gender": "male",
+  "shape": "rect",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3"
+  ]
+}

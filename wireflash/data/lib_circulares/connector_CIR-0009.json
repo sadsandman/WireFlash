@@ -1,0 +1,30 @@
+{
+  "kind": "connector",
+  "sku": "CIR-0009",
+  "part_number": "M12-A-8P",
+  "manufacturer": "Genérico (IEC 61076-2-101/104)",
+  "description": "M12 codificación A 8 pines macho (sensores/actuadores)",
+  "category": "M12",
+  "color": "#546e7a",
+  "image": "",
+  "mating": [
+    "M12-A-8S"
+  ],
+  "gender": "male",
+  "shape": "circular",
+  "coding": "A",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "genérico"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8"
+  ]
+}

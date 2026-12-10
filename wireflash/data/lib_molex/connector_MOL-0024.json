@@ -1,0 +1,22 @@
+{
+  "kind": "connector",
+  "sku": "MOL-0024",
+  "part_number": "43045-0400",
+  "manufacturer": "Molex",
+  "description": "Micro-Fit 3.0 header ángulo recto doble fila 4 circuitos",
+  "category": "Micro-Fit 3.0",
+  "color": "#212121",
+  "image": "",
+  "gender": "male",
+  "shape": "rect",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "media"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4"
+  ]
+}

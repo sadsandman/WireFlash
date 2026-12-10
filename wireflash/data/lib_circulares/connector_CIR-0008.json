@@ -1,0 +1,24 @@
+{
+  "kind": "connector",
+  "sku": "CIR-0008",
+  "part_number": "M12-A-5S",
+  "manufacturer": "Genérico (IEC 61076-2-101/104)",
+  "description": "M12 codificación A 5 polos hembra (sensores/actuadores)",
+  "category": "M12",
+  "color": "#546e7a",
+  "image": "",
+  "gender": "female",
+  "shape": "circular",
+  "coding": "A",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "genérico"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5"
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "kind": "connector",
+  "sku": "CEE-0024",
+  "part_number": "CEE-32A-5P-6h-INLET",
+  "manufacturer": "Genérico (IEC 60309)",
+  "description": "CEE entrada de aparato 32A 5P 400V 6h (p. ej. Mennekes)",
+  "category": "IEC 60309 (CEE)",
+  "color": "#c62828",
+  "image": "",
+  "gender": "male",
+  "shape": "circular",
+  "coding": "6h",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "genérico"
+  },
+  "footprint": {
+    "mount": "wall"
+  },
+  "pins": [
+    "L1",
+    "L2",
+    "L3",
+    "N",
+    "PE"
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "kind": "connector",
+  "sku": "TEC-0008",
+  "part_number": "282107-1",
+  "manufacturer": "TE Connectivity",
+  "description": "Superseal 1.5 housing tab 5 vías",
+  "category": "Superseal 1.5",
+  "color": "#212121",
+  "image": "",
+  "gender": "male",
+  "shape": "rect",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "media"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5"
+  ]
+}

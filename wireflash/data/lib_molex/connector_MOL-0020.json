@@ -1,0 +1,24 @@
+{
+  "kind": "connector",
+  "sku": "MOL-0020",
+  "part_number": "43020-0200",
+  "manufacturer": "Molex",
+  "description": "Micro-Fit 3.0 plug doble fila 2 circuitos (cable a cable)",
+  "category": "Micro-Fit 3.0",
+  "color": "#212121",
+  "image": "",
+  "terminal": "43031-0001",
+  "compatible_terminals": [
+    "43031-0001"
+  ],
+  "gender": "male",
+  "shape": "rect",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "media"
+  },
+  "pins": [
+    "1",
+    "2"
+  ]
+}

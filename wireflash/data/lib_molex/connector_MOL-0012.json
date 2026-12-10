@@ -1,0 +1,20 @@
+{
+  "kind": "connector",
+  "sku": "MOL-0012",
+  "part_number": "39-28-1023",
+  "manufacturer": "Molex",
+  "description": "Mini-Fit Jr. header vertical doble fila 2 circuitos (5566)",
+  "category": "Mini-Fit Jr.",
+  "color": "#eceff1",
+  "image": "",
+  "gender": "male",
+  "shape": "rect",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "media"
+  },
+  "pins": [
+    "1",
+    "2"
+  ]
+}

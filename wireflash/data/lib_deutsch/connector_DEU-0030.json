@@ -1,0 +1,25 @@
+{
+  "kind": "connector",
+  "sku": "DEU-0030",
+  "part_number": "HD16-3-96S",
+  "manufacturer": "TE / Deutsch",
+  "description": "HD16 plug circular 3 vías",
+  "category": "HD10-HD16",
+  "color": "#37474f",
+  "image": "",
+  "terminal": "Deutsch 0462-201-16141",
+  "compatible_terminals": [
+    "Deutsch 0462-201-16141"
+  ],
+  "gender": "female",
+  "shape": "circular",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "media"
+  },
+  "pins": [
+    "A",
+    "B",
+    "C"
+  ]
+}

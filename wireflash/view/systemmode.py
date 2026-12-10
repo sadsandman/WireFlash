@@ -1127,8 +1127,13 @@ class SystemModeWidget(QWidget):
     def _fill_connectors(self, combo: QComboBox, parts) -> None:
         """Conectores con el icono de su cara (macho / hembra)."""
         combo.addItem("")
+        cache = self.__dict__.setdefault("_face_icons", {})
         for c in sorted(parts, key=lambda c: c.part_number):
-            combo.addItem(QIcon(face_pixmap(face_of(c))), c.part_number)
+            key = (c.part_number, c.gender, c.shape, c.color, len(c.pins))
+            icon = cache.get(key)
+            if icon is None:
+                icon = cache[key] = QIcon(face_pixmap(face_of(c)))
+            combo.addItem(icon, c.part_number)
             combo.setItemData(combo.count() - 1, c.description,
                               Qt.ToolTipRole)
 

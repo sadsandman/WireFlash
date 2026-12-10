@@ -1,0 +1,24 @@
+{
+  "kind": "connector",
+  "sku": "DEU-0026",
+  "part_number": "DTP06-2S",
+  "manufacturer": "TE / Deutsch",
+  "description": "DTP plug 2 vías (sockets, contactos tamaño 12)",
+  "category": "DTP",
+  "color": "#37474f",
+  "image": "",
+  "terminal": "0462-203-12141",
+  "compatible_terminals": [
+    "0462-203-12141"
+  ],
+  "gender": "female",
+  "shape": "rect",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta"
+  },
+  "pins": [
+    "1",
+    "2"
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "kind": "connector",
+  "sku": "AMP-0005",
+  "part_number": "AT04-4P",
+  "manufacturer": "Amphenol Sine Systems",
+  "description": "AT receptáculo 4 vías (pines)",
+  "category": "AT",
+  "color": "#455a64",
+  "image": "",
+  "terminal": "AT60-202-16141",
+  "compatible_terminals": [
+    "AT60-202-16141"
+  ],
+  "mating": [
+    "AT06-4S"
+  ],
+  "gender": "male",
+  "shape": "rect",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4"
+  ]
+}

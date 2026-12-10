@@ -1,0 +1,28 @@
+{
+  "kind": "connector",
+  "sku": "AMP-0003",
+  "part_number": "AT04-3P",
+  "manufacturer": "Amphenol Sine Systems",
+  "description": "AT receptáculo 3 vías (pines)",
+  "category": "AT",
+  "color": "#455a64",
+  "image": "",
+  "terminal": "AT60-202-16141",
+  "compatible_terminals": [
+    "AT60-202-16141"
+  ],
+  "mating": [
+    "AT06-3S"
+  ],
+  "gender": "male",
+  "shape": "rect",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3"
+  ]
+}

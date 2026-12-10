@@ -1,0 +1,24 @@
+{
+  "kind": "connector",
+  "sku": "NEU-0002",
+  "part_number": "NC3FXX",
+  "manufacturer": "Neutrik",
+  "description": "XLR 3 polos hembra de cable (XX)",
+  "category": "XLR",
+  "color": "#424242",
+  "image": "",
+  "mating": [
+    "NC3MD-LX"
+  ],
+  "gender": "female",
+  "shape": "circular",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3"
+  ]
+}

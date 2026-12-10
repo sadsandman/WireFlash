@@ -1,0 +1,24 @@
+{
+  "kind": "connector",
+  "sku": "CIR-0017",
+  "part_number": "7/8-3P",
+  "manufacturer": "Genérico (7/8\"-16UN)",
+  "description": "7/8\" mini-change 3 pines macho (potencia / DeviceNet)",
+  "category": "7-8 pulgada",
+  "color": "#546e7a",
+  "image": "",
+  "mating": [
+    "7/8-3S"
+  ],
+  "gender": "male",
+  "shape": "circular",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "genérico"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3"
+  ]
+}

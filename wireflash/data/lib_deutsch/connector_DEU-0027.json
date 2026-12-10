@@ -1,0 +1,29 @@
+{
+  "kind": "connector",
+  "sku": "DEU-0027",
+  "part_number": "DTP04-4P",
+  "manufacturer": "TE / Deutsch",
+  "description": "DTP receptáculo 4 vías (pines, contactos tamaño 12)",
+  "category": "DTP",
+  "color": "#455a64",
+  "image": "",
+  "terminal": "0460-204-12141",
+  "compatible_terminals": [
+    "0460-204-12141"
+  ],
+  "mating": [
+    "DTP06-4S"
+  ],
+  "gender": "male",
+  "shape": "rect",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4"
+  ]
+}

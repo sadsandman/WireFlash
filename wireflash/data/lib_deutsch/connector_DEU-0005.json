@@ -1,0 +1,29 @@
+{
+  "kind": "connector",
+  "sku": "DEU-0005",
+  "part_number": "DT04-4P",
+  "manufacturer": "TE / Deutsch",
+  "description": "DT receptáculo 4 vías (pines, contactos tamaño 16)",
+  "category": "DT",
+  "color": "#455a64",
+  "image": "",
+  "terminal": "0460-202-16141",
+  "compatible_terminals": [
+    "0460-202-16141"
+  ],
+  "mating": [
+    "DT06-4S"
+  ],
+  "gender": "male",
+  "shape": "rect",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4"
+  ]
+}

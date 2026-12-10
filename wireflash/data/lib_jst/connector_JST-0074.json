@@ -1,0 +1,22 @@
+{
+  "kind": "connector",
+  "sku": "JST-0074",
+  "part_number": "B4B-ZR",
+  "manufacturer": "JST",
+  "description": "ZH header 4 vías, paso 1,5 mm",
+  "category": "ZH",
+  "color": "#f5f5f5",
+  "image": "",
+  "gender": "male",
+  "shape": "rect",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4"
+  ]
+}

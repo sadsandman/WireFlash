@@ -1,0 +1,26 @@
+{
+  "kind": "connector",
+  "sku": "CIR-0003",
+  "part_number": "M8-A-4P",
+  "manufacturer": "Genérico (IEC 61076-2-101/104)",
+  "description": "M8 codificación A 4 pines macho (sensores/actuadores)",
+  "category": "M8",
+  "color": "#546e7a",
+  "image": "",
+  "mating": [
+    "M8-A-4S"
+  ],
+  "gender": "male",
+  "shape": "circular",
+  "coding": "A",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "genérico"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4"
+  ]
+}

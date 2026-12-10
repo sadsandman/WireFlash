@@ -1,0 +1,24 @@
+{
+  "kind": "connector",
+  "sku": "NEU-0009",
+  "part_number": "NAC3FCA",
+  "manufacturer": "Neutrik",
+  "description": "powerCON conector de cable, entrada (azul)",
+  "category": "powerCON",
+  "color": "#1565c0",
+  "image": "",
+  "mating": [
+    "NAC3MPA-1"
+  ],
+  "gender": "female",
+  "shape": "circular",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta"
+  },
+  "pins": [
+    "L",
+    "N",
+    "PE"
+  ]
+}

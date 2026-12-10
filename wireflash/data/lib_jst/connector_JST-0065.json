@@ -1,0 +1,33 @@
+{
+  "kind": "connector",
+  "sku": "JST-0065",
+  "part_number": "VHR-8N",
+  "manufacturer": "JST",
+  "description": "VH housing 8 vías, paso 3,96 mm",
+  "category": "VH",
+  "color": "#f5f5f5",
+  "image": "",
+  "terminal": "SVH-21T-P1.1",
+  "compatible_terminals": [
+    "SVH-21T-P1.1"
+  ],
+  "mating": [
+    "B8P-VH"
+  ],
+  "gender": "female",
+  "shape": "rect",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8"
+  ]
+}

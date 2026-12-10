@@ -1,0 +1,24 @@
+{
+  "kind": "connector",
+  "sku": "CIR-0012",
+  "part_number": "M12-B-5S",
+  "manufacturer": "Genérico (IEC 61076-2-101/104)",
+  "description": "M12 codificación B 5 polos hembra (Profibus)",
+  "category": "M12",
+  "color": "#546e7a",
+  "image": "",
+  "gender": "female",
+  "shape": "circular",
+  "coding": "B",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "genérico"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5"
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "part_number": "SXH-001T-P0.6",
+  "manufacturer": "JST",
+  "description": "Contacto XH",
+  "kind": "terminal",
+  "category": "Contactos de conector",
+  "orientation": "h",
+  "sku": "TM-5011",
+  "term_type": "contact",
+  "awg_from": "28",
+  "awg_to": "22",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta"
+  }
+}

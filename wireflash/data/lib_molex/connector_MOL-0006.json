@@ -1,0 +1,37 @@
+{
+  "kind": "connector",
+  "sku": "MOL-0006",
+  "part_number": "39-01-2120",
+  "manufacturer": "Molex",
+  "description": "Mini-Fit Jr. receptáculo doble fila 12 circuitos (5557)",
+  "category": "Mini-Fit Jr.",
+  "color": "#eceff1",
+  "image": "",
+  "terminal": "Molex 0039000038",
+  "compatible_terminals": [
+    "Molex 0039000038"
+  ],
+  "mating": [
+    "39-28-1123"
+  ],
+  "gender": "female",
+  "shape": "rect",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12"
+  ]
+}

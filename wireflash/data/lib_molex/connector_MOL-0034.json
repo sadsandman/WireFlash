@@ -1,0 +1,38 @@
+{
+  "kind": "connector",
+  "sku": "MOL-0034",
+  "part_number": "43025-1200",
+  "manufacturer": "Molex",
+  "description": "Micro-Fit 3.0 receptáculo doble fila 12 circuitos",
+  "category": "Micro-Fit 3.0",
+  "color": "#212121",
+  "image": "",
+  "terminal": "43030-0001",
+  "compatible_terminals": [
+    "43030-0001"
+  ],
+  "mating": [
+    "43020-1200",
+    "43045-1200"
+  ],
+  "gender": "female",
+  "shape": "rect",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12"
+  ]
+}

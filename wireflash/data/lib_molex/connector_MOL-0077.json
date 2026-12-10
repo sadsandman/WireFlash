@@ -1,0 +1,25 @@
+{
+  "kind": "connector",
+  "sku": "MOL-0077",
+  "part_number": "22-23-2071",
+  "manufacturer": "Molex",
+  "description": "KK 254 header recto 7 circuitos (6373)",
+  "category": "KK 254",
+  "color": "#f5f5f5",
+  "image": "",
+  "gender": "male",
+  "shape": "rect",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "media"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7"
+  ]
+}

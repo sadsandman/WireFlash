@@ -39,17 +39,31 @@ if _FROZEN and hasattr(sys, "_MEIPASS"):
 else:
     _DATA_DIR = os.path.join(_TOP_PKG_DIR, "data")
 _BUILTIN_DIR = os.path.join(_DATA_DIR, "components")
-# Librerías de fábrica, una por tipo de material (apodo -> carpeta dentro
-# de data/): conectores de arnés, cables, terminales/contactos y equipos que
-# se montan en la plancha del gabinete.
-BUILTIN_CONNECTORS = "Conectores"
+# Librerías de fábrica (apodo -> carpeta dentro de data/): genéricos,
+# cables, terminales/contactos y equipos de la plancha del gabinete, y una
+# librería de conectores comerciales por fabricante o familia.
+BUILTIN_CONNECTORS = "Genéricos"
 BUILTIN_PANEL_DEVICES = "Equipos de tablero"
 _EXTRA_BUILTINS = (("Cables", "lib_cables"),
                    ("Terminales", "lib_terminales"),
-                   (BUILTIN_PANEL_DEVICES, "lib_tablero"))
+                   (BUILTIN_PANEL_DEVICES, "lib_tablero"),
+                   ("Amphenol", "lib_amphenol"),
+                   ("Anderson Power", "lib_anderson"),
+                   ("Aptiv", "lib_aptiv"),
+                   ("CEE / IEC 60309", "lib_cee"),
+                   ("Circulares M8 / M12 / 7/8", "lib_circulares"),
+                   ("D-Sub", "lib_dsub"),
+                   ("Deutsch", "lib_deutsch"),
+                   ("Harting", "lib_harting"),
+                   ("JST", "lib_jst"),
+                   ("Molex", "lib_molex"),
+                   ("Neutrik", "lib_neutrik"),
+                   ("Phoenix Contact", "lib_phoenix"),
+                   ("TE Connectivity", "lib_te"))
 # apodos de versiones anteriores (los proyectos viejos los guardan en cada
-# instancia): se siguen resolviendo
-LEGACY_LIBRARY_NAMES = {"Estándar": "", "Gabinete": BUILTIN_PANEL_DEVICES}
+# instancia): se siguen resolviendo; "" = buscar por número de parte
+LEGACY_LIBRARY_NAMES = {"Estándar": "", "Conectores": "",
+                        "Gabinete": BUILTIN_PANEL_DEVICES}
 
 
 def app_icon_path() -> str:
@@ -344,7 +358,9 @@ def mates_of(part_number: str, libraries) -> list[str]:
             else:
                 continue
             for pn in cand:
-                if pn and pn != part_number and pn not in out:
+                # sin género (Powerpole): puede declararse pareja de sí mismo
+                if pn and pn not in out and (
+                        pn != part_number or p.part_number == part_number):
                     out.append(pn)
     return out
 
@@ -603,8 +619,8 @@ class ComponentLibrary:
 
     @classmethod
     def load_builtins(cls) -> list["ComponentLibrary"]:
-        """Todas las librerías de fábrica: Conectores, Cables, Terminales y
-        Equipos de tablero."""
+        """Todas las librerías de fábrica: Genéricos, Cables, Terminales,
+        Equipos de tablero y las de conectores comerciales."""
         libs = [cls.load_builtin()]
         for nick, sub in _EXTRA_BUILTINS:
             d = os.path.join(_DATA_DIR, sub)

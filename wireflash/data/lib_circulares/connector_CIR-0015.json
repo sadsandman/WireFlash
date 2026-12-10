@@ -1,0 +1,30 @@
+{
+  "kind": "connector",
+  "sku": "CIR-0015",
+  "part_number": "M12-X-8P",
+  "manufacturer": "Genérico (IEC 61076-2-101/104)",
+  "description": "M12 codificación X 8 pines macho (Ethernet 10G)",
+  "category": "M12",
+  "color": "#546e7a",
+  "image": "",
+  "mating": [
+    "M12-X-8S"
+  ],
+  "gender": "male",
+  "shape": "circular",
+  "coding": "X",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "genérico"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8"
+  ]
+}

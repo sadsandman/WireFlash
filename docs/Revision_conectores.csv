@@ -1,0 +1,379 @@
+Librería,Serie,Número de parte,Fabricante,Descripción,Género,Vías,Pareja,Contacto,Confianza PN,Estado
+Terminales,Contactos de conector,0460-202-16141,TE / Deutsch,"Contacto pin tamaño 16, níquel (DT, HD)",,,,AWG 20-16,alta,Por verificar
+Terminales,Contactos de conector,0460-202-20141,TE / Deutsch,"Contacto pin tamaño 20, níquel (DTM)",,,,AWG 24-20,alta,Por verificar
+Terminales,Contactos de conector,0462-201-20141,TE / Deutsch,"Contacto socket tamaño 20, níquel (DTM)",,,,AWG 24-20,alta,Por verificar
+Terminales,Contactos de conector,0460-204-12141,TE / Deutsch,"Contacto pin tamaño 12, níquel (DTP)",,,,AWG 14-12,alta,Por verificar
+Terminales,Contactos de conector,0462-203-12141,TE / Deutsch,"Contacto socket tamaño 12, níquel (DTP)",,,,AWG 14-12,alta,Por verificar
+Terminales,Contactos de conector,AT60-202-16141,Amphenol Sine Systems,Contacto pin tamaño 16 (AT),,,,AWG 20-16,media,Por verificar
+Terminales,Contactos de conector,AT62-201-16141,Amphenol Sine Systems,Contacto socket tamaño 16 (AT),,,,AWG 20-16,media,Por verificar
+Terminales,Contactos de conector,43030-0001,Molex,"Micro-Fit 3.0 terminal hembra, estañado",,,,AWG 24-20,alta,Por verificar
+Terminales,Contactos de conector,43031-0001,Molex,"Micro-Fit 3.0 terminal macho, estañado",,,,AWG 24-20,alta,Por verificar
+Terminales,Contactos de conector,08-50-0114,Molex,"KK 254 terminal hembra (2759), estañado",,,,AWG 30-22,alta,Por verificar
+Terminales,Contactos de conector,SXH-001T-P0.6,JST,Contacto XH,,,,AWG 28-22,alta,Por verificar
+Terminales,Contactos de conector,SPH-002T-P0.5S,JST,Contacto PH,,,,AWG 30-24,alta,Por verificar
+Terminales,Contactos de conector,SEH-001T-P0.6,JST,Contacto EH,,,,AWG 30-22,alta,Por verificar
+Terminales,Contactos de conector,SVH-21T-P1.1,JST,Contacto VH,,,,AWG 22-18,alta,Por verificar
+Terminales,Contactos de conector,SZH-002T-P0.5,JST,Contacto ZH,,,,AWG 32-26,alta,Por verificar
+Terminales,Contactos de conector,SSH-003T-P0.2,JST,Contacto SH,,,,AWG 32-28,alta,Por verificar
+Terminales,Contactos de conector,SSHL-002T-P0.2,JST,Contacto GH,,,,AWG 30-26,alta,Por verificar
+Amphenol,AT,AT04-2P,Amphenol Sine Systems,AT receptáculo 2 vías (pines),Macho,2,AT06-2S,AT60-202-16141,alta,Por verificar
+Amphenol,AT,AT06-2S,Amphenol Sine Systems,AT plug 2 vías (sockets),Hembra,2,,AT62-201-16141,alta,Por verificar
+Amphenol,AT,AT04-3P,Amphenol Sine Systems,AT receptáculo 3 vías (pines),Macho,3,AT06-3S,AT60-202-16141,alta,Por verificar
+Amphenol,AT,AT06-3S,Amphenol Sine Systems,AT plug 3 vías (sockets),Hembra,3,,AT62-201-16141,alta,Por verificar
+Amphenol,AT,AT04-4P,Amphenol Sine Systems,AT receptáculo 4 vías (pines),Macho,4,AT06-4S,AT60-202-16141,alta,Por verificar
+Amphenol,AT,AT06-4S,Amphenol Sine Systems,AT plug 4 vías (sockets),Hembra,4,,AT62-201-16141,alta,Por verificar
+Amphenol,AT,AT04-6P,Amphenol Sine Systems,AT receptáculo 6 vías (pines),Macho,6,AT06-6S,AT60-202-16141,alta,Por verificar
+Amphenol,AT,AT06-6S,Amphenol Sine Systems,AT plug 6 vías (sockets),Hembra,6,,AT62-201-16141,alta,Por verificar
+Amphenol,AT,AT04-08PA,Amphenol Sine Systems,AT receptáculo 8 vías (pines),Macho,8,AT06-08SA,AT60-202-16141,alta,Por verificar
+Amphenol,AT,AT06-08SA,Amphenol Sine Systems,AT plug 8 vías (sockets),Hembra,8,,AT62-201-16141,alta,Por verificar
+Amphenol,AT,AT04-12PA,Amphenol Sine Systems,AT receptáculo 12 vías (pines),Macho,12,AT06-12SA,AT60-202-16141,alta,Por verificar
+Amphenol,AT,AT06-12SA,Amphenol Sine Systems,AT plug 12 vías (sockets),Hembra,12,,AT62-201-16141,alta,Por verificar
+Anderson Power,Powerpole,1327,Anderson Power Products,Powerpole PP15/45 carcasa negra (sin género),Sin género,1,1327 / 1327G6,,media,Por verificar
+Anderson Power,Powerpole,1327G6,Anderson Power Products,Powerpole PP15/45 carcasa roja (sin género),Sin género,1,1327 / 1327G6,,media,Por verificar
+Aptiv,Weather Pack,12010973,Aptiv (Delphi),Weather Pack shroud 2 vías (terminales macho),Macho,2,12015792,,media,Por verificar
+Aptiv,Weather Pack,12015792,Aptiv (Delphi),Weather Pack tower 2 vías (terminales hembra),Hembra,2,,,media,Por verificar
+Aptiv,Weather Pack,12010717,Aptiv (Delphi),Weather Pack shroud 3 vías (terminales macho),Macho,3,12015793,,media,Por verificar
+Aptiv,Weather Pack,12015793,Aptiv (Delphi),Weather Pack tower 3 vías (terminales hembra),Hembra,3,,,media,Por verificar
+CEE / IEC 60309,IEC 60309 (CEE),CEE-16A-3P-6h-PLUG,Genérico (IEC 60309),CEE clavija 16A 3P 230V 6h (p. ej. Mennekes),Macho,3,CEE-16A-3P-6h-SOCKET / CEE-16A-3P-6h-COUPLER,,genérico,Por verificar
+CEE / IEC 60309,IEC 60309 (CEE),CEE-16A-3P-6h-COUPLER,Genérico (IEC 60309),CEE acoplador de cable 16A 3P 230V 6h (p. ej. Mennekes),Hembra,3,CEE-16A-3P-6h-INLET,,genérico,Por verificar
+CEE / IEC 60309,IEC 60309 (CEE),CEE-16A-3P-6h-SOCKET,Genérico (IEC 60309),CEE base de pared 16A 3P 230V 6h (p. ej. Mennekes),Hembra,3,,,genérico,Por verificar
+CEE / IEC 60309,IEC 60309 (CEE),CEE-16A-3P-6h-INLET,Genérico (IEC 60309),CEE entrada de aparato 16A 3P 230V 6h (p. ej. Mennekes),Macho,3,,,genérico,Por verificar
+CEE / IEC 60309,IEC 60309 (CEE),CEE-16A-4P-6h-PLUG,Genérico (IEC 60309),CEE clavija 16A 4P 400V 6h (p. ej. Mennekes),Macho,4,CEE-16A-4P-6h-SOCKET / CEE-16A-4P-6h-COUPLER,,genérico,Por verificar
+CEE / IEC 60309,IEC 60309 (CEE),CEE-16A-4P-6h-COUPLER,Genérico (IEC 60309),CEE acoplador de cable 16A 4P 400V 6h (p. ej. Mennekes),Hembra,4,CEE-16A-4P-6h-INLET,,genérico,Por verificar
+CEE / IEC 60309,IEC 60309 (CEE),CEE-16A-4P-6h-SOCKET,Genérico (IEC 60309),CEE base de pared 16A 4P 400V 6h (p. ej. Mennekes),Hembra,4,,,genérico,Por verificar
+CEE / IEC 60309,IEC 60309 (CEE),CEE-16A-4P-6h-INLET,Genérico (IEC 60309),CEE entrada de aparato 16A 4P 400V 6h (p. ej. Mennekes),Macho,4,,,genérico,Por verificar
+CEE / IEC 60309,IEC 60309 (CEE),CEE-16A-5P-6h-PLUG,Genérico (IEC 60309),CEE clavija 16A 5P 400V 6h (p. ej. Mennekes),Macho,5,CEE-16A-5P-6h-SOCKET / CEE-16A-5P-6h-COUPLER,,genérico,Por verificar
+CEE / IEC 60309,IEC 60309 (CEE),CEE-16A-5P-6h-COUPLER,Genérico (IEC 60309),CEE acoplador de cable 16A 5P 400V 6h (p. ej. Mennekes),Hembra,5,CEE-16A-5P-6h-INLET,,genérico,Por verificar
+CEE / IEC 60309,IEC 60309 (CEE),CEE-16A-5P-6h-SOCKET,Genérico (IEC 60309),CEE base de pared 16A 5P 400V 6h (p. ej. Mennekes),Hembra,5,,,genérico,Por verificar
+CEE / IEC 60309,IEC 60309 (CEE),CEE-16A-5P-6h-INLET,Genérico (IEC 60309),CEE entrada de aparato 16A 5P 400V 6h (p. ej. Mennekes),Macho,5,,,genérico,Por verificar
+CEE / IEC 60309,IEC 60309 (CEE),CEE-32A-3P-6h-PLUG,Genérico (IEC 60309),CEE clavija 32A 3P 230V 6h (p. ej. Mennekes),Macho,3,CEE-32A-3P-6h-SOCKET / CEE-32A-3P-6h-COUPLER,,genérico,Por verificar
+CEE / IEC 60309,IEC 60309 (CEE),CEE-32A-3P-6h-COUPLER,Genérico (IEC 60309),CEE acoplador de cable 32A 3P 230V 6h (p. ej. Mennekes),Hembra,3,CEE-32A-3P-6h-INLET,,genérico,Por verificar
+CEE / IEC 60309,IEC 60309 (CEE),CEE-32A-3P-6h-SOCKET,Genérico (IEC 60309),CEE base de pared 32A 3P 230V 6h (p. ej. Mennekes),Hembra,3,,,genérico,Por verificar
+CEE / IEC 60309,IEC 60309 (CEE),CEE-32A-3P-6h-INLET,Genérico (IEC 60309),CEE entrada de aparato 32A 3P 230V 6h (p. ej. Mennekes),Macho,3,,,genérico,Por verificar
+CEE / IEC 60309,IEC 60309 (CEE),CEE-32A-4P-6h-PLUG,Genérico (IEC 60309),CEE clavija 32A 4P 400V 6h (p. ej. Mennekes),Macho,4,CEE-32A-4P-6h-SOCKET / CEE-32A-4P-6h-COUPLER,,genérico,Por verificar
+CEE / IEC 60309,IEC 60309 (CEE),CEE-32A-4P-6h-COUPLER,Genérico (IEC 60309),CEE acoplador de cable 32A 4P 400V 6h (p. ej. Mennekes),Hembra,4,CEE-32A-4P-6h-INLET,,genérico,Por verificar
+CEE / IEC 60309,IEC 60309 (CEE),CEE-32A-4P-6h-SOCKET,Genérico (IEC 60309),CEE base de pared 32A 4P 400V 6h (p. ej. Mennekes),Hembra,4,,,genérico,Por verificar
+CEE / IEC 60309,IEC 60309 (CEE),CEE-32A-4P-6h-INLET,Genérico (IEC 60309),CEE entrada de aparato 32A 4P 400V 6h (p. ej. Mennekes),Macho,4,,,genérico,Por verificar
+CEE / IEC 60309,IEC 60309 (CEE),CEE-32A-5P-6h-PLUG,Genérico (IEC 60309),CEE clavija 32A 5P 400V 6h (p. ej. Mennekes),Macho,5,CEE-32A-5P-6h-SOCKET / CEE-32A-5P-6h-COUPLER,,genérico,Por verificar
+CEE / IEC 60309,IEC 60309 (CEE),CEE-32A-5P-6h-COUPLER,Genérico (IEC 60309),CEE acoplador de cable 32A 5P 400V 6h (p. ej. Mennekes),Hembra,5,CEE-32A-5P-6h-INLET,,genérico,Por verificar
+CEE / IEC 60309,IEC 60309 (CEE),CEE-32A-5P-6h-SOCKET,Genérico (IEC 60309),CEE base de pared 32A 5P 400V 6h (p. ej. Mennekes),Hembra,5,,,genérico,Por verificar
+CEE / IEC 60309,IEC 60309 (CEE),CEE-32A-5P-6h-INLET,Genérico (IEC 60309),CEE entrada de aparato 32A 5P 400V 6h (p. ej. Mennekes),Macho,5,,,genérico,Por verificar
+CEE / IEC 60309,IEC 60309 (CEE),CEE-63A-5P-6h-PLUG,Genérico (IEC 60309),CEE clavija 63A 5P 400V 6h (p. ej. Mennekes),Macho,5,CEE-63A-5P-6h-SOCKET / CEE-63A-5P-6h-COUPLER,,genérico,Por verificar
+CEE / IEC 60309,IEC 60309 (CEE),CEE-63A-5P-6h-COUPLER,Genérico (IEC 60309),CEE acoplador de cable 63A 5P 400V 6h (p. ej. Mennekes),Hembra,5,CEE-63A-5P-6h-INLET,,genérico,Por verificar
+CEE / IEC 60309,IEC 60309 (CEE),CEE-63A-5P-6h-SOCKET,Genérico (IEC 60309),CEE base de pared 63A 5P 400V 6h (p. ej. Mennekes),Hembra,5,,,genérico,Por verificar
+CEE / IEC 60309,IEC 60309 (CEE),CEE-63A-5P-6h-INLET,Genérico (IEC 60309),CEE entrada de aparato 63A 5P 400V 6h (p. ej. Mennekes),Macho,5,,,genérico,Por verificar
+Circulares M8 / M12 / 7/8,M8,M8-A-3P,Genérico (IEC 61076-2-101/104),M8 codificación A 3 pines macho (sensores/actuadores),Macho,3,M8-A-3S,,genérico,Por verificar
+Circulares M8 / M12 / 7/8,M8,M8-A-3S,Genérico (IEC 61076-2-101/104),M8 codificación A 3 polos hembra (sensores/actuadores),Hembra,3,,,genérico,Por verificar
+Circulares M8 / M12 / 7/8,M8,M8-A-4P,Genérico (IEC 61076-2-101/104),M8 codificación A 4 pines macho (sensores/actuadores),Macho,4,M8-A-4S,,genérico,Por verificar
+Circulares M8 / M12 / 7/8,M8,M8-A-4S,Genérico (IEC 61076-2-101/104),M8 codificación A 4 polos hembra (sensores/actuadores),Hembra,4,,,genérico,Por verificar
+Circulares M8 / M12 / 7/8,M12,M12-A-4P,Genérico (IEC 61076-2-101/104),M12 codificación A 4 pines macho (sensores/actuadores),Macho,4,M12-A-4S,,genérico,Por verificar
+Circulares M8 / M12 / 7/8,M12,M12-A-4S,Genérico (IEC 61076-2-101/104),M12 codificación A 4 polos hembra (sensores/actuadores),Hembra,4,,,genérico,Por verificar
+Circulares M8 / M12 / 7/8,M12,M12-A-5P,Genérico (IEC 61076-2-101/104),M12 codificación A 5 pines macho (sensores/actuadores),Macho,5,M12-A-5S,,genérico,Por verificar
+Circulares M8 / M12 / 7/8,M12,M12-A-5S,Genérico (IEC 61076-2-101/104),M12 codificación A 5 polos hembra (sensores/actuadores),Hembra,5,,,genérico,Por verificar
+Circulares M8 / M12 / 7/8,M12,M12-A-8P,Genérico (IEC 61076-2-101/104),M12 codificación A 8 pines macho (sensores/actuadores),Macho,8,M12-A-8S,,genérico,Por verificar
+Circulares M8 / M12 / 7/8,M12,M12-A-8S,Genérico (IEC 61076-2-101/104),M12 codificación A 8 polos hembra (sensores/actuadores),Hembra,8,,,genérico,Por verificar
+Circulares M8 / M12 / 7/8,M12,M12-B-5P,Genérico (IEC 61076-2-101/104),M12 codificación B 5 pines macho (Profibus),Macho,5,M12-B-5S,,genérico,Por verificar
+Circulares M8 / M12 / 7/8,M12,M12-B-5S,Genérico (IEC 61076-2-101/104),M12 codificación B 5 polos hembra (Profibus),Hembra,5,,,genérico,Por verificar
+Circulares M8 / M12 / 7/8,M12,M12-D-4P,Genérico (IEC 61076-2-101/104),M12 codificación D 4 pines macho (Ethernet 100M),Macho,4,M12-D-4S,,genérico,Por verificar
+Circulares M8 / M12 / 7/8,M12,M12-D-4S,Genérico (IEC 61076-2-101/104),M12 codificación D 4 polos hembra (Ethernet 100M),Hembra,4,,,genérico,Por verificar
+Circulares M8 / M12 / 7/8,M12,M12-X-8P,Genérico (IEC 61076-2-101/104),M12 codificación X 8 pines macho (Ethernet 10G),Macho,8,M12-X-8S,,genérico,Por verificar
+Circulares M8 / M12 / 7/8,M12,M12-X-8S,Genérico (IEC 61076-2-101/104),M12 codificación X 8 polos hembra (Ethernet 10G),Hembra,8,,,genérico,Por verificar
+Circulares M8 / M12 / 7/8,7-8 pulgada,7/8-3P,"Genérico (7/8""-16UN)","7/8"" mini-change 3 pines macho (potencia / DeviceNet)",Macho,3,7/8-3S,,genérico,Por verificar
+Circulares M8 / M12 / 7/8,7-8 pulgada,7/8-3S,"Genérico (7/8""-16UN)","7/8"" mini-change 3 polos hembra",Hembra,3,,,genérico,Por verificar
+Circulares M8 / M12 / 7/8,7-8 pulgada,7/8-4P,"Genérico (7/8""-16UN)","7/8"" mini-change 4 pines macho (potencia / DeviceNet)",Macho,4,7/8-4S,,genérico,Por verificar
+Circulares M8 / M12 / 7/8,7-8 pulgada,7/8-4S,"Genérico (7/8""-16UN)","7/8"" mini-change 4 polos hembra",Hembra,4,,,genérico,Por verificar
+Circulares M8 / M12 / 7/8,7-8 pulgada,7/8-5P,"Genérico (7/8""-16UN)","7/8"" mini-change 5 pines macho (potencia / DeviceNet)",Macho,5,7/8-5S,,genérico,Por verificar
+Circulares M8 / M12 / 7/8,7-8 pulgada,7/8-5S,"Genérico (7/8""-16UN)","7/8"" mini-change 5 polos hembra",Hembra,5,,,genérico,Por verificar
+D-Sub,D-Sub,DB9-M,Genérico (D-Sub),D-Sub 9 pines macho,Macho,9,DB9-F,,genérico,Por verificar
+D-Sub,D-Sub,DB9-F,Genérico (D-Sub),D-Sub 9 polos hembra,Hembra,9,,,genérico,Por verificar
+D-Sub,D-Sub,DA15-M,Genérico (D-Sub),D-Sub 15 pines macho,Macho,15,DA15-F,,genérico,Por verificar
+D-Sub,D-Sub,DA15-F,Genérico (D-Sub),D-Sub 15 polos hembra,Hembra,15,,,genérico,Por verificar
+D-Sub,D-Sub,DB25-M,Genérico (D-Sub),D-Sub 25 pines macho,Macho,25,DB25-F,,genérico,Por verificar
+D-Sub,D-Sub,DB25-F,Genérico (D-Sub),D-Sub 25 polos hembra,Hembra,25,,,genérico,Por verificar
+D-Sub,D-Sub,DC37-M,Genérico (D-Sub),D-Sub 37 pines macho,Macho,37,DC37-F,,genérico,Por verificar
+D-Sub,D-Sub,DC37-F,Genérico (D-Sub),D-Sub 37 polos hembra,Hembra,37,,,genérico,Por verificar
+D-Sub,D-Sub,DD50-M,Genérico (D-Sub),D-Sub 50 pines macho,Macho,50,DD50-F,,genérico,Por verificar
+D-Sub,D-Sub,DD50-F,Genérico (D-Sub),D-Sub 50 polos hembra,Hembra,50,,,genérico,Por verificar
+D-Sub,D-Sub,HD15-M,Genérico (D-Sub),D-Sub 15 pines macho alta densidad (VGA),Macho,15,HD15-F,,genérico,Por verificar
+D-Sub,D-Sub,HD15-F,Genérico (D-Sub),D-Sub 15 polos hembra alta densidad (VGA),Hembra,15,,,genérico,Por verificar
+Deutsch,DT,DT04-2P,TE / Deutsch,"DT receptáculo 2 vías (pines, contactos tamaño 16)",Macho,2,DT06-2S,0460-202-16141,alta,Por verificar
+Deutsch,DT,DT06-2S,TE / Deutsch,"DT plug 2 vías (sockets, contactos tamaño 16)",Hembra,2,,Deutsch 0462-201-16141,alta,Por verificar
+Deutsch,DT,DT04-3P,TE / Deutsch,"DT receptáculo 3 vías (pines, contactos tamaño 16)",Macho,3,DT06-3S,0460-202-16141,alta,Por verificar
+Deutsch,DT,DT06-3S,TE / Deutsch,"DT plug 3 vías (sockets, contactos tamaño 16)",Hembra,3,,Deutsch 0462-201-16141,alta,Por verificar
+Deutsch,DT,DT04-4P,TE / Deutsch,"DT receptáculo 4 vías (pines, contactos tamaño 16)",Macho,4,DT06-4S,0460-202-16141,alta,Por verificar
+Deutsch,DT,DT06-4S,TE / Deutsch,"DT plug 4 vías (sockets, contactos tamaño 16)",Hembra,4,,Deutsch 0462-201-16141,alta,Por verificar
+Deutsch,DT,DT04-6P,TE / Deutsch,"DT receptáculo 6 vías (pines, contactos tamaño 16)",Macho,6,DT06-6S,0460-202-16141,alta,Por verificar
+Deutsch,DT,DT06-6S,TE / Deutsch,"DT plug 6 vías (sockets, contactos tamaño 16)",Hembra,6,,Deutsch 0462-201-16141,alta,Por verificar
+Deutsch,DT,DT04-08PA,TE / Deutsch,"DT receptáculo 8 vías (pines, contactos tamaño 16)",Macho,8,DT06-08SA,0460-202-16141,alta,Por verificar
+Deutsch,DT,DT06-08SA,TE / Deutsch,"DT plug 8 vías (sockets, contactos tamaño 16)",Hembra,8,,Deutsch 0462-201-16141,alta,Por verificar
+Deutsch,DT,DT04-12PA,TE / Deutsch,"DT receptáculo 12 vías (pines, contactos tamaño 16)",Macho,12,DT06-12SA,0460-202-16141,alta,Por verificar
+Deutsch,DT,DT06-12SA,TE / Deutsch,"DT plug 12 vías (sockets, contactos tamaño 16)",Hembra,12,,Deutsch 0462-201-16141,alta,Por verificar
+Deutsch,DTM,DTM04-2P,TE / Deutsch,"DTM receptáculo 2 vías (pines, contactos tamaño 20)",Macho,2,DTM06-2S,0460-202-20141,alta,Por verificar
+Deutsch,DTM,DTM06-2S,TE / Deutsch,"DTM plug 2 vías (sockets, contactos tamaño 20)",Hembra,2,,0462-201-20141,alta,Por verificar
+Deutsch,DTM,DTM04-3P,TE / Deutsch,"DTM receptáculo 3 vías (pines, contactos tamaño 20)",Macho,3,DTM06-3S,0460-202-20141,alta,Por verificar
+Deutsch,DTM,DTM06-3S,TE / Deutsch,"DTM plug 3 vías (sockets, contactos tamaño 20)",Hembra,3,,0462-201-20141,alta,Por verificar
+Deutsch,DTM,DTM04-4P,TE / Deutsch,"DTM receptáculo 4 vías (pines, contactos tamaño 20)",Macho,4,DTM06-4S,0460-202-20141,alta,Por verificar
+Deutsch,DTM,DTM06-4S,TE / Deutsch,"DTM plug 4 vías (sockets, contactos tamaño 20)",Hembra,4,,0462-201-20141,alta,Por verificar
+Deutsch,DTM,DTM04-6P,TE / Deutsch,"DTM receptáculo 6 vías (pines, contactos tamaño 20)",Macho,6,DTM06-6S,0460-202-20141,alta,Por verificar
+Deutsch,DTM,DTM06-6S,TE / Deutsch,"DTM plug 6 vías (sockets, contactos tamaño 20)",Hembra,6,,0462-201-20141,alta,Por verificar
+Deutsch,DTM,DTM04-08PA,TE / Deutsch,"DTM receptáculo 8 vías (pines, contactos tamaño 20)",Macho,8,DTM06-08SA,0460-202-20141,alta,Por verificar
+Deutsch,DTM,DTM06-08SA,TE / Deutsch,"DTM plug 8 vías (sockets, contactos tamaño 20)",Hembra,8,,0462-201-20141,alta,Por verificar
+Deutsch,DTM,DTM04-12PA,TE / Deutsch,"DTM receptáculo 12 vías (pines, contactos tamaño 20)",Macho,12,DTM06-12SA,0460-202-20141,alta,Por verificar
+Deutsch,DTM,DTM06-12SA,TE / Deutsch,"DTM plug 12 vías (sockets, contactos tamaño 20)",Hembra,12,,0462-201-20141,alta,Por verificar
+Deutsch,DTP,DTP04-2P,TE / Deutsch,"DTP receptáculo 2 vías (pines, contactos tamaño 12)",Macho,2,DTP06-2S,0460-204-12141,alta,Por verificar
+Deutsch,DTP,DTP06-2S,TE / Deutsch,"DTP plug 2 vías (sockets, contactos tamaño 12)",Hembra,2,,0462-203-12141,alta,Por verificar
+Deutsch,DTP,DTP04-4P,TE / Deutsch,"DTP receptáculo 4 vías (pines, contactos tamaño 12)",Macho,4,DTP06-4S,0460-204-12141,alta,Por verificar
+Deutsch,DTP,DTP06-4S,TE / Deutsch,"DTP plug 4 vías (sockets, contactos tamaño 12)",Hembra,4,,0462-203-12141,alta,Por verificar
+Deutsch,HD10-HD16,HD10-3-96P,TE / Deutsch,HD10 receptáculo circular 3 vías,Macho,3,HD16-3-96S,0460-202-16141,media,Por verificar
+Deutsch,HD10-HD16,HD16-3-96S,TE / Deutsch,HD16 plug circular 3 vías,Hembra,3,,Deutsch 0462-201-16141,media,Por verificar
+Deutsch,HD10-HD16,HD10-5-16P,TE / Deutsch,HD10 receptáculo circular 5 vías,Macho,5,HD16-5-16S,0460-202-16141,media,Por verificar
+Deutsch,HD10-HD16,HD16-5-16S,TE / Deutsch,HD16 plug circular 5 vías,Hembra,5,,Deutsch 0462-201-16141,media,Por verificar
+Deutsch,HD10-HD16,HD10-6-12P,TE / Deutsch,HD10 receptáculo circular 6 vías,Macho,6,HD16-6-12S,0460-202-16141,media,Por verificar
+Deutsch,HD10-HD16,HD16-6-12S,TE / Deutsch,HD16 plug circular 6 vías,Hembra,6,,Deutsch 0462-201-16141,media,Por verificar
+Deutsch,HD10-HD16,HD10-9-1939P,TE / Deutsch,HD10 receptáculo circular 9 vías (diagnóstico J1939),Macho,9,HD16-9-1939S,0460-202-16141,media,Por verificar
+Deutsch,HD10-HD16,HD16-9-1939S,TE / Deutsch,HD16 plug circular 9 vías (diagnóstico J1939),Hembra,9,,Deutsch 0462-201-16141,media,Por verificar
+Harting,Han E,09 33 006 2601,Harting,"Han 6E inserto macho, tornillo",Macho,7,09 33 006 2701,,media,Por verificar
+Harting,Han E,09 33 006 2701,Harting,"Han 6E inserto hembra, tornillo",Hembra,7,,,media,Por verificar
+Harting,Han E,09 33 010 2601,Harting,"Han 10E inserto macho, tornillo",Macho,11,09 33 010 2701,,media,Por verificar
+Harting,Han E,09 33 010 2701,Harting,"Han 10E inserto hembra, tornillo",Hembra,11,,,media,Por verificar
+Harting,Han E,09 33 016 2601,Harting,"Han 16E inserto macho, tornillo",Macho,17,09 33 016 2701,,media,Por verificar
+Harting,Han E,09 33 016 2701,Harting,"Han 16E inserto hembra, tornillo",Hembra,17,,,media,Por verificar
+Harting,Han E,09 33 024 2601,Harting,"Han 24E inserto macho, tornillo",Macho,25,09 33 024 2701,,media,Por verificar
+Harting,Han E,09 33 024 2701,Harting,"Han 24E inserto hembra, tornillo",Hembra,25,,,media,Por verificar
+JST,XH,XHP-2,JST,"XH housing 2 vías, paso 2,5 mm",Hembra,2,B2B-XH-A,SXH-001T-P0.6,alta,Por verificar
+JST,XH,B2B-XH-A,JST,"XH header 2 vías, paso 2,5 mm",Macho,2,,,alta,Por verificar
+JST,XH,XHP-3,JST,"XH housing 3 vías, paso 2,5 mm",Hembra,3,B3B-XH-A,SXH-001T-P0.6,alta,Por verificar
+JST,XH,B3B-XH-A,JST,"XH header 3 vías, paso 2,5 mm",Macho,3,,,alta,Por verificar
+JST,XH,XHP-4,JST,"XH housing 4 vías, paso 2,5 mm",Hembra,4,B4B-XH-A,SXH-001T-P0.6,alta,Por verificar
+JST,XH,B4B-XH-A,JST,"XH header 4 vías, paso 2,5 mm",Macho,4,,,alta,Por verificar
+JST,XH,XHP-5,JST,"XH housing 5 vías, paso 2,5 mm",Hembra,5,B5B-XH-A,SXH-001T-P0.6,alta,Por verificar
+JST,XH,B5B-XH-A,JST,"XH header 5 vías, paso 2,5 mm",Macho,5,,,alta,Por verificar
+JST,XH,XHP-6,JST,"XH housing 6 vías, paso 2,5 mm",Hembra,6,B6B-XH-A,SXH-001T-P0.6,alta,Por verificar
+JST,XH,B6B-XH-A,JST,"XH header 6 vías, paso 2,5 mm",Macho,6,,,alta,Por verificar
+JST,XH,XHP-7,JST,"XH housing 7 vías, paso 2,5 mm",Hembra,7,B7B-XH-A,SXH-001T-P0.6,alta,Por verificar
+JST,XH,B7B-XH-A,JST,"XH header 7 vías, paso 2,5 mm",Macho,7,,,alta,Por verificar
+JST,XH,XHP-8,JST,"XH housing 8 vías, paso 2,5 mm",Hembra,8,B8B-XH-A,SXH-001T-P0.6,alta,Por verificar
+JST,XH,B8B-XH-A,JST,"XH header 8 vías, paso 2,5 mm",Macho,8,,,alta,Por verificar
+JST,XH,XHP-10,JST,"XH housing 10 vías, paso 2,5 mm",Hembra,10,B10B-XH-A,SXH-001T-P0.6,alta,Por verificar
+JST,XH,B10B-XH-A,JST,"XH header 10 vías, paso 2,5 mm",Macho,10,,,alta,Por verificar
+JST,XH,XHP-12,JST,"XH housing 12 vías, paso 2,5 mm",Hembra,12,B12B-XH-A,SXH-001T-P0.6,alta,Por verificar
+JST,XH,B12B-XH-A,JST,"XH header 12 vías, paso 2,5 mm",Macho,12,,,alta,Por verificar
+JST,PH,PHR-2,JST,"PH housing 2 vías, paso 2,0 mm",Hembra,2,B2B-PH-K-S,SPH-002T-P0.5S,alta,Por verificar
+JST,PH,B2B-PH-K-S,JST,"PH header 2 vías, paso 2,0 mm",Macho,2,,,alta,Por verificar
+JST,PH,PHR-3,JST,"PH housing 3 vías, paso 2,0 mm",Hembra,3,B3B-PH-K-S,SPH-002T-P0.5S,alta,Por verificar
+JST,PH,B3B-PH-K-S,JST,"PH header 3 vías, paso 2,0 mm",Macho,3,,,alta,Por verificar
+JST,PH,PHR-4,JST,"PH housing 4 vías, paso 2,0 mm",Hembra,4,B4B-PH-K-S,SPH-002T-P0.5S,alta,Por verificar
+JST,PH,B4B-PH-K-S,JST,"PH header 4 vías, paso 2,0 mm",Macho,4,,,alta,Por verificar
+JST,PH,PHR-5,JST,"PH housing 5 vías, paso 2,0 mm",Hembra,5,B5B-PH-K-S,SPH-002T-P0.5S,alta,Por verificar
+JST,PH,B5B-PH-K-S,JST,"PH header 5 vías, paso 2,0 mm",Macho,5,,,alta,Por verificar
+JST,PH,PHR-6,JST,"PH housing 6 vías, paso 2,0 mm",Hembra,6,B6B-PH-K-S,SPH-002T-P0.5S,alta,Por verificar
+JST,PH,B6B-PH-K-S,JST,"PH header 6 vías, paso 2,0 mm",Macho,6,,,alta,Por verificar
+JST,PH,PHR-7,JST,"PH housing 7 vías, paso 2,0 mm",Hembra,7,B7B-PH-K-S,SPH-002T-P0.5S,alta,Por verificar
+JST,PH,B7B-PH-K-S,JST,"PH header 7 vías, paso 2,0 mm",Macho,7,,,alta,Por verificar
+JST,PH,PHR-8,JST,"PH housing 8 vías, paso 2,0 mm",Hembra,8,B8B-PH-K-S,SPH-002T-P0.5S,alta,Por verificar
+JST,PH,B8B-PH-K-S,JST,"PH header 8 vías, paso 2,0 mm",Macho,8,,,alta,Por verificar
+JST,PH,PHR-10,JST,"PH housing 10 vías, paso 2,0 mm",Hembra,10,B10B-PH-K-S,SPH-002T-P0.5S,alta,Por verificar
+JST,PH,B10B-PH-K-S,JST,"PH header 10 vías, paso 2,0 mm",Macho,10,,,alta,Por verificar
+JST,PH,PHR-12,JST,"PH housing 12 vías, paso 2,0 mm",Hembra,12,B12B-PH-K-S,SPH-002T-P0.5S,alta,Por verificar
+JST,PH,B12B-PH-K-S,JST,"PH header 12 vías, paso 2,0 mm",Macho,12,,,alta,Por verificar
+JST,EH,EHR-2,JST,"EH housing 2 vías, paso 2,5 mm",Hembra,2,B2B-EH-A,SEH-001T-P0.6,alta,Por verificar
+JST,EH,B2B-EH-A,JST,"EH header 2 vías, paso 2,5 mm",Macho,2,,,alta,Por verificar
+JST,EH,EHR-3,JST,"EH housing 3 vías, paso 2,5 mm",Hembra,3,B3B-EH-A,SEH-001T-P0.6,alta,Por verificar
+JST,EH,B3B-EH-A,JST,"EH header 3 vías, paso 2,5 mm",Macho,3,,,alta,Por verificar
+JST,EH,EHR-4,JST,"EH housing 4 vías, paso 2,5 mm",Hembra,4,B4B-EH-A,SEH-001T-P0.6,alta,Por verificar
+JST,EH,B4B-EH-A,JST,"EH header 4 vías, paso 2,5 mm",Macho,4,,,alta,Por verificar
+JST,EH,EHR-5,JST,"EH housing 5 vías, paso 2,5 mm",Hembra,5,B5B-EH-A,SEH-001T-P0.6,alta,Por verificar
+JST,EH,B5B-EH-A,JST,"EH header 5 vías, paso 2,5 mm",Macho,5,,,alta,Por verificar
+JST,EH,EHR-6,JST,"EH housing 6 vías, paso 2,5 mm",Hembra,6,B6B-EH-A,SEH-001T-P0.6,alta,Por verificar
+JST,EH,B6B-EH-A,JST,"EH header 6 vías, paso 2,5 mm",Macho,6,,,alta,Por verificar
+JST,EH,EHR-7,JST,"EH housing 7 vías, paso 2,5 mm",Hembra,7,B7B-EH-A,SEH-001T-P0.6,alta,Por verificar
+JST,EH,B7B-EH-A,JST,"EH header 7 vías, paso 2,5 mm",Macho,7,,,alta,Por verificar
+JST,EH,EHR-8,JST,"EH housing 8 vías, paso 2,5 mm",Hembra,8,B8B-EH-A,SEH-001T-P0.6,alta,Por verificar
+JST,EH,B8B-EH-A,JST,"EH header 8 vías, paso 2,5 mm",Macho,8,,,alta,Por verificar
+JST,EH,EHR-10,JST,"EH housing 10 vías, paso 2,5 mm",Hembra,10,B10B-EH-A,SEH-001T-P0.6,alta,Por verificar
+JST,EH,B10B-EH-A,JST,"EH header 10 vías, paso 2,5 mm",Macho,10,,,alta,Por verificar
+JST,EH,EHR-12,JST,"EH housing 12 vías, paso 2,5 mm",Hembra,12,B12B-EH-A,SEH-001T-P0.6,alta,Por verificar
+JST,EH,B12B-EH-A,JST,"EH header 12 vías, paso 2,5 mm",Macho,12,,,alta,Por verificar
+JST,VH,VHR-2N,JST,"VH housing 2 vías, paso 3,96 mm",Hembra,2,B2P-VH,SVH-21T-P1.1,alta,Por verificar
+JST,VH,B2P-VH,JST,"VH header 2 vías, paso 3,96 mm",Macho,2,,,alta,Por verificar
+JST,VH,VHR-3N,JST,"VH housing 3 vías, paso 3,96 mm",Hembra,3,B3P-VH,SVH-21T-P1.1,alta,Por verificar
+JST,VH,B3P-VH,JST,"VH header 3 vías, paso 3,96 mm",Macho,3,,,alta,Por verificar
+JST,VH,VHR-4N,JST,"VH housing 4 vías, paso 3,96 mm",Hembra,4,B4P-VH,SVH-21T-P1.1,alta,Por verificar
+JST,VH,B4P-VH,JST,"VH header 4 vías, paso 3,96 mm",Macho,4,,,alta,Por verificar
+JST,VH,VHR-5N,JST,"VH housing 5 vías, paso 3,96 mm",Hembra,5,B5P-VH,SVH-21T-P1.1,alta,Por verificar
+JST,VH,B5P-VH,JST,"VH header 5 vías, paso 3,96 mm",Macho,5,,,alta,Por verificar
+JST,VH,VHR-6N,JST,"VH housing 6 vías, paso 3,96 mm",Hembra,6,B6P-VH,SVH-21T-P1.1,alta,Por verificar
+JST,VH,B6P-VH,JST,"VH header 6 vías, paso 3,96 mm",Macho,6,,,alta,Por verificar
+JST,VH,VHR-8N,JST,"VH housing 8 vías, paso 3,96 mm",Hembra,8,B8P-VH,SVH-21T-P1.1,alta,Por verificar
+JST,VH,B8P-VH,JST,"VH header 8 vías, paso 3,96 mm",Macho,8,,,alta,Por verificar
+JST,VH,VHR-10N,JST,"VH housing 10 vías, paso 3,96 mm",Hembra,10,B10P-VH,SVH-21T-P1.1,alta,Por verificar
+JST,VH,B10P-VH,JST,"VH header 10 vías, paso 3,96 mm",Macho,10,,,alta,Por verificar
+JST,ZH,ZHR-2,JST,"ZH housing 2 vías, paso 1,5 mm",Hembra,2,B2B-ZR,SZH-002T-P0.5,alta,Por verificar
+JST,ZH,B2B-ZR,JST,"ZH header 2 vías, paso 1,5 mm",Macho,2,,,alta,Por verificar
+JST,ZH,ZHR-3,JST,"ZH housing 3 vías, paso 1,5 mm",Hembra,3,B3B-ZR,SZH-002T-P0.5,alta,Por verificar
+JST,ZH,B3B-ZR,JST,"ZH header 3 vías, paso 1,5 mm",Macho,3,,,alta,Por verificar
+JST,ZH,ZHR-4,JST,"ZH housing 4 vías, paso 1,5 mm",Hembra,4,B4B-ZR,SZH-002T-P0.5,alta,Por verificar
+JST,ZH,B4B-ZR,JST,"ZH header 4 vías, paso 1,5 mm",Macho,4,,,alta,Por verificar
+JST,ZH,ZHR-5,JST,"ZH housing 5 vías, paso 1,5 mm",Hembra,5,B5B-ZR,SZH-002T-P0.5,alta,Por verificar
+JST,ZH,B5B-ZR,JST,"ZH header 5 vías, paso 1,5 mm",Macho,5,,,alta,Por verificar
+JST,ZH,ZHR-6,JST,"ZH housing 6 vías, paso 1,5 mm",Hembra,6,B6B-ZR,SZH-002T-P0.5,alta,Por verificar
+JST,ZH,B6B-ZR,JST,"ZH header 6 vías, paso 1,5 mm",Macho,6,,,alta,Por verificar
+JST,ZH,ZHR-7,JST,"ZH housing 7 vías, paso 1,5 mm",Hembra,7,B7B-ZR,SZH-002T-P0.5,alta,Por verificar
+JST,ZH,B7B-ZR,JST,"ZH header 7 vías, paso 1,5 mm",Macho,7,,,alta,Por verificar
+JST,ZH,ZHR-8,JST,"ZH housing 8 vías, paso 1,5 mm",Hembra,8,B8B-ZR,SZH-002T-P0.5,alta,Por verificar
+JST,ZH,B8B-ZR,JST,"ZH header 8 vías, paso 1,5 mm",Macho,8,,,alta,Por verificar
+JST,ZH,ZHR-10,JST,"ZH housing 10 vías, paso 1,5 mm",Hembra,10,B10B-ZR,SZH-002T-P0.5,alta,Por verificar
+JST,ZH,B10B-ZR,JST,"ZH header 10 vías, paso 1,5 mm",Macho,10,,,alta,Por verificar
+JST,ZH,ZHR-12,JST,"ZH housing 12 vías, paso 1,5 mm",Hembra,12,B12B-ZR,SZH-002T-P0.5,alta,Por verificar
+JST,ZH,B12B-ZR,JST,"ZH header 12 vías, paso 1,5 mm",Macho,12,,,alta,Por verificar
+JST,SH,SHR-02V-S-B,JST,"SH housing 2 vías, paso 1,0 mm",Hembra,2,BM02B-SRSS-TB,SSH-003T-P0.2,alta,Por verificar
+JST,SH,BM02B-SRSS-TB,JST,"SH header 2 vías, paso 1,0 mm",Macho,2,,,alta,Por verificar
+JST,SH,SHR-03V-S-B,JST,"SH housing 3 vías, paso 1,0 mm",Hembra,3,BM03B-SRSS-TB,SSH-003T-P0.2,alta,Por verificar
+JST,SH,BM03B-SRSS-TB,JST,"SH header 3 vías, paso 1,0 mm",Macho,3,,,alta,Por verificar
+JST,SH,SHR-04V-S-B,JST,"SH housing 4 vías, paso 1,0 mm",Hembra,4,BM04B-SRSS-TB,SSH-003T-P0.2,alta,Por verificar
+JST,SH,BM04B-SRSS-TB,JST,"SH header 4 vías, paso 1,0 mm",Macho,4,,,alta,Por verificar
+JST,SH,SHR-05V-S-B,JST,"SH housing 5 vías, paso 1,0 mm",Hembra,5,BM05B-SRSS-TB,SSH-003T-P0.2,alta,Por verificar
+JST,SH,BM05B-SRSS-TB,JST,"SH header 5 vías, paso 1,0 mm",Macho,5,,,alta,Por verificar
+JST,SH,SHR-06V-S-B,JST,"SH housing 6 vías, paso 1,0 mm",Hembra,6,BM06B-SRSS-TB,SSH-003T-P0.2,alta,Por verificar
+JST,SH,BM06B-SRSS-TB,JST,"SH header 6 vías, paso 1,0 mm",Macho,6,,,alta,Por verificar
+JST,SH,SHR-08V-S-B,JST,"SH housing 8 vías, paso 1,0 mm",Hembra,8,BM08B-SRSS-TB,SSH-003T-P0.2,alta,Por verificar
+JST,SH,BM08B-SRSS-TB,JST,"SH header 8 vías, paso 1,0 mm",Macho,8,,,alta,Por verificar
+JST,SH,SHR-10V-S-B,JST,"SH housing 10 vías, paso 1,0 mm",Hembra,10,BM10B-SRSS-TB,SSH-003T-P0.2,alta,Por verificar
+JST,SH,BM10B-SRSS-TB,JST,"SH header 10 vías, paso 1,0 mm",Macho,10,,,alta,Por verificar
+JST,SH,SHR-12V-S-B,JST,"SH housing 12 vías, paso 1,0 mm",Hembra,12,BM12B-SRSS-TB,SSH-003T-P0.2,alta,Por verificar
+JST,SH,BM12B-SRSS-TB,JST,"SH header 12 vías, paso 1,0 mm",Macho,12,,,alta,Por verificar
+JST,GH,GHR-02V-S,JST,"GH housing 2 vías, paso 1,25 mm",Hembra,2,BM02B-GHS-TBT,SSHL-002T-P0.2,alta,Por verificar
+JST,GH,BM02B-GHS-TBT,JST,"GH header 2 vías, paso 1,25 mm",Macho,2,,,alta,Por verificar
+JST,GH,GHR-03V-S,JST,"GH housing 3 vías, paso 1,25 mm",Hembra,3,BM03B-GHS-TBT,SSHL-002T-P0.2,alta,Por verificar
+JST,GH,BM03B-GHS-TBT,JST,"GH header 3 vías, paso 1,25 mm",Macho,3,,,alta,Por verificar
+JST,GH,GHR-04V-S,JST,"GH housing 4 vías, paso 1,25 mm",Hembra,4,BM04B-GHS-TBT,SSHL-002T-P0.2,alta,Por verificar
+JST,GH,BM04B-GHS-TBT,JST,"GH header 4 vías, paso 1,25 mm",Macho,4,,,alta,Por verificar
+JST,GH,GHR-05V-S,JST,"GH housing 5 vías, paso 1,25 mm",Hembra,5,BM05B-GHS-TBT,SSHL-002T-P0.2,alta,Por verificar
+JST,GH,BM05B-GHS-TBT,JST,"GH header 5 vías, paso 1,25 mm",Macho,5,,,alta,Por verificar
+JST,GH,GHR-06V-S,JST,"GH housing 6 vías, paso 1,25 mm",Hembra,6,BM06B-GHS-TBT,SSHL-002T-P0.2,alta,Por verificar
+JST,GH,BM06B-GHS-TBT,JST,"GH header 6 vías, paso 1,25 mm",Macho,6,,,alta,Por verificar
+JST,GH,GHR-08V-S,JST,"GH housing 8 vías, paso 1,25 mm",Hembra,8,BM08B-GHS-TBT,SSHL-002T-P0.2,alta,Por verificar
+JST,GH,BM08B-GHS-TBT,JST,"GH header 8 vías, paso 1,25 mm",Macho,8,,,alta,Por verificar
+JST,GH,GHR-10V-S,JST,"GH housing 10 vías, paso 1,25 mm",Hembra,10,BM10B-GHS-TBT,SSHL-002T-P0.2,alta,Por verificar
+JST,GH,BM10B-GHS-TBT,JST,"GH header 10 vías, paso 1,25 mm",Macho,10,,,alta,Por verificar
+JST,GH,GHR-12V-S,JST,"GH housing 12 vías, paso 1,25 mm",Hembra,12,BM12B-GHS-TBT,SSHL-002T-P0.2,alta,Por verificar
+JST,GH,BM12B-GHS-TBT,JST,"GH header 12 vías, paso 1,25 mm",Macho,12,,,alta,Por verificar
+Molex,Mini-Fit Jr.,39-01-2020,Molex,Mini-Fit Jr. receptáculo doble fila 2 circuitos (5557),Hembra,2,39-28-1023,Molex 0039000038,alta,Por verificar
+Molex,Mini-Fit Jr.,39-01-2040,Molex,Mini-Fit Jr. receptáculo doble fila 4 circuitos (5557),Hembra,4,39-28-1043,Molex 0039000038,alta,Por verificar
+Molex,Mini-Fit Jr.,39-01-2060,Molex,Mini-Fit Jr. receptáculo doble fila 6 circuitos (5557),Hembra,6,39-28-1063,Molex 0039000038,alta,Por verificar
+Molex,Mini-Fit Jr.,39-01-2080,Molex,Mini-Fit Jr. receptáculo doble fila 8 circuitos (5557),Hembra,8,39-28-1083,Molex 0039000038,alta,Por verificar
+Molex,Mini-Fit Jr.,39-01-2100,Molex,Mini-Fit Jr. receptáculo doble fila 10 circuitos (5557),Hembra,10,39-28-1103,Molex 0039000038,alta,Por verificar
+Molex,Mini-Fit Jr.,39-01-2120,Molex,Mini-Fit Jr. receptáculo doble fila 12 circuitos (5557),Hembra,12,39-28-1123,Molex 0039000038,alta,Por verificar
+Molex,Mini-Fit Jr.,39-01-2140,Molex,Mini-Fit Jr. receptáculo doble fila 14 circuitos (5557),Hembra,14,,Molex 0039000038,alta,Por verificar
+Molex,Mini-Fit Jr.,39-01-2160,Molex,Mini-Fit Jr. receptáculo doble fila 16 circuitos (5557),Hembra,16,,Molex 0039000038,alta,Por verificar
+Molex,Mini-Fit Jr.,39-01-2180,Molex,Mini-Fit Jr. receptáculo doble fila 18 circuitos (5557),Hembra,18,,Molex 0039000038,alta,Por verificar
+Molex,Mini-Fit Jr.,39-01-2200,Molex,Mini-Fit Jr. receptáculo doble fila 20 circuitos (5557),Hembra,20,,Molex 0039000038,alta,Por verificar
+Molex,Mini-Fit Jr.,39-01-2240,Molex,Mini-Fit Jr. receptáculo doble fila 24 circuitos (5557),Hembra,24,39-28-1243,Molex 0039000038,alta,Por verificar
+Molex,Mini-Fit Jr.,39-28-1023,Molex,Mini-Fit Jr. header vertical doble fila 2 circuitos (5566),Macho,2,,,media,Por verificar
+Molex,Mini-Fit Jr.,39-28-1043,Molex,Mini-Fit Jr. header vertical doble fila 4 circuitos (5566),Macho,4,,,media,Por verificar
+Molex,Mini-Fit Jr.,39-28-1063,Molex,Mini-Fit Jr. header vertical doble fila 6 circuitos (5566),Macho,6,,,media,Por verificar
+Molex,Mini-Fit Jr.,39-28-1083,Molex,Mini-Fit Jr. header vertical doble fila 8 circuitos (5566),Macho,8,,,media,Por verificar
+Molex,Mini-Fit Jr.,39-28-1103,Molex,Mini-Fit Jr. header vertical doble fila 10 circuitos (5566),Macho,10,,,media,Por verificar
+Molex,Mini-Fit Jr.,39-28-1123,Molex,Mini-Fit Jr. header vertical doble fila 12 circuitos (5566),Macho,12,,,media,Por verificar
+Molex,Mini-Fit Jr.,39-28-1243,Molex,Mini-Fit Jr. header vertical doble fila 24 circuitos (5566),Macho,24,,,media,Por verificar
+Molex,Micro-Fit 3.0,43025-0200,Molex,Micro-Fit 3.0 receptáculo doble fila 2 circuitos,Hembra,2,43020-0200 / 43045-0200,43030-0001,alta,Por verificar
+Molex,Micro-Fit 3.0,43020-0200,Molex,Micro-Fit 3.0 plug doble fila 2 circuitos (cable a cable),Macho,2,,43031-0001,media,Por verificar
+Molex,Micro-Fit 3.0,43045-0200,Molex,Micro-Fit 3.0 header ángulo recto doble fila 2 circuitos,Macho,2,,,media,Por verificar
+Molex,Micro-Fit 3.0,43025-0400,Molex,Micro-Fit 3.0 receptáculo doble fila 4 circuitos,Hembra,4,43020-0400 / 43045-0400,43030-0001,alta,Por verificar
+Molex,Micro-Fit 3.0,43020-0400,Molex,Micro-Fit 3.0 plug doble fila 4 circuitos (cable a cable),Macho,4,,43031-0001,media,Por verificar
+Molex,Micro-Fit 3.0,43045-0400,Molex,Micro-Fit 3.0 header ángulo recto doble fila 4 circuitos,Macho,4,,,media,Por verificar
+Molex,Micro-Fit 3.0,43025-0600,Molex,Micro-Fit 3.0 receptáculo doble fila 6 circuitos,Hembra,6,43020-0600 / 43045-0600,43030-0001,alta,Por verificar
+Molex,Micro-Fit 3.0,43020-0600,Molex,Micro-Fit 3.0 plug doble fila 6 circuitos (cable a cable),Macho,6,,43031-0001,media,Por verificar
+Molex,Micro-Fit 3.0,43045-0600,Molex,Micro-Fit 3.0 header ángulo recto doble fila 6 circuitos,Macho,6,,,media,Por verificar
+Molex,Micro-Fit 3.0,43025-0800,Molex,Micro-Fit 3.0 receptáculo doble fila 8 circuitos,Hembra,8,43020-0800 / 43045-0800,43030-0001,alta,Por verificar
+Molex,Micro-Fit 3.0,43020-0800,Molex,Micro-Fit 3.0 plug doble fila 8 circuitos (cable a cable),Macho,8,,43031-0001,media,Por verificar
+Molex,Micro-Fit 3.0,43045-0800,Molex,Micro-Fit 3.0 header ángulo recto doble fila 8 circuitos,Macho,8,,,media,Por verificar
+Molex,Micro-Fit 3.0,43025-1000,Molex,Micro-Fit 3.0 receptáculo doble fila 10 circuitos,Hembra,10,43020-1000 / 43045-1000,43030-0001,alta,Por verificar
+Molex,Micro-Fit 3.0,43020-1000,Molex,Micro-Fit 3.0 plug doble fila 10 circuitos (cable a cable),Macho,10,,43031-0001,media,Por verificar
+Molex,Micro-Fit 3.0,43045-1000,Molex,Micro-Fit 3.0 header ángulo recto doble fila 10 circuitos,Macho,10,,,media,Por verificar
+Molex,Micro-Fit 3.0,43025-1200,Molex,Micro-Fit 3.0 receptáculo doble fila 12 circuitos,Hembra,12,43020-1200 / 43045-1200,43030-0001,alta,Por verificar
+Molex,Micro-Fit 3.0,43020-1200,Molex,Micro-Fit 3.0 plug doble fila 12 circuitos (cable a cable),Macho,12,,43031-0001,media,Por verificar
+Molex,Micro-Fit 3.0,43045-1200,Molex,Micro-Fit 3.0 header ángulo recto doble fila 12 circuitos,Macho,12,,,media,Por verificar
+Molex,Micro-Fit 3.0,43025-1400,Molex,Micro-Fit 3.0 receptáculo doble fila 14 circuitos,Hembra,14,43020-1400 / 43045-1400,43030-0001,alta,Por verificar
+Molex,Micro-Fit 3.0,43020-1400,Molex,Micro-Fit 3.0 plug doble fila 14 circuitos (cable a cable),Macho,14,,43031-0001,media,Por verificar
+Molex,Micro-Fit 3.0,43045-1400,Molex,Micro-Fit 3.0 header ángulo recto doble fila 14 circuitos,Macho,14,,,media,Por verificar
+Molex,Micro-Fit 3.0,43025-1600,Molex,Micro-Fit 3.0 receptáculo doble fila 16 circuitos,Hembra,16,43020-1600 / 43045-1600,43030-0001,alta,Por verificar
+Molex,Micro-Fit 3.0,43020-1600,Molex,Micro-Fit 3.0 plug doble fila 16 circuitos (cable a cable),Macho,16,,43031-0001,media,Por verificar
+Molex,Micro-Fit 3.0,43045-1600,Molex,Micro-Fit 3.0 header ángulo recto doble fila 16 circuitos,Macho,16,,,media,Por verificar
+Molex,Micro-Fit 3.0,43025-1800,Molex,Micro-Fit 3.0 receptáculo doble fila 18 circuitos,Hembra,18,43020-1800 / 43045-1800,43030-0001,alta,Por verificar
+Molex,Micro-Fit 3.0,43020-1800,Molex,Micro-Fit 3.0 plug doble fila 18 circuitos (cable a cable),Macho,18,,43031-0001,media,Por verificar
+Molex,Micro-Fit 3.0,43045-1800,Molex,Micro-Fit 3.0 header ángulo recto doble fila 18 circuitos,Macho,18,,,media,Por verificar
+Molex,Micro-Fit 3.0,43025-2000,Molex,Micro-Fit 3.0 receptáculo doble fila 20 circuitos,Hembra,20,43020-2000 / 43045-2000,43030-0001,alta,Por verificar
+Molex,Micro-Fit 3.0,43020-2000,Molex,Micro-Fit 3.0 plug doble fila 20 circuitos (cable a cable),Macho,20,,43031-0001,media,Por verificar
+Molex,Micro-Fit 3.0,43045-2000,Molex,Micro-Fit 3.0 header ángulo recto doble fila 20 circuitos,Macho,20,,,media,Por verificar
+Molex,Micro-Fit 3.0,43025-2200,Molex,Micro-Fit 3.0 receptáculo doble fila 22 circuitos,Hembra,22,43020-2200 / 43045-2200,43030-0001,alta,Por verificar
+Molex,Micro-Fit 3.0,43020-2200,Molex,Micro-Fit 3.0 plug doble fila 22 circuitos (cable a cable),Macho,22,,43031-0001,media,Por verificar
+Molex,Micro-Fit 3.0,43045-2200,Molex,Micro-Fit 3.0 header ángulo recto doble fila 22 circuitos,Macho,22,,,media,Por verificar
+Molex,Micro-Fit 3.0,43025-2400,Molex,Micro-Fit 3.0 receptáculo doble fila 24 circuitos,Hembra,24,43020-2400 / 43045-2400,43030-0001,alta,Por verificar
+Molex,Micro-Fit 3.0,43020-2400,Molex,Micro-Fit 3.0 plug doble fila 24 circuitos (cable a cable),Macho,24,,43031-0001,media,Por verificar
+Molex,Micro-Fit 3.0,43045-2400,Molex,Micro-Fit 3.0 header ángulo recto doble fila 24 circuitos,Macho,24,,,media,Por verificar
+Molex,Micro-Fit 3.0,43645-0200,Molex,Micro-Fit 3.0 receptáculo una fila 2 circuitos,Hembra,2,,43030-0001,media,Por verificar
+Molex,Micro-Fit 3.0,43645-0300,Molex,Micro-Fit 3.0 receptáculo una fila 3 circuitos,Hembra,3,,43030-0001,media,Por verificar
+Molex,Micro-Fit 3.0,43645-0400,Molex,Micro-Fit 3.0 receptáculo una fila 4 circuitos,Hembra,4,,43030-0001,media,Por verificar
+Molex,Micro-Fit 3.0,43645-0500,Molex,Micro-Fit 3.0 receptáculo una fila 5 circuitos,Hembra,5,,43030-0001,media,Por verificar
+Molex,Micro-Fit 3.0,43645-0600,Molex,Micro-Fit 3.0 receptáculo una fila 6 circuitos,Hembra,6,,43030-0001,media,Por verificar
+Molex,Micro-Fit 3.0,43645-0700,Molex,Micro-Fit 3.0 receptáculo una fila 7 circuitos,Hembra,7,,43030-0001,media,Por verificar
+Molex,Micro-Fit 3.0,43645-0800,Molex,Micro-Fit 3.0 receptáculo una fila 8 circuitos,Hembra,8,,43030-0001,media,Por verificar
+Molex,Micro-Fit 3.0,43645-0900,Molex,Micro-Fit 3.0 receptáculo una fila 9 circuitos,Hembra,9,,43030-0001,media,Por verificar
+Molex,Micro-Fit 3.0,43645-1000,Molex,Micro-Fit 3.0 receptáculo una fila 10 circuitos,Hembra,10,,43030-0001,media,Por verificar
+Molex,Micro-Fit 3.0,43645-1100,Molex,Micro-Fit 3.0 receptáculo una fila 11 circuitos,Hembra,11,,43030-0001,media,Por verificar
+Molex,Micro-Fit 3.0,43645-1200,Molex,Micro-Fit 3.0 receptáculo una fila 12 circuitos,Hembra,12,,43030-0001,media,Por verificar
+Molex,KK 254,22-01-3027,Molex,KK 254 housing 2 circuitos (2695),Hembra,2,22-23-2021,08-50-0114,alta,Por verificar
+Molex,KK 254,22-23-2021,Molex,KK 254 header recto 2 circuitos (6373),Macho,2,,,media,Por verificar
+Molex,KK 254,22-01-3037,Molex,KK 254 housing 3 circuitos (2695),Hembra,3,22-23-2031,08-50-0114,alta,Por verificar
+Molex,KK 254,22-23-2031,Molex,KK 254 header recto 3 circuitos (6373),Macho,3,,,media,Por verificar
+Molex,KK 254,22-01-3047,Molex,KK 254 housing 4 circuitos (2695),Hembra,4,22-23-2041,08-50-0114,alta,Por verificar
+Molex,KK 254,22-23-2041,Molex,KK 254 header recto 4 circuitos (6373),Macho,4,,,media,Por verificar
+Molex,KK 254,22-01-3057,Molex,KK 254 housing 5 circuitos (2695),Hembra,5,22-23-2051,08-50-0114,alta,Por verificar
+Molex,KK 254,22-23-2051,Molex,KK 254 header recto 5 circuitos (6373),Macho,5,,,media,Por verificar
+Molex,KK 254,22-01-3067,Molex,KK 254 housing 6 circuitos (2695),Hembra,6,22-23-2061,08-50-0114,alta,Por verificar
+Molex,KK 254,22-23-2061,Molex,KK 254 header recto 6 circuitos (6373),Macho,6,,,media,Por verificar
+Molex,KK 254,22-01-3077,Molex,KK 254 housing 7 circuitos (2695),Hembra,7,22-23-2071,08-50-0114,alta,Por verificar
+Molex,KK 254,22-23-2071,Molex,KK 254 header recto 7 circuitos (6373),Macho,7,,,media,Por verificar
+Molex,KK 254,22-01-3087,Molex,KK 254 housing 8 circuitos (2695),Hembra,8,22-23-2081,08-50-0114,alta,Por verificar
+Molex,KK 254,22-23-2081,Molex,KK 254 header recto 8 circuitos (6373),Macho,8,,,media,Por verificar
+Molex,KK 254,22-01-3097,Molex,KK 254 housing 9 circuitos (2695),Hembra,9,22-23-2091,08-50-0114,alta,Por verificar
+Molex,KK 254,22-23-2091,Molex,KK 254 header recto 9 circuitos (6373),Macho,9,,,media,Por verificar
+Molex,KK 254,22-01-3107,Molex,KK 254 housing 10 circuitos (2695),Hembra,10,22-23-2101,08-50-0114,alta,Por verificar
+Molex,KK 254,22-23-2101,Molex,KK 254 header recto 10 circuitos (6373),Macho,10,,,media,Por verificar
+Molex,KK 254,22-01-3117,Molex,KK 254 housing 11 circuitos (2695),Hembra,11,22-23-2111,08-50-0114,alta,Por verificar
+Molex,KK 254,22-23-2111,Molex,KK 254 header recto 11 circuitos (6373),Macho,11,,,media,Por verificar
+Molex,KK 254,22-01-3127,Molex,KK 254 housing 12 circuitos (2695),Hembra,12,22-23-2121,08-50-0114,alta,Por verificar
+Molex,KK 254,22-23-2121,Molex,KK 254 header recto 12 circuitos (6373),Macho,12,,,media,Por verificar
+Neutrik,XLR,NC3MXX,Neutrik,XLR 3 polos macho de cable (XX),Macho,3,NC3FXX / NC3FD-LX,,alta,Por verificar
+Neutrik,XLR,NC3FXX,Neutrik,XLR 3 polos hembra de cable (XX),Hembra,3,NC3MD-LX,,alta,Por verificar
+Neutrik,XLR,NC3MD-LX,Neutrik,XLR 3 polos macho de chasis (D-L),Macho,3,,,alta,Por verificar
+Neutrik,XLR,NC3FD-LX,Neutrik,XLR 3 polos hembra de chasis (D-L),Hembra,3,,,alta,Por verificar
+Neutrik,XLR,NC5MXX,Neutrik,XLR 5 polos macho de cable (XX),Macho,5,NC5FXX / NC5FD-LX,,alta,Por verificar
+Neutrik,XLR,NC5FXX,Neutrik,XLR 5 polos hembra de cable (XX),Hembra,5,NC5MD-LX,,alta,Por verificar
+Neutrik,XLR,NC5MD-LX,Neutrik,XLR 5 polos macho de chasis (D-L),Macho,5,,,alta,Por verificar
+Neutrik,XLR,NC5FD-LX,Neutrik,XLR 5 polos hembra de chasis (D-L),Hembra,5,,,alta,Por verificar
+Neutrik,powerCON,NAC3FCA,Neutrik,"powerCON conector de cable, entrada (azul)",Hembra,3,NAC3MPA-1,,alta,Por verificar
+Neutrik,powerCON,NAC3MPA-1,Neutrik,"powerCON base de chasis, entrada (azul)",Macho,3,,,alta,Por verificar
+Neutrik,powerCON,NAC3FCB,Neutrik,"powerCON conector de cable, salida (gris)",Hembra,3,NAC3MPB-1,,media,Por verificar
+Neutrik,powerCON,NAC3MPB-1,Neutrik,"powerCON base de chasis, salida (gris)",Macho,3,,,media,Por verificar
+Phoenix Contact,"COMBICON MSTB 5,08",1757019,Phoenix Contact,"MSTB 2,5/2-ST-5,08 enchufe con tornillo",Hembra,2,1757242,,media,Por verificar
+Phoenix Contact,"COMBICON MSTB 5,08",1757242,Phoenix Contact,"MSTBA 2,5/2-G-5,08 base de placa",Macho,2,,,media,Por verificar
+Phoenix Contact,"COMBICON MSTB 5,08",1757022,Phoenix Contact,"MSTB 2,5/3-ST-5,08 enchufe con tornillo",Hembra,3,1757255,,media,Por verificar
+Phoenix Contact,"COMBICON MSTB 5,08",1757255,Phoenix Contact,"MSTBA 2,5/3-G-5,08 base de placa",Macho,3,,,media,Por verificar
+Phoenix Contact,"COMBICON MSTB 5,08",1757035,Phoenix Contact,"MSTB 2,5/4-ST-5,08 enchufe con tornillo",Hembra,4,1757268,,media,Por verificar
+Phoenix Contact,"COMBICON MSTB 5,08",1757268,Phoenix Contact,"MSTBA 2,5/4-G-5,08 base de placa",Macho,4,,,media,Por verificar
+Phoenix Contact,"COMBICON MSTB 5,08",1757048,Phoenix Contact,"MSTB 2,5/5-ST-5,08 enchufe con tornillo",Hembra,5,1757271,,media,Por verificar
+Phoenix Contact,"COMBICON MSTB 5,08",1757271,Phoenix Contact,"MSTBA 2,5/5-G-5,08 base de placa",Macho,5,,,media,Por verificar
+Phoenix Contact,"COMBICON MSTB 5,08",1757051,Phoenix Contact,"MSTB 2,5/6-ST-5,08 enchufe con tornillo",Hembra,6,1757284,,media,Por verificar
+Phoenix Contact,"COMBICON MSTB 5,08",1757284,Phoenix Contact,"MSTBA 2,5/6-G-5,08 base de placa",Macho,6,,,media,Por verificar
+TE Connectivity,Superseal 1.5,282080-1,TE Connectivity,Superseal 1.5 housing receptáculo 2 vías,Hembra,2,282104-1,,alta,Por verificar
+TE Connectivity,Superseal 1.5,282104-1,TE Connectivity,Superseal 1.5 housing tab 2 vías,Macho,2,,,alta,Por verificar
+TE Connectivity,Superseal 1.5,282087-1,TE Connectivity,Superseal 1.5 housing receptáculo 3 vías,Hembra,3,282105-1,,alta,Por verificar
+TE Connectivity,Superseal 1.5,282105-1,TE Connectivity,Superseal 1.5 housing tab 3 vías,Macho,3,,,alta,Por verificar
+TE Connectivity,Superseal 1.5,282088-1,TE Connectivity,Superseal 1.5 housing receptáculo 4 vías,Hembra,4,282106-1,,media,Por verificar
+TE Connectivity,Superseal 1.5,282106-1,TE Connectivity,Superseal 1.5 housing tab 4 vías,Macho,4,,,media,Por verificar
+TE Connectivity,Superseal 1.5,282089-1,TE Connectivity,Superseal 1.5 housing receptáculo 5 vías,Hembra,5,282107-1,,media,Por verificar
+TE Connectivity,Superseal 1.5,282107-1,TE Connectivity,Superseal 1.5 housing tab 5 vías,Macho,5,,,media,Por verificar
+TE Connectivity,Superseal 1.5,282090-1,TE Connectivity,Superseal 1.5 housing receptáculo 6 vías,Hembra,6,282108-1,,media,Por verificar
+TE Connectivity,Superseal 1.5,282108-1,TE Connectivity,Superseal 1.5 housing tab 6 vías,Macho,6,,,media,Por verificar

@@ -1,0 +1,16 @@
+{
+  "part_number": "AT60-202-16141",
+  "manufacturer": "Amphenol Sine Systems",
+  "description": "Contacto pin tamaño 16 (AT)",
+  "kind": "terminal",
+  "category": "Contactos de conector",
+  "orientation": "h",
+  "sku": "TM-5006",
+  "term_type": "contact",
+  "awg_from": "20",
+  "awg_to": "16",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "media"
+  }
+}

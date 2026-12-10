@@ -1,0 +1,21 @@
+{
+  "kind": "connector",
+  "sku": "JST-0004",
+  "part_number": "B3B-XH-A",
+  "manufacturer": "JST",
+  "description": "XH header 3 vías, paso 2,5 mm",
+  "category": "XH",
+  "color": "#f5f5f5",
+  "image": "",
+  "gender": "male",
+  "shape": "rect",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3"
+  ]
+}

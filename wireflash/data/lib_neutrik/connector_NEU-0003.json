@@ -1,0 +1,24 @@
+{
+  "kind": "connector",
+  "sku": "NEU-0003",
+  "part_number": "NC3MD-LX",
+  "manufacturer": "Neutrik",
+  "description": "XLR 3 polos macho de chasis (D-L)",
+  "category": "XLR",
+  "color": "#424242",
+  "image": "",
+  "gender": "male",
+  "shape": "circular",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta"
+  },
+  "footprint": {
+    "mount": "wall"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3"
+  ]
+}

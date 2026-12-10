@@ -1,0 +1,35 @@
+{
+  "kind": "connector",
+  "sku": "JST-0015",
+  "part_number": "XHP-10",
+  "manufacturer": "JST",
+  "description": "XH housing 10 vías, paso 2,5 mm",
+  "category": "XH",
+  "color": "#f5f5f5",
+  "image": "",
+  "terminal": "SXH-001T-P0.6",
+  "compatible_terminals": [
+    "SXH-001T-P0.6"
+  ],
+  "mating": [
+    "B10B-XH-A"
+  ],
+  "gender": "female",
+  "shape": "rect",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10"
+  ]
+}

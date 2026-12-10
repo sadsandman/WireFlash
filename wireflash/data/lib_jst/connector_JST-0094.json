@@ -1,0 +1,23 @@
+{
+  "kind": "connector",
+  "sku": "JST-0094",
+  "part_number": "BM05B-SRSS-TB",
+  "manufacturer": "JST",
+  "description": "SH header 5 vías, paso 1,0 mm",
+  "category": "SH",
+  "color": "#f5f5f5",
+  "image": "",
+  "gender": "male",
+  "shape": "rect",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5"
+  ]
+}

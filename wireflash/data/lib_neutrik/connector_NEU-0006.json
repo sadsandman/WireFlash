@@ -1,0 +1,26 @@
+{
+  "kind": "connector",
+  "sku": "NEU-0006",
+  "part_number": "NC5FXX",
+  "manufacturer": "Neutrik",
+  "description": "XLR 5 polos hembra de cable (XX)",
+  "category": "XLR",
+  "color": "#424242",
+  "image": "",
+  "mating": [
+    "NC5MD-LX"
+  ],
+  "gender": "female",
+  "shape": "circular",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5"
+  ]
+}

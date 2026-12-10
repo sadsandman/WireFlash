@@ -1,0 +1,23 @@
+{
+  "kind": "connector",
+  "sku": "JST-0044",
+  "part_number": "B5B-EH-A",
+  "manufacturer": "JST",
+  "description": "EH header 5 vías, paso 2,5 mm",
+  "category": "EH",
+  "color": "#f5f5f5",
+  "image": "",
+  "gender": "male",
+  "shape": "rect",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5"
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "kind": "connector",
+  "sku": "DEU-0012",
+  "part_number": "DT06-12SA",
+  "manufacturer": "TE / Deutsch",
+  "description": "DT plug 12 vías (sockets, contactos tamaño 16)",
+  "category": "DT",
+  "color": "#37474f",
+  "image": "",
+  "terminal": "Deutsch 0462-201-16141",
+  "compatible_terminals": [
+    "Deutsch 0462-201-16141"
+  ],
+  "gender": "female",
+  "shape": "rect",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12"
+  ]
+}

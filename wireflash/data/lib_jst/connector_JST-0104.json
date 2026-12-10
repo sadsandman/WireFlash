@@ -1,0 +1,20 @@
+{
+  "kind": "connector",
+  "sku": "JST-0104",
+  "part_number": "BM02B-GHS-TBT",
+  "manufacturer": "JST",
+  "description": "GH header 2 vías, paso 1,25 mm",
+  "category": "GH",
+  "color": "#f5f5f5",
+  "image": "",
+  "gender": "male",
+  "shape": "rect",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta"
+  },
+  "pins": [
+    "1",
+    "2"
+  ]
+}

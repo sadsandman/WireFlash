@@ -1,0 +1,27 @@
+{
+  "kind": "connector",
+  "sku": "CIR-0011",
+  "part_number": "M12-B-5P",
+  "manufacturer": "Genérico (IEC 61076-2-101/104)",
+  "description": "M12 codificación B 5 pines macho (Profibus)",
+  "category": "M12",
+  "color": "#546e7a",
+  "image": "",
+  "mating": [
+    "M12-B-5S"
+  ],
+  "gender": "male",
+  "shape": "circular",
+  "coding": "B",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "genérico"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5"
+  ]
+}

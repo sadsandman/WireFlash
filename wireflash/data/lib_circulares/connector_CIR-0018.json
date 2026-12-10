@@ -1,0 +1,21 @@
+{
+  "kind": "connector",
+  "sku": "CIR-0018",
+  "part_number": "7/8-3S",
+  "manufacturer": "Genérico (7/8\"-16UN)",
+  "description": "7/8\" mini-change 3 polos hembra",
+  "category": "7-8 pulgada",
+  "color": "#546e7a",
+  "image": "",
+  "gender": "female",
+  "shape": "circular",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "genérico"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3"
+  ]
+}

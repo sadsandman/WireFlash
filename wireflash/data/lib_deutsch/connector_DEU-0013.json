@@ -1,0 +1,27 @@
+{
+  "kind": "connector",
+  "sku": "DEU-0013",
+  "part_number": "DTM04-2P",
+  "manufacturer": "TE / Deutsch",
+  "description": "DTM receptáculo 2 vías (pines, contactos tamaño 20)",
+  "category": "DTM",
+  "color": "#455a64",
+  "image": "images/2026-06-22_21-22-04f8fd.png",
+  "terminal": "0460-202-20141",
+  "compatible_terminals": [
+    "0460-202-20141"
+  ],
+  "mating": [
+    "DTM06-2S"
+  ],
+  "gender": "male",
+  "shape": "rect",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta"
+  },
+  "pins": [
+    "1",
+    "2"
+  ]
+}

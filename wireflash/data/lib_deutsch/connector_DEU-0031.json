@@ -1,0 +1,30 @@
+{
+  "kind": "connector",
+  "sku": "DEU-0031",
+  "part_number": "HD10-5-16P",
+  "manufacturer": "TE / Deutsch",
+  "description": "HD10 receptáculo circular 5 vías",
+  "category": "HD10-HD16",
+  "color": "#455a64",
+  "image": "",
+  "terminal": "0460-202-16141",
+  "compatible_terminals": [
+    "0460-202-16141"
+  ],
+  "mating": [
+    "HD16-5-16S"
+  ],
+  "gender": "male",
+  "shape": "circular",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "media"
+  },
+  "pins": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E"
+  ]
+}

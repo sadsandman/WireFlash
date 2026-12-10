@@ -1,0 +1,23 @@
+{
+  "kind": "connector",
+  "sku": "APT-0001",
+  "part_number": "12010973",
+  "manufacturer": "Aptiv (Delphi)",
+  "description": "Weather Pack shroud 2 vías (terminales macho)",
+  "category": "Weather Pack",
+  "color": "#212121",
+  "image": "",
+  "mating": [
+    "12015792"
+  ],
+  "gender": "male",
+  "shape": "rect",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "media"
+  },
+  "pins": [
+    "1",
+    "2"
+  ]
+}

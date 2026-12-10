@@ -1,0 +1,24 @@
+{
+  "kind": "connector",
+  "sku": "NEU-0010",
+  "part_number": "NAC3MPA-1",
+  "manufacturer": "Neutrik",
+  "description": "powerCON base de chasis, entrada (azul)",
+  "category": "powerCON",
+  "color": "#1565c0",
+  "image": "",
+  "gender": "male",
+  "shape": "circular",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta"
+  },
+  "footprint": {
+    "mount": "wall"
+  },
+  "pins": [
+    "L",
+    "N",
+    "PE"
+  ]
+}

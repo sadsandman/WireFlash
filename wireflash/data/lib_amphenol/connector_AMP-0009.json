@@ -1,0 +1,33 @@
+{
+  "kind": "connector",
+  "sku": "AMP-0009",
+  "part_number": "AT04-08PA",
+  "manufacturer": "Amphenol Sine Systems",
+  "description": "AT receptáculo 8 vías (pines)",
+  "category": "AT",
+  "color": "#455a64",
+  "image": "",
+  "terminal": "AT60-202-16141",
+  "compatible_terminals": [
+    "AT60-202-16141"
+  ],
+  "mating": [
+    "AT06-08SA"
+  ],
+  "gender": "male",
+  "shape": "rect",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8"
+  ]
+}

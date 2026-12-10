@@ -1,0 +1,31 @@
+{
+  "kind": "connector",
+  "sku": "JST-0095",
+  "part_number": "SHR-06V-S-B",
+  "manufacturer": "JST",
+  "description": "SH housing 6 vías, paso 1,0 mm",
+  "category": "SH",
+  "color": "#f5f5f5",
+  "image": "",
+  "terminal": "SSH-003T-P0.2",
+  "compatible_terminals": [
+    "SSH-003T-P0.2"
+  ],
+  "mating": [
+    "BM06B-SRSS-TB"
+  ],
+  "gender": "female",
+  "shape": "rect",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6"
+  ]
+}

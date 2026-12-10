@@ -1,0 +1,20 @@
+{
+  "kind": "connector",
+  "sku": "APT-0002",
+  "part_number": "12015792",
+  "manufacturer": "Aptiv (Delphi)",
+  "description": "Weather Pack tower 2 vías (terminales hembra)",
+  "category": "Weather Pack",
+  "color": "#212121",
+  "image": "",
+  "gender": "female",
+  "shape": "rect",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "media"
+  },
+  "pins": [
+    "1",
+    "2"
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "kind": "connector",
+  "sku": "NEU-0007",
+  "part_number": "NC5MD-LX",
+  "manufacturer": "Neutrik",
+  "description": "XLR 5 polos macho de chasis (D-L)",
+  "category": "XLR",
+  "color": "#424242",
+  "image": "",
+  "gender": "male",
+  "shape": "circular",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta"
+  },
+  "footprint": {
+    "mount": "wall"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5"
+  ]
+}

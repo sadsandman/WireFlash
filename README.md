@@ -139,7 +139,8 @@ el diagrama. Ejemplo completo en `plantillas/generica.svg`.
 | `wireflash/view/` | lienzo del diagrama (`scene.py`, `items.py`, `canvas.py`), modos Armado/Crimpado (`buildsheet.py`, `crimpsheet.py`), modo Sistema (`systemmode.py`), modo Instalación (`installmode.py`, `installscene.py`, `installdraw.py`), diálogos y editor de huella (`dialogs.py`, `footprint_editor.py`), DRC (`drcdialog.py`), `theme.py`, `icons.py` |
 | `wireflash/controller/` | `mainwindow.py` (ventana, menús, modos) y `pdf_export.py` (PDF/SVG y manual de instalación) |
 | `wireflash/i18n.py`, `i18n/wireflash_es.ts` | idiomas (fuente `.ts`; compilado en `wireflash/data/i18n/`) |
-| `wireflash/data/components/`, `lib_cables/`, `lib_terminales/`, `lib_tablero/` | librerías de fábrica Conectores, Cables, Terminales y Equipos de tablero (un JSON por componente) |
+| `wireflash/data/components/`, `lib_cables/`, `lib_terminales/`, `lib_tablero/` | librerías de fábrica Genéricos, Cables, Terminales y Equipos de tablero (un JSON por componente) |
+| `wireflash/data/lib_<fabricante>/` | conectores comerciales por fabricante o familia (Deutsch, Amphenol, Molex, JST, TE, Aptiv, Harting, Neutrik, Phoenix Contact, Anderson, circulares M8/M12/7/8, D-Sub, CEE); lista de revisión en `docs/Revision_conectores.csv` |
 | `docs/` | manual gráfico (Sistema e Instalación) |
 | `librerias/`, `plantillas/`, `ejemplo_arnes.json` | datos de ejemplo |
 | `WireFlash.spec`, `build.bat`, `build-appimage.sh`, `packaging/` | empaquetado |

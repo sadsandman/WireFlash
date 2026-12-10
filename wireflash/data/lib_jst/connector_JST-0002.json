@@ -1,0 +1,20 @@
+{
+  "kind": "connector",
+  "sku": "JST-0002",
+  "part_number": "B2B-XH-A",
+  "manufacturer": "JST",
+  "description": "XH header 2 vías, paso 2,5 mm",
+  "category": "XH",
+  "color": "#f5f5f5",
+  "image": "",
+  "gender": "male",
+  "shape": "rect",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta"
+  },
+  "pins": [
+    "1",
+    "2"
+  ]
+}
