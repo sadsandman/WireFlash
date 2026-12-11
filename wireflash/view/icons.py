@@ -267,3 +267,230 @@ def system_icon() -> QIcon:
         p.drawPath(path)
         p.drawLine(QPointF(12, 14), QPointF(12, 16))
     return _make(d)
+
+
+# --- herramientas de Sistema / Instalación ---------------------------------
+def select_icon() -> QIcon:
+    def d(p):
+        p.setPen(QPen(QColor("#263238"), 1.2, Qt.SolidLine, Qt.RoundCap,
+                      Qt.RoundJoin))
+        p.setBrush(QBrush(QColor("#eceff1")))
+        p.drawPolygon(QPolygonF([QPointF(6, 3), QPointF(6, 19),
+                                 QPointF(10, 15.5), QPointF(13, 21),
+                                 QPointF(15.5, 20), QPointF(12.5, 14.5),
+                                 QPointF(17.5, 14)]))
+    return _make(d)
+
+
+def cable_icon() -> QIcon:
+    def d(p):
+        p.setPen(QPen(QColor("#00897b"), 3.0, Qt.SolidLine, Qt.RoundCap,
+                      Qt.RoundJoin))
+        path = QPainterPath(QPointF(4, 18))
+        path.cubicTo(QPointF(10, 18), QPointF(14, 6), QPointF(20, 6))
+        p.drawPath(path)
+        p.setPen(QPen(QColor("#455a64"), 1.0))
+        p.setBrush(QBrush(QColor("#ff8f00")))
+        p.drawEllipse(QPointF(4, 18), 2.6, 2.6)
+        p.drawEllipse(QPointF(20, 6), 2.6, 2.6)
+    return _make(d)
+
+
+def enclosure_icon() -> QIcon:
+    def d(p):
+        p.setPen(QPen(QColor("#616161"), 1.2))
+        p.setBrush(QBrush(QColor("#c4c3c4")))
+        p.drawRoundedRect(QRectF(5, 3, 14, 16), 1.5, 1.5)
+        p.setBrush(QBrush(QColor("#404040")))
+        p.setPen(Qt.NoPen)
+        p.drawRect(QRectF(2.5, 5, 2.5, 12))
+        p.drawRect(QRectF(19, 5, 2.5, 12))
+        p.setPen(QPen(QColor("#9a9a96"), 0.8))
+        p.setBrush(QBrush(QColor("#f1f1ec")))
+        p.drawRect(QRectF(8, 19, 3, 2.5))
+        p.drawRect(QRectF(13, 19, 3, 2.5))
+    return _make(d)
+
+
+def device_icon() -> QIcon:
+    def d(p):
+        p.setPen(QPen(QColor("#212121"), 1.2))
+        p.setBrush(QBrush(QColor("#424242")))
+        p.drawRoundedRect(QRectF(3, 9, 18, 12), 2.5, 2.5)
+        p.setBrush(QBrush(QColor("#ff8f00")))
+        p.setPen(QPen(QColor("#e65100"), 0.8))
+        p.drawRect(QRectF(9.5, 3, 5, 6))
+    return _make(d)
+
+
+def joint_icon() -> QIcon:
+    def d(p):
+        p.setPen(QPen(QColor("#00897b"), 2.6, Qt.SolidLine, Qt.RoundCap))
+        p.drawLine(QPointF(2, 12), QPointF(7, 12))
+        p.drawLine(QPointF(17, 12), QPointF(22, 12))
+        p.setPen(QPen(QColor("#37474f"), 1.0))
+        p.setBrush(QBrush(QColor("#78909c")))
+        p.drawRoundedRect(QRectF(7, 7.5, 5, 9), 1.2, 1.2)
+        p.setBrush(QBrush(QColor("#b0bec5")))
+        p.drawRoundedRect(QRectF(12, 7.5, 5, 9), 1.2, 1.2)
+    return _make(d)
+
+
+def port_icon() -> QIcon:
+    def d(p):
+        p.setPen(QPen(QColor("#616161"), 1.0))
+        p.setBrush(QBrush(QColor("#c4c3c4")))
+        p.drawRect(QRectF(3, 3, 18, 9))
+        p.setPen(QPen(QColor("#9a9a96"), 0.9))
+        p.setBrush(QBrush(QColor("#f1f1ec")))
+        p.drawRect(QRectF(8.5, 12, 7, 3))
+        path = QPainterPath(QPointF(9, 15))
+        path.lineTo(9, 18)
+        path.quadTo(12, 21, 15, 18)
+        path.lineTo(15, 15)
+        p.drawPath(path)
+        p.setPen(QPen(QColor("#2e7d32"), 1.8, Qt.SolidLine, Qt.RoundCap))
+        p.drawLine(QPointF(18, 16), QPointF(22, 16))
+        p.drawLine(QPointF(20, 14), QPointF(20, 18))
+    return _make(d)
+
+
+def delete_icon() -> QIcon:
+    def d(p):
+        _stroke(p, "#c62828", 1.6)
+        p.drawLine(5, 7, 19, 7)
+        p.drawLine(10, 4, 14, 4)
+        path = QPainterPath(QPointF(7, 7))
+        path.lineTo(8, 20)
+        path.lineTo(16, 20)
+        path.lineTo(17, 7)
+        p.drawPath(path)
+        p.drawLine(10.5, 10, 10.5, 17)
+        p.drawLine(13.5, 10, 13.5, 17)
+    return _make(d)
+
+
+def open_down_icon() -> QIcon:
+    def d(p):
+        _stroke(p, "#455a64", 1.5)
+        p.drawRect(QRectF(4, 13, 16, 8))
+        p.setPen(QPen(QColor("#1976d2"), 2.0, Qt.SolidLine, Qt.RoundCap,
+                      Qt.RoundJoin))
+        p.drawLine(12, 3, 12, 15)
+        p.drawLine(8, 11, 12, 15)
+        p.drawLine(16, 11, 12, 15)
+    return _make(d)
+
+
+def generate_icon() -> QIcon:
+    def d(p):
+        p.setPen(QPen(QColor("#616161"), 1.0))
+        p.setBrush(QBrush(QColor("#cfd8dc")))
+        p.drawRoundedRect(QRectF(2, 3, 8, 8), 1.2, 1.2)
+        p.setBrush(QBrush(QColor("#c87533")))
+        p.drawRoundedRect(QRectF(14, 13, 8, 8), 1.2, 1.2)
+        p.setBrush(QBrush(QColor("#fafafa")))
+        p.drawRoundedRect(QRectF(2, 14, 8, 7), 1.2, 1.2)
+        p.setPen(QPen(QColor("#2e7d32"), 1.8, Qt.SolidLine, Qt.RoundCap,
+                      Qt.RoundJoin))
+        p.setBrush(Qt.NoBrush)
+        p.drawLine(QPointF(11, 7), QPointF(18, 7))
+        p.drawLine(QPointF(18, 7), QPointF(18, 11))
+        p.drawLine(QPointF(16, 9.5), QPointF(18, 11.5))
+        p.drawLine(QPointF(20, 9.5), QPointF(18, 11.5))
+        p.drawLine(QPointF(6, 11.5), QPointF(6, 13.5))
+    return _make(d)
+
+
+def drc_icon() -> QIcon:
+    def d(p):
+        p.setPen(QPen(QColor("#2e7d32"), 1.3))
+        p.setBrush(QBrush(QColor("#c8e6c9")))
+        path = QPainterPath(QPointF(12, 2.5))
+        path.lineTo(20, 5.5)
+        path.lineTo(20, 12)
+        path.quadTo(20, 18, 12, 21.5)
+        path.quadTo(4, 18, 4, 12)
+        path.lineTo(4, 5.5)
+        path.closeSubpath()
+        p.drawPath(path)
+        p.setPen(QPen(QColor("#1b5e20"), 2.0, Qt.SolidLine, Qt.RoundCap,
+                      Qt.RoundJoin))
+        p.drawLine(QPointF(8, 12), QPointF(11, 15))
+        p.drawLine(QPointF(11, 15), QPointF(16.5, 8.5))
+    return _make(d)
+
+
+def wire_icon() -> QIcon:
+    def d(p):
+        p.setPen(QPen(QColor("#e53935"), 2.2, Qt.SolidLine, Qt.RoundCap,
+                      Qt.RoundJoin))
+        path = QPainterPath(QPointF(4, 19))
+        path.lineTo(4, 10)
+        path.lineTo(20, 10)
+        path.lineTo(20, 5)
+        p.drawPath(path)
+        p.setPen(QPen(QColor("#455a64"), 1.0))
+        p.setBrush(QBrush(QColor("#b0bec5")))
+        p.drawEllipse(QPointF(4, 19), 2.2, 2.2)
+        p.drawEllipse(QPointF(20, 5), 2.2, 2.2)
+    return _make(d)
+
+
+def jumper_icon() -> QIcon:
+    def d(p):
+        p.setPen(QPen(QColor("#455a64"), 1.0))
+        p.setBrush(QBrush(QColor("#cfd8dc")))
+        for x in (4, 10, 16):
+            p.drawRect(QRectF(x, 11, 4, 9))
+        p.setPen(QPen(QColor("#e53935"), 2.4, Qt.SolidLine, Qt.RoundCap))
+        p.drawLine(QPointF(6, 8), QPointF(18, 8))
+        for x in (6, 12, 18):
+            p.drawLine(QPointF(x, 8), QPointF(x, 12))
+    return _make(d)
+
+
+def rail_icon() -> QIcon:
+    def d(p):
+        p.setPen(QPen(QColor("#757575"), 1.0))
+        p.setBrush(QBrush(QColor("#bdbdbd")))
+        p.drawRect(QRectF(2, 9, 20, 6))
+        p.setBrush(QBrush(QColor("#eeeeee")))
+        for x in (4, 9, 14, 19):
+            p.drawRect(QRectF(x, 11, 2, 2))
+    return _make(d)
+
+
+def duct_icon() -> QIcon:
+    def d(p):
+        p.setPen(QPen(QColor("#9e9e9e"), 1.0))
+        p.setBrush(QBrush(QColor("#9e9e9e")))
+        p.drawRect(QRectF(2, 7, 20, 10))
+        p.setPen(QPen(QColor("#e0e0e0"), 1.4))
+        for x in range(4, 22, 3):
+            p.drawLine(QPointF(x, 7), QPointF(x, 11))
+    return _make(d)
+
+
+def rotate_icon() -> QIcon:
+    def d(p):
+        _stroke(p, "#1976d2", 1.8)
+        p.drawArc(QRectF(5, 5, 14, 14), 30 * 16, 280 * 16)
+        p.drawLine(QPointF(18, 4), QPointF(18.2, 9))
+        p.drawLine(QPointF(18.2, 9), QPointF(13.5, 8.5))
+    return _make(d)
+
+
+def library_icon() -> QIcon:
+    def d(p):
+        for i, col in enumerate(("#1976d2", "#43a047", "#ef6c00")):
+            p.setPen(QPen(QColor("#37474f"), 0.8))
+            p.setBrush(QBrush(QColor(col)))
+            p.drawRect(QRectF(4 + i * 5, 4, 4, 16))
+        p.save()
+        p.translate(19, 5)
+        p.rotate(15)
+        p.setBrush(QBrush(QColor("#8e24aa")))
+        p.drawRect(QRectF(0, 0, 4, 15))
+        p.restore()
+    return _make(d)

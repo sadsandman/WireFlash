@@ -420,6 +420,7 @@ class MainWindow(QMainWindow):
             self._open_system_panel)
         self.system_widget.open_assembly_requested.connect(
             self._open_system_assembly)
+        self.system_widget.drc_requested.connect(self.open_drc)
         self.system_widget.generate_requested.connect(
             lambda: self._sync_from_system(verbose=True))
         self.system_widget.set_project(self.project)
@@ -431,6 +432,7 @@ class MainWindow(QMainWindow):
         self._build_props_dock()
         self._build_reports_dock()
         self._build_preview_dock()
+        self._arrange_docks()
         self._build_toolbar()
         self._build_menu()
         self.statusBar().showMessage(
@@ -566,8 +568,10 @@ class MainWindow(QMainWindow):
         v.addLayout(btns)
 
         dock = QDockWidget(self.tr("Project"), self)
+        dock.setObjectName("project_dock")
         dock.setWidget(wrap)
         self.addDockWidget(Qt.LeftDockWidgetArea, dock)
+        self._project_dock = dock
         self._refresh_assembly_list()
         self._update_project_label()
 
@@ -738,9 +742,29 @@ class MainWindow(QMainWindow):
         v.setContentsMargins(4, 4, 4, 4); v.setSpacing(4)
         v.addWidget(search); v.addWidget(self.part_tree)
 
-        dock = QDockWidget(self.tr("Components"), self)
+        dock = QDockWidget(self.tr("Component tree"), self)
+        dock.setObjectName("components_tree")
         dock.setWidget(wrap)
         self.addDockWidget(Qt.LeftDockWidgetArea, dock)
+        dock.hide()
+        self._tree_dock = dock
+
+        # selector visual: tipo / librería / categoría y miniaturas
+        from ..view.librarypanel import LibraryPanel
+        self.library_panel = LibraryPanel(self.libraries)
+        self.library_panel.place_requested.connect(self._place_from_library)
+        self.library_panel.edit_requested.connect(self.edit_library_component)
+        self.library_panel.duplicate_requested.connect(
+            self.duplicate_library_component)
+        self.library_panel.delete_requested.connect(
+            self.delete_library_component)
+        self.library_panel.new_requested.connect(self._new_library_part)
+        ldock = QDockWidget(self.tr("Library"), self)
+        ldock.setObjectName("library_panel")
+        ldock.setWidget(self.library_panel)
+        ldock.setMinimumWidth(260)
+        self.addDockWidget(Qt.RightDockWidgetArea, ldock)
+        self._lib_dock = ldock
 
     def _build_props_dock(self) -> None:
         self.props = QWidget()
@@ -791,7 +815,6 @@ class MainWindow(QMainWindow):
         dock.setWidget(wrap)
         self._reports_dock = dock
         self.addDockWidget(Qt.RightDockWidgetArea, dock)
-        self.resizeDocks([self._props_dock, dock], [360, 500], Qt.Vertical)
         self._apply_report_font()
 
     # ----- vista previa de PDF (panel a la derecha) -------------------
@@ -1010,39 +1033,42 @@ class MainWindow(QMainWindow):
     # ----- toolbar / menu --------------------------------------------
     def _build_toolbar(self) -> None:
         tb = QToolBar(self.tr("Actions"))
+        tb.setObjectName("main_toolbar")
         tb.setIconSize(QSize(22, 22))
+        # con su nombre al lado: así se sabe en qué modo se está
+        tb.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
         # modos Diagrama / Armado (excluyentes, como esquema/PCB en KiCad)
         self._mode_group = QActionGroup(self)
         self._mode_group.setExclusive(True)
         self.act_mode_diagram = QAction(icons.diagram_icon(),
                                         self.tr("Diagram"), self)
         self.act_mode_diagram.setCheckable(True)
-        self.act_mode_diagram.setShortcut("F7")
+        self.act_mode_diagram.setShortcut("F6")
         self.act_mode_diagram.setToolTip(
-            self.tr("Diagram mode: full layout of the assembly (F7)"))
+            self.tr("Diagram mode: full layout of the assembly (F6)"))
         self.act_mode_diagram.triggered.connect(lambda: self.set_mode(0))
         self.act_mode_build = QAction(icons.build_icon(),
                                       self.tr("Build"), self)
         self.act_mode_build.setCheckable(True)
-        self.act_mode_build.setShortcut("F8")
+        self.act_mode_build.setShortcut("F7")
         self.act_mode_build.setToolTip(
-            self.tr("Build mode: one fabrication sheet per cable (F8)"))
+            self.tr("Build mode: one fabrication sheet per cable (F7)"))
         self.act_mode_build.triggered.connect(lambda: self.set_mode(1))
         self.act_mode_crimp = QAction(icons.crimp_icon(),
                                       self.tr("Crimping"), self)
         self.act_mode_crimp.setCheckable(True)
-        self.act_mode_crimp.setShortcut("F9")
+        self.act_mode_crimp.setShortcut("F8")
         self.act_mode_crimp.setToolTip(
             self.tr("Crimping view: one sheet per jumper, with connector and "
-                    "terminal images (F9)"))
+                    "terminal images (F8)"))
         self.act_mode_crimp.triggered.connect(lambda: self.set_mode(2))
         self.act_mode_install = QAction(icons.install_icon(),
                                         self.tr("Installation"), self)
         self.act_mode_install.setCheckable(True)
-        self.act_mode_install.setShortcut("F6")
+        self.act_mode_install.setShortcut("F5")
         self.act_mode_install.setToolTip(
             self.tr("Installation mode: devices on the mounting plate of "
-                    "an enclosure, wiring by steps (F6)"))
+                    "an enclosure, wiring by steps (F5)"))
         self.act_mode_install.triggered.connect(lambda: self.set_mode(3))
         self.act_mode_system = QAction(icons.system_icon(),
                                        self.tr("System"), self)
@@ -1226,8 +1252,11 @@ class MainWindow(QMainWindow):
         self._act(e, self.tr("Delete selection"), QKeySequence.Delete,
                   self.delete_selection)
         e.addSeparator()
-        self._act(e, self.tr("Flip horizontal (X)"), None, self.flip_selected_h)
-        self._act(e, self.tr("Flip vertical (Y)"), None, self.flip_selected_v)
+        self._diagram_edit_actions = [
+            self._act(e, self.tr("Flip horizontal (X)"), None,
+                      self.flip_selected_h),
+            self._act(e, self.tr("Flip vertical (Y)"), None,
+                      self.flip_selected_v)]
         e.addSeparator()
         self._act(e, self.tr("Cancel connection (Esc)"), None,
                   lambda: self.scene.cancel_pending())
@@ -1238,6 +1267,8 @@ class MainWindow(QMainWindow):
 
         # menú Colocar (estilo KiCad): lo que se agrega a la hoja
         col = self.menuBar().addMenu(self.tr("&Place"))
+        self._place_menu = col
+        n0 = len(col.actions())
         self._act(col, self.tr("Assembly title block…"), QKeySequence("Ctrl+B"),
                   self.add_assembly_note)
         self._act(col, self.tr("Free text…"), QKeySequence("Ctrl+T"),
@@ -1245,7 +1276,12 @@ class MainWindow(QMainWindow):
         self._act(col, self.tr("Splice (wire junction)"),
                   QKeySequence("Ctrl+J"), self.add_splice_node)
 
+        # lo que Colocar trae en el Diagrama; en Sistema e Instalación se
+        # cambia por las herramientas de ese modo (ver _fill_place_menu)
+        self._diagram_place_actions = col.actions()[n0:]
+        col.aboutToShow.connect(self._fill_place_menu)
         en = self.menuBar().addMenu(self.tr("&Assembly"))
+        self._assembly_menu = en
         self._act(en, self.tr("New assembly"), QKeySequence("Ctrl+Shift+N"),
                   self.add_assembly)
         self._act(en, self.tr("Rename assembly…"), None,
@@ -1283,7 +1319,7 @@ class MainWindow(QMainWindow):
                   self.open_enclosure_editor)
         lib.addSeparator()
         self._act(lib, self.tr("Update components from libraries…"),
-                  QKeySequence("F5"), self.update_from_libraries)
+                  QKeySequence("Ctrl+F5"), self.update_from_libraries)
         self._act(lib, self.tr("Package images into the project (portable)…"),
                   None, self.package_project_images)
         self._act(lib, self.tr("Open libraries folder…"), None,
@@ -1296,7 +1332,20 @@ class MainWindow(QMainWindow):
         v.addAction(self.act_mode_build)
         v.addAction(self.act_mode_crimp)
         v.addSeparator()
-        self._act(v, self.tr("Fit sheet in view (Space)"), None, self.fit_page)
+        self._fit_page_action = self._act(
+            v, self.tr("Fit sheet in view (Space)"), None, self.fit_page)
+        v.addSeparator()
+        panels = v.addMenu(self.tr("Panels"))
+        for d in (getattr(self, "_lib_dock", None),
+                  getattr(self, "_tree_dock", None),
+                  getattr(self, "_props_dock", None),
+                  getattr(self, "_reports_dock", None),
+                  getattr(self, "_preview_dock", None)):
+            if d is not None:
+                panels.addAction(d.toggleViewAction())
+        for d in self.findChildren(QDockWidget):
+            if d.toggleViewAction() not in panels.actions():
+                panels.addAction(d.toggleViewAction())
 
         # menú de preferencias (estilo KiCad): todas las opciones en un solo
         # diálogo con categorías; el tema y demás ajustes viven ahí
@@ -1682,7 +1731,15 @@ class MainWindow(QMainWindow):
             self.install_widget.refresh_terminals()
         if hasattr(self, "part_tree"):
             self.part_tree.libraries = self.libraries
-            self.part_tree.populate()
+            self._refresh_library_views()
+
+    def _refresh_library_views(self) -> None:
+        """Árbol de componentes y selector visual, tras cambiar librerías."""
+        self.part_tree.libraries = self.libraries
+        self.part_tree.populate()
+        panel = getattr(self, "library_panel", None)
+        if panel is not None:
+            panel.set_libraries(self.libraries)
 
     def add_library_with_nickname(self):
         """Agrega una librería a la tabla GLOBAL con un apodo explícito (estilo
@@ -1741,7 +1798,7 @@ class MainWindow(QMainWindow):
         if d:
             self.libraries.append(ComponentLibrary.load(d))
             register_libraries(self.libraries)   # registra nickname->carpeta
-            self.part_tree.populate()
+            self._refresh_library_views()
             self.scene.rebuild()                  # ya resuelve imágenes nuevas
             self.statusBar().showMessage(
                 self.tr("Library loaded: {0}").format(d), 4000)
@@ -1787,7 +1844,7 @@ class MainWindow(QMainWindow):
             return
         self.libraries.append(lib)
         register_libraries(self.libraries)   # registra nickname->carpeta
-        self.part_tree.populate()
+        self._refresh_library_views()
         self.scene.rebuild()                  # resuelve ya las imágenes del proyecto
         self.statusBar().showMessage(
             self.tr("Library imported: {0} ({1} components)")
@@ -1804,7 +1861,7 @@ class MainWindow(QMainWindow):
     def open_component_editor(self):
         dlg = ComponentEditorDialog(self.libraries, self)
         if dlg.exec() and dlg.saved_library is not None:
-            self.part_tree.populate()
+            self._refresh_library_views()
             self.statusBar().showMessage(
                 self.tr("Component saved to its JSON file."), 4000)
 
@@ -1820,7 +1877,7 @@ class MainWindow(QMainWindow):
                 dlg.lib_combo.setCurrentIndex(i)
         if dlg.exec() and dlg.saved_library is not None:
             register_libraries(self.libraries)
-            self.part_tree.populate()
+            self._refresh_library_views()
             self.system_widget.refresh()
             self.statusBar().showMessage(
                 self.tr("Enclosure saved in “{0}”.").format(
@@ -1839,7 +1896,7 @@ class MainWindow(QMainWindow):
         if dlg.exec() and dlg.saved_library is not None:
             # propaga los cambios a las instancias ya colocadas (sin re-arrastrar)
             n = self._propagate_part_to_instances(dlg.saved_component, old_pn)
-            self.part_tree.populate()
+            self._refresh_library_views()
             self.scene.rebuild()
             self.refresh_reports()
             self.statusBar().showMessage(
@@ -2058,7 +2115,7 @@ class MainWindow(QMainWindow):
             return
         dlg = ComponentEditorDialog(self.libraries, self, component=clone)
         if dlg.exec() and dlg.saved_library is not None:
-            self.part_tree.populate()
+            self._refresh_library_views()
             self.statusBar().showMessage(self.tr("Component duplicated."), 4000)
 
     def delete_library_component(self, lib, comp):
@@ -2072,7 +2129,7 @@ class MainWindow(QMainWindow):
                 ) != QMessageBox.Yes:
             return
         lib.remove_component(comp)
-        self.part_tree.populate()
+        self._refresh_library_views()
         self.statusBar().showMessage(
             self.tr("Component removed from the library."), 4000)
 
@@ -2101,7 +2158,7 @@ class MainWindow(QMainWindow):
             return
         for c in list(comps):
             lib.remove_component(c)
-        self.part_tree.populate()
+        self._refresh_library_views()
         self.statusBar().showMessage(
             self.tr("Subgroup “{0}” deleted ({1} components).")
             .format(path, len(comps)), 4000)
@@ -2127,7 +2184,7 @@ class MainWindow(QMainWindow):
         for c in comps:
             c.category = new_path + c.category[len(path):]
             lib.save_component(c)
-        self.part_tree.populate()
+        self._refresh_library_views()
         self.statusBar().showMessage(
             self.tr("Subgroup renamed to “{0}”.").format(new_path), 4000)
 
@@ -2159,7 +2216,7 @@ class MainWindow(QMainWindow):
             return
         if lib in self.libraries:
             self.libraries.remove(lib)
-        self.part_tree.populate()
+        self._refresh_library_views()
         self.statusBar().showMessage(
             self.tr("Library “{0}” deleted.").format(lib.name), 4000)
 
@@ -2566,6 +2623,7 @@ class MainWindow(QMainWindow):
          self.act_mode_crimp, self.act_mode_install,
          self.act_mode_system)[index].setChecked(True)
         self._toggle_diagram_docks(index, prev)
+        self._apply_mode_ui(index)
         if index == 1:
             self.build_widget.set_harness(self.harness)
         elif index == 2:
@@ -2581,25 +2639,171 @@ class MainWindow(QMainWindow):
             self.system_widget.refresh()
             self.system_widget.view.setFocus()
 
+    # ----- selector visual de la librería ---------------------------
+    _MODE_KIND = {0: "connector", 3: "panel", 4: "connector"}
+
+    def _place_from_library(self, spec: str) -> None:
+        """Doble clic en el selector: la pieza va al centro de la vista del
+        modo actual (igual que arrastrarla ahí)."""
+        mode = self._center.currentIndex()
+        if mode == 4:
+            v = self.system_widget.view
+            self.system_widget._on_drop(
+                spec, v.mapToScene(v.viewport().rect().center()))
+        elif mode == 3:
+            v = self.install_widget.view
+            self.install_widget._on_drop(
+                spec, v.mapToScene(v.viewport().rect().center()))
+        elif mode == 0:
+            self.drop_component(
+                spec, self.view.mapToScene(
+                    self.view.viewport().rect().center()))
+        else:
+            self.statusBar().showMessage(self.tr(
+                "Pieces are placed in System, Installation or Diagram"), 4000)
+
+    def _new_library_part(self, kind: str, lib) -> None:
+        if kind == "enclosure":
+            self.open_enclosure_editor(lib)
+            return
+        dlg = ComponentEditorDialog(self.libraries, self)
+        i = dlg.type_combo.findData("connector" if kind == "panel" else kind)
+        if i >= 0:
+            dlg.type_combo.setCurrentIndex(i)
+        if lib is not None:
+            j = dlg.lib_combo.findData(lib)
+            if j >= 0:
+                dlg.lib_combo.setCurrentIndex(j)
+        if dlg.exec() and dlg.saved_library is not None:
+            self._refresh_library_views()
+            self.statusBar().showMessage(
+                self.tr("Component saved to its JSON file."), 4000)
+
+    def _fill_place_menu(self) -> None:
+        """Colocar muestra las herramientas del modo en que se está."""
+        menu = self._place_menu
+        menu.clear()
+        mode = self._center.currentIndex()
+        if mode in (3, 4):
+            w = self.install_widget if mode == 3 else self.system_widget
+            for a in w.tool_actions():
+                if a is None:
+                    menu.addSeparator()
+                else:
+                    menu.addAction(a)
+        else:
+            for a in self._diagram_place_actions:
+                menu.addAction(a)
+        menu.addSeparator()
+        menu.addAction(self._lib_dock.toggleViewAction())
+
+    _MODE_HINTS = {
+        0: QT_TRANSLATE_NOOP(
+            "MainWindow", "Drag connectors and cables onto the sheet · click "
+            "one pin and then another to make a wire · Del deletes · wheel = "
+            "zoom"),
+        1: QT_TRANSLATE_NOOP(
+            "MainWindow", "One fabrication sheet per cable of the assembly"),
+        2: QT_TRANSLATE_NOOP(
+            "MainWindow", "One sheet per jumper, with connector and terminal"),
+        3: QT_TRANSLATE_NOOP(
+            "MainWindow", "Drag panel devices from the library onto the "
+            "plate · W = wire, J = jumper, R = rotate"),
+        4: QT_TRANSLATE_NOOP(
+            "MainWindow", "Drag from a port to make a cable · drop pieces "
+            "from the library on blocks or ports · double click: enclosure → "
+            "panel, cable → assembly"),
+    }
+
+    def _apply_mode_ui(self, index: int) -> None:
+        """Lo que cambia con el modo: tipo del selector, acciones que solo
+        valen en el Diagrama y la ayuda de la barra de estado."""
+        diagram = index == 0
+        for a in (getattr(self, "_diagram_place_actions", [])
+                  + getattr(self, "_diagram_edit_actions", [])):
+            a.setEnabled(diagram)
+        fp = getattr(self, "_fit_page_action", None)
+        if fp is not None:
+            fp.setEnabled(diagram)
+        am = getattr(self, "_assembly_menu", None)
+        if am is not None:
+            am.setEnabled(index in (0, 1, 2))
+        panel = getattr(self, "library_panel", None)
+        if panel is not None and index in self._MODE_KIND:
+            panel.set_kind(self._MODE_KIND[index])
+        hint = self._MODE_HINTS.get(index)
+        if hint:
+            self.statusBar().showMessage(
+                QCoreApplication.translate("MainWindow", hint))
+
+    def _arrange_docks(self) -> None:
+        """A la derecha la librería y, debajo, Propiedades; abajo, Reportes
+        y Vista previa como pestañas (tablas anchas)."""
+        props = self._props_dock
+        # los paneles laterales bajan hasta el fondo: Reportes queda solo
+        # bajo el lienzo
+        self.setCorner(Qt.BottomRightCorner, Qt.RightDockWidgetArea)
+        self.setCorner(Qt.BottomLeftCorner, Qt.LeftDockWidgetArea)
+        self.addDockWidget(Qt.RightDockWidgetArea, self._lib_dock)
+        self.splitDockWidget(self._lib_dock, props, Qt.Vertical)
+        rep = getattr(self, "_reports_dock", None)
+        pre = getattr(self, "_preview_dock", None)
+        if rep is not None:
+            self.addDockWidget(Qt.BottomDockWidgetArea, rep)
+            if pre is not None:
+                self.addDockWidget(Qt.BottomDockWidgetArea, pre)
+                self.tabifyDockWidget(rep, pre)
+            rep.raise_()
+        self.resizeDocks([self._lib_dock, props], [460, 320], Qt.Vertical)
+
+    def showEvent(self, e) -> None:
+        super().showEvent(e)
+        if not getattr(self, "_docks_sized", False):
+            self._docks_sized = True
+            # los tamaños de los paneles solo se aplican con la ventana visible
+            QTimer.singleShot(0, self._size_docks)
+
+    def _size_docks(self) -> None:
+        self.resizeDocks([self._lib_dock], [330], Qt.Horizontal)
+        if not self._props_dock.isHidden():
+            self.resizeDocks([self._lib_dock, self._props_dock], [470, 300],
+                             Qt.Vertical)
+        rep = getattr(self, "_reports_dock", None)
+        if rep is not None and not rep.isHidden():
+            self.resizeDocks([rep], [190], Qt.Vertical)
+
     def _toggle_diagram_docks(self, index: int, prev: int) -> None:
-        """En Instalación los paneles Propiedades/Reportes del diagrama no
-        aplican (el modo trae los suyos): se ocultan para dar espacio a la
-        plancha y se restauran como estaban al salir."""
+        """En Sistema e Instalación los paneles del diagrama (Proyecto,
+        Propiedades, Reportes, Vista previa) no aplican: el modo trae los
+        suyos. Se sacan de la ventana para dar espacio al lienzo y vuelven
+        como estaban al salir."""
         docks = [d for d in (getattr(self, "_props_dock", None),
                              getattr(self, "_reports_dock", None),
-                             getattr(self, "_preview_dock", None)) if d]
-        # la barra del diagrama (hilo suelto, girar, alinear…) no aplica
+                             getattr(self, "_preview_dock", None),
+                             getattr(self, "_project_dock", None)) if d]
         own = (3, 4)          # modos con sus propios paneles
         tb = getattr(self, "_diagram_tb", None)
         if tb is not None:
-            tb.setVisible(index not in own)
+            # la barra de dibujo solo en el Diagrama
+            tb.setVisible(index == 0)
         if index in own and prev not in own:
-            self._docks_before_install = {d: d.isVisible() for d in docks}
+            # isHidden y no isVisible: al arrancar la ventana aún no se
+            # muestra y todos contarían como ocultos
+            self._docks_before_install = {d: not d.isHidden() for d in docks}
             for d in docks:
-                d.hide()
+                # quitarlos (no solo ocultarlos): un grupo de pestañas oculto
+                # deja su barra de pestañas vacía
+                self.removeDockWidget(d)
         elif prev in own and index not in own:
-            for d, vis in getattr(self, "_docks_before_install", {}).items():
-                d.setVisible(vis)
+            saved = getattr(self, "_docks_before_install", {})
+            if saved:
+                self.addDockWidget(Qt.LeftDockWidgetArea, self._project_dock)
+                self._arrange_docks()
+                for d, vis in saved.items():
+                    d.setVisible(vis)
+                self._props_dock.raise_()
+                if self.isVisible():
+                    QTimer.singleShot(0, self._size_docks)
 
     def _sync_install_project(self) -> None:
         """El modo Instalación sigue al proyecto abierto (nuevo/abrir/

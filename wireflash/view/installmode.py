@@ -18,7 +18,7 @@ from __future__ import annotations
 import copy
 import os
 
-from PySide6.QtCore import QCoreApplication, QPointF, Qt, QTimer, Signal
+from PySide6.QtCore import QCoreApplication, QPointF, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QAction, QColor, QCursor, QKeySequence
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -197,50 +197,75 @@ class InstallModeWidget(QWidget):
     #  Construcción de la interfaz
     # ===============================================================
     def _build_toolbar(self) -> QToolBar:
+        from . import icons
         tb = QToolBar()
-        tb.setIconSize(tb.iconSize() * 0.9)
+        tb.setToolButtonStyle(Qt.ToolButtonTextUnderIcon)
+        tb.setIconSize(QSize(22, 22))
         tb.addWidget(QLabel(" " + self.tr("Panel:") + " "))
         self.panel_combo = QComboBox()
         self.panel_combo.setMinimumWidth(160)
         self.panel_combo.currentIndexChanged.connect(self._on_panel_changed)
         tb.addWidget(self.panel_combo)
-        self._act(tb, self.tr("New panel"), self.new_panel,
-                  self.tr("Add a new panel / enclosure to the project"))
-        self._act(tb, self.tr("Delete panel"), self.delete_panel,
-                  self.tr("Delete the current panel"))
+        self.act_new_panel = self._act(
+            tb, self.tr("New panel"), self.new_panel,
+            self.tr("Add a new panel / enclosure to the project"),
+            icon=icons.enclosure_icon())
+        self.act_del_panel = self._act(
+            tb, self.tr("Delete panel"), self.delete_panel,
+            self.tr("Delete the current panel"), icon=icons.delete_icon())
         tb.addSeparator()
         self.act_select = self._act(tb, self.tr("Select"),
                                     lambda: self.set_tool("select"),
-                                    self.tr("Select and move (S)"), "S")
+                                    self.tr("Select and move (S)"), "S",
+                                    icons.select_icon())
         self.act_wire = self._act(tb, self.tr("Wire"),
                                   lambda: self.set_tool("wire"),
                                   self.tr("Draw a wire from terminal to "
-                                          "terminal (W)"), "W")
+                                          "terminal (W)"), "W",
+                                  icons.wire_icon())
         self.act_jumper = self._act(tb, self.tr("Jumper"),
                                     lambda: self.set_tool("jumper"),
                                     self.tr("Plug-in jumper (comb) across "
-                                            "neighbouring terminals (J)"), "J")
+                                            "neighbouring terminals (J)"), "J",
+                                    icons.jumper_icon())
         for a in (self.act_select, self.act_wire, self.act_jumper):
             a.setCheckable(True)
         self.act_select.setChecked(True)
-        self._act(tb, self.tr("DIN rail"), lambda: self.add_rail("din"),
-                  self.tr("Add a 35 mm DIN rail"))
-        self._act(tb, self.tr("Duct"), lambda: self.add_rail("duct"),
-                  self.tr("Add a wiring duct"))
-        self._act(tb, self.tr("Rotate"), self.rotate_selected,
-                  self.tr("Rotate selected devices 90° (R)"), "R")
+        tb.addSeparator()
+        self.act_rail = self._act(tb, self.tr("DIN rail"),
+                                  lambda: self.add_rail("din"),
+                                  self.tr("Add a 35 mm DIN rail"),
+                                  icon=icons.rail_icon())
+        self.act_duct = self._act(tb, self.tr("Duct"),
+                                  lambda: self.add_rail("duct"),
+                                  self.tr("Add a wiring duct"),
+                                  icon=icons.duct_icon())
+        self.act_rotate = self._act(tb, self.tr("Rotate"),
+                                    self.rotate_selected,
+                                    self.tr("Rotate selected devices 90° (R)"),
+                                    "R", icons.rotate_icon())
         # Supr lo despacha la ventana (acción global de Edición) según el modo
-        self._act(tb, self.tr("Delete"), self.delete_selected,
-                  self.tr("Delete selection (Del)"))
+        self.act_delete = self._act(tb, self.tr("Delete"),
+                                    self.delete_selected,
+                                    self.tr("Delete selection (Del)"),
+                                    icon=icons.delete_icon())
         tb.addSeparator()
-        self._act(tb, self.tr("Fit"), lambda: self.view.fit(),
-                  self.tr("Fit the panel in the view"))
-        tb.addSeparator()
-        self._act(tb, self.tr("DRC"), lambda: self.drc_requested.emit(),
-                  self.tr("Design Rules Checker: terminals vs wire gauge, "
-                          "terminal types, studs, wires per terminal… "
-                          "(Ctrl+Shift+D)"))
+        self.act_fit = self._act(tb, self.tr("Fit"), lambda: self.view.fit(),
+                                 self.tr("Fit the panel in the view"),
+                                 icon=icons.fit_icon())
+        self.act_drc = self._act(
+            tb, self.tr("DRC"), lambda: self.drc_requested.emit(),
+            self.tr("Design Rules Checker: terminals vs wire gauge, "
+                    "terminal types, studs, wires per terminal… "
+                    "(Ctrl+Shift+D)"), icon=icons.drc_icon())
         return tb
+
+    def tool_actions(self) -> list:
+        """Acciones de la barra, para el menú Colocar de la ventana."""
+        return [self.act_rail, self.act_duct, None, self.act_select,
+                self.act_wire, self.act_jumper, None, self.act_rotate,
+                self.act_delete, self.act_fit, None, self.act_new_panel,
+                self.act_del_panel, None, self.act_drc]
 
     def _term_combo(self) -> QComboBox:
         cb = QComboBox()
@@ -316,8 +341,11 @@ class InstallModeWidget(QWidget):
         tb.addWidget(hint)
         return tb
 
-    def _act(self, tb, text, slot, tip="", shortcut=None) -> QAction:
+    def _act(self, tb, text, slot, tip="", shortcut=None,
+             icon=None) -> QAction:
         a = QAction(text, self)
+        if icon is not None:
+            a.setIcon(icon)
         a.setToolTip(tip or text)
         a.triggered.connect(lambda _=False: slot())
         if shortcut is not None:

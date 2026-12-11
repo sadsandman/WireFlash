@@ -1052,7 +1052,8 @@ class SystemModeWidget(QWidget):
     changed = Signal()
     status = Signal(str)
     open_panel_requested = Signal(object)        # SystemBlock (caja)
-    generate_requested = Signal()                # planchas y ensamblajes
+    generate_requested = Signal()
+    drc_requested = Signal()                # planchas y ensamblajes
     open_assembly_requested = Signal(object)     # SystemLink
 
     def __init__(self, parent=None):
@@ -1113,8 +1114,11 @@ class SystemModeWidget(QWidget):
         self._connect_scene()
 
     # ----- construcción ---------------------------------------------
-    def _act(self, tb, text, slot, tip="", shortcut=None) -> QAction:
+    def _act(self, tb, text, slot, tip="", shortcut=None,
+             icon=None) -> QAction:
         a = QAction(text, self)
+        if icon is not None:
+            a.setIcon(icon)
         a.setToolTip(tip or text)
         if shortcut:
             a.setShortcut(shortcut)
@@ -1124,52 +1128,74 @@ class SystemModeWidget(QWidget):
         return a
 
     def _build_toolbar(self) -> QToolBar:
+        from . import icons
         tb = QToolBar()
+        tb.setToolButtonStyle(Qt.ToolButtonTextUnderIcon)
+        tb.setIconSize(QSize(22, 22))
         self.act_select = self._act(tb, self.tr("Select"),
                                     lambda: self.set_tool("select"),
-                                    self.tr("Select and move (S)"), "S")
+                                    self.tr("Select and move (S)"), "S",
+                                    icons.select_icon())
         self.act_cable = self._act(tb, self.tr("Cable"),
                                    lambda: self.set_tool("cable"),
                                    self.tr("Join two ports with a cable (C)"),
-                                   "C")
+                                   "C", icons.cable_icon())
         for a in (self.act_select, self.act_cable):
             a.setCheckable(True)
         self.act_select.setChecked(True)
         tb.addSeparator()
-        self._act(tb, self.tr("Enclosure"), self.add_enclosure,
-                  self.tr("Add an enclosure / panel (it gets its own plate "
-                          "in Installation mode)"))
-        self._act(tb, self.tr("Field device"), self.add_device,
-                  self.tr("Add a device outside the enclosures (motor, "
-                          "sensor, another machine…)"))
-        self._act(tb, self.tr("Inline joint"), self.add_inline,
-                  self.tr("Connector pair between two cables (e.g. a "
-                          "Deutsch DT04 plugged into a DT06): each cable "
-                          "gets its half"))
-        self._act(tb, self.tr("Port"), self.add_port_to_selection,
-                  self.tr("Add a port to the selected block: cable gland, "
-                          "bulkhead connector or device connector"))
-        self._act(tb, self.tr("Delete"), self.delete_selected,
-                  self.tr("Delete selection"))
+        self.act_add_enclosure = self._act(
+            tb, self.tr("Enclosure"), self.add_enclosure,
+            self.tr("Add an enclosure / panel (it gets its own plate "
+                    "in Installation mode)"), icon=icons.enclosure_icon())
+        self.act_add_device = self._act(
+            tb, self.tr("Field device"), self.add_device,
+            self.tr("Add a device outside the enclosures (motor, "
+                    "sensor, another machine…)"), icon=icons.device_icon())
+        self.act_add_inline = self._act(
+            tb, self.tr("Inline joint"), self.add_inline,
+            self.tr("Connector pair between two cables (e.g. a "
+                    "Deutsch DT04 plugged into a DT06): each cable "
+                    "gets its half"), icon=icons.joint_icon())
+        self.act_add_port = self._act(
+            tb, self.tr("Port"), self.add_port_to_selection,
+            self.tr("Add a port to the selected block: cable gland, "
+                    "bulkhead connector or device connector"),
+            icon=icons.port_icon())
+        self.act_delete = self._act(tb, self.tr("Delete"),
+                                    self.delete_selected,
+                                    self.tr("Delete selection"),
+                                    icon=icons.delete_icon())
         tb.addSeparator()
-        self._act(tb, self.tr("Fit"), lambda: self.view.fit(),
-                  self.tr("Fit the system in the view"))
+        self.act_fit = self._act(tb, self.tr("Fit"), lambda: self.view.fit(),
+                                 self.tr("Fit the system in the view"),
+                                 icon=icons.fit_icon())
         tb.addSeparator()
-        self._act(tb, self.tr("Open ▸"), self.open_selected,
-                  self.tr("Go down: enclosure → its panel (Installation); "
-                          "cable → its assembly (Diagram)"))
-        self._act(tb, self.tr("Generate panels and assemblies"),
-                  self.generate_requested.emit,
-                  self.tr("Create a panel for each enclosure and an "
-                          "assembly for each cable, and update the ones that "
-                          "changed here (it also runs when you leave this "
-                          "mode)"))
-        hint = QLabel("   " + self.tr("Drag from a port to make a cable · "
-                                      "double click: enclosure → panel, "
-                                      "cable → assembly"))
-        hint.setStyleSheet("color: gray")
-        tb.addWidget(hint)
+        self.act_open = self._act(
+            tb, self.tr("Open ▸"), self.open_selected,
+            self.tr("Go down: enclosure → its panel (Installation); "
+                    "cable → its assembly (Diagram)"),
+            icon=icons.open_down_icon())
+        self.act_generate = self._act(
+            tb, self.tr("Generate"), self.generate_requested.emit,
+            self.tr("Generate panels and assemblies: a panel for each "
+                    "enclosure and an assembly for each cable, updating the "
+                    "ones that changed here (it also runs when you leave "
+                    "this mode)"), icon=icons.generate_icon())
+        self.act_drc = self._act(
+            tb, self.tr("DRC"), self.drc_requested.emit,
+            self.tr("Design Rules Checker: auxiliary connectors not "
+                    "replaced, pins vs conductors, mates… (Ctrl+Shift+D)"),
+            icon=icons.drc_icon())
         return tb
+
+    def tool_actions(self) -> list:
+        """Acciones de la barra, para el menú Colocar de la ventana."""
+        return [self.act_add_enclosure, self.act_add_device,
+                self.act_add_inline, self.act_add_port, None,
+                self.act_select, self.act_cable, None, self.act_delete,
+                self.act_fit, None, self.act_open, self.act_generate,
+                self.act_drc]
 
     def _build_props(self) -> QWidget:
         self.props = QStackedWidget()

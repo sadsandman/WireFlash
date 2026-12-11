@@ -22,10 +22,25 @@ Construido con Python + PySide6 (Qt).
   importada desde **SVG**.
 - **Cinco modos** sobre el mismo proyecto, de arriba hacia abajo:
   **Sistema** (F4, esquema de cajas, equipos y cables; aquí se abre la
-  aplicación), **Instalación** (F6, la plancha de cada caja con cableado por
-  pasos), **Diagrama** (F7, el ensamblaje de cada cable), **Armado** (F8, una
-  hoja de fabricación por cable) y **Crimpado** (F9, una hoja por red con
-  imágenes de terminales).
+  aplicación), **Instalación** (F5, la plancha de cada caja con cableado por
+  pasos), **Diagrama** (F6, el ensamblaje de cada cable), **Armado** (F7, una
+  hoja de fabricación por cable) y **Crimpado** (F8, una hoja por red con
+  imágenes de terminales). *Actualizar desde librerías* pasa a Ctrl+F5.
+- **Librería visual** (panel a la derecha): listas para elegir **tipo**
+  (conectores, cables, gabinetes, equipos de tablero, terminales),
+  **librería** y **categoría**, buscador y una grilla de miniaturas: la cara
+  y el perfil de cada conector, el corte del cable con los colores de sus
+  conductores, el dibujo del gabinete con sus salidas. Debajo, la ficha de la
+  pieza elegida. Se arrastra al lienzo o se coloca con doble clic; clic
+  derecho para editar, duplicar o quitar, y *+ Nuevo…* crea una pieza del
+  tipo elegido. El tipo cambia solo con el modo (Instalación muestra los
+  equipos de tablero). El árbol de antes sigue en *Ver ▸ Paneles ▸ Árbol de
+  componentes*.
+- **Barras y menús por modo**: las herramientas de Sistema e Instalación con
+  icono y nombre; el menú *Colocar* muestra las del modo en que se está, y
+  las del diagrama (empalme, texto, cajetín, girar) solo se activan en el
+  Diagrama. *Ver ▸ Paneles* muestra u oculta cada panel. En Sistema e
+  Instalación los paneles del diagrama se retiran para dejar más lienzo.
 - **Multiidioma** (inglés / español) con Qt Linguist.
 - **Temas** claro/oscuro y más.
 
