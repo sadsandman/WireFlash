@@ -82,6 +82,10 @@ class Connector:
     terminal_desc: str = ""              # descripcion (p.ej. "tubular size 16", "herradura")
     pins: list[Pin] = field(default_factory=list)
     params: dict = field(default_factory=dict)   # parámetros personalizados
+    # generado desde el modo Sistema: «id_cable:a|b» y el número de parte
+    # que puso la última sincronización (para no pisar cambios locales)
+    origin: str = ""
+    origin_sig: str = ""
     id: str = field(default_factory=_new_id)
 
     def pin_by_id(self, pin_id: str) -> Optional[Pin]:
@@ -153,6 +157,8 @@ class Cable:
     image: str = ""                       # ruta RELATIVA a la librería (o absoluta: legado)
     library: str = ""                     # nickname de la librería de origen
     params: dict = field(default_factory=dict)   # parámetros personalizados
+    origin: str = ""                      # id del cable del modo Sistema
+    origin_sig: str = ""                  # firma de la última sincronización
     id: str = field(default_factory=_new_id)
 
     @property

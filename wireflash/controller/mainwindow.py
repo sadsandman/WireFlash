@@ -404,6 +404,8 @@ class MainWindow(QMainWindow):
             self._open_system_panel)
         self.system_widget.open_assembly_requested.connect(
             self._open_system_assembly)
+        self.system_widget.generate_requested.connect(
+            lambda: self._sync_from_system(verbose=True))
         self.system_widget.set_project(self.project)
         self._center.addWidget(self.system_widget)
         self.setCentralWidget(self._center)
@@ -421,6 +423,7 @@ class MainWindow(QMainWindow):
                     "wheel=zoom"))
         self.refresh_reports()
         self.set_theme(theme.saved_theme())
+        self._enter_start_mode()
 
         # autoguardado + oferta de recuperación de una sesión anterior
         self._configure_autosave()
@@ -987,7 +990,6 @@ class MainWindow(QMainWindow):
         self.act_mode_diagram = QAction(icons.diagram_icon(),
                                         self.tr("Diagram"), self)
         self.act_mode_diagram.setCheckable(True)
-        self.act_mode_diagram.setChecked(True)
         self.act_mode_diagram.setShortcut("F7")
         self.act_mode_diagram.setToolTip(
             self.tr("Diagram mode: full layout of the assembly (F7)"))
@@ -1018,15 +1020,18 @@ class MainWindow(QMainWindow):
         self.act_mode_system = QAction(icons.system_icon(),
                                        self.tr("System"), self)
         self.act_mode_system.setCheckable(True)
+        self.act_mode_system.setChecked(True)
         self.act_mode_system.setShortcut("F4")
         self.act_mode_system.setToolTip(
             self.tr("System mode: enclosures, field devices and the cables "
                     "between them; start here and go down to each panel and "
                     "each cable (F4)"))
         self.act_mode_system.triggered.connect(lambda: self.set_mode(4))
-        for a in (self.act_mode_system, self.act_mode_diagram,
-                  self.act_mode_build, self.act_mode_crimp,
-                  self.act_mode_install):
+        # de arriba hacia abajo: esquema del sistema → plancha de cada caja
+        # → ensamblaje de cada cable (diagrama, armado, crimpado)
+        for a in (self.act_mode_system, self.act_mode_install,
+                  self.act_mode_diagram, self.act_mode_build,
+                  self.act_mode_crimp):
             self._mode_group.addAction(a)
             tb.addAction(a)
         tb.addSeparator()
@@ -1038,6 +1043,12 @@ class MainWindow(QMainWindow):
                         self.tr("Open project / harness"))
         self._tb_action(tb, icons.save_icon(), self.tr("Save"), self.save_file,
                         self.tr("Save project (Ctrl+S)"))
+        # modos y archivo se ven siempre; lo que sigue es del diagrama y se
+        # oculta en Sistema e Instalación (traen su propia barra)
+        self.addToolBar(tb)
+        self._main_tb = tb
+        tb = QToolBar(self.tr("Diagram"))
+        tb.setIconSize(QSize(22, 22))
         self._tb_action(tb, icons.preview_icon(), self.tr("Preview"),
                         self.toggle_preview,
                         self.tr("PDF preview in side panel (Ctrl+P)"))
@@ -1247,10 +1258,11 @@ class MainWindow(QMainWindow):
                   self.reveal_libraries_root)
 
         v = self.menuBar().addMenu(self.tr("&View"))
+        v.addAction(self.act_mode_system)
+        v.addAction(self.act_mode_install)
         v.addAction(self.act_mode_diagram)
         v.addAction(self.act_mode_build)
         v.addAction(self.act_mode_crimp)
-        v.addAction(self.act_mode_install)
         v.addSeparator()
         self._act(v, self.tr("Fit sheet in view (Space)"), None, self.fit_page)
 
@@ -2484,6 +2496,9 @@ class MainWindow(QMainWindow):
         entrar (misma fuente de verdad); Instalación es un documento propio
         del proyecto que jala cables/conectores de los ensamblajes."""
         prev = self._center.currentIndex()
+        if prev == 4 and index != 4:
+            # al bajar del esquema se genera / actualiza el resto
+            self._sync_from_system()
         self._center.setCurrentIndex(index)
         (self.act_mode_diagram, self.act_mode_build,
          self.act_mode_crimp, self.act_mode_install,
@@ -2538,21 +2553,56 @@ class MainWindow(QMainWindow):
             self.system_widget.set_project(self.project)
 
     # ----- bajar del sistema a cada pieza --------------------------------
+    def _sync_from_system(self, verbose: bool = False) -> list:
+        """El esquema manda: crea la plancha de cada caja y el ensamblaje
+        de cada cable, y actualiza los que cambiaron en el sistema."""
+        from ..model.system import sync_project
+        if self.project.system.is_empty():
+            if verbose:
+                self.statusBar().showMessage(
+                    self.tr("The system is empty: add enclosures, devices "
+                            "and cables first"), 6000)
+            return []
+        active = self.harness
+        before = active.to_dict()
+        touched = sync_project(
+            self.project,
+            find_connector=lambda lib, pn: self._find_part_for(
+                "connector", lib, pn),
+            find_cable=lambda lib, pn: self._find_part_for(
+                "cable", lib, pn))
+        if active not in self.project.assemblies:
+            self._active = 0
+            self.harness = self.project.assemblies[0]
+        else:
+            self._active = self.project.assemblies.index(active)
+        if touched:
+            self._mark_dirty()
+            self._refresh_assembly_list()
+            if (self.harness is not active
+                    or self.harness.to_dict() != before):
+                self._reload_scene()
+            self._sync_install_project()
+            self.install_widget._reload_panels(
+                max(0, self.install_widget.panel_combo.currentIndex()))
+            self.statusBar().showMessage(
+                self.tr("Generated / updated from the system: {0}").format(
+                    ", ".join(touched[:6]) + ("…" if len(touched) > 6
+                                               else "")), 8000)
+        elif verbose:
+            self.statusBar().showMessage(
+                self.tr("Panels and assemblies are up to date with the "
+                        "system"), 6000)
+        return touched
+
     def _open_system_panel(self, block) -> None:
-        """Caja del sistema → su plancha en el modo Instalación (se crea con
-        el tamaño de gabinete del bloque si todavía no existe)."""
-        from ..model.install import Panel, panel_preset
+        """Caja del sistema → su plancha en el modo Instalación (se genera
+        con el tamaño de gabinete del bloque si todavía no existe)."""
+        self._sync_from_system()
         panel = next((p for p in self.project.panels
                       if block.panel_id and p.id == block.panel_id), None)
         if panel is None:
-            panel = Panel(f"{block.ref} {block.name}".strip())
-            pre = panel_preset(block.part_number or "")
-            if pre:
-                panel.enclosure = pre[0]
-                panel.width, panel.height = pre[2], pre[3]
-            self.project.panels.append(panel)
-            block.panel_id = panel.id
-            self._mark_dirty()
+            return
         self._sync_install_project()
         self.set_mode(3)
         iw = self.install_widget
@@ -2564,36 +2614,20 @@ class MainWindow(QMainWindow):
             7000)
 
     def _open_system_assembly(self, link) -> None:
-        """Cable del sistema → su ensamblaje (se genera con el cable y los
-        conectores de cada extremo si todavía no existe)."""
-        from ..model.system import build_assembly
+        """Cable del sistema → su ensamblaje (generado con el cable y los
+        conectores de cada extremo)."""
+        self._sync_from_system()
         design = self.project.system
         h = next((a for a in self.project.assemblies
                   if link.assembly and a.name == link.assembly), None)
         if h is None:
-            name = self.project.unique_name(
-                f"{link.ref} {design.describe(link)}")
-            h = build_assembly(
-                design, link, name,
-                find_connector=lambda lib, pn: self._find_part_for(
-                    "connector", lib, pn),
-                find_cable=lambda lib, pn: self._find_part_for(
-                    "cable", lib, pn))
-            # el proyecto nuevo trae un ensamblaje vacío: se reemplaza
-            if (len(self.project.assemblies) == 1
-                    and not self.project.assemblies[0].connectors
-                    and not self.project.assemblies[0].cables
-                    and not design.link_for_assembly(
-                        self.project.assemblies[0].name)):
-                self.project.assemblies = []
-            self.project.add_assembly(h)
-            link.assembly = h.name
-            self._mark_dirty()
+            return
         idx = self.project.assemblies.index(h)
-        self._active = idx
-        self.harness = h
+        if idx != self._active:
+            self._active = idx
+            self.harness = h
+            self._reload_scene()
         self._refresh_assembly_list()
-        self._reload_scene()
         self.set_mode(0)
         self.statusBar().showMessage(
             self.tr("Assembly of cable {0}: {1}").format(
@@ -2683,8 +2717,16 @@ class MainWindow(QMainWindow):
         self._load_all_libraries()   # descarta la tabla por-proyecto anterior
         self._refresh_assembly_list()
         self._reload_scene()
+        self._enter_start_mode()
         self._mark_clean()
         self._clear_recovery()
+
+    def _enter_start_mode(self) -> None:
+        """Se empieza por el esquema del sistema. Un proyecto sin sistema
+        pero con ensamblajes ya dibujados (de antes) abre en el diagrama."""
+        legacy = self.project.system.is_empty() and any(
+            a.connectors or a.cables for a in self.project.assemblies)
+        self.set_mode(0 if legacy else 4)
 
     def open_file(self):
         flt = (self.tr("Project") + f" ({'*' + PROJECT_EXT});;"
@@ -2717,6 +2759,7 @@ class MainWindow(QMainWindow):
             missing = self._hydrate_assemblies(self.project.assemblies)
             self._refresh_assembly_list()
             self._reload_scene()
+            self._enter_start_mode()
             self._mark_clean()
             self._clear_recovery()
             if missing:

@@ -1,0 +1,18 @@
+{
+  "part_number": "AUX-CONN",
+  "manufacturer": "Generic",
+  "description": "Conector auxiliar: reemplázalo por uno real (el DRC lo marca)",
+  "category": "Auxiliar",
+  "color": "#ff6f00",
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4"
+  ],
+  "mating": [
+    "AUX-CONN"
+  ],
+  "kind": "connector",
+  "sku": "CN-1012"
+}

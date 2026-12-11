@@ -214,6 +214,13 @@ _DRC_LABELS = (
     QT_TRANSLATE_NOOP("drc", "{0}: {1} does not mate with {2}."),
     QT_TRANSLATE_NOOP("drc", "Cable {0} has {1} conductors but {2} at {3} "
                       "has {4} pins."),
+    QT_TRANSLATE_NOOP("drc", "Auxiliary connector not replaced by a real "
+                      "part"),
+    QT_TRANSLATE_NOOP("drc", "Assembly not generated from any system cable"),
+    QT_TRANSLATE_NOOP("drc", "{0}: auxiliary connector {1}; replace it with "
+                      "a real part."),
+    QT_TRANSLATE_NOOP("drc", "Assembly {0} does not come from any cable of "
+                      "the system."),
 )
 
 # referencias vivas: Qt no retiene los QTranslator instalados

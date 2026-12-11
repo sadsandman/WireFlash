@@ -63,6 +63,9 @@ RULES = {
     "sys-gender": (WARNING, "Same gender at both sides of a system port"),
     "sys-gland-range": (WARNING, "Cable outside the clamping range of its "
                                  "gland"),
+    "placeholder": (ERROR, "Auxiliary connector not replaced by a real "
+                           "part"),
+    "sys-asm-orphan": (INFO, "Assembly not generated from any system cable"),
 }
 
 
@@ -308,6 +311,14 @@ def check_harness(harness, find_terminal: TermLookup = None,
         out.append(Issue(sev, code, template, tuple(args), "assembly",
                          harness.name, list(targets)))
 
+    from .system import is_placeholder
+    for conn in harness.connectors:
+        if is_placeholder(conn.part_number):
+            add(ERROR, "placeholder",
+                "{0}: auxiliary connector {1}; replace it with a real "
+                "part.", conn.ref, conn.part_number,
+                targets=[("connector", conn.id)])
+
     unknown: set[str] = set()
     # hilos por pin
     per_pin: dict = {}
@@ -362,7 +373,8 @@ def check_system(design, find_part: TermLookup = None,
                  find_mates: TermLookup = None) -> list[Issue]:
     """Sistema: en cada puerto con conector, el cable debe llevar la pareja
     del conector del bloque y tener pines para todos sus conductores."""
-    from .system import PORT_GLAND, cable_connector_pn, gland_range
+    from .system import (PORT_GLAND, cable_connector_pn, gland_range,
+                         is_placeholder)
     out: list[Issue] = []
 
     def add(sev, code, template, *args, targets=()):
@@ -380,6 +392,13 @@ def check_system(design, find_part: TermLookup = None,
 
     for b in design.blocks:
         for p in b.ports:
+            if p.kind != PORT_GLAND:
+                for pn in dict.fromkeys((p.part_number, p.mate)):
+                    if is_placeholder(pn):
+                        add(ERROR, "placeholder",
+                            "{0}: auxiliary connector {1}; replace it with "
+                            "a real part.", f"{b.ref}:{p.name}", pn,
+                            targets=[("block", b.id)])
             if not design.links_at(b.id, p.id):
                 add(INFO, "sys-port-free", "Port {0}:{1} has no cable.",
                     b.ref, p.name, targets=[("block", b.id)])
@@ -390,6 +409,8 @@ def check_system(design, find_part: TermLookup = None,
             if b is None or p is None:
                 continue
             tag = f"{b.ref}:{p.name}"
+            if is_placeholder(p.part_number) or is_placeholder(p.mate):
+                continue          # ya avisado arriba, por puerto
             if p.kind == PORT_GLAND:
                 rng = gland_range(p.part_number)
                 od = getattr(ln, "od_mm", 0) or 0
@@ -441,6 +462,14 @@ def check_project(project, find_terminal: TermLookup = None,
     system = getattr(project, "system", None)
     if system is not None:
         out += check_system(system, find_part, find_mates)
+        if system.links:
+            for h in getattr(project, "assemblies", []):
+                if not system.link_for_assembly(h.name) and (
+                        h.connectors or h.cables):
+                    out.append(Issue(
+                        INFO, "sys-asm-orphan",
+                        "Assembly {0} does not come from any cable of the "
+                        "system.", (h.name,), "assembly", h.name, []))
     for h in getattr(project, "assemblies", []):
         out += check_harness(h, find_terminal, find_connector)
     for p in getattr(project, "panels", []):

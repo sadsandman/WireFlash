@@ -55,6 +55,17 @@ def gland_family(size: str) -> str:
             return fam
     return ""
 
+# Conector auxiliar: sirve para armar el sistema y generar los
+# ensamblajes antes de elegir los conectores reales. El DRC lo marca como
+# error mientras siga en el diseño.
+PLACEHOLDER_PN = "AUX-CONN"
+PLACEHOLDER_COLOR = "#ff6f00"
+
+
+def is_placeholder(part_number: str) -> bool:
+    return (part_number or "").strip().upper() == PLACEHOLDER_PN
+
+
 PORT_PREFIX = {PORT_GLAND: "PG", PORT_BULKHEAD: "XS", PORT_CONNECTOR: "J"}
 
 GRID = 10.0
@@ -112,6 +123,8 @@ class SystemBlock:
 
     def add_port(self, kind: str = PORT_GLAND, part_number: str = "",
                  side: str = "bottom", name: str = "") -> SystemPort:
+        if kind != PORT_GLAND and not part_number:
+            part_number = PLACEHOLDER_PN
         p = SystemPort(name or self.next_port_name(kind), kind,
                        part_number=part_number, side=side)
         self.ports.append(p)
@@ -292,10 +305,20 @@ def build_assembly(design: SystemDesign, ln: SystemLink, name: str,
     hilo por conductor (conductor i → pin i). Los extremos que entran a una
     caja por prensaestopas quedan sueltos: se aterrizan en la plancha."""
     h = Harness(name)
-    cab_part = find_cable(ln.library, ln.part_number) if (
+    sync_assembly(design, ln, h, find_connector, find_cable)
+    return h
+
+
+def _cable_sig(ln: SystemLink) -> str:
+    return "|".join([ln.ref, ln.part_number, ln.cable_type, ln.gauge,
+                     ",".join(ln.conductor_colors), f"{ln.length_mm:g}"])
+
+
+def _new_cable(ln: SystemLink, find_cable: Callable | None):
+    part = find_cable(ln.library, ln.part_number) if (
         find_cable and ln.part_number) else None
-    if cab_part is not None:
-        cab = cab_part.instantiate(ln.ref, ln.length_mm, 400.0, 200.0)
+    if part is not None:
+        cab = part.instantiate(ln.ref, ln.length_mm, 400.0, 200.0)
     else:
         from .harness import Cable
         cab = Cable(ln.ref, part_number=ln.part_number,
@@ -304,38 +327,199 @@ def build_assembly(design: SystemDesign, ln: SystemLink, name: str,
                     length_mm=ln.length_mm, x=400.0, y=200.0)
     if ln.conductor_colors:
         cab.conductor_colors = list(ln.conductor_colors)
-    h.add_cable(cab)
-    used_refs: set[str] = set()
-    for side, cside, x in (("a", "L", 100.0), ("b", "R", 680.0)):
-        b, p = design.endpoint(ln, side)
-        if p is None or p.kind == PORT_GLAND:
-            continue
-        # el cable lleva la PAREJA del conector del bloque
-        pn = cable_connector_pn(p)
-        part = find_connector("", pn) if (find_connector and pn) else None
-        n = len(cab.conductor_colors)
-        # referencia única: el nombre del puerto o «BLOQUE-PUERTO»
-        ref = p.name if p.name not in used_refs else f"{b.ref}-{p.name}"
-        if b is not None and b.kind == BLOCK_INLINE:
-            ref = f"{b.ref}-{p.name}"
-        used_refs.add(ref)
+    return cab
+
+
+def _new_connector(pn: str, ref: str, n: int, x: float, y: float,
+                   find_connector: Callable | None):
+    from .harness import Connector, Pin
+    part = find_connector("", pn) if (find_connector and pn) else None
+    if is_placeholder(pn):
+        # el auxiliar toma tantos pines como conductores tenga el cable
+        con = Connector(ref, part_number=PLACEHOLDER_PN, x=x, y=y,
+                        color=PLACEHOLDER_COLOR,
+                        pins=[Pin(str(i + 1)) for i in range(max(n, 1))])
         if part is not None:
-            con = part.instantiate(ref, x, 160.0)
-        else:
-            from .harness import Connector, Pin
-            con = Connector(ref, part_number=pn, x=x, y=160.0,
-                            pins=[Pin(str(i + 1)) for i in range(n)])
-        # los pines miran hacia el cable
-        con.side = "right" if side == "a" else "left"
+            con.library = part.library
+            con.sku = part.sku
+        return con
+    if part is not None:
+        return part.instantiate(ref, x, y)
+    return Connector(ref, part_number=pn, x=x, y=y,
+                     pins=[Pin(str(i + 1)) for i in range(max(n, 1))])
+
+
+def _end_ref(design: SystemDesign, ln: SystemLink, side: str) -> str:
+    b, p = design.endpoint(ln, side)
+    if p is None:
+        return side.upper()
+    if b is not None and b.kind == BLOCK_INLINE:
+        return f"{b.ref}-{p.name}"
+    other_b, other_p = design.endpoint(ln, "b" if side == "a" else "a")
+    if (side == "b" and other_p is not None and other_p.name == p.name
+            and other_p.kind != PORT_GLAND):
+        return f"{b.ref if b else ''}-{p.name}"
+    return p.name
+
+
+def sync_assembly(design: SystemDesign, ln: SystemLink, h: Harness,
+                  find_connector: Callable | None = None,
+                  find_cable: Callable | None = None) -> bool:
+    """Lleva el ensamblaje ``h`` al estado del cable ``ln`` del sistema.
+
+    El sistema manda: el cable (tipo, conductores, largo) y el conector de
+    cada extremo se actualizan cuando cambian **en el sistema**. Lo que se
+    haya cambiado solo en el ensamblaje (posiciones, terminales, hilos
+    extra) se conserva. Devuelve True si cambió algo."""
+    changed = False
+    # --- cable ---------------------------------------------------------
+    cab = next((c for c in h.cables if c.origin == ln.id), None)
+    if cab is None:
+        cab = next((c for c in h.cables
+                    if not c.origin and c.ref == ln.ref), None)
+        if cab is None and len(h.cables) == 1 and not h.cables[0].origin:
+            cab = h.cables[0]
+        if cab is not None:
+            # ensamblaje de antes de la sincronización: se adopta tal cual
+            cab.origin, cab.origin_sig = ln.id, _cable_sig(ln)
+            changed = True
+    sig = _cable_sig(ln)
+    cable_new = cab is None
+    if cab is None:
+        cab = _new_cable(ln, find_cable)
+        cab.origin, cab.origin_sig = ln.id, sig
+        h.add_cable(cab)
+        changed = True
+    elif cab.origin_sig != sig:
+        new = _new_cable(ln, find_cable)
+        for attr in ("ref", "part_number", "cable_type", "gauge",
+                     "conductor_colors", "length_mm", "library", "sku",
+                     "manufacturer", "description", "image"):
+            setattr(cab, attr, getattr(new, attr))
+        cab.origin_sig = sig
+        h.prune_orphan_wires()
+        changed = cable_new = True
+    n = len(cab.conductor_colors)
+
+    # --- conectores de cada extremo -------------------------------------
+    for side, cside, x in (("a", "L", 100.0), ("b", "R", 620.0)):
+        b, p = design.endpoint(ln, side)
+        tag = f"{ln.id}:{side}"
+        con = next((c for c in h.connectors if c.origin == tag), None)
+        if p is None or p.kind == PORT_GLAND:
+            if con is not None:
+                h.remove_connector(con.id)
+                changed = True
+            continue
+        pn = cable_connector_pn(p) or PLACEHOLDER_PN
+        ref = _end_ref(design, ln, side)
+        if con is None:
+            # ensamblajes de antes de la sincronización: por referencia
+            con = next((c for c in h.connectors
+                        if not c.origin and c.ref == ref), None)
+            if con is not None:
+                con.origin = tag
+                con.origin_sig = f"{con.part_number}\n{con.ref}"
+                changed = True
+        fresh = cable_new
+        if con is None:
+            fresh = True
+            con = _new_connector(pn, ref, n, x, 160.0, find_connector)
+            con.origin, con.origin_sig = tag, f"{pn}\n{ref}"
+            con.side = "right" if side == "a" else "left"
+            h.add_connector(con)
+            changed = True
+        old_pn, _, old_ref = con.origin_sig.partition("\n")
+        if con.origin_sig and old_pn != pn:
+            # cambió en el sistema: conector nuevo en el mismo lugar, que
+            # hereda los ids de los pines (los hilos siguen enganchados)
+            new = _new_connector(pn, con.ref, n, con.x, con.y,
+                                 find_connector)
+            for old_pin, new_pin in zip(con.pins, new.pins):
+                new_pin.id = old_pin.id
+            new.id, new.side = con.id, con.side
+            new.origin, new.origin_sig = tag, f"{pn}\n{old_ref}"
+            h.connectors[h.connectors.index(con)] = new
+            con = new
+            h.prune_orphan_wires()
+            changed = fresh = True
+        if is_placeholder(pn) and n and len(con.pins) != n:
+            con.resync_pins([str(i + 1) for i in range(n)])
+            h.prune_orphan_wires()
+            changed = fresh = True
+        if old_ref != ref:
+            # el puerto cambió de nombre en el sistema
+            con.ref = ref
+            con.origin_sig = f"{pn}\n{ref}"
+            changed = True
         where = f"{b.ref if b else ''} {b.name if b else ''}".strip()
         if p.mate and p.part_number:
             where += f" · ↔ {p.part_number}"
-        con.description = where or con.description
-        h.add_connector(con)
+        if where and con.description != where:
+            con.description = where
+            changed = True
+        if not fresh:
+            continue
+        # conductor i → pin i, si ninguno de los dos está ocupado (solo al
+        # crear o cambiar algo: un hilo quitado a mano no vuelve)
+        busy = {(e.node, e.port) for w in h.wires for e in (w.a, w.b)}
         for i in range(min(n, len(con.pins))):
-            h.add_wire(Wire(Endpoint("conn", con.id, con.pins[i].id),
-                            Endpoint("cable", cab.id, f"{i}:{cside}")))
-    return h
+            pin_end = (con.id, con.pins[i].id)
+            cab_end = (cab.id, f"{i}:{cside}")
+            if pin_end in busy or cab_end in busy:
+                continue
+            h.add_wire(Wire(Endpoint("conn", *pin_end),
+                            Endpoint("cable", *cab_end)))
+            changed = True
+    return changed
+
+
+def sync_project(project, find_connector: Callable | None = None,
+                 find_cable: Callable | None = None) -> list[str]:
+    """Genera desde el sistema lo que falta y actualiza lo que cambió: una
+    plancha por caja y un ensamblaje por cable. Devuelve los nombres de lo
+    que se creó o cambió."""
+    from .install import Panel, panel_preset
+    design = project.system
+    touched: list[str] = []
+    for b in design.blocks:
+        if b.kind != BLOCK_ENCLOSURE:
+            continue
+        panel = next((pl for pl in project.panels
+                      if b.panel_id and pl.id == b.panel_id), None)
+        pre = panel_preset(b.part_number or "")
+        if panel is None:
+            panel = Panel(f"{b.ref} {b.name}".strip())
+            project.panels.append(panel)
+            b.panel_id = panel.id
+            touched.append(panel.name)
+        elif not pre or panel.enclosure == pre[0]:
+            continue
+        if pre:
+            panel.enclosure = pre[0]
+            panel.width, panel.height = pre[2], pre[3]
+            if panel.name not in touched:
+                touched.append(panel.name)
+    # el proyecto nuevo trae un ensamblaje vacío: se reemplaza
+    if design.links and len(project.assemblies) == 1:
+        a0 = project.assemblies[0]
+        if (not a0.connectors and not a0.cables and not a0.wires
+                and not design.link_for_assembly(a0.name)):
+            project.assemblies = []
+    for ln in design.links:
+        h = next((a for a in project.assemblies
+                  if ln.assembly and a.name == ln.assembly), None)
+        if h is None:
+            name = project.unique_name(f"{ln.ref} {design.describe(ln)}")
+            h = build_assembly(design, ln, name, find_connector, find_cable)
+            project.add_assembly(h)
+            ln.assembly = h.name
+            touched.append(h.name)
+        elif sync_assembly(design, ln, h, find_connector, find_cable):
+            touched.append(h.name)
+    if not project.assemblies:
+        project.add_assembly(Harness("Ensamblaje 1"))
+    return touched
 
 
 def cable_connector_pn(port: SystemPort) -> str:

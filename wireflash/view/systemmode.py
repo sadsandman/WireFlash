@@ -57,6 +57,9 @@ from ..model.system import (
     gland_family,
     gland_range,
     GRID,
+    is_placeholder,
+    PLACEHOLDER_COLOR,
+    PLACEHOLDER_PN,
     PORT_BULKHEAD,
     PORT_CONNECTOR,
     PORT_GLAND,
@@ -207,7 +210,9 @@ class BlockItem(QGraphicsItem):
                            gland_family(port.part_number))
             else:
                 # conector del bloque, como es (macho / hembra)
-                if port.part_number:
+                if is_placeholder(port.part_number):
+                    _draw_placeholder(p, QPointF(x, y), 9.0)
+                elif port.part_number:
                     draw_face(p, QPointF(x, y), 9.0,
                               face_of(find(port.part_number),
                                       port.part_number))
@@ -229,10 +234,18 @@ class BlockItem(QGraphicsItem):
                     else:
                         p.drawRect(QRectF(x - 5, y + vy * 9
                                           - (0 if vy > 0 else 4), 10, 4))
-                    draw_face(p, c, 8.0, face_of(find(cable_pn), cable_pn))
+                    if is_placeholder(cable_pn):
+                        _draw_placeholder(p, c, 8.0)
+                    else:
+                        draw_face(p, c, 8.0,
+                                  face_of(find(cable_pn), cable_pn))
             f.setPixelSize(10)
             p.setFont(f)
-            p.setPen(QColor("#263238"))
+            p.setPen(QColor(PLACEHOLDER_COLOR)
+                     if port.kind != PORT_GLAND
+                     and (is_placeholder(port.part_number)
+                          or is_placeholder(port.mate))
+                     else QColor("#263238"))
             text = port.name + (f" {port.part_number}" if port.part_number
                                 else "")
             rng = gland_range(port.part_number) if port.kind == PORT_GLAND \
@@ -258,6 +271,22 @@ class BlockItem(QGraphicsItem):
         if isinstance(sc, SystemScene):
             sc.open_block.emit(self.obj)
         e.accept()
+
+
+def _draw_placeholder(p, c: QPointF, r: float) -> None:
+    """Conector auxiliar: cuadro naranja punteado con «?»."""
+    p.save()
+    p.setPen(QPen(QColor(PLACEHOLDER_COLOR), 1.6, Qt.DashLine))
+    p.setBrush(QColor("#fff3e0"))
+    p.drawRect(QRectF(c.x() - r, c.y() - r, 2 * r, 2 * r))
+    f = QFont()
+    f.setBold(True)
+    f.setPixelSize(int(r * 1.5))
+    p.setFont(f)
+    p.setPen(QColor(PLACEHOLDER_COLOR))
+    p.drawText(QRectF(c.x() - r, c.y() - r, 2 * r, 2 * r), Qt.AlignCenter,
+               "?")
+    p.restore()
 
 
 class LinkItem(QGraphicsItem):
@@ -586,6 +615,7 @@ class SystemModeWidget(QWidget):
     changed = Signal()
     status = Signal(str)
     open_panel_requested = Signal(object)        # SystemBlock (caja)
+    generate_requested = Signal()                # planchas y ensamblajes
     open_assembly_requested = Signal(object)     # SystemLink
 
     def __init__(self, parent=None):
@@ -617,8 +647,13 @@ class SystemModeWidget(QWidget):
             "(NEMA or IP cabinet, junction box, or just a mounting plate "
             "inside a machine) and the field devices, give them ports "
             "(cable glands, bulkhead or device connectors) and join them "
-            "with cables.<br><br>Double click an enclosure to lay out its "
-            "panel; double click a cable to draw its assembly."), self.view)
+            "with cables.<br><br>Connectors start as the auxiliary "
+            "<b>AUX-CONN</b> so you can sketch everything first; replace "
+            "it with the real part (the DRC flags it until you do).<br><br>"
+            "The panel of each enclosure and the assembly of each cable "
+            "are generated from here, and updated when you change them "
+            "here. Double click an enclosure to lay out its panel; double "
+            "click a cable to draw its assembly."), self.view)
         self._empty.setWordWrap(True)
         self._empty.setStyleSheet("color:#455a64; background: transparent;")
         self._empty.setFixedWidth(420)
@@ -671,6 +706,12 @@ class SystemModeWidget(QWidget):
         self._act(tb, self.tr("Open ▸"), self.open_selected,
                   self.tr("Go down: enclosure → its panel (Installation); "
                           "cable → its assembly (Diagram)"))
+        self._act(tb, self.tr("Generate panels and assemblies"),
+                  self.generate_requested.emit,
+                  self.tr("Create a panel for each enclosure and an "
+                          "assembly for each cable, and update the ones that "
+                          "changed here (it also runs when you leave this "
+                          "mode)"))
         hint = QLabel("   " + self.tr("Double click: enclosure → panel · "
                                       "cable → assembly"))
         hint.setStyleSheet("color: gray")
@@ -1128,7 +1169,9 @@ class SystemModeWidget(QWidget):
         """Conectores con el icono de su cara (macho / hembra)."""
         combo.addItem("")
         cache = self.__dict__.setdefault("_face_icons", {})
-        for c in sorted(parts, key=lambda c: c.part_number):
+        # el auxiliar primero: es el punto de partida
+        for c in sorted(parts, key=lambda c: (not is_placeholder(
+                c.part_number), c.part_number)):
             key = (c.part_number, c.gender, c.shape, c.color, len(c.pins))
             icon = cache.get(key)
             if icon is None:
@@ -1158,13 +1201,16 @@ class SystemModeWidget(QWidget):
     def _set_port(self, port, **kw) -> None:
         if self._loading:
             return
+        if port.kind != PORT_GLAND and kw.get("part_number") == "":
+            kw["part_number"] = PLACEHOLDER_PN
         changed_kind = "kind" in kw and kw["kind"] != port.kind
         old_pn, old_mate = port.part_number, port.mate
         for k, v in kw.items():
             if v is not None and (v or k in ("part_number", "mate")):
                 setattr(port, k, v)
         if changed_kind:
-            port.part_number = "PG13.5" if port.kind == PORT_GLAND else ""
+            port.part_number = ("PG13.5" if port.kind == PORT_GLAND
+                                else PLACEHOLDER_PN)
             port.mate = ""
         # al cambiar el conector del bloque se propone su pareja
         if "part_number" in kw and port.kind != PORT_GLAND \

@@ -20,23 +20,42 @@ Construido con Python + PySide6 (Qt).
 - **Exportar PDF** (BOM + diagrama) por proyecto o por ensamblaje, en A4/A3/A2/A1
   vertical u horizontal, con **plantilla de hoja** (marco + cajetín) genérica o
   importada desde **SVG**.
-- **Cuatro modos** sobre el mismo proyecto (como esquema/PCB en KiCad):
-  **Diagrama** (F7), **Armado** (F8, una hoja de fabricación por cable),
-  **Crimpado** (F9, una hoja por red con imágenes de terminales) e
-  **Instalación** (F6, caja NEMA / tablero con cableado por pasos).
+- **Cinco modos** sobre el mismo proyecto, de arriba hacia abajo:
+  **Sistema** (F4, esquema de cajas, equipos y cables; aquí se abre la
+  aplicación), **Instalación** (F6, la plancha de cada caja con cableado por
+  pasos), **Diagrama** (F7, el ensamblaje de cada cable), **Armado** (F8, una
+  hoja de fabricación por cable) y **Crimpado** (F9, una hoja por red con
+  imágenes de terminales).
 - **Multiidioma** (inglés / español) con Qt Linguist.
 - **Temas** claro/oscuro y más.
 
 ## Modo Sistema (punto de partida)
 
-El diseño empieza en **Sistema** (F4): cajas NEMA / tableros y equipos de
-campo unidos por cables que salen por **puertos** (prensaestopas PG/M,
-conector pasamuros o conector del equipo, p. ej. Deutsch). Herramienta
-*Cable* (`C`) de puerto a puerto con el cable de la librería. De ahí se baja
-a cada pieza: doble clic en una **caja** abre (o crea) su plancha en el modo
-Instalación; doble clic en un **cable** abre (o genera) su ensamblaje en el
-Diagrama con el conector de cada extremo. Al jalar en la caja un cable del
-sistema, entra por el borde del lado de su prensaestopas.
+La aplicación abre en **Sistema** (F4), y del esquema se genera el resto:
+cajas (gabinete NEMA o IP, caja de paso o una plancha dentro de una máquina)
+y equipos de campo unidos por cables que salen por **puertos**
+(prensaestopas PG / métrico / NPT, conector pasamuros o conector del
+equipo, p. ej. Deutsch). Herramienta *Cable* (`C`) de puerto a puerto con el
+cable de la librería.
+
+- **Conector auxiliar `AUX-CONN`** (librería *Genéricos*): todo puerto de
+  conector nuevo empieza con él, para bosquejar el sistema sin elegir piezas
+  todavía. En el ensamblaje toma tantos pines como conductores tenga el
+  cable. El DRC lo marca como **error** (regla *placeholder*), en el sistema
+  y en el ensamblaje, hasta que se reemplaza por el conector real.
+- **Generar planchas y ensamblajes**: botón de la barra del Sistema, y
+  automático al salir del modo. Crea la plancha de cada caja y el ensamblaje
+  de cada cable, y **actualiza** los que cambiaron en el sistema: tipo de
+  cable y conductores, largo, conector de cada extremo (se reemplaza en su
+  lugar y los hilos siguen enganchados) y nombre del puerto. Lo que se cambió
+  solo en el ensamblaje (posiciones, terminales, hilos quitados a mano) se
+  conserva.
+- Doble clic en una **caja** abre su plancha en Instalación; doble clic en un
+  **cable**, su ensamblaje en el Diagrama. Al jalar en la caja un cable del
+  sistema, entra por el borde del lado de su prensaestopas.
+- Un ensamblaje que no sale de ningún cable del sistema aparece en el DRC
+  como información (*sys-asm-orphan*).
+- Los proyectos de antes, sin sistema, abren en el Diagrama.
 
 ## Modo Instalación (caja NEMA / tablero)
 
