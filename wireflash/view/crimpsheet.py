@@ -224,15 +224,20 @@ def _draw_seg_line(p: QPainter, dpi: float, x0: float, x1: float, y: float,
 def _draw_inline_term(p: QPainter, dpi: float, x: float, y: float,
                       term: reports.CrimpTerm) -> None:
     """Pin intermedio de una cadena (dos hilos crimpados en el mismo pin)."""
-    bub_w, bub_h = _mm(9, dpi), _mm(6.5, dpi)
+    text = f"{term.conn_ref}:{term.pin}"
+    f8 = QFont("Helvetica", 8); f8.setBold(True)
+    p.setFont(f8)
+    # la burbuja crece con el texto (XS12:10 no cabe en la de un pin)
+    bub_w = max(_mm(9, dpi),
+                p.fontMetrics().horizontalAdvance(text) + _mm(3, dpi))
+    bub_h = _mm(6.5, dpi)
     bubble = QRectF(x - bub_w / 2, y - bub_h / 2, bub_w, bub_h)
     p.setPen(QPen(_BUBBLE_BORDER, max(1.0, _mm(0.3, dpi))))
     p.setBrush(_BUBBLE_BG)
     p.drawRoundedRect(bubble, bub_h / 2.5, bub_h / 2.5)
     p.setBrush(Qt.NoBrush)
-    f8 = QFont("Helvetica", 8); f8.setBold(True)
-    p.setFont(f8); p.setPen(_INK)
-    p.drawText(bubble, Qt.AlignCenter, f"{term.conn_ref}:{term.pin}")
+    p.setPen(_INK)
+    p.drawText(bubble, Qt.AlignCenter, text)
     if term.terminal or term.strip_mm:
         p.setFont(QFont("Helvetica", 6)); p.setPen(_SOFT)
         p.drawText(QRectF(x - _mm(14, dpi), bubble.bottom() + _mm(0.5, dpi),
@@ -283,12 +288,16 @@ def draw_crimp(painter: QPainter, rect: QRectF, dpi: float,
         if segs:
             span = (xr - xl) / len(segs)
             x = xl
+            pins = []
             for item in inner:
                 if isinstance(item, reports.CrimpSeg):
                     _draw_seg_line(painter, dpi, x, x + span, y, item)
                     x += span
                 elif isinstance(item, reports.CrimpTerm):
-                    _draw_inline_term(painter, dpi, x, y, item)
+                    pins.append((x, item))
+            # los pines intermedios encima de los tramos que llegan a ellos
+            for px, item in pins:
+                _draw_inline_term(painter, dpi, px, y, item)
         painter.restore()
         return
 

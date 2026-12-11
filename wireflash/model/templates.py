@@ -60,6 +60,21 @@ def _mm(v: float, dpi: float) -> float:
     return v / 25.4 * dpi
 
 
+def _fit_font(painter, text: str, width: float, pt: float,
+              min_pt: float) -> QFont:
+    """Fuente de ``pt`` puntos, achicada hasta ``min_pt`` para que el texto
+    entre en ``width`` (lo que siga sin entrar se recorta con «…»)."""
+    from PySide6.QtGui import QFontMetricsF
+    f = QFont()
+    size = pt
+    while True:
+        f.setPointSizeF(size)
+        if (size <= min_pt or QFontMetricsF(f, painter.device())
+                .horizontalAdvance(text) <= width):
+            return f
+        size = max(min_pt, size - 0.5)
+
+
 def page_size_mm(page_name: str, landscape: bool = False) -> tuple[float, float]:
     """Tamaño (ancho, alto) en milímetros de una hoja, según orientación."""
     qs = QPageSize(PAGE_SIZES.get(page_name, QPageSize.A4))
@@ -271,10 +286,13 @@ class FrameTemplate:
                 painter.drawText(
                     QRectF(cx + _mm(1.5, dpi), cy + _mm(0.5, dpi), cw, rh / 2),
                     Qt.AlignLeft | Qt.AlignVCenter, label)
-                vf = QFont(); vf.setPointSizeF(9 * text_scale)
-                painter.setPen(ink); painter.setFont(vf)
+                cell = QRectF(cx + _mm(1.5, dpi), cy + rh / 2 - _mm(0.5, dpi),
+                              cw - _mm(2.5, dpi), rh / 2)
+                painter.setPen(ink)
+                painter.setFont(_fit_font(painter, str(value), cell.width(),
+                                          9 * text_scale, 6 * text_scale))
                 painter.drawText(
-                    QRectF(cx + _mm(1.5, dpi), cy + rh / 2 - _mm(0.5, dpi),
-                           cw - _mm(2, dpi), rh / 2),
-                    Qt.AlignLeft | Qt.AlignVCenter, str(value))
+                    cell, Qt.AlignLeft | Qt.AlignVCenter,
+                    painter.fontMetrics().elidedText(
+                        str(value), Qt.ElideRight, int(cell.width())))
         painter.restore()
