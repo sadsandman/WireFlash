@@ -7,6 +7,7 @@ Instalación) y de cada cable a su ensamblaje (modo Diagrama)."""
 from __future__ import annotations
 
 import math
+import zlib
 
 from PySide6.QtCore import QCoreApplication, QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import (
@@ -48,8 +49,10 @@ from PySide6.QtWidgets import (
 )
 
 from ..model.library import BUILTIN_PANEL_DEVICES
-from ..model.install import PANEL_PRESETS, panel_preset, wire_color_hex
-from .connface import draw_face, draw_gland, face_of, face_pixmap
+from ..model.install import PANEL_PRESETS, panel_preset
+from .connface import face_of, face_pixmap
+from .connside import (GLAND_LEN, PLACEHOLDER_LEN, draw_gland_side,
+                       draw_side, side_length)
 from ..model.system import (
     BLOCK_DEVICE,
     BLOCK_ENCLOSURE,
@@ -77,6 +80,14 @@ from ..model.system import (
 PORT_HIT = 9.0
 STUB = 24.0
 
+BG_COLOR = "#d3d3d3"              # fondo gris claro, como los planos
+LABEL_COLOR = "#e600e6"           # rótulos de cables y equipos
+# colores de cable: el mismo tipo de cable sale siempre del mismo color
+CABLE_COLORS = ("#6b6b6b", "#00827c", "#ff9a52", "#b3b3b3", "#1f2a44",
+                "#8c6bb1", "#c9a227", "#3d7ebf", "#a0522d", "#2e7d32")
+CABLE_WIDTH = 7.0
+CORNER = 18.0
+
 
 def _snap(v: float) -> float:
     return round(v / GRID) * GRID
@@ -87,38 +98,150 @@ def _side_vec(side: str) -> tuple[float, float]:
             "top": (0.0, -1.0)}.get(side, (0.0, 1.0))
 
 
+def cable_color(ln: SystemLink) -> QColor:
+    key = ln.part_number or ln.cable_type or (
+        f"{len(ln.conductor_colors)}/{ln.gauge}")
+    return QColor(CABLE_COLORS[zlib.crc32(key.encode()) % len(CABLE_COLORS)])
+
+
+def _conn_len(pn: str) -> float:
+    """Largo del conector de lado (solo depende de su número de parte)."""
+    if not pn or is_placeholder(pn):
+        return PLACEHOLDER_LEN
+    return side_length(face_of(None, pn), pn)
+
+
+def _cable_pn(port) -> str:
+    """Conector que lleva el cable en ese puerto."""
+    return port.mate or port.part_number
+
+
+def port_anchor(b: SystemBlock, p) -> tuple[float, float]:
+    """Punto donde empieza el cable. En una unión en línea los dos
+    conectores se enchufan en el centro del bloque y el cable sale por
+    detrás de cada uno."""
+    x, y = b.port_pos(p)
+    if b.kind != BLOCK_INLINE:
+        return x, y
+    vx, vy = _side_vec(p.side)
+    L = _conn_len(_cable_pn(p))
+    if vx:
+        return b.x + b.w / 2 + vx * L, y
+    return x, b.y + b.h / 2 + vy * L
+
+
+def port_stub(b: SystemBlock, p) -> float:
+    """Tramo recto que sale del puerto: lo que ocupan los conectores."""
+    if b.kind == BLOCK_INLINE:
+        return 14.0
+    if p.kind == PORT_GLAND:
+        return GLAND_LEN + 12.0
+    return _conn_len(p.part_number) + _conn_len(_cable_pn(p)) + 12.0
+
+
 def link_path(design: SystemDesign, ln: SystemLink) -> list:
     """Recorrido en ángulo recto entre los dos puertos: sale perpendicular
-    de cada bloque y se une por el medio."""
+    de cada bloque (pasando por sus conectores) y se une por el medio."""
     pts = []
     ends = []
     for side in ("a", "b"):
         b, p = design.endpoint(ln, side)
         if b is None or p is None:
             return []
-        pos = b.port_pos(p)
+        pos = port_anchor(b, p)
         v = _side_vec(p.side)
-        ends.append((pos, (pos[0] + v[0] * STUB, pos[1] + v[1] * STUB), v))
+        st = port_stub(b, p)
+        ends.append((pos, (pos[0] + v[0] * st, pos[1] + v[1] * st), v))
     (pa, sa, va), (pb, sb, vb) = ends
     pts = [pa, sa]
     if va[0] == 0 and vb[0] == 0:            # ambos verticales
         ym = (sa[1] + sb[1]) / 2 if va != vb else (
             min(sa[1], sb[1]) if va[1] < 0 else max(sa[1], sb[1]))
-        pts += [(sa[0], ym), (sb[0], ym)]
+        if va != vb and ((ym - sa[1]) * va[1] < 0
+                         or (ym - sb[1]) * vb[1] < 0):
+            # puertos enfrentados pero cruzados: en S por el costado
+            xm = (sa[0] + sb[0]) / 2
+            pts += [(xm, sa[1]), (xm, sb[1])]
+        else:
+            pts += [(sa[0], ym), (sb[0], ym)]
     elif va[1] == 0 and vb[1] == 0:          # ambos horizontales
         xm = (sa[0] + sb[0]) / 2 if va != vb else (
             min(sa[0], sb[0]) if va[0] < 0 else max(sa[0], sb[0]))
-        pts += [(xm, sa[1]), (xm, sb[1])]
-    elif va[0] == 0:                         # vertical → horizontal
-        pts += [(sa[0], sb[1])]
+        if va != vb and ((xm - sa[0]) * va[0] < 0
+                         or (xm - sb[0]) * vb[0] < 0):
+            ym = (sa[1] + sb[1]) / 2
+            pts += [(sa[0], ym), (sb[0], ym)]
+        else:
+            pts += [(xm, sa[1]), (xm, sb[1])]
     else:
-        pts += [(sb[0], sa[1])]
+        # una sola esquina; si queda detrás de un tramo de salida (el cable
+        # volvería a pasar por el bloque), la otra
+        c1 = (sa[0], sb[1]) if va[0] == 0 else (sb[0], sa[1])
+        c2 = (sb[0], sa[1]) if va[0] == 0 else (sa[0], sb[1])
+
+        def ahead(c, s, v):
+            return (c[0] - s[0]) * v[0] + (c[1] - s[1]) * v[1] >= -0.01
+        ok1 = ahead(c1, sa, va) and ahead(c1, sb, vb)
+        pts += [c1 if ok1 or not (ahead(c2, sa, va) or ahead(c2, sb, vb))
+                else c2]
     pts += [sb, pb]
     out = [pts[0]]
     for q in pts[1:]:
         if math.dist(q, out[-1]) > 0.01:
             out.append(q)
     return out
+
+
+def rounded_path(pts: list, radius: float = CORNER) -> QPainterPath:
+    """Polilínea con las esquinas redondeadas (curvas del cable)."""
+    path = QPainterPath()
+    if not pts:
+        return path
+    path.moveTo(*pts[0])
+    for i in range(1, len(pts) - 1):
+        a, q, c = pts[i - 1], pts[i], pts[i + 1]
+        da, dc = math.dist(a, q), math.dist(q, c)
+        r = min(radius, da / 2, dc / 2)
+        if r < 0.5:
+            path.lineTo(*q)
+            continue
+        q1 = (q[0] + (a[0] - q[0]) * r / da, q[1] + (a[1] - q[1]) * r / da)
+        q2 = (q[0] + (c[0] - q[0]) * r / dc, q[1] + (c[1] - q[1]) * r / dc)
+        path.lineTo(*q1)
+        path.quadTo(QPointF(*q), QPointF(*q2))
+    path.lineTo(*pts[-1])
+    return path
+
+
+def _halo_text(p, rect: QRectF, flags, text: str, font: QFont,
+               color: QColor, halo: QColor) -> None:
+    """Texto con un borde del color del fondo, legible sobre los cables."""
+    fm = QFontMetricsF(font)
+    lines = text.split("\n")
+    lh = fm.height()
+    y0 = rect.top() + (rect.height() - lh * len(lines)) / 2
+    if flags & Qt.AlignTop:
+        y0 = rect.top()
+    elif flags & Qt.AlignBottom:
+        y0 = rect.bottom() - lh * len(lines)
+    path = QPainterPath()
+    for k, line in enumerate(lines):
+        w = fm.horizontalAdvance(line)
+        if flags & Qt.AlignRight:
+            x = rect.right() - w
+        elif flags & Qt.AlignLeft:
+            x = rect.left()
+        else:
+            x = rect.center().x() - w / 2
+        path.addText(QPointF(x, y0 + k * lh + fm.ascent()), font, line)
+    p.save()
+    p.setPen(QPen(halo, 3.0, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+    p.setBrush(Qt.NoBrush)
+    p.drawPath(path)
+    p.setPen(Qt.NoPen)
+    p.setBrush(color)
+    p.drawPath(path)
+    p.restore()
 
 
 # ===================================================================
@@ -137,7 +260,7 @@ class BlockItem(QGraphicsItem):
 
     def boundingRect(self) -> QRectF:
         b = self.obj
-        return QRectF(-60, -40, b.w + 120, b.h + 80)
+        return QRectF(-190, -110, b.w + 380, b.h + 220)
 
     def shape(self) -> QPainterPath:
         path = QPainterPath()
@@ -154,146 +277,235 @@ class BlockItem(QGraphicsItem):
                 sc.block_moved()
         return super().itemChange(change, value)
 
+    def _find(self):
+        return getattr(self.scene(), "find_part", None) or (lambda pn: None)
+
+    def _spec(self, pn: str):
+        try:
+            part = self._find()(pn)
+        except Exception:
+            part = None
+        return face_of(part, pn)
+
+    # ----------------------------------------------------------- dibujo
     def paint(self, p, opt, widget=None):
         p.setRenderHint(QPainter.Antialiasing, True)
         b = self.obj
+        if b.kind == BLOCK_INLINE:
+            self._paint_inline(p)
+            return
         r = QRectF(0, 0, b.w, b.h)
-        enc = b.kind == BLOCK_ENCLOSURE
-        inline = b.kind == BLOCK_INLINE
-        p.setPen(QPen(QColor("#00b0ff") if self.isSelected()
-                      else QColor("#37474f"), 2.5 if self.isSelected() else 1.6))
-        free = b.kind == BLOCK_FREE
-        p.setBrush(QColor("#cfd8dc") if enc else (
-            QColor("#bbdefb") if inline else (
-                QColor("#ffe0b2") if free else QColor("#fffde7"))))
-        rad = 14 if (inline or free) else 6
-        p.drawRoundedRect(r, rad, rad)
-        if inline:
-            # par de conectores enchufados: dos mitades y la línea de unión
-            p.setPen(QPen(QColor("#1565c0"), 1.2, Qt.DashLine))
-            p.drawLine(QPointF(b.w / 2, 6), QPointF(b.w / 2, b.h - 6))
-        if enc:
-            # puerta de la caja: marco interior y bisagras
-            p.setPen(QPen(QColor("#90a4ae"), 1.0))
+        sides = {q.side for q in b.ports}
+        sel = self.isSelected()
+        if b.kind == BLOCK_ENCLOSURE:
+            # orejas de montaje en los lados sin puertos
+            for side in ("left", "right"):
+                if side in sides:
+                    continue
+                fx = -15.0 if side == "left" else b.w + 1.0
+                fy0, fy1 = b.h * 0.06, b.h * 0.94
+                c = 4.0
+                p.setPen(QPen(QColor("#2b2b2b"), 1.0))
+                p.setBrush(QColor("#404040"))
+                p.drawPolygon([QPointF(fx + c, fy0), QPointF(fx + 14 - c, fy0),
+                               QPointF(fx + 14, fy0 + c),
+                               QPointF(fx + 14, fy1 - c),
+                               QPointF(fx + 14 - c, fy1),
+                               QPointF(fx + c, fy1), QPointF(fx, fy1 - c),
+                               QPointF(fx, fy0 + c)])
+                p.setPen(Qt.NoPen)
+                p.setBrush(QColor("#f5f5f5"))
+                for t in (0.28, 0.72):
+                    p.drawEllipse(QPointF(fx + 7, b.h * t), 3.2, 3.2)
+            p.setPen(QPen(QColor("#9a999a"), 1.0))
+            p.setBrush(QColor("#c4c3c4"))
+            p.drawRect(r)
+            ink = QColor("#212121")
+        elif b.kind == BLOCK_FREE:
+            p.setPen(QPen(QColor("#d9631a"), 1.0))
+            p.setBrush(QColor("#ff7f2a"))
+            rad = min(b.w, b.h) / 2
+            p.drawRoundedRect(r, rad, rad)
+            ink = QColor("#ffffff")
+        else:
+            p.setPen(QPen(QColor("#111111"), 1.2))
+            p.setBrush(QColor("#3a3a3a"))
+            p.drawRoundedRect(r, 10, 10)
+            p.setPen(Qt.NoPen)
+            p.setBrush(QColor("#474747"))
+            p.drawRoundedRect(r.adjusted(6, 6, -6, -6), 6, 6)
+            ink = QColor("#eeeeee")
+        if sel:
+            p.setPen(QPen(QColor("#00b0ff"), 2.5))
             p.setBrush(Qt.NoBrush)
-            p.drawRoundedRect(r.adjusted(8, 26, -8, -8), 3, 3)
-            p.setBrush(QColor("#78909c"))
-            for y in (r.top() + 34, r.bottom() - 22):
-                p.drawRect(QRectF(r.left() + 3, y, 4, 12))
-        # título
-        p.setPen(QColor("#212121"))
+            rad = min(b.w, b.h) / 2 if b.kind == BLOCK_FREE else 6
+            p.drawRoundedRect(r.adjusted(-3, -3, 3, 3), rad, rad)
+        for port in b.ports:
+            self._paint_port(p, port)
+        if b.kind != BLOCK_FREE:
+            self._paint_port_labels(p, ink)
         f = QFont()
-        f.setBold(True)
-        f.setPixelSize(14)
-        p.setFont(f)
-        p.drawText(QRectF(8, 4, b.w - 16, 20), Qt.AlignLeft | Qt.AlignVCenter,
-                   b.ref)
-        f.setBold(False)
-        f.setPixelSize(11)
-        p.setFont(f)
-        sub = b.name or ""
-        if inline and len(b.ports) == 2:
-            sub = f"{b.ports[0].part_number} ↔ {b.ports[1].part_number}"
-        elif enc and b.part_number:
+        if b.kind == BLOCK_FREE:
+            f.setBold(True)
+            f.setPixelSize(13)
+            p.setFont(f)
+            p.setPen(ink)
+            p.drawText(r, Qt.AlignCenter, b.name or b.ref)
+            if b.name:
+                self._outer_label(p, b.ref, "", sides)
+            return
+        sub = ""
+        if b.kind == BLOCK_ENCLOSURE and b.part_number:
             pre = panel_preset(b.part_number)
-            sub = (sub + " · " if sub else "") + (
-                QCoreApplication.translate("presets", pre[1]) if pre
-                else b.part_number)
+            sub = (QCoreApplication.translate("presets", pre[1]) if pre
+                   else b.part_number)
         elif b.part_number:
-            sub = (sub + " · " if sub else "") + b.part_number
-        p.setPen(QColor("#455a64"))
-        p.drawText(QRectF(12, 30, b.w - 24, 30),
-                   Qt.AlignHCenter | Qt.AlignTop | Qt.TextWordWrap, sub)
-        # puertos
+            sub = b.part_number
+        title = (b.name or b.ref).upper()
+        small = b.ref if b.name else ""
+        if sub:
+            small = f"{small} · {sub}" if small else sub
+        self._outer_label(p, title, small, sides)
+
+    def _outer_label(self, p, title: str, small: str, sides: set) -> None:
+        """Nombre del equipo en magenta, por fuera, del lado que no tenga
+        puertos (como en los planos de instalación)."""
+        b = self.obj
+        f = QFont()
+        f.setPixelSize(14)
+        fs = QFont()
+        fs.setPixelSize(10)
+        fm, fms = QFontMetricsF(f), QFontMetricsF(fs)
+        w = min(170.0, max(fm.horizontalAdvance(title),
+                           fms.horizontalAdvance(small)) + 4)
+        hh = fm.height() + (fms.height() if small else 0)
+        ear = 16.0 if b.kind == BLOCK_ENCLOSURE else 0.0
+        cands = {
+            "right": (QRectF(b.w + ear + 8, b.h / 2 - hh / 2, w, hh),
+                      Qt.AlignLeft),
+            "left": (QRectF(-ear - 8 - w, b.h / 2 - hh / 2, w, hh),
+                     Qt.AlignRight),
+            "top": (QRectF(b.w / 2 - w / 2, -hh - 6, w, hh), Qt.AlignHCenter),
+            "bottom": (QRectF(b.w / 2 - w / 2, b.h + 6, w, hh),
+                       Qt.AlignHCenter)}
+        order = [k for k in ("right", "left", "top", "bottom")
+                 if k not in sides] or ["bottom"]
+        segs = []
+        for ln_ in self.design.links:
+            pts = link_path(self.design, ln_)
+            for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+                segs.append(QRectF(min(x0, x1) - b.x - 4, min(y0, y1) - b.y - 4,
+                                   abs(x1 - x0) + 8, abs(y1 - y0) + 8))
+        box, al = next((cands[k] for k in order
+                        if not any(r.intersects(cands[k][0]) for r in segs)),
+                       cands[order[0]])
+        bg = QColor(BG_COLOR)
+        _halo_text(p, QRectF(box.left(), box.top(), box.width(),
+                             fm.height()), al | Qt.AlignTop,
+                   QFontMetricsF(f).elidedText(title, Qt.ElideRight, w), f,
+                   QColor(LABEL_COLOR), bg)
+        if small:
+            _halo_text(p, QRectF(box.left(), box.top() + fm.height(),
+                                 box.width(), fms.height()),
+                       al | Qt.AlignTop,
+                       fms.elidedText(small, Qt.ElideRight, w), fs,
+                       QColor("#7a1f7a"), bg)
+
+    def _paint_port(self, p, port) -> None:
+        b = self.obj
+        x, y = b.port_pos(port)
+        pos = QPointF(x - b.x, y - b.y)
+        vx, vy = _side_vec(port.side)
+        if port.kind == PORT_GLAND:
+            draw_gland_side(p, pos, (vx, vy), gland_family(port.part_number))
+            return
+        used = bool(self.design.links_at(b.id, port.id))
+        # conector del equipo: atrás contra el bloque, el frente afuera
+        pn = port.part_number
+        ld = _conn_len(pn)
+        front = QPointF(pos.x() + vx * ld, pos.y() + vy * ld)
+        draw_side(p, front, (-vx, -vy), self._spec(pn), pn,
+                  is_placeholder(pn) or not pn, length=ld)
+        if used:
+            # el del cable, enchufado de frente; el cable sale por detrás
+            cpn = _cable_pn(port)
+            draw_side(p, front, (vx, vy), self._spec(cpn), cpn,
+                      is_placeholder(cpn) or not cpn, length=_conn_len(cpn))
+
+    def _paint_port_labels(self, p, ink: QColor) -> None:
+        """Nombre de cada puerto por dentro del bloque, junto a su salida;
+        en los de arriba y abajo, de pie (como en los planos)."""
+        b = self.obj
+        f = QFont()
+        f.setPixelSize(10)
+        p.setFont(f)
+        fm = QFontMetricsF(f)
+        sides = {q.side for q in b.ports}
+        both_v = {"top", "bottom"} <= sides
+        both_h = {"left", "right"} <= sides
         for port in b.ports:
             x, y = b.port_pos(port)
             x, y = x - b.x, y - b.y
-            used = bool(self.design.links_at(b.id, port.id))
             vx, vy = _side_vec(port.side)
-            sc = self.scene()
-            find = getattr(sc, "find_part", None) or (lambda pn: None)
-            if port.kind == PORT_GLAND:
-                draw_gland(p, QPointF(x, y), 8.5, used,
-                           gland_family(port.part_number))
-            else:
-                # conector del bloque, como es (macho / hembra)
-                if is_placeholder(port.part_number):
-                    _draw_placeholder(p, QPointF(x, y), 9.0)
-                elif port.part_number:
-                    draw_face(p, QPointF(x, y), 9.0,
-                              face_of(find(port.part_number),
-                                      port.part_number))
-                else:
-                    p.setPen(QPen(QColor("#263238"), 1.2))
-                    p.setBrush(QColor("#ffb300") if port.kind == PORT_BULKHEAD
-                               else QColor("#1e88e5"))
-                    p.drawRect(QRectF(x - 6, y - 6, 12, 12))
-                # el del cable, enchufado por fuera
-                cable_pn = port.mate or port.part_number
-                if used and cable_pn:
-                    c = QPointF(x + vx * 21, y + vy * 21)
-                    p.setPen(QPen(QColor("#212121"), 1.0))
-                    p.setBrush(QColor("#37474f"))
-                    # cuerpo del conector del cable (bota)
-                    if vx:
-                        p.drawRect(QRectF(x + vx * 9 - (0 if vx > 0 else 4),
-                                          y - 5, 4, 10))
-                    else:
-                        p.drawRect(QRectF(x - 5, y + vy * 9
-                                          - (0 if vy > 0 else 4), 10, 4))
-                    if is_placeholder(cable_pn):
-                        _draw_placeholder(p, c, 8.0)
-                    else:
-                        draw_face(p, c, 8.0,
-                                  face_of(find(cable_pn), cable_pn))
-            f.setPixelSize(10)
-            p.setFont(f)
-            p.setPen(QColor(PLACEHOLDER_COLOR)
-                     if port.kind != PORT_GLAND
-                     and (is_placeholder(port.part_number)
-                          or is_placeholder(port.mate))
-                     else QColor("#263238"))
             text = port.name + (f" {port.part_number}" if port.part_number
                                 else "")
-            rng = gland_range(port.part_number) if port.kind == PORT_GLAND \
-                else None
+            rng = gland_range(port.part_number) \
+                if port.kind == PORT_GLAND else None
             if rng:
                 text += f" ({rng[0]:g}–{rng[1]:g})"
-            fm = QFontMetricsF(f)
-            if vy:   # arriba / abajo: rótulo hacia adentro
-                same = [q for q in b.ports if q.side == port.side]
-                w = min(150.0, b.w / max(1, len(same)) - 4)
-                tr = QRectF(x - w / 2, y - vy * 22 - 7, w, 14)
-                p.drawText(tr, Qt.AlignCenter,
-                           fm.elidedText(text, Qt.ElideRight, w))
+            ph = port.kind != PORT_GLAND and (
+                is_placeholder(port.part_number) or is_placeholder(port.mate))
+            p.setPen(QColor(PLACEHOLDER_COLOR) if ph else ink)
+            p.save()
+            if vy:
+                ln = max(20.0, min(b.h * (0.5 if both_v else 0.8) - 8,
+                                   110.0))
+                p.translate(x, y - vy * 5)
+                p.rotate(-90)
+                rect = (QRectF(0, -6.5, ln, 13) if vy > 0
+                        else QRectF(-ln, -6.5, ln, 13))
+                al = Qt.AlignLeft if vy > 0 else Qt.AlignRight
             else:
-                w = min(150.0, b.w / 2 - 16)
-                tr = QRectF(x - vx * 13 - (w if vx > 0 else 0), y - 7, w, 14)
-                p.drawText(tr, (Qt.AlignRight if vx > 0 else Qt.AlignLeft)
-                           | Qt.AlignVCenter,
-                           fm.elidedText(text, Qt.ElideRight, w))
+                ln = max(20.0, min(b.w * (0.5 if both_h else 0.8) - 8,
+                                   130.0))
+                rect = (QRectF(x + 5, y - 6.5, ln, 13) if vx < 0
+                        else QRectF(x - 5 - ln, y - 6.5, ln, 13))
+                al = Qt.AlignLeft if vx < 0 else Qt.AlignRight
+            p.drawText(rect, al | Qt.AlignVCenter,
+                       fm.elidedText(text, Qt.ElideRight, ln))
+            p.restore()
+
+    def _paint_inline(self, p) -> None:
+        """Unión en línea: los dos conectores de los cables, enchufados de
+        frente en el centro, sin caja."""
+        b = self.obj
+        cx, cy = b.w / 2, b.h / 2
+        for port in b.ports:
+            x, y = b.port_pos(port)
+            x, y = x - b.x, y - b.y
+            vx, vy = _side_vec(port.side)
+            front = QPointF(cx, y) if vx else QPointF(x, cy)
+            cpn = _cable_pn(port)
+            draw_side(p, front, (vx, vy), self._spec(cpn), cpn,
+                      is_placeholder(cpn) or not cpn, length=_conn_len(cpn))
+        if not b.ports:
+            p.setPen(QPen(QColor("#616161"), 1.0, Qt.DashLine))
+            p.setBrush(Qt.NoBrush)
+            p.drawRoundedRect(QRectF(0, 0, b.w, b.h), 8, 8)
+        if self.isSelected():
+            p.setPen(QPen(QColor("#00b0ff"), 1.6, Qt.DashLine))
+            p.setBrush(Qt.NoBrush)
+            p.drawRoundedRect(QRectF(0, 0, b.w, b.h), 8, 8)
+        f = QFont()
+        f.setPixelSize(11)
+        _halo_text(p, QRectF(0, cy - 34, b.w, 14), Qt.AlignHCenter,
+                   b.name or b.ref, f, QColor(LABEL_COLOR), QColor(BG_COLOR))
 
     def mouseDoubleClickEvent(self, e):
         sc = self.scene()
         if isinstance(sc, SystemScene):
             sc.open_block.emit(self.obj)
         e.accept()
-
-
-def _draw_placeholder(p, c: QPointF, r: float) -> None:
-    """Conector auxiliar: cuadro naranja punteado con «?»."""
-    p.save()
-    p.setPen(QPen(QColor(PLACEHOLDER_COLOR), 1.6, Qt.DashLine))
-    p.setBrush(QColor("#fff3e0"))
-    p.drawRect(QRectF(c.x() - r, c.y() - r, 2 * r, 2 * r))
-    f = QFont()
-    f.setBold(True)
-    f.setPixelSize(int(r * 1.5))
-    p.setFont(f)
-    p.setPen(QColor(PLACEHOLDER_COLOR))
-    p.drawText(QRectF(c.x() - r, c.y() - r, 2 * r, 2 * r), Qt.AlignCenter,
-               "?")
-    p.restore()
 
 
 class LinkItem(QGraphicsItem):
@@ -317,81 +529,80 @@ class LinkItem(QGraphicsItem):
             return QRectF()
         xs = [x for x, _ in pts]
         ys = [y for _, y in pts]
-        return QRectF(min(xs) - 120, min(ys) - 30, max(xs) - min(xs) + 240,
-                      max(ys) - min(ys) + 60)
+        return QRectF(min(xs) - 200, min(ys) - 40, max(xs) - min(xs) + 400,
+                      max(ys) - min(ys) + 80)
 
     def shape(self) -> QPainterPath:
         pts = self._pts()
-        path = QPainterPath()
         if len(pts) < 2:
-            return path
-        path.moveTo(*pts[0])
-        for q in pts[1:]:
-            path.lineTo(*q)
+            return QPainterPath()
         st = QPainterPathStroker()
-        st.setWidth(10)
-        return st.createStroke(path)
+        st.setWidth(CABLE_WIDTH + 6)
+        return st.createStroke(rounded_path(pts))
 
     def paint(self, p, opt, widget=None):
         pts = self._pts()
         if len(pts) < 2:
             return
         p.setRenderHint(QPainter.Antialiasing, True)
-        path = QPainterPath()
-        path.moveTo(*pts[0])
-        for q in pts[1:]:
-            path.lineTo(*q)
+        path = rounded_path(pts)
         if self.isSelected():
-            p.setPen(QPen(QColor(0, 176, 255, 140), 9, Qt.SolidLine,
-                          Qt.RoundCap, Qt.RoundJoin))
+            p.setPen(QPen(QColor(0, 176, 255, 150), CABLE_WIDTH + 7,
+                          Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
             p.drawPath(path)
-        p.setPen(QPen(QColor("#212121"), 4.5, Qt.SolidLine, Qt.FlatCap,
-                      Qt.RoundJoin))
+        p.setPen(QPen(cable_color(self.obj), CABLE_WIDTH, Qt.SolidLine,
+                      Qt.FlatCap, Qt.RoundJoin))
+        p.setBrush(Qt.NoBrush)
         p.drawPath(path)
-        # franjas con los colores de los conductores
-        cols = self.obj.conductor_colors[:6]
-        if cols:
-            w = 3.4 / len(cols)
-            for k, code in enumerate(cols):
-                pen = QPen(QColor(wire_color_hex(code)), w * 0.8)
-                p.setPen(pen)
-                off = (k - (len(cols) - 1) / 2) * w
-                path2 = QPainterPath()
-                (x0, y0) = pts[1]
-                (x1, y1) = pts[2] if len(pts) > 2 else pts[-1]
-                if abs(y1 - y0) < 1e-6:
-                    path2.moveTo(x0, y0 + off)
-                    path2.lineTo(x1, y1 + off)
-                else:
-                    path2.moveTo(x0 + off, y0)
-                    path2.lineTo(x1 + off, y1)
-                p.drawPath(path2)
-        # rótulo en el tramo más largo
-        best = max(range(len(pts) - 1), key=lambda i: math.dist(
-            pts[i], pts[i + 1]))
-        mx = (pts[best][0] + pts[best + 1][0]) / 2
-        my = (pts[best][1] + pts[best + 1][1]) / 2
+
+    def paint_label(self, p, placed: list | None = None) -> None:
+        """Rótulo en magenta junto al tramo más largo. Lo dibuja la escena
+        por encima de todos los cables, para que ninguno lo tape."""
+        pts = self._pts()
+        if len(pts) < 2:
+            return
+        p.setRenderHint(QPainter.Antialiasing, True)
+        inner = list(range(1, len(pts) - 2)) or list(range(len(pts) - 1))
+        segs = sorted(inner, key=lambda i: -math.dist(pts[i], pts[i + 1]))
         text = self.obj.label()
         if self.obj.length_mm > 0:
-            text += f" · {self.obj.length_mm / 1000:.2f} m"
+            text += f"\n{self.obj.length_mm / 1000:.2f} m"
         f = QFont()
-        f.setPixelSize(11)
-        p.setFont(f)
-        fm = p.fontMetrics()
-        tw = fm.horizontalAdvance(text) + 10
-        r = QRectF(mx - tw / 2, my - 18, tw, 15)
-        p.setPen(QPen(QColor("#616161"), 0.8))
-        p.setBrush(QColor(255, 255, 255, 230))
-        p.drawRoundedRect(r, 3, 3)
-        p.setPen(QColor("#212121"))
-        p.drawText(r, Qt.AlignCenter, text)
+        f.setPixelSize(12)
+        fm = QFontMetricsF(f)
+        tw = max(fm.horizontalAdvance(t) for t in text.split("\n")) + 2
+        th = fm.height() * (text.count("\n") + 1)
+        gap = CABLE_WIDTH / 2 + 3
+        cands = []
+        for i in segs:
+            (x0, y0), (x1, y1) = pts[i], pts[i + 1]
+            for t in (0.5, 0.3, 0.7):
+                mx, my = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t
+                if abs(y1 - y0) < 1e-6:          # horizontal: encima/debajo
+                    cands.append((QRectF(mx - tw / 2, my - gap - th, tw, th),
+                                  Qt.AlignHCenter))
+                    cands.append((QRectF(mx - tw / 2, my + gap, tw, th),
+                                  Qt.AlignHCenter))
+                else:                            # vertical: derecha/izquierda
+                    cands.append((QRectF(mx + gap + 2, my - th / 2, tw, th),
+                                  Qt.AlignLeft))
+                    cands.append((QRectF(mx - gap - 2 - tw, my - th / 2, tw,
+                                         th), Qt.AlignRight))
+        if not cands:
+            return
+        taken = placed if placed is not None else []
+        rect, al = next((c for c in cands
+                         if not any(c[0].intersects(r) for r in taken)),
+                        cands[0])
+        taken.append(rect.adjusted(-3, -2, 3, 2))
+        _halo_text(p, rect, al, text, f, QColor(LABEL_COLOR),
+                   QColor(BG_COLOR))
 
     def mouseDoubleClickEvent(self, e):
         sc = self.scene()
         if isinstance(sc, SystemScene):
             sc.open_link.emit(self.obj)
         e.accept()
-
 
 # ===================================================================
 #  Escena
@@ -450,6 +661,25 @@ class SystemScene(QGraphicsScene):
         self._on_selection()
         self._update_rect()
 
+    def drawForeground(self, painter, rect) -> None:
+        super().drawForeground(painter, rect)
+        # todos los rótulos, en orden fijo, sin pisarse entre ellos ni
+        # quedar encima de un cable o de un bloque
+        placed: list = [QRectF(b.x, b.y, b.w, b.h)
+                        for b in self.design.blocks]
+        hw = CABLE_WIDTH / 2
+        for ln in self.design.links:
+            pts = link_path(self.design, ln)
+            for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+                placed.append(QRectF(min(x0, x1) - hw, min(y0, y1) - hw,
+                                     abs(x1 - x0) + 2 * hw,
+                                     abs(y1 - y0) + 2 * hw))
+        for it in self._items.values():
+            if isinstance(it, LinkItem):
+                painter.save()
+                it.paint_label(painter, placed)
+                painter.restore()
+
     def _update_rect(self) -> None:
         r = self.itemsBoundingRect()
         if r.isNull():
@@ -497,8 +727,14 @@ class SystemScene(QGraphicsScene):
         hit = max(PORT_HIT, 12.0 / max(scale, 0.05))
         for b in self.design.blocks:
             for p in b.ports:
-                x, y = b.port_pos(p)
-                d = math.hypot(pos.x() - x, pos.y() - y)
+                # todo el cuerpo de los conectores sirve para agarrarlo
+                x, y = port_anchor(b, p)
+                v = _side_vec(p.side)
+                reach = max(0.0, port_stub(b, p) - 12.0)
+                t = max(0.0, min(reach, (pos.x() - x) * v[0]
+                                 + (pos.y() - y) * v[1]))
+                d = math.hypot(pos.x() - (x + v[0] * t),
+                               pos.y() - (y + v[1] * t))
                 if d <= hit and (best is None or d < best[0]):
                     best = (d, b, p)
         return (best[1], best[2]) if best else (None, None)
@@ -633,7 +869,7 @@ class SystemView(QGraphicsView):
         self.setRenderHint(QPainter.Antialiasing, True)
         self.setDragMode(QGraphicsView.RubberBandDrag)
         self.setTransformationAnchor(QGraphicsView.AnchorUnderMouse)
-        self.setBackgroundBrush(QBrush(QColor("#eceff1")))
+        self.setBackgroundBrush(QBrush(QColor(BG_COLOR)))
         self._pan = None
 
     part_dropped = Signal(str, QPointF)          # pieza de la librería
