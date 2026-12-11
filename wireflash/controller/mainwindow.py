@@ -58,7 +58,6 @@ from ..model.install import PadRef
 from ..view.dialogs import (
     AssemblyBlockDialog,
     FieldTemplatesDialog,
-    PdfExportDialog,
     PreferencesDialog,
     ProjectInfoDialog,
     TextNoteDialog,
@@ -84,6 +83,7 @@ from ..model import (
 from ..model.harness import WIRE_COLOR_CODES
 from ..model.configs import display_name
 from ..model.history import SnapshotHistory
+from .export_actions import ExportActionsMixin
 from .library_actions import LibraryActionsMixin
 from .modes import Mode, ModeWidget
 from ..model.revisions import current as revision_current
@@ -304,7 +304,7 @@ class PartTree(QTreeWidget):
         drag.exec(Qt.CopyAction)
 
 
-class MainWindow(LibraryActionsMixin, QMainWindow):
+class MainWindow(LibraryActionsMixin, ExportActionsMixin, QMainWindow):
     def __init__(self) -> None:
         super().__init__()
         self.setWindowTitle(self.tr("WireFlash — local harness editor"))
@@ -2847,127 +2847,6 @@ class MainWindow(LibraryActionsMixin, QMainWindow):
         self.scene.update()          # los cajetines releen sus columnas
         self.show_properties(None)   # fuerza re-selección para ver los campos
 
-    def _export(self, func, default_name):
-        path, _ = QFileDialog.getSaveFileName(self, self.tr("Export CSV"),
-                                              f"{default_name}.csv", "CSV (*.csv)")
-        if path:
-            with open(path, "w", encoding="utf-8", newline="") as f:
-                f.write(func(self.harness))
-            self.statusBar().showMessage(
-                self.tr("Exported to {0}").format(path), 4000)
-
-    def export_project_pdf(self):
-        self._do_pdf(self.project.assemblies, f"{self.project.name}.pdf")
-
-    def export_assembly_pdf(self):
-        self._do_pdf([self.harness], f"{self.harness.name}.pdf")
-
-    def export_assembly_svg(self):
-        self._do_svg([self.harness], f"{self.harness.name}.svg")
-
-    def export_project_svg(self):
-        self._do_svg(self.project.assemblies, f"{self.project.name}.svg")
-
-    def _do_svg(self, harnesses, suggested_name):
-        """Exporta las mismas hojas que el PDF pero en SVG (si hay varias
-        hojas se generan archivos numerados)."""
-        res = self._pdf_options()
-        if not res:
-            return
-        o, template = res
-        path, _ = QFileDialog.getSaveFileName(
-            self, self.tr("Export to SVG"), suggested_name,
-            self.tr("SVG (*.svg)"))
-        if not path:
-            return
-        try:
-            files = pdfexport.export_svg(
-                harnesses, path, self._pdf_fields_base(),
-                page_name=o["page_name"], landscape=o["landscape"],
-                template=template, **self._pdf_text_opts())
-        except Exception as exc:
-            QMessageBox.critical(self, self.tr("Error"),
-                                 self.tr("Could not export the SVG:\n{0}")
-                                 .format(exc))
-            return
-        self.statusBar().showMessage(
-            self.tr("SVG exported ({0} sheet/s): {1}")
-            .format(len(files), files[0]), 6000)
-
-    def _pdf_fields_base(self) -> dict:
-        return {"project": self.project.name, "author": self.project.author,
-                "version": self.project.version, "logo": self.project.logo}
-
-    def _pdf_text_opts(self) -> dict:
-        """Opciones de impresión configurables: tamaños de texto y qué hojas
-        se incluyen (BOM inicial / tabla de corte). Las usan el PDF, el SVG
-        y las dos vistas previas."""
-        return {
-            "bom_pt": theme.saved_pdf_bom_pt(),
-            "title_scale": theme.saved_pdf_title_pct() / 100.0,
-            "diagram_scale": theme.saved_pdf_diagram_pct() / 100.0,
-            "include_bom": theme.saved_pdf_include_bom(),
-            "include_cut": theme.saved_pdf_include_cut(),
-            "include_build": theme.saved_pdf_include_build(),
-            "include_crimp": theme.saved_pdf_include_crimp(),
-        }
-
-    def _pdf_options(self):
-        """Muestra el diálogo de opciones (tamaño/orientación/plantilla) y
-        devuelve ``(opciones, template)`` o ``None`` si se cancela."""
-        opt = PdfExportDialog(self, page_name=self.page_name,
-                              landscape=self.landscape)
-        if not opt.exec():
-            return None
-        o = opt.result_options()
-        if o["svg_path"]:
-            try:
-                template = FrameTemplate.from_svg(o["svg_path"])
-            except Exception as exc:
-                QMessageBox.critical(self, self.tr("Error"),
-                                     self.tr("Could not read the SVG "
-                                             "template:\n{0}").format(exc))
-                return None
-        else:
-            template = FrameTemplate.generic(self.project.logo)
-        return o, template
-
-    def _do_pdf(self, harnesses, suggested_name):
-        # el PDF hereda el tamaño/orientación de hoja configurados
-        res = self._pdf_options()
-        if not res:
-            return
-        o, template = res
-        path, _ = QFileDialog.getSaveFileName(
-            self, self.tr("Export to PDF"), suggested_name,
-            self.tr("PDF (*.pdf)"))
-        if not path:
-            return
-        try:
-            pdfexport.export_pdf(
-                harnesses, path, self._pdf_fields_base(),
-                page_name=o["page_name"], landscape=o["landscape"],
-                template=template, **self._pdf_text_opts())
-        except Exception as exc:
-            QMessageBox.critical(
-                self, self.tr("Error"),
-                self.tr("Could not export the PDF:\n{0}").format(exc))
-            return
-        self.statusBar().showMessage(
-            self.tr("PDF exported ({0} assembly/ies): {1}")
-            .format(len(harnesses), path), 6000)
-
-    # ----- manual de instalación (modo Instalación) -------------------
-    def _install_panels(self):
-        panels = [p for p in self.project.panels
-                  if p.devices or p.wires or p.cables]
-        if not panels:
-            QMessageBox.information(
-                self, self.tr("Installation manual"),
-                self.tr("The project has no panel with devices or wiring "
-                        "yet. Create one in Installation mode (F6)."))
-        return panels
-
     # ----- terminales / DRC ---------------------------------------------
     def _all_terminals(self) -> list:
         seen, out = set(), []
@@ -3136,77 +3015,6 @@ class MainWindow(LibraryActionsMixin, QMainWindow):
             return
         self.edit_library_component(lib, part)
         self.install_widget.sync_all_from_libraries()
-
-    def _do_install(self, kind: str) -> None:
-        """Manual de fabricación de las planchas: vista general + BOM y una
-        hoja por paso de cableado (PDF, SVG o vista previa)."""
-        panels = self._install_panels()
-        if not panels:
-            return
-        if kind != "preview" and not self._drc_gate(panels):
-            return
-        res = self._pdf_options()
-        if not res:
-            return
-        o, template = res
-        kw = dict(page_name=o["page_name"], landscape=o["landscape"],
-                  template=template, **self._pdf_text_opts())
-        kw["term_wires"] = lambda pn: (self._terminal_spec(pn).wires
-                                       if self._terminal_spec(pn) else 1)
-        try:
-            if kind == "preview":
-                pdfexport.preview_install_pdf(self, panels,
-                                              self._pdf_fields_base(), **kw)
-                return
-            ext = ".pdf" if kind == "pdf" else ".svg"
-            flt = self.tr("PDF (*.pdf)") if kind == "pdf" else \
-                self.tr("SVG (*.svg)")
-            path, _ = QFileDialog.getSaveFileName(
-                self, self.tr("Export installation manual"),
-                f"{self.project.name} - {self.tr('installation')}{ext}", flt)
-            if not path:
-                return
-            if kind == "pdf":
-                pdfexport.export_install_pdf(panels, path,
-                                             self._pdf_fields_base(), **kw)
-                msg = path
-            else:
-                files = pdfexport.export_install_svg(
-                    panels, path, self._pdf_fields_base(), **kw)
-                msg = self.tr("{0} sheet/s: {1}").format(len(files), files[0])
-        except Exception as exc:
-            QMessageBox.critical(self, self.tr("Error"),
-                                 self.tr("Could not export the installation "
-                                         "manual:\n{0}").format(exc))
-            return
-        self.statusBar().showMessage(
-            self.tr("Installation manual exported: {0}").format(msg), 6000)
-
-    def preview_install_manual(self) -> None:
-        self._do_install("preview")
-
-    def export_install_pdf(self) -> None:
-        self._do_install("pdf")
-
-    def export_install_svg(self) -> None:
-        self._do_install("svg")
-
-    def preview_assembly_pdf(self):
-        """Vista previa de impresión del ensamblaje activo (mismas páginas que
-        el PDF). Desde el diálogo se puede imprimir o guardar como PDF."""
-        res = self._pdf_options()
-        if not res:
-            return
-        o, template = res
-        try:
-            pdfexport.preview_pdf(
-                self, [self.harness], self._pdf_fields_base(),
-                page_name=o["page_name"], landscape=o["landscape"],
-                template=template, **self._pdf_text_opts())
-        except Exception as exc:
-            QMessageBox.critical(self, self.tr("Error"),
-                                 self.tr("Could not generate the "
-                                         "preview:\n{0}").format(exc))
 
     # ----- configuraciones del ensamblaje ------------------------------
     def _diagram_selected_ids(self) -> list:

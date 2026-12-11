@@ -2769,6 +2769,11 @@ Guarda uno con clic derecho ▸ «Guardar en librería de ensamblajes».</transl
         <translation>Ensamblaje:</translation>
     </message>
     <message>
+        <location filename="../wireflash/controller/export_actions.py" line="61"/>
+        <location filename="../wireflash/controller/export_actions.py" line="99"/>
+        <location filename="../wireflash/controller/export_actions.py" line="125"/>
+        <location filename="../wireflash/controller/export_actions.py" line="181"/>
+        <location filename="../wireflash/controller/export_actions.py" line="210"/>
         <location filename="../wireflash/controller/library_actions.py" line="198"/>
         <location filename="../wireflash/controller/library_actions.py" line="463"/>
         <location filename="../wireflash/controller/mainwindow.py" line="729"/>
@@ -2777,11 +2782,6 @@ Guarda uno con clic derecho ▸ «Guardar en librería de ensamblajes».</transl
         <location filename="../wireflash/controller/mainwindow.py" line="2575"/>
         <location filename="../wireflash/controller/mainwindow.py" line="2604"/>
         <location filename="../wireflash/controller/mainwindow.py" line="2696"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="2889"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="2927"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="2953"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="3178"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="3207"/>
         <source>Error</source>
         <translation>Error</translation>
     </message>
@@ -2883,15 +2883,15 @@ Guarda uno con clic derecho ▸ «Guardar en librería de ensamblajes».</transl
         <translation>Guardar PDF</translation>
     </message>
     <message>
+        <location filename="../wireflash/controller/export_actions.py" line="115"/>
+        <location filename="../wireflash/controller/export_actions.py" line="165"/>
         <location filename="../wireflash/controller/mainwindow.py" line="925"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="2943"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="3162"/>
         <source>PDF (*.pdf)</source>
         <translation>PDF (*.pdf)</translation>
     </message>
     <message>
+        <location filename="../wireflash/controller/export_actions.py" line="126"/>
         <location filename="../wireflash/controller/mainwindow.py" line="937"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="2954"/>
         <source>Could not export the PDF:
 {0}</source>
         <translation>No se pudo exportar el PDF:
@@ -3292,8 +3292,8 @@ Guarda uno con clic derecho ▸ «Guardar en librería de ensamblajes».</transl
         <translation>Exportar ensamblaje a SVG</translation>
     </message>
     <message>
+        <location filename="../wireflash/controller/export_actions.py" line="138"/>
         <location filename="../wireflash/controller/mainwindow.py" line="1223"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="2966"/>
         <source>Installation manual</source>
         <translation>Manual de instalación</translation>
     </message>
@@ -3593,17 +3593,17 @@ Guarda uno con clic derecho ▸ «Guardar en librería de ensamblajes».</transl
         <translation>Carpeta de la librería (cualquier ubicación)</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="3228"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="3036"/>
         <source>Only connectors can be replaced</source>
         <translation>Solo se pueden reemplazar conectores</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="3231"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="3039"/>
         <source>{0} is not in the libraries</source>
         <translation>{0} no está en las librerías</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="3234"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="3042"/>
         <source>{0} has {1} pins and {2} has {3}: use a connector with the same pins</source>
         <translation>{0} tiene {1} pines y {2} tiene {3}: usa un conector con los mismos pines</translation>
     </message>
@@ -4476,109 +4476,109 @@ Do you want to recover that progress?</source>
         <translation>Pegado: {0} elemento(s)</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2851"/>
+        <location filename="../wireflash/controller/export_actions.py" line="23"/>
         <source>Export CSV</source>
         <translation>Exportar CSV</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2857"/>
+        <location filename="../wireflash/controller/export_actions.py" line="29"/>
         <source>Exported to {0}</source>
         <translation>Exportado a {0}</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2879"/>
+        <location filename="../wireflash/controller/export_actions.py" line="51"/>
         <source>Export to SVG</source>
         <translation>Exportar a SVG</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2880"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="3163"/>
+        <location filename="../wireflash/controller/export_actions.py" line="52"/>
+        <location filename="../wireflash/controller/export_actions.py" line="166"/>
         <source>SVG (*.svg)</source>
         <translation>SVG (*.svg)</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2890"/>
+        <location filename="../wireflash/controller/export_actions.py" line="62"/>
         <source>Could not export the SVG:
 {0}</source>
         <translation>No se pudo exportar el SVG:
 {0}</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2894"/>
+        <location filename="../wireflash/controller/export_actions.py" line="66"/>
         <source>SVG exported ({0} sheet/s): {1}</source>
         <translation>SVG exportado ({0} hoja/s): {1}</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2928"/>
+        <location filename="../wireflash/controller/export_actions.py" line="100"/>
         <source>Could not read the SVG template:
 {0}</source>
         <translation>No se pudo leer la plantilla SVG:
 {0}</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2942"/>
+        <location filename="../wireflash/controller/export_actions.py" line="114"/>
         <source>Export to PDF</source>
         <translation>Exportar a PDF</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2957"/>
+        <location filename="../wireflash/controller/export_actions.py" line="129"/>
         <source>PDF exported ({0} assembly/ies): {1}</source>
         <translation>PDF exportado ({0} ensamblaje/s): {1}</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2967"/>
+        <location filename="../wireflash/controller/export_actions.py" line="139"/>
         <source>The project has no panel with devices or wiring yet. Create one in Installation mode (F6).</source>
         <translation>El proyecto aún no tiene una plancha con equipos o cableado. Crea una en el modo Instalación (F6).</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="3115"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2994"/>
         <source>Design Rules Checker</source>
         <translation>Verificador de reglas (DRC)</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="3116"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2995"/>
         <source>The DRC found {0} error(s) in the panels:</source>
         <translation>El DRC encontró {0} error(es) en las planchas:</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="3119"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2998"/>
         <source>Open DRC</source>
         <translation>Abrir DRC</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="3120"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2999"/>
         <source>Export anyway</source>
         <translation>Exportar de todos modos</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="3135"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="3014"/>
         <source>{0} is not in the loaded libraries</source>
         <translation>{0} no está en las librerías cargadas</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="3165"/>
+        <location filename="../wireflash/controller/export_actions.py" line="168"/>
         <source>Export installation manual</source>
         <translation>Exportar manual de instalación</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="3176"/>
+        <location filename="../wireflash/controller/export_actions.py" line="179"/>
         <source>{0} sheet/s: {1}</source>
         <translation>{0} hoja/s: {1}</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="3179"/>
+        <location filename="../wireflash/controller/export_actions.py" line="182"/>
         <source>Could not export the installation manual:
 {0}</source>
         <translation>No se pudo exportar el manual de instalación:
 {0}</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="3183"/>
+        <location filename="../wireflash/controller/export_actions.py" line="186"/>
         <source>Installation manual exported: {0}</source>
         <translation>Manual de instalación exportado: {0}</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="3208"/>
+        <location filename="../wireflash/controller/export_actions.py" line="211"/>
         <source>Could not generate the preview:
 {0}</source>
         <translation>No se pudo previsualizar:
