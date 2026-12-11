@@ -83,11 +83,17 @@ def _bom_doc(h, content: QRectF, rows, title: str, pt: int = 9) -> QTextDocument
 
 
 def _draw_doc_page(painter, doc, content: QRectF, page_index: int) -> None:
+    """Pinta la página ``page_index`` de ``doc`` en ``content``. El documento
+    se maqueta en unidades de ``_layout_scale`` (su ancho de página dice la
+    escala): así el texto sale a su tamaño real en puntos a cualquier dpi."""
+    ps = doc.pageSize()
+    k = content.width() / ps.width() if ps.width() > 0 else 1.0
     painter.save()
     painter.translate(content.x(), content.y())
-    painter.setClipRect(QRectF(0, 0, content.width(), content.height()))
-    painter.translate(0, -page_index * content.height())
-    doc.drawContents(painter)
+    painter.scale(k, k)
+    painter.translate(0, -page_index * ps.height())
+    doc.drawContents(painter, QRectF(0, page_index * ps.height(),
+                                     ps.width(), ps.height()))
     painter.restore()
 
 
@@ -209,15 +215,18 @@ def _page_descriptors(assemblies, content: QRectF, bom_pt: int,
     ▸ Impresión y exportación. ``extra`` distingue por su primer elemento:
     ("build", hoja, rect_tabla, alto_gráfico) u ("crimp", hoja)."""
     descriptors: list[tuple] = []
+    # las tablas se maquetan a escala de texto (ver ``_draw_doc_page``)
+    k = _layout_scale(dpi)
+    layout = QRectF(0, 0, content.width() / k, content.height() / k)
     for h in assemblies:
         if include_bom:
-            compras = _bom_doc(h, content, reports.purchase_bom(h),
+            compras = _bom_doc(h, layout, reports.purchase_bom(h),
                                _tr("Bill of materials — Purchasing (totals)"),
                                bom_pt)
             for pi in range(max(1, compras.pageCount())):
                 descriptors.append((h.name, compras, pi, None, None))
         if include_cut:
-            corte = _cut_doc(h, content, bom_pt)
+            corte = _cut_doc(h, layout, bom_pt)
             for pi in range(max(1, corte.pageCount())):
                 descriptors.append((h.name, corte, pi, None, None))
         descriptors.append((h.name, None, 0, h, None))
@@ -228,7 +237,9 @@ def _page_descriptors(assemblies, content: QRectF, bom_pt: int,
                 g_h = buildsheet.graphic_px_height(sheet, content.height(), dpi)
                 lower = QRectF(content.x(), content.y() + g_h,
                                content.width(), content.height() - g_h)
-                doc = buildsheet.table_doc(sheet, lower, bom_pt)
+                doc = buildsheet.table_doc(
+                    sheet, QRectF(0, 0, lower.width() / k,
+                                  lower.height() / k), bom_pt)
                 for pi in range(max(1, doc.pageCount())):
                     descriptors.append(
                         (h.name, doc, pi, None, ("build", sheet, lower, g_h)))

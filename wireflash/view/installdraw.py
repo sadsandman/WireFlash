@@ -290,8 +290,20 @@ def paint_device(p: QPainter, dev: PanelDevice, *, selected: bool = False,
         p.setBrush(QColor("#f5f5f5"))
         p.drawRoundedRect(body, 2.5, 2.5)
         # franja central con el color del componente (como el frente de un
-        # equipo de riel)
-        band = QRectF(1.5, h * 0.30, w - 3, h * 0.40)
+        # equipo de riel); si hay tomas, la franja no pasa por debajo de
+        # ellas (queda en el tramo libre más alto)
+        y0, y1 = h * 0.30, h * 0.70
+        ys = [fp.pads[q][1] for pins in fp.sockets.values() for q in pins
+              if q in fp.pads]
+        if ys:
+            s0 = min(ys) - SOCKET_H / 2 - 3.0
+            s1 = max(ys) + SOCKET_H / 2 + 3.0
+            if s0 < y1 and s1 > y0:
+                if s0 - y0 >= y1 - s1:
+                    y1 = s0
+                else:
+                    y0 = s1
+        band = QRectF(1.5, y0, w - 3, max(0.0, y1 - y0))
         p.setPen(Qt.NoPen)
         p.setBrush(base)
         p.drawRoundedRect(band, 1.5, 1.5)
@@ -300,12 +312,24 @@ def paint_device(p: QPainter, dev: PanelDevice, *, selected: bool = False,
     # tomas de latiguillo (RJ45…): se dibuja la boca, no cada pin
     used_pins = used_pins or set()
     in_socket = set()
+    locs = {name: dev.socket_local(name) for name in dev.footprint.sockets}
+    pts = [q for q in locs.values() if q is not None]
+    # tomas apiladas (switch): el nombre al costado, si no lo tapa la de
+    # abajo
+    stacked = any(abs(a[0] - b[0]) < SOCKET_W and
+                  0 < abs(a[1] - b[1]) < SOCKET_H + 5.0
+                  for i, a in enumerate(pts) for b in pts[i + 1:])
+    bw0 = dev.size()[0]
     for name, spins in dev.footprint.sockets.items():
         in_socket.update(spins)
-        loc = dev.socket_local(name)
+        loc = locs[name]
         if loc is not None:
+            side = 0
+            if stacked:
+                side = 1 if loc[0] <= bw0 / 2 else -1
             paint_socket(p, QPointF(*loc), name,
-                         any(x in used_pins for x in spins), labels)
+                         any(x in used_pins for x in spins), labels,
+                         side=side)
     # bornes (en coordenadas ya rotadas)
     for pin in dev.pins:
         if pin in in_socket:
@@ -343,9 +367,10 @@ SOCKET_W, SOCKET_H = 11.5, 9.5     # boca RJ45 vista de frente (mm)
 
 
 def paint_socket(p: QPainter, c: QPointF, name: str, used: bool,
-                 labels: bool = True) -> None:
+                 labels: bool = True, side: int = 0) -> None:
     """Boca RJ45 de frente: carcasa con la ranura de la traba, contactos
-    dorados y los dos LED; verde si tiene latiguillo."""
+    dorados y los dos LED; verde si tiene latiguillo. ``side``: el nombre
+    debajo (0), a la derecha (1) o a la izquierda (-1)."""
     r = QRectF(c.x() - SOCKET_W / 2, c.y() - SOCKET_H / 2, SOCKET_W,
                SOCKET_H)
     p.save()
@@ -367,9 +392,16 @@ def paint_socket(p: QPainter, c: QPointF, name: str, used: bool,
         p.drawRect(QRectF(r.left() + 0.4 + k * (SOCKET_W - 2.4), r.top()
                           - 1.4, 1.6, 1.0))
     if labels:
-        _small_text(p, QPointF(c.x(), r.bottom() + 0.4), name, 2.4,
-                    QColor("#2e7d32") if used else QColor("#37474f"),
-                    Qt.AlignHCenter | Qt.AlignTop)
+        ink = QColor("#2e7d32") if used else QColor("#37474f")
+        if side > 0:
+            _small_text(p, QPointF(r.right() + 0.8, c.y()), name, 2.4, ink,
+                        Qt.AlignLeft | Qt.AlignVCenter)
+        elif side < 0:
+            _small_text(p, QPointF(r.left() - 0.8, c.y()), name, 2.4, ink,
+                        Qt.AlignRight | Qt.AlignVCenter)
+        else:
+            _small_text(p, QPointF(c.x(), r.bottom() + 0.4), name, 2.4,
+                        ink, Qt.AlignHCenter | Qt.AlignTop)
     p.restore()
 
 
@@ -402,9 +434,16 @@ def _paint_ref(p: QPainter, ref: str, bw: float, bh: float,
     f = QFont()
     f.setBold(True)
     f.setPointSizeF(max(0.5, ref_mm))
-    tw = QFontMetricsF(f).horizontalAdvance(ref)
-    if tw <= bw * 1.05:
-        _small_text(p, QPointF(bw / 2, bh / 2), ref, ref_mm,
+    fm = QFontMetricsF(f)
+    tw = fm.horizontalAdvance(ref)
+    # horizontal solo con margen a los lados: en equipos angostos y
+    # pegados (bornas) las etiquetas se juntarían en una sola
+    if tw <= bw * 0.82 or bh < bw * 1.6:
+        size = min(ref_mm, ref_mm * bw * 0.82 / tw)
+        if fm.height() > bh * 0.42:          # equipo bajo: no tapar bornes
+            size = min(size, ref_mm * bh * 0.42 / fm.height())
+        size = max(1.2, size)
+        _small_text(p, QPointF(bw / 2, bh / 2), ref, size,
                     QColor("#263238"), Qt.AlignCenter, bold=True, halo=True)
         return
     size = ref_mm

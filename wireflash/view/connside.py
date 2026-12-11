@@ -117,7 +117,8 @@ def short_label(spec: FaceSpec, pn: str) -> str:
         amp = next((t for t in u.split("-") if t.endswith("A")), "")
         return f"CEE {amp}".strip()
     if fam == "han":
-        m = re.search(r"han\s*(\d+\s*[a-z]+)", spec.description or "", re.I)
+        m = re.search(r"han\s*(\d+\s*[a-z]+)",
+                      f"{spec.category or ''} {spec.description or ''}", re.I)
         size = m.group(1).replace(" ", "").upper() if m else str(n)
         return f"Han {size}{gs}"
     if fam == "xlr":
@@ -523,7 +524,7 @@ def _deutsch(p, spec, L, h, role):
                   (L * 0.74, -h / 2 - 3.2), (L * 0.76, -h / 2)])
         _band(p, L * 0.84, L * 0.16, h * 0.8, dark, 0.6)    # sello
         _ribs_x(p, L * 0.84, L, h * 0.8, "#4a4c48", 1.1)
-        return QColor("#ffffff"), 1.8, L * 0.82, h * 0.62
+        return QColor("#262826"), 2.6, L * 0.8, h * 0.42
     shroud = L * 0.5
     flange = role == DEVICE
     end = L - (3.0 if flange else 0.0)
@@ -537,7 +538,7 @@ def _deutsch(p, spec, L, h, role):
               (L * 0.24, -h * 0.57 - 1.8), (L * 0.24, -h * 0.57)])  # rampa
     if flange:
         _band(p, L - 3, 3, h * 1.6, body, 0.5)
-    return QColor("#ffffff"), 1.0, shroud - 0.5, h * 0.7
+    return QColor("#262826"), 1.5, shroud - 1.0, h * 0.46
 
 
 def _hd(p, spec, L, h, role):
@@ -1179,18 +1180,22 @@ def draw_gland_side(p: QPainter, base: QPointF, d: tuple[float, float],
     if text:
         ang = _angle(d)
         vertical = abs(math.sin(math.radians(ang))) > 0.5
-        avail = (h if vertical else L) * 0.95
+        avail = (h if vertical else L) * 0.8
         ref = _font(20, True)
         fm = QFontMetricsF(ref)
         w = fm.horizontalAdvance(text)
         k = min(avail / max(w, 1.0), 9.0 / 20.0)
-        p.translate(L / 2, 0)
-        p.rotate(-ang)
-        p.scale(k, k)
-        p.setFont(ref)
-        p.setPen(QColor("#3c3c3a"))
-        p.drawText(QRectF(-w / 2 - 2, -fm.height() / 2, w + 4, fm.height()),
-                   Qt.AlignCenter, text)
+        raw.translate(L / 2, 0)
+        raw.rotate(-ang)
+        raw.scale(k, k)
+        box = QRectF(-w / 2 - 3, -fm.height() / 2, w + 6, fm.height())
+        # placa lisa bajo el texto: sobre las estrías no se lee
+        raw.setPen(Qt.NoPen)
+        raw.setBrush(QColor(255, 255, 255, 215))
+        raw.drawRoundedRect(box, 3, 3)
+        raw.setFont(ref)
+        raw.setPen(QColor("#2e2e2c"))
+        raw.drawText(box, Qt.AlignCenter, text)
     p.restore()
     return L
 

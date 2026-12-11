@@ -590,8 +590,13 @@ class CableItem(_NodeMixin, QGraphicsObject):
             chip = QRectF(w - 6 - code_w, y + 3, code_w, PIN_H - 6)
             # franja de color del conductor, del numero hasta el chip
             strip_x0, strip_x1 = 20.0, chip.left() - 6
-            fill_rect(p, QRectF(strip_x0, cy - 2, strip_x1 - strip_x0, 4),
-                      code)
+            strip = QRectF(strip_x0, cy - 2, strip_x1 - strip_x0, 4)
+            fill_rect(p, strip, code)
+            # los hilos claros (blanco) llevan contorno: sin él no se ven
+            light = col.lightnessF() > 0.8
+            if light:
+                p.setBrush(Qt.NoBrush); p.setPen(QPen(_c("outline"), 0.8))
+                p.drawRect(strip)
             # swatch centrado en la franja
             cx = (strip_x0 + strip_x1) / 2
             sw = QRectF(cx - 9, y + 4, 18, PIN_H - 8)
@@ -603,7 +608,8 @@ class CableItem(_NodeMixin, QGraphicsObject):
             p.drawText(QRectF(2, y, 16, PIN_H),
                        Qt.AlignVCenter | Qt.AlignHCenter, str(i + 1))
             # chip del codigo: fondo de la caja + borde en el color del hilo
-            p.setBrush(QBrush(bg)); p.setPen(QPen(col, 1.2))
+            p.setBrush(QBrush(bg))
+            p.setPen(QPen(_c("outline") if light else col, 1.2))
             p.drawRoundedRect(chip, 4, 4)
             p.setPen(_c("text"))
             p.drawText(chip, Qt.AlignCenter, code)
