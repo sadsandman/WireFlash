@@ -2376,6 +2376,8 @@ class MainWindow(QMainWindow):
         form.addRow(self.tr("Part number"), QLabel(c.part_number or "—"))
         form.addRow(self.tr("Manufacturer"), QLabel(c.manufacturer or "—"))
         form.addRow(self.tr("Description"), QLabel(c.description or "—"))
+        if c.location:
+            form.addRow(self.tr("Goes on"), QLabel(c.location))
         side = QComboBox()
         for label, val in SIDE_LABELS:
             side.addItem(self.tr(label), val)

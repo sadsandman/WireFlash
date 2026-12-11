@@ -23,8 +23,9 @@ import math
 import re
 
 from PySide6.QtCore import QPointF, QRectF, Qt
-from PySide6.QtGui import (QColor, QFont, QFontMetricsF, QPainter,
-                           QPainterPath, QPen, QPixmap)
+from PySide6.QtGui import (QBrush, QColor, QFont, QFontMetricsF,
+                           QLinearGradient, QPainter, QPainterPath, QPen,
+                           QPixmap)
 
 from .connface import CIRCULAR, FEMALE, MALE, FaceSpec
 
@@ -89,6 +90,8 @@ _SHORT_CAT = {"mini-fit jr.": "MF", "micro-fit 3.0": "μF", "kk 254": "KK",
 def short_label(spec: FaceSpec, pn: str) -> str:
     """Rótulo corto del cuerpo: D3-M, Han 6E-F, XLR3-M, MF 4, M12-8F…"""
     u = (pn or "").upper()
+    if u.startswith("PNL-"):            # conector de panel: misma familia
+        u = u[4:]
     g = {MALE: "M", FEMALE: "F"}.get(spec.gender, "")
     gs = f"-{g}" if g else ""
     fam = family(spec, pn)
@@ -228,6 +231,60 @@ def _boot(p: QPainter, x0: float, x1: float, h0: float, h1: float,
 
 def _light(c: QColor) -> QColor:
     return QColor("#ffffff") if c.lightness() < 150 else QColor("#212121")
+
+
+class _Shaded:
+    """Pintor que da volumen: cada relleno liso se vuelve un degradado
+    transversal al eje del conector (brillo arriba, sombra abajo), como
+    se ve una pieza cilíndrica iluminada. El dibujo de cada familia no
+    cambia; solo se reemplaza el relleno."""
+
+    def __init__(self, p: QPainter, h: float) -> None:
+        self._p = p
+        self._h = max(h, 1.0)
+
+    def __getattr__(self, name):
+        return getattr(self._p, name)
+
+    def setBrush(self, b) -> None:
+        if isinstance(b, (QColor, str)) or (
+                isinstance(b, QBrush) and b.style() == Qt.SolidPattern):
+            self._p.setBrush(shade_brush(QColor(b) if not isinstance(
+                b, QBrush) else b.color(), self._h))
+        else:
+            self._p.setBrush(b)
+
+
+def _mix(a: QColor, b: QColor, t: float) -> QColor:
+    return QColor(round(a.red() + (b.red() - a.red()) * t),
+                  round(a.green() + (b.green() - a.green()) * t),
+                  round(a.blue() + (b.blue() - a.blue()) * t), a.alpha())
+
+
+def shade_brush(c: QColor, h: float) -> QBrush:
+    """Degradado de cilindro para el color ``c`` en un cuerpo de alto ``h``
+    centrado en y = 0: reflejo claro arriba y sombra abajo (también se lee
+    en los cuerpos negros)."""
+    white, black = QColor("#ffffff"), QColor("#000000")
+    span = h * 0.75
+    g = QLinearGradient(QPointF(0, -span), QPointF(0, span))
+    g.setColorAt(0.0, _mix(c, black, 0.3))
+    g.setColorAt(0.2, _mix(c, white, 0.5))
+    g.setColorAt(0.34, _mix(c, white, 0.12))
+    g.setColorAt(0.6, c)
+    g.setColorAt(0.85, _mix(c, black, 0.3))
+    g.setColorAt(1.0, _mix(c, black, 0.55))
+    return QBrush(g)
+
+
+def draw_cable_stub(p: QPainter, x0: float, x1: float, thick: float,
+                    color="#555555") -> None:
+    """Trozo de cable con volumen, de x0 a x1 sobre el eje."""
+    p.save()
+    p.setPen(Qt.NoPen)
+    p.setBrush(shade_brush(QColor(color), thick * 1.3))
+    p.drawRect(QRectF(min(x0, x1), -thick / 2, abs(x1 - x0), thick))
+    p.restore()
 
 
 # ---------------------------------------------------------------- familias
@@ -621,7 +678,7 @@ def draw_side(p: QPainter, front: QPointF, d: tuple[float, float],
         label = "?" if text is None else text
     else:
         fn = _DRAW.get(family(spec, pn), _generic)
-        fg, a, b, hh = fn(p, spec, L, h, role)
+        fg, a, b, hh = fn(_Shaded(p, h), spec, L, h, role)
         label = short_label(spec, pn) if text is None else text
     _fit_text(p, a, b, hh, label, fg, placeholder, _angle(d))
     p.restore()
@@ -673,8 +730,7 @@ def side_pixmap(spec: FaceSpec | None, pn: str, w: int = 48, h: int = 22,
     k = min((w - 2) / (L + tail), (h - 2) / (hh + 6))
     p.translate(1, h / 2)
     p.scale(k, k)
-    p.setPen(QPen(QColor("#555555"), 4))
-    p.drawLine(QPointF(L - 1, 0), QPointF(L + tail, 0))
+    draw_cable_stub(p, L - 1, L + tail, 4)
     draw_side(p, QPointF(0, 0), (1.0, 0.0), spec, pn, placeholder)
     p.end()
     return pm
@@ -705,9 +761,8 @@ def mated_pixmap(dev_spec: FaceSpec | None, dev_pn: str,
     tall = max(hd, hc) * 1.5 + 4
     p.drawRoundedRect(QRectF(0, -tall / 2, 6, tall), 1.5, 1.5)
     if cab_pn:
-        p.setPen(QPen(QColor("#6b6b6b"), 6))
-        p.drawLine(QPointF(6 + ld + lc - 1, 0),
-                   QPointF(6 + ld + lc + tail, 0))
+        draw_cable_stub(p, 6 + ld + lc - 1, 6 + ld + lc + tail, 6,
+                        "#6b6b6b")
     draw_side(p, QPointF(6 + ld, 0), (-1.0, 0.0), dev_spec, dev_pn,
               dev_placeholder, role=DEVICE)
     if cab_pn:
@@ -746,6 +801,7 @@ def draw_gland_side(p: QPainter, base: QPointF, d: tuple[float, float],
     p.setRenderHint(QPainter.Antialiasing, True)
     p.translate(base)
     p.rotate(_angle(d))
+    p = _Shaded(p, h)
     nut = QColor("#d6d6d6") if family == "NPT" else QColor("#e4e4e0")
     p.setPen(QPen(QColor("#9a9a96"), 0.9))
     p.setBrush(nut)
@@ -794,7 +850,6 @@ def gland_pixmap(size: str, family: str = "", w: int = 30,
     p.translate(1, h / 2)
     p.scale(k, k)
     draw_gland_side(p, QPointF(0, 0), (1.0, 0.0), family, size)
-    p.setPen(QPen(QColor("#555555"), 4))
-    p.drawLine(QPointF(L, 0), QPointF(L + 6, 0))
+    draw_cable_stub(p, L, L + 6, 4)
     p.end()
     return pm

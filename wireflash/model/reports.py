@@ -41,7 +41,8 @@ def bill_of_materials(h: Harness) -> list[BomRow]:
     for c in sorted(h.connectors, key=lambda x: x.ref):
         pn = c.part_number or _tr("(no PN)")
         item_label = f"{c.ref}  —  {pn}"
-        desc = " · ".join(x for x in (c.manufacturer, c.description) if x)
+        desc = " · ".join(x for x in (c.manufacturer, c.description,
+                                      c.location) if x)
         rows.append(BomRow(_tr("Connector"), c.sku, item_label, desc, 1,
                            _tr("pc"), level=0))
         term_sub: dict[tuple[str, str], int] = defaultdict(int)

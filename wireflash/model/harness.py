@@ -82,6 +82,9 @@ class Connector:
     terminal_desc: str = ""              # descripcion (p.ej. "tubular size 16", "herradura")
     pins: list[Pin] = field(default_factory=list)
     params: dict = field(default_factory=dict)   # parámetros personalizados
+    # dónde va, según el modo Sistema (caja o equipo y su pareja); es dato
+    # de la instancia, la descripción sigue siendo la del catálogo
+    location: str = ""
     # generado desde el modo Sistema: «id_cable:a|b» y el número de parte
     # que puso la última sincronización (para no pisar cambios locales)
     origin: str = ""

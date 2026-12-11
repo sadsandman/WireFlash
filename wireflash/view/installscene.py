@@ -20,6 +20,7 @@ from PySide6.QtCore import QCoreApplication, QPointF, QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import (
     QColor,
     QFont,
+    QFontMetricsF,
     QPainter,
     QPainterPath,
     QPainterPathStroker,
@@ -89,6 +90,9 @@ class PlateItem(QGraphicsItem):
         D.paint_plate(p, self.panel, self.pixmap)
 
 
+CABLE_STUB = 40.0           # mm de cable dibujados afuera de cada salida
+
+
 class ExitItem(QGraphicsItem):
     """Salida de cable del gabinete en el borde de la plancha: el
     prensaestopas o el conector de panel que el esquema del Sistema le dio,
@@ -120,10 +124,11 @@ class ExitItem(QGraphicsItem):
 
     def boundingRect(self) -> QRectF:
         base, _ = self._geom()
-        return QRectF(base.x() - 160, base.y() - 160, 320, 320)
+        return QRectF(base.x() - 320, base.y() - 320, 640, 640)
 
     def paint(self, p, opt, widget=None):
-        from .connside import DEVICE, draw_gland_side, draw_side
+        from .connside import (DEVICE, draw_cable_stub, draw_gland_side,
+                               draw_side, gland_dims)
         from ..model.system import PORT_GLAND, gland_family, is_placeholder
         from .systemmode import _cable_pn, _conn_len, spec_for
         p.setRenderHint(QPainter.Antialiasing, True)
@@ -133,6 +138,7 @@ class ExitItem(QGraphicsItem):
         if e.get("kind") == PORT_GLAND:
             # la rosca da el tamaño en mm: ya está a escala
             L = draw_gland_side(p, base, (vx, vy), gland_family(pn), pn, pn)
+            thick = gland_dims(pn)[0] * 0.45
         else:
             # lo que queda afuera de la pared (frente del conector de panel
             # y el del cable enchufado), al ancho real de su brida
@@ -161,21 +167,36 @@ class ExitItem(QGraphicsItem):
                 L += lc
             p.restore()
             L *= k
-        # nombre de la salida, más afuera
+            thick = max(4.0, real * 0.3)
+        if e.get("used"):
+            # el cable que sale hacia el equipo de campo
+            p.save()
+            p.translate(base)
+            p.rotate(math.degrees(math.atan2(vy, vx)))
+            draw_cable_stub(p, L - 1, L + CABLE_STUB, thick)
+            p.restore()
+            L += CABLE_STUB
+        # nombre de la salida, más afuera, en una etiqueta que se lee tanto
+        # sobre el fondo oscuro como en el papel
+        name = e.get("name", "")
+        if not name:
+            return
         f = QFont()
         f.setPixelSize(9)
+        f.setBold(True)
         p.setFont(f)
-        p.setPen(QColor("#37474f"))
-        d = L + 6
+        w = QFontMetricsF(f).horizontalAdvance(name) + 6
+        d = L + 4
         c = QPointF(base.x() + vx * d, base.y() + vy * d)
-        name = e.get("name", "")
         if vy:
-            r = QRectF(c.x() - 30, c.y() - (12 if vy < 0 else 0), 60, 12)
-            p.drawText(r, Qt.AlignCenter, name)
+            r = QRectF(c.x() - w / 2, c.y() - (12 if vy < 0 else 0), w, 12)
         else:
-            r = QRectF(c.x() - (60 if vx < 0 else 0), c.y() - 6, 60, 12)
-            p.drawText(r, (Qt.AlignRight if vx < 0 else Qt.AlignLeft)
-                       | Qt.AlignVCenter, name)
+            r = QRectF(c.x() - (w if vx < 0 else 0), c.y() - 6, w, 12)
+        p.setPen(Qt.NoPen)
+        p.setBrush(QColor("#37474f"))
+        p.drawRoundedRect(r, 2, 2)
+        p.setPen(QColor("#ffffff"))
+        p.drawText(r, Qt.AlignCenter, name)
 
 
 class _MovableMixin:

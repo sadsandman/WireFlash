@@ -661,8 +661,8 @@ def sync_assembly(design: SystemDesign, ln: SystemLink, h: Harness,
         where = f"{b.ref if b else ''} {b.name if b else ''}".strip()
         if p.mate and p.part_number:
             where += f" · ↔ {p.part_number}"
-        if where and con.description != where:
-            con.description = where
+        if where and con.location != where:
+            con.location = where
             changed = True
         if not fresh:
             continue
@@ -774,7 +774,7 @@ def sync_project(project, find_connector: Callable | None = None,
     touched += sync_panel_connectors(project, find_connector)
     if not project.assemblies:
         project.add_assembly(Harness("Ensamblaje 1"))
-    return touched
+    return list(dict.fromkeys(touched))
 
 
 def sync_panel_connectors(project, find_connector: Callable | None = None
