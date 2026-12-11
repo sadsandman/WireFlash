@@ -16,7 +16,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QHBoxLayout,
                                QListWidgetItem, QMenu, QPushButton, QSlider,
                                QVBoxLayout, QWidget)
 
-from ..model.harness import WIRE_COLORS
+from ..model.harness import color_hex
 from ..model.library import BUILTIN_PANEL_DEVICES
 from .connface import draw_face, face_of, face_rect
 from .connside import side_pixmap
@@ -125,7 +125,7 @@ def _cable_thumb(p: QPainter, comp, s: float) -> None:
     for i, code in enumerate(cols):
         a = -math.pi / 2 + 2 * math.pi * i / n
         pt = QPointF(c.x() + ring * math.cos(a), c.y() + ring * math.sin(a))
-        col = QColor(WIRE_COLORS.get(str(code).upper()[:2], "#9e9e9e"))
+        col = QColor(color_hex(str(code), "#9e9e9e"))
         p.setPen(QPen(QColor("#111111"), 0.8))
         p.setBrush(col)
         p.drawEllipse(pt, rr, rr)

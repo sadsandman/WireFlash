@@ -111,6 +111,7 @@ _INSTALLSCENE_LABELS = (
                       "cancels"),
     QT_TRANSLATE_NOOP("installscene", "Start the wire on a terminal"),
     QT_TRANSLATE_NOOP("installscene", "Wire {0} → {1}: {2}"),
+    QT_TRANSLATE_NOOP("installscene", "{0} end {1} plugged into {2} {3}"),
     QT_TRANSLATE_NOOP("installscene", "Jumper: click the first terminal and then the last one of the row; every terminal in between is bridged · Esc cancels"),
     QT_TRANSLATE_NOOP("installscene", "A jumper needs at least two aligned terminals on different devices"),
     QT_TRANSLATE_NOOP("installscene", "Jumper {0}: {1} → {2}"),

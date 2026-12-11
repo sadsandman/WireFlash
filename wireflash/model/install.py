@@ -29,7 +29,7 @@ import math
 from dataclasses import asdict, dataclass, field
 from typing import Optional
 
-from .harness import WIRE_COLORS, _filter, _new_id
+from .harness import _filter, _new_id
 from .terminals import PadSpec
 
 # holgura por defecto (mm) que se suma a la longitud medida de cada hilo
@@ -126,6 +126,15 @@ def wall_point(panel, side: str, frac: float):
 WALL_ROTATION = {"bottom": 0, "left": 90, "top": 180, "right": 270}
 
 
+def _sockets(v) -> dict:
+    out: dict = {}
+    if isinstance(v, dict):
+        for k, pins in v.items():
+            if isinstance(pins, (list, tuple)) and pins:
+                out[str(k)] = [str(p) for p in pins]
+    return out
+
+
 def wall_footprint(fp: "Footprint", pins: list) -> "Footprint":
     """Huella de un conector de pared: la de la librería si la tiene (dibujada
     montado en la pared de abajo: brida abajo, bornes de atrás arriba); si
@@ -138,7 +147,8 @@ def wall_footprint(fp: "Footprint", pins: list) -> "Footprint":
     h = 30.0
     pads = {str(p): [round(5.0 + (w - 10.0) * (i + 0.5) / n, 1), 6.0]
             for i, p in enumerate(pins)}
-    return Footprint(width=w, height=h, pads=pads, mount="wall")
+    return Footprint(width=w, height=h, pads=pads, mount="wall",
+                     sockets={k: list(v) for k, v in fp.sockets.items()})
 
 
 def place_on_wall(panel, dev: "PanelDevice", side: str,
@@ -211,6 +221,15 @@ class Footprint:
     # eje del riel DIN medido desde el borde de arriba de la huella (mm): no
     # todos van centrados (p. ej. fuentes de 24 V). 0 = al medio
     rail_offset: float = 0.0
+    # tomas donde se enchufa un latiguillo (RJ45…): nombre -> pines en
+    # orden, p. ej. {"P1": ["P1.1", …, "P1.8"]}; el conductor i va al pin i
+    sockets: dict = field(default_factory=dict)
+
+    def socket_of(self, pin) -> str:
+        for name, pins in self.sockets.items():
+            if str(pin) in pins:
+                return name
+        return ""
 
     def rail_y(self, height: float | None = None) -> float:
         h = self.height if height is None else height
@@ -241,6 +260,9 @@ class Footprint:
             d["mount"] = self.mount
         if self.rail_offset > 0:
             d["rail_offset"] = float(self.rail_offset)
+        if self.sockets:
+            d["sockets"] = {str(k): [str(p) for p in v]
+                            for k, v in self.sockets.items()}
         if self.pads:
             d["pads"] = {str(k): [float(v[0]), float(v[1])]
                          for k, v in self.pads.items()}
@@ -276,7 +298,8 @@ class Footprint:
                    pad_specs={str(k): dict(v) for k, v in pss.items()
                               if isinstance(v, dict)},
                    mount=str(d.get("mount", "") or ""),
-                   rail_offset=_num(d.get("rail_offset")))
+                   rail_offset=_num(d.get("rail_offset")),
+                   sockets=_sockets(d.get("sockets")))
 
     # ----- huella genérica ------------------------------------------
     @staticmethod
@@ -305,7 +328,9 @@ class Footprint:
                          bridges=[list(g) for g in self.bridges],
                          spec=dict(self.spec),
                          pad_specs={k: dict(v) for k, v in self.pad_specs.items()},
-                         mount=self.mount, rail_offset=self.rail_offset)
+                         mount=self.mount, rail_offset=self.rail_offset,
+                         sockets={k: list(v) for k, v in
+                                  self.sockets.items()})
 
 
 # ===================================================================
@@ -453,6 +478,24 @@ class PanelDevice:
             return None
         return self.x + loc[0], self.y + loc[1]
 
+    def sockets(self) -> dict:
+        return self.footprint.sockets
+
+    def socket_local(self, name: str) -> Optional[tuple[float, float]]:
+        """Centro de la toma (promedio de sus pines), ya rotado."""
+        pts = [self.pad_local(p) for p in self.footprint.sockets.get(name, [])]
+        pts = [q for q in pts if q is not None]
+        if not pts:
+            return None
+        return (sum(q[0] for q in pts) / len(pts),
+                sum(q[1] for q in pts) / len(pts))
+
+    def socket_pos(self, name: str) -> Optional[tuple[float, float]]:
+        loc = self.socket_local(name)
+        if loc is None:
+            return None
+        return self.x + loc[0], self.y + loc[1]
+
     def to_dict(self) -> dict:
         d = asdict(self)
         d["footprint"] = self.footprint.to_dict()
@@ -573,8 +616,14 @@ class PanelCable:
     # quiebres de cada conductor entre la chaqueta y su borne
     # ("<idx>:A|B" -> [[x, y], …]); sin clave = enrutado automático
     end_points: dict = field(default_factory=dict)
+    # latiguillo: extremo enchufado en una toma ("A"|"B" ->
+    # {"device": id, "socket": nombre}); sus conductores van pin a pin
+    plugs: dict = field(default_factory=dict)
     step: str = ""
     id: str = field(default_factory=_new_id)
+
+    def plugged(self, side: str) -> bool:
+        return side in self.plugs
 
     def end(self, idx: int, side: str) -> Optional[PadRef]:
         return self.ends.get(f"{idx}:{side}")
@@ -717,6 +766,8 @@ class Panel:
                       if w.a.device != did and w.b.device != did]
         for c in self.cables:
             c.ends = {k: v for k, v in c.ends.items() if v.device != did}
+            c.plugs = {k: v for k, v in c.plugs.items()
+                       if v.get("device") != did}
 
     def add_wire(self, w: PanelWire) -> PanelWire:
         self.wires.append(w)
@@ -804,7 +855,104 @@ class Panel:
         return pts
 
     def cable_path(self, c: PanelCable) -> list[tuple[float, float]]:
-        return [tuple(p) for p in c.points]
+        pts = [tuple(p) for p in c.points]
+        if len(pts) >= 2 and c.plugs:
+            for side, i in (("A", 0), ("B", -1)):
+                pos = self.plug_pos(c, side)
+                if pos is not None:
+                    pts[i] = pos
+        return pts
+
+    # ----- latiguillos ---------------------------------------------------
+    def plug_pos(self, c: PanelCable, side: str):
+        pl = c.plugs.get(side)
+        if not pl:
+            return None
+        d = self.device(pl.get("device", ""))
+        return d.socket_pos(pl.get("socket", "")) if d else None
+
+    def free_sockets(self, exclude: PanelCable | None = None) -> list:
+        """Tomas sin latiguillo: [(equipo, nombre)]."""
+        busy = {(v.get("device"), v.get("socket"))
+                for c in self.cables if c is not exclude
+                for v in c.plugs.values()}
+        return [(d, name) for d in self.devices for name in d.sockets()
+                if (d.id, name) not in busy]
+
+    def plug_cable(self, c: PanelCable, side: str, dev: "PanelDevice",
+                   socket: str) -> int:
+        """Enchufa el extremo ``side`` del cable en la toma: el conductor i
+        queda en el pin i de la toma. Devuelve cuántos quedaron."""
+        pins = dev.footprint.sockets.get(socket, [])
+        c.plugs[side] = {"device": dev.id, "socket": socket}
+        n = 0
+        for i in range(len(c.conductor_colors)):
+            key = f"{i}:{side}"
+            c.end_points.pop(key, None)
+            c.auto_ends = [k for k in c.auto_ends if k != key]
+            if i < len(pins):
+                c.ends[key] = PadRef(dev.id, str(pins[i]))
+                n += 1
+            else:
+                c.ends.pop(key, None)
+        self.route_patch(c)
+        return n
+
+    def socket_exit(self, dev: "PanelDevice", socket: str, toward=None):
+        """Hacia dónde sale el plug de la toma. En un conector de pared mira
+        al interior de la caja; en un equipo de riel sale de lado, hacia el
+        otro extremo, para no tapar las tomas vecinas."""
+        pins = dev.footprint.sockets.get(socket, [])
+        if not pins:
+            return None
+        if dev.footprint.mount != "wall" and toward is not None:
+            pos = dev.socket_pos(socket)
+            if pos is not None:
+                return (1.0 if toward[0] >= pos[0] else -1.0, 0.0)
+        return self.pad_exit(PadRef(dev.id, str(pins[0])))
+
+    def route_patch(self, c: PanelCable) -> bool:
+        """Ruta en escuadra de la chaqueta del latiguillo: sale recta de cada
+        toma (o del extremo suelto) y dobla como los demás cables."""
+        if not c.plugs or len(c.points) < 2:
+            return False
+        ends, dirs, boxes = [], [], []
+        for side, i in (("A", 0), ("B", -1)):
+            pl = c.plugs.get(side)
+            d = self.device(pl.get("device", "")) if pl else None
+            pos = d.socket_pos(pl.get("socket", "")) if d else None
+            if pos is None:
+                ends.append(tuple(c.points[i]))
+                dirs.append(None)
+                boxes.append(None)
+                continue
+            ends.append(pos)
+            dirs.append((d, pl["socket"]))
+            pins = d.footprint.sockets.get(pl["socket"], [])
+            boxes.append(self._device_box(PadRef(d.id, str(pins[0]))))
+        for k in (0, 1):
+            if dirs[k] is not None:
+                dirs[k] = self.socket_exit(*dirs[k], toward=ends[1 - k])
+        lane = next((k for k, x in enumerate(self.cables) if x is c), 0)
+        bends = self.auto_route(ends[0], ends[1], dirs[0], dirs[1],
+                                lane=lane, box_a=boxes[0], box_b=boxes[1])
+        pts = [list(ends[0])] + [list(b) for b in bends] + [list(ends[1])]
+        c.points = [[round(x, 2), round(y, 2)] for x, y in pts]
+        return True
+
+    def patch_stale(self, c: PanelCable) -> bool:
+        """El equipo de una toma se movió: la chaqueta quedó desalineada."""
+        for side, i in (("A", 0), ("B", -1)):
+            pos = self.plug_pos(c, side)
+            if (pos is not None and len(c.points) >= 2
+                    and math.dist(pos, c.points[i]) > 0.05):
+                return True
+        return False
+
+    def unplug_cable(self, c: PanelCable, side: str) -> None:
+        c.plugs.pop(side, None)
+        for k in [k for k in c.ends if k.endswith(":" + side)]:
+            c.ends.pop(k, None)
 
     @staticmethod
     def polyline_length(pts) -> float:
@@ -1051,7 +1199,8 @@ class Panel:
                   side: str) -> list[tuple[float, float]]:
         """Conductor sin borne: cola corta que sale de la chaqueta en
         abanico; su punta se arrastra hasta el borne para aterrizarlo."""
-        if c.end(idx, side) is not None or self.end_outside(c, side):
+        if (c.end(idx, side) is not None or c.plugged(side)
+                or self.end_outside(c, side)):
             return []
         je = self._jacket_end(c, side)
         start = self._fan_start(c, idx, side)
@@ -1078,7 +1227,7 @@ class Panel:
         (con sus quiebres propios o los automáticos)."""
         pts = self.cable_path(c)
         pr = c.end(idx, side)
-        if len(pts) < 2 or pr is None:
+        if len(pts) < 2 or pr is None or c.plugged(side):
             return []
         dest = self.pad_pos(pr)
         start = self._fan_start(c, idx, side)
@@ -1408,9 +1557,8 @@ def sync_cable_ends(panel: Panel, assembly, cable, pc: PanelCable) -> int:
 
 def wire_color_hex(code: str) -> str:
     """Color de pantalla de un código de hilo (BK, RD…) o '#rrggbb'."""
-    if code.startswith("#"):
-        return code
-    return WIRE_COLORS.get(code, "#888888")
+    from .harness import color_hex
+    return color_hex(code)
 
 
 # ===================================================================
@@ -1467,6 +1615,9 @@ class InstallBomRow:
     unit: str
 
 
+PATCH_PLUG_PN = "RJ45-8P8C"       # plug de los latiguillos (genérico)
+
+
 def install_bom(panel: Panel, term_wires=None) -> list[InstallBomRow]:
     """Lista de materiales de la plancha: equipos por PN, rieles por metro,
     hilo por color/calibre (metros), terminales y puentes (piezas) y cables
@@ -1511,6 +1662,8 @@ def install_bom(panel: Panel, term_wires=None) -> list[InstallBomRow]:
     for c in panel.cables:
         for k in c.ends:
             i, _, side = k.partition(":")
+            if c.plugged(side):
+                continue                  # enchufado: lleva su plug, no puntera
             pn = c.terminal_at(int(i), side) if i.isdigit() else ""
             if pn:
                 terms[pn] = terms.get(pn, 0) + 1
@@ -1531,4 +1684,9 @@ def install_bom(panel: Panel, term_wires=None) -> list[InstallBomRow]:
         row[1] += panel.cable_length(c)
     for pn, (desc, mm) in sorted(cabs.items()):
         out.append(InstallBomRow("cable", pn, desc, round(mm / 1000, 3), "m"))
+    plugs = sum(len(c.plugs) for c in panel.cables)
+    if plugs:
+        out.append(InstallBomRow("terminal", PATCH_PLUG_PN,
+                                 "Plug de latiguillo (genérico)", plugs,
+                                 "pcs"))
     return out

@@ -503,11 +503,15 @@ def _install_bom_html(rows, continued_title: str = "") -> str:
 def _color_cell(code: str) -> str:
     """Celda de color: muestra (cuadro relleno, o contorno si es muy claro)
     seguida del código."""
+    from ..model.harness import stripe_hex
     c = QColor(wire_color_hex(code))
     if c.lightness() > 225:
         mark = "<font color='#9e9e9e'>&#9633;</font>"
     else:
         mark = f"<font color='{c.name()}'>&#9632;</font>"
+    s = stripe_hex(code)
+    if s:                               # dos colores: base y raya
+        mark += f"<font color='{s}'>&#9632;</font>"
     return f"<td>{mark}&nbsp;{html.escape(code)}</td>"
 
 

@@ -1,0 +1,25 @@
+{
+  "part_number": "CAT6-UTP-4x2xAWG23",
+  "manufacturer": "Genérico",
+  "description": "Ethernet Cat6 U/UTP 4 pares AWG23, colores T568B, genérico",
+  "gauge": "23",
+  "cable_type": "4x2 AWG23 Cat6",
+  "conductor_colors": [
+    "WH/OR",
+    "OR",
+    "WH/GN",
+    "BU",
+    "WH/BU",
+    "GN",
+    "WH/BN",
+    "BN"
+  ],
+  "kind": "cable",
+  "category": "Ethernet",
+  "sku": "CB-2009",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "genérico",
+    "Norma de colores": "T568B (pin 1 = WH/OR)"
+  }
+}

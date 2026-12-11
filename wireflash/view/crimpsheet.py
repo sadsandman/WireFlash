@@ -20,7 +20,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..model import reports
-from ..model.harness import WIRE_COLORS
+from .wirecolor import base_color, stripe_pen
 from ..model.library import resolve_instance_image, terminal_image_path
 from .items import _pixmap
 
@@ -189,12 +189,16 @@ def _draw_seg_line(p: QPainter, dpi: float, x0: float, x1: float, y: float,
         p.drawLine(QPointF(x0, y), QPointF(x1, y))
         below = seg.ref + (f" · {seg.detail}" if seg.detail else "")
     else:
-        col = QColor(WIRE_COLORS.get(seg.color, "#888888"))
+        col = base_color(seg.color)
         outline = QPen(QColor("#555555"), _mm(1.5, dpi), Qt.SolidLine, Qt.FlatCap)
         p.setPen(outline)
         p.drawLine(QPointF(x0, y), QPointF(x1, y))
         p.setPen(QPen(col, _mm(1.0, dpi), Qt.SolidLine, Qt.FlatCap))
         p.drawLine(QPointF(x0, y), QPointF(x1, y))
+        sp = stripe_pen(seg.color, _mm(1.0, dpi))
+        if sp is not None:
+            p.setPen(sp)
+            p.drawLine(QPointF(x0, y), QPointF(x1, y))
         below = seg.color + (f" · {seg.detail}" if seg.detail else "")
 
     label = f"AWG {seg.gauge}"

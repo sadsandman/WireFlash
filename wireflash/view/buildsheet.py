@@ -22,7 +22,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..model import reports
-from ..model.harness import WIRE_COLORS
+from .wirecolor import base_color, stripe_pen
 
 
 def _tr(text: str) -> str:
@@ -144,7 +144,8 @@ def draw_graphic(painter: QPainter, rect: QRectF, dpi: float,
 
     for i, r in enumerate(rows):
         y = top + i * row_h + row_h / 2
-        col = QColor(WIRE_COLORS.get(r.color, "#888888"))
+        col = base_color(r.color)
+        stripe = stripe_pen(r.color, line_pen_w)
         # borde fino oscuro para que el blanco/amarillo se vean en papel
         outline = QPen(QColor("#555555"), line_pen_w + max(1.0, _mm(0.25, dpi)),
                        Qt.SolidLine, Qt.FlatCap)
@@ -155,7 +156,9 @@ def draw_graphic(painter: QPainter, rect: QRectF, dpi: float,
         for (sx, ex), end in ((seg_l, r.a), (seg_r, r.b)):
             if not end.label and is_cable:
                 continue                     # conductor sin conectar: sin línea
-            for pen in (outline, wire):
+            for pen in (outline, wire, stripe):
+                if pen is None:
+                    continue
                 painter.setPen(pen)
                 painter.drawLine(QPointF(sx, y), QPointF(ex, y))
 

@@ -1,0 +1,25 @@
+{
+  "part_number": "CAT5E-SFUTP-4x2xAWG24",
+  "manufacturer": "Genérico",
+  "description": "Ethernet Cat5e SF/UTP apantallado 4 pares AWG24, industrial, colores T568B, genérico",
+  "gauge": "24",
+  "cable_type": "4x2 AWG24 Cat5e SF/UTP",
+  "conductor_colors": [
+    "WH/OR",
+    "OR",
+    "WH/GN",
+    "BU",
+    "WH/BU",
+    "GN",
+    "WH/BN",
+    "BN"
+  ],
+  "kind": "cable",
+  "category": "Ethernet",
+  "sku": "CB-2008",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "genérico",
+    "Norma de colores": "T568B (pin 1 = WH/OR)"
+  }
+}

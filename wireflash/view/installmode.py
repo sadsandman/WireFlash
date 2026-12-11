@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (
     QAbstractItemView,
     QApplication,
     QCheckBox,
+    QGroupBox,
     QColorDialog,
     QDialog,
     QDialogButtonBox,
@@ -54,7 +55,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ..model.harness import AWG_SIZES, WIRE_COLORS
+from ..model.harness import AWG_SIZES, WIRE_COLOR_CODES
 from ..model.install import (
     panel_presets,
     RAIL_KINDS,
@@ -107,14 +108,13 @@ def _term_value(cb: QComboBox) -> str:
 
 
 def _color_swatch_icon(code: str):
-    from PySide6.QtGui import QIcon, QPixmap
-    pm = QPixmap(14, 14)
-    pm.fill(QColor(D.wire_color_hex(code)))
-    return QIcon(pm)
+    from PySide6.QtGui import QIcon
+    from .wirecolor import swatch_pixmap
+    return QIcon(swatch_pixmap(code))
 
 
 def _fill_color_combo(cb: QComboBox) -> None:
-    for code in WIRE_COLORS:
+    for code in WIRE_COLOR_CODES:
         cb.addItem(_color_swatch_icon(code), code, code)
     cb.setEditable(True)        # admite códigos propios (p.ej. "GN/YE")
 
@@ -648,6 +648,19 @@ class InstallModeWidget(QWidget):
                                    "the bends edited by hand)"))
         b_route.clicked.connect(self.reroute_selected)
         v.addWidget(b_route)
+        # latiguillo: cada extremo enchufado en una toma (RJ45…)
+        plug_box = QGroupBox(self.tr("Patch cord: plug each end into"))
+        pf = QFormLayout(plug_box)
+        self.c_plug = {}
+        for side in ("A", "B"):
+            cb = QComboBox()
+            cb.setToolTip(self.tr(
+                "All conductors go pin to pin into the socket (1→1 … 8→8). "
+                "You can also drag the jacket end onto the socket."))
+            cb.activated.connect(lambda _=0, side=side: self._set_plug(side))
+            self.c_plug[side] = cb
+            pf.addRow(self.tr("End {0}").format(side), cb)
+        v.addWidget(plug_box)
         self.c_reland = QPushButton(self.tr("Land ends from the diagram"))
         self.c_reland.clicked.connect(self._reland_cable)
         v.addWidget(self.c_reland)
@@ -1619,6 +1632,7 @@ class InstallModeWidget(QWidget):
         self.c_len.setValue(c.length_mm / 10.0)
         self._set_term(self.c_term, c.terminal)
         choices = self._pad_choices()
+        self.c_ends.setRowCount(0)          # suelta los combos anteriores
         self.c_ends.setRowCount(len(c.conductor_colors))
         for i, code in enumerate(c.conductor_colors):
             it = QTableWidgetItem(_color_swatch_icon(code), code)
@@ -1637,6 +1651,46 @@ class InstallModeWidget(QWidget):
                     self._set_cable_end(i, side, cb.currentData()))
                 self.c_ends.setCellWidget(i, col, cb)
         self.c_ends.resizeColumnToContents(0)
+        free = p.free_sockets(exclude=c)
+        for side, cb in self.c_plug.items():
+            cb.blockSignals(True)
+            cb.clear()
+            cb.addItem(self.tr("(not plugged)"), None)
+            cur = c.plugs.get(side)
+            if cur:
+                d = p.device(cur.get("device", ""))
+                if d is not None:
+                    cb.addItem(f"{d.ref} · {cur.get('socket', '')}",
+                               (d.id, cur.get("socket", "")))
+                    cb.setCurrentIndex(1)
+            other = c.plugs.get("B" if side == "A" else "A") or {}
+            for d, name in free:
+                if (d.id, name) == (other.get("device"), other.get("socket")):
+                    continue
+                cb.addItem(f"{d.ref} · {name}", (d.id, name))
+            cb.setEnabled(cb.count() > 1)
+            cb.blockSignals(False)
+
+    def _set_plug(self, side: str) -> None:
+        c = getattr(self, "_sel", None)
+        if not isinstance(c, PanelCable):
+            return
+        data = self.c_plug[side].currentData()
+        if data is None:
+            self.panel.unplug_cable(c, side)
+            self.status.emit(self.tr("{0} end {1} unplugged").format(
+                c.ref, side))
+        else:
+            dev = self.panel.device(data[0])
+            if dev is None:
+                return
+            n = self.panel.plug_cable(c, side, dev, data[1])
+            self.status.emit(self.tr(
+                "{0} end {1} plugged into {2} {3}: {4} conductors pin to "
+                "pin").format(c.ref, side, dev.ref, data[1], n))
+        self.scene.refresh_object(c)
+        self._show_props(c)
+        self._on_scene_changed()
 
     def _toggle_landing(self, on: bool) -> None:
         c = getattr(self, "_sel", None)

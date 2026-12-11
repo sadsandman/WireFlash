@@ -23,6 +23,7 @@ from PySide6.QtGui import (
 )
 
 from ..model.install import Panel, PanelCable, PanelDevice, Rail, wire_color_hex
+from .wirecolor import stripe_pen
 import os
 
 from ..model.library import project_dir, resolve_instance_image
@@ -296,9 +297,19 @@ def paint_device(p: QPainter, dev: PanelDevice, *, selected: bool = False,
         p.drawRoundedRect(band, 1.5, 1.5)
     p.restore()
 
-    # bornes (en coordenadas ya rotadas)
+    # tomas de latiguillo (RJ45…): se dibuja la boca, no cada pin
     used_pins = used_pins or set()
+    in_socket = set()
+    for name, spins in dev.footprint.sockets.items():
+        in_socket.update(spins)
+        loc = dev.socket_local(name)
+        if loc is not None:
+            paint_socket(p, QPointF(*loc), name,
+                         any(x in used_pins for x in spins), labels)
+    # bornes (en coordenadas ya rotadas)
     for pin in dev.pins:
+        if pin in in_socket:
+            continue
         loc = dev.pad_local(pin)
         if loc is None:
             continue
@@ -325,6 +336,62 @@ def paint_device(p: QPainter, dev: PanelDevice, *, selected: bool = False,
         _paint_ref(p, dev.ref, bw, bh, ref_mm)
     if selected:
         _paint_selection(p, QRectF(0, 0, bw, bh))
+    p.restore()
+
+
+SOCKET_W, SOCKET_H = 11.5, 9.5     # boca RJ45 vista de frente (mm)
+
+
+def paint_socket(p: QPainter, c: QPointF, name: str, used: bool,
+                 labels: bool = True) -> None:
+    """Boca RJ45 de frente: carcasa con la ranura de la traba, contactos
+    dorados y los dos LED; verde si tiene latiguillo."""
+    r = QRectF(c.x() - SOCKET_W / 2, c.y() - SOCKET_H / 2, SOCKET_W,
+               SOCKET_H)
+    p.save()
+    p.setPen(QPen(QColor("#9e9e9e"), 0.4))
+    p.setBrush(QColor("#c9ccce"))                 # blindaje metálico
+    p.drawRoundedRect(r, 0.8, 0.8)
+    inner = r.adjusted(1.2, 1.2, -1.2, -1.2)
+    p.setPen(Qt.NoPen)
+    p.setBrush(QColor("#1d1f21"))
+    p.drawRect(inner)
+    p.setBrush(QColor("#1d1f21"))                 # ranura de la traba
+    p.drawRect(QRectF(c.x() - 2.0, inner.bottom() - 0.2, 4.0, 1.4))
+    p.setBrush(QColor("#d9ad3c"))                 # contactos
+    for i in range(8):
+        x = inner.left() + 1.0 + i * (inner.width() - 2.0) / 7
+        p.drawRect(QRectF(x - 0.25, inner.top() + 0.6, 0.5, 2.2))
+    for k, col in enumerate(("#7cb342", "#ffb300")):   # LED
+        p.setBrush(QColor(col if used else "#5f6368"))
+        p.drawRect(QRectF(r.left() + 0.4 + k * (SOCKET_W - 2.4), r.top()
+                          - 1.4, 1.6, 1.0))
+    if labels:
+        _small_text(p, QPointF(c.x(), r.bottom() + 0.4), name, 2.4,
+                    QColor("#2e7d32") if used else QColor("#37474f"),
+                    Qt.AlignHCenter | Qt.AlignTop)
+    p.restore()
+
+
+def paint_plug(p: QPainter, end, prev, boot: QColor) -> None:
+    """Plug RJ45 enchufado en la toma: cuerpo transparente con los
+    contactos y la bota del color del cable, alineado con el último tramo."""
+    vx, vy = end[0] - prev[0], end[1] - prev[1]
+    n = math.hypot(vx, vy) or 1.0
+    ang = math.degrees(math.atan2(vy / n, vx / n))
+    p.save()
+    p.translate(QPointF(*end))
+    p.rotate(ang)
+    # el frente del plug en la toma (x = 0) y la bota hacia el cable (-x)
+    p.setPen(QPen(QColor(120, 140, 150, 200), 0.35))
+    p.setBrush(QColor(220, 235, 240, 150))
+    p.drawRoundedRect(QRectF(-9.0, -5.6, 9.0, 11.2), 0.8, 0.8)
+    p.setPen(Qt.NoPen)
+    p.setBrush(QColor("#d9ad3c"))
+    for i in range(8):
+        p.drawRect(QRectF(-2.6, -4.4 + i * 1.25, 2.2, 0.5))
+    p.setBrush(boot)
+    p.drawRoundedRect(QRectF(-15.0, -4.2, 6.5, 8.4), 1.2, 1.2)
     p.restore()
 
 
@@ -409,7 +476,7 @@ def rounded_path(pts, radius: float = CORNER_R) -> QPainterPath:
 
 
 def _stroke(p: QPainter, path: QPainterPath, color: QColor,
-            width: float) -> None:
+            width: float, code: str = "") -> None:
     # contorno oscuro (hace visibles los hilos blancos/amarillos)
     outline = QColor(color).darker(260 if color.lightnessF() > 0.6 else 170)
     p.setBrush(Qt.NoBrush)
@@ -418,6 +485,10 @@ def _stroke(p: QPainter, path: QPainterPath, color: QColor,
     p.drawPath(path)
     p.setPen(QPen(color, width, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
     p.drawPath(path)
+    sp = stripe_pen(code, width) if code else None
+    if sp is not None:
+        p.setPen(sp)
+        p.drawPath(path)
 
 
 # buscador de terminales de la librería: pn -> TermSpec | None (lo fija la
@@ -618,7 +689,7 @@ def paint_wire_path(p: QPainter, pts, color_code: str, gauge: str, *,
         p.setPen(QPen(QColor(0, 176, 255, 140), width + 4, Qt.SolidLine,
                       Qt.RoundCap, Qt.RoundJoin))
         p.drawPath(path)
-    _stroke(p, path, color, width)
+    _stroke(p, path, color, width, color_code)
     # ``terminal`` = extremo A (y B si no se da ``terminal_b``)
     tb = terminal if terminal_b is None else terminal_b
     paint_terminal(p, pts[0], pts[1], terminal, width)
@@ -649,16 +720,24 @@ def paint_cable(p: QPainter, panel: Panel, c: PanelCable, *,
                 tail = panel.free_tail(c, i, side)
                 if len(tail) >= 2:
                     col = QColor(wire_color_hex(code))
-                    _stroke(p, rounded_path(tail, 2.0), col, w)
+                    _stroke(p, rounded_path(tail, 2.0), col, w, code)
                     p.setPen(QPen(QColor("#212121"), 0.3))
                     p.setBrush(col)
                     p.drawEllipse(QPointF(*tail[-1]), w * 0.9, w * 0.9)
                 continue
             # sale de la chaqueta en abanico y sigue sus quiebres
             _stroke(p, rounded_path(seg, 3.0),
-                    QColor(wire_color_hex(code)), w)
+                    QColor(wire_color_hex(code)), w, code)
             paint_terminal(p, seg[-1], seg[-2], c.terminal_at(i, side), w)
-    path = rounded_path(pts, 14.0)
+    # la chaqueta termina en la bota del plug de los extremos enchufados
+    jacket = list(pts)
+    for side in c.plugs:
+        i, j = (0, 1) if side == "A" else (-1, -2)
+        (ex, ey), (qx, qy) = jacket[i], jacket[j]
+        d = math.hypot(ex - qx, ey - qy) or 1.0
+        k = min(14.0, d * 0.8) / d
+        jacket[i] = (ex + (qx - ex) * k, ey + (qy - ey) * k)
+    path = rounded_path(jacket, 14.0)
     if selected:
         p.setPen(QPen(QColor(0, 176, 255, 140), CABLE_W + 4, Qt.SolidLine,
                       Qt.RoundCap, Qt.RoundJoin))
@@ -667,6 +746,9 @@ def paint_cable(p: QPainter, panel: Panel, c: PanelCable, *,
     p.setPen(QPen(QColor("#111111"), CABLE_W, Qt.SolidLine, Qt.FlatCap,
                   Qt.RoundJoin))
     p.drawPath(path)
+    for side in c.plugs:
+        end, prev = (pts[0], pts[1]) if side == "A" else (pts[-1], pts[-2])
+        paint_plug(p, end, prev, QColor("#455a64"))
     if labels and state == STATE_CURRENT:
         at = label_anchor(pts)
         if at is not None:

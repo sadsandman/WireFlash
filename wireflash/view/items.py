@@ -21,7 +21,8 @@ from PySide6.QtWidgets import (
 
 from ..model import (
     ASSEMBLY_FIELDS, Cable, Connector, Endpoint, Note, Splice, TextNote,
-    Wire, WIRE_COLORS)
+    Wire)
+from .wirecolor import base_color, fill_rect, stripe_pen
 from ..model import reports
 from ..model.library import resolve_instance_image
 from .theme import default_palettes
@@ -582,18 +583,21 @@ class CableItem(_NodeMixin, QGraphicsObject):
         for i, code in enumerate(cab.conductor_colors):
             y = top + i * PIN_H
             cy = y + PIN_H / 2
-            col = QColor(WIRE_COLORS.get(code, "#888888"))
+            col = base_color(code)
             # chip del codigo a la derecha, con fondo propio: la franja termina
             # antes del chip para que el texto NUNCA se pinte sobre el color
             code_w = _text_w(code, PRINT_MODE, 8) + 12
             chip = QRectF(w - 6 - code_w, y + 3, code_w, PIN_H - 6)
             # franja de color del conductor, del numero hasta el chip
             strip_x0, strip_x1 = 20.0, chip.left() - 6
-            p.fillRect(QRectF(strip_x0, cy - 2, strip_x1 - strip_x0, 4), col)
+            fill_rect(p, QRectF(strip_x0, cy - 2, strip_x1 - strip_x0, 4),
+                      code)
             # swatch centrado en la franja
             cx = (strip_x0 + strip_x1) / 2
-            p.setBrush(QBrush(col)); p.setPen(QPen(_c("outline"), 1))
-            p.drawRect(QRectF(cx - 9, y + 4, 18, PIN_H - 8))
+            sw = QRectF(cx - 9, y + 4, 18, PIN_H - 8)
+            fill_rect(p, sw, code)
+            p.setBrush(Qt.NoBrush); p.setPen(QPen(_c("outline"), 1))
+            p.drawRect(sw)
             # numero del conductor (izquierda)
             p.setPen(_c("text"))
             p.drawText(QRectF(2, y, 16, PIN_H),
@@ -1026,7 +1030,7 @@ class WireItem(QGraphicsPathItem):
 
     def set_style(self, gauge: str, color: str):
         self._outline = None
-        col = QColor(WIRE_COLORS.get(color, "#000000"))
+        col = base_color(color, "#000000")
         try:
             g = int(gauge)
         except (TypeError, ValueError):
@@ -1034,6 +1038,7 @@ class WireItem(QGraphicsPathItem):
         width = max(2.0, 6.0 - g * 0.15)
         self._pen = QPen(col, width,
                          Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin)
+        self._stripe = stripe_pen(color, width)
         self.setPen(self._pen)
         # contorno oscuro para hilos muy claros (p.ej. blanco), que si no se
         # pierden sobre el fondo blanco de la hoja
@@ -1080,6 +1085,9 @@ class WireItem(QGraphicsPathItem):
             p.setPen(self._outline)
             p.drawPath(self.path())
         super().paint(p, option, widget)
+        if getattr(self, "_stripe", None) is not None:
+            p.setPen(self._stripe)
+            p.drawPath(self.path())
         label = self._length_label()
         if label and getattr(self, "_mid", None) is not None:
             f = QFont(); f.setPointSize(7); p.setFont(f)

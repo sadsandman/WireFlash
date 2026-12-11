@@ -402,6 +402,13 @@ class HandleItem(QGraphicsItem):
         self.owner.remove_point(self.index)
         e.accept()
 
+    def mouseReleaseEvent(self, e):
+        super().mouseReleaseEvent(e)
+        done = getattr(self.owner, "handle_released", None)
+        if done is not None:
+            # después del evento: el dueño puede rehacer sus asas
+            QTimer.singleShot(0, lambda i=self.index: done(i))
+
 
 class _RouteItem(QGraphicsObject):
     """Base de hilos y cables: ruta editable con asas al seleccionarse."""
@@ -719,6 +726,38 @@ class CableItem(_RouteItem):
     def finish_drag(self) -> None:
         pass
 
+    PLUG_SNAP = 9.0      # mm: una punta soltada tan cerca de una toma entra
+
+    def handle_released(self, index: int):
+        if self.scene() is None or not (0 <= index < len(self.obj.points)):
+            return
+        pos = QPointF(*self.obj.points[index])
+        n = len(self.obj.points)
+        side = "A" if index == 0 else ("B" if index == n - 1 else "")
+        if not side or self.obj.plugged(side):
+            return
+        best, bd = None, self.PLUG_SNAP
+        for dev, name in self.panel.free_sockets(exclude=self.obj):
+            sp = dev.socket_pos(name)
+            if sp is None:
+                continue
+            d = math.hypot(sp[0] - pos.x(), sp[1] - pos.y())
+            if d < bd:
+                best, bd = (dev, name), d
+        if best is None:
+            return
+        dev, name = best
+        self.panel.plug_cable(self.obj, side, dev, name)
+        self._rebuild_handles()
+        self.refresh()
+        sc = self.scene()
+        if isinstance(sc, InstallScene):
+            sc.refresh_object(self.obj)
+            sc.status.emit(_tr("{0} end {1} plugged into {2} {3}").format(
+                self.obj.ref, side, dev.ref, name))
+            sc.selection_info.emit(self.obj)
+            sc.changed.emit()
+
     # puntas de los conductores: se arrastran hasta un borne
     def _rebuild_handles(self):
         super()._rebuild_handles()
@@ -742,6 +781,8 @@ class CableItem(_RouteItem):
             t.place()
 
     def tip_pos(self, idx: int, side: str):
+        if self.obj.plugged(side):
+            return None                  # enchufado: no hay puntas sueltas
         pr = self.obj.end(idx, side)
         if pr is not None:
             return self.panel.pad_pos(pr)
@@ -788,9 +829,13 @@ class TipHandle(QGraphicsItem):
         p.setRenderHint(QPainter.Antialiasing, True)
         code = self.owner.obj.conductor_colors[self.idx]
         landed = self.owner.obj.end(self.idx, self.side) is not None
+        dot = QPainterPath()
+        dot.addEllipse(QPointF(0, 0), self.R, self.R)
+        from .wirecolor import fill_shape
+        fill_shape(p, dot, code)
         p.setPen(QPen(QColor("#00b0ff" if not landed else "#2e7d32"), 2))
-        p.setBrush(QColor(D.wire_color_hex(code)))
-        p.drawEllipse(QPointF(0, 0), self.R, self.R)
+        p.setBrush(Qt.NoBrush)
+        p.drawPath(dot)
 
     def mousePressEvent(self, e):
         self._drag = True
@@ -1135,6 +1180,13 @@ class InstallScene(QGraphicsScene):
 
     # ----- notificaciones de items ---------------------------------------
     def node_moved(self) -> None:
+        # latiguillos cuyo equipo se movió: se vuelven a doblar en escuadra
+        for c in self.panel.cables:
+            if c.plugs and self.panel.patch_stale(c):
+                self.panel.route_patch(c)
+                it = self._items.get(c.id)
+                if it is not None:
+                    it._rebuild_handles()
         for it in self._items.values():
             if isinstance(it, (_RouteItem, JumperItem)):
                 it.refresh()
@@ -1411,6 +1463,7 @@ class InstallScene(QGraphicsScene):
                 n += 1
             elif isinstance(obj, PanelCable):
                 obj.end_points.clear()
+                self.panel.route_patch(obj)
                 n += 1
         for c, i, side in conds:
             c.end_points.pop(f"{i}:{side}", None)

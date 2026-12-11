@@ -141,6 +141,32 @@ WIRE_COLORS = {
     "GY": "#9e9e9e", "BN": "#6d4c41", "PK": "#ec407a",
 }
 
+# hilos de dos colores: base/raya (pares Ethernet T568A/B, tierra GN/YE)
+STRIPED_COLORS = ["WH/OR", "WH/GN", "WH/BU", "WH/BN", "GN/YE"]
+WIRE_COLOR_CODES = list(WIRE_COLORS) + STRIPED_COLORS
+
+
+def color_parts(code: str) -> tuple[str, str]:
+    """("WH", "OR") para "WH/OR"; ("RD", "") para "RD"."""
+    c = (code or "").strip().upper()
+    if "/" in c:
+        a, b = c.split("/", 1)
+        return a.strip(), b.strip()
+    return c, ""
+
+
+def color_hex(code: str, default: str = "#888888") -> str:
+    """Color de pantalla de la base de un código de hilo (o '#rrggbb')."""
+    if (code or "").startswith("#"):
+        return code
+    return WIRE_COLORS.get(color_parts(code)[0], default)
+
+
+def stripe_hex(code: str) -> str | None:
+    """Color de la raya de un hilo de dos colores, o None."""
+    b = color_parts(code)[1]
+    return WIRE_COLORS.get(b) if b else None
+
 
 @dataclass
 class Cable:

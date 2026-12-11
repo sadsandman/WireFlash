@@ -93,7 +93,8 @@ from ..view.items import (
     CableItem, ConnectorItem, NoteItem, SpliceItem, TextItem)
 from ..model import (
     AWG_SIZES, ASSEMBLY_EXT, Cable, Connector, Endpoint, Harness, Note, Project,
-    PROJECT_EXT, Splice, TextNote, WIRE_COLORS, Wire)
+    PROJECT_EXT, Splice, TextNote, Wire)
+from ..model.harness import WIRE_COLOR_CODES
 from ..view.scene import HarnessScene
 from ..view.canvas import HarnessView
 
@@ -1140,7 +1141,7 @@ class MainWindow(QMainWindow):
             lambda v: setattr(self.scene, "default_gauge", v))
         tb.addWidget(self.gauge_combo)
         tb.addWidget(QLabel(self.tr("  Color: ")))
-        self.color_combo = QComboBox(); self.color_combo.addItems(list(WIRE_COLORS))
+        self.color_combo = QComboBox(); self.color_combo.addItems(WIRE_COLOR_CODES)
         self.color_combo.setCurrentText(self.scene.default_color)
         self.color_combo.currentTextChanged.connect(
             lambda v: setattr(self.scene, "default_color", v))
@@ -2550,7 +2551,7 @@ class MainWindow(QMainWindow):
             gauge = QComboBox(); gauge.addItems(AWG_SIZES); gauge.setCurrentText(w.gauge)
             gauge.currentTextChanged.connect(lambda v: (setattr(w, "gauge", v), self._refresh_styles()))
             form.addRow("AWG", gauge)
-            color = QComboBox(); color.addItems(list(WIRE_COLORS)); color.setCurrentText(w.color)
+            color = QComboBox(); color.addItems(WIRE_COLOR_CODES); color.setCurrentText(w.color)
             color.currentTextChanged.connect(lambda v: (setattr(w, "color", v), self._refresh_styles()))
             form.addRow(self.tr("Color"), color)
             length = QDoubleSpinBox(); length.setRange(0, 100000); length.setSuffix(" mm")
