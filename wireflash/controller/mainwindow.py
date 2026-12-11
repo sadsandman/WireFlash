@@ -68,7 +68,6 @@ from ..view.dialogs import (
 from ..view.templates import FrameTemplate
 from ..model.library import (
     BUILTIN_PANEL_DEVICES,
-    LEGACY_LIBRARY_NAMES,
     ComponentLibrary,
     app_icon_path,
     assembly_path_for,
@@ -95,13 +94,13 @@ from ..model import (
     AWG_SIZES, ASSEMBLY_EXT, Cable, Connector, Endpoint, Harness, Note, Project,
     PROJECT_EXT, Splice, TextNote, Wire)
 from ..model.harness import WIRE_COLOR_CODES
-from ..model.configs import all_items, display_name
+from ..model.configs import display_name
+from ..model import library_sync
 from ..model.history import SnapshotHistory
 from .modes import Mode, ModeWidget
 from ..model.revisions import current as revision_current
 from ..model.revisions import title_fields as revision_fields
 from ..view.revisionsdialog import RevisionsDialog
-from ..model.system import is_placeholder
 from ..view.scene import HarnessScene
 from ..view.canvas import HarnessView
 
@@ -1949,136 +1948,27 @@ class MainWindow(QMainWindow):
                 self.tr("Component updated in “{0}” · {1} instance(s) "
                         "synchronized.").format(lib.name, n), 5000)
 
+    # la lógica vive en model/library_sync; estos envoltorios le pasan las
+    # librerías cargadas y el ensamblaje activo
     def _apply_part_to_instance(self, inst, part) -> None:
-        """Vuelca los valores de catalogo de un Part de libreria a una instancia.
-        Respeta los datos propios de la instancia (ref, posicion, longitud,
-        nombres de pin). La imagen se guarda RELATIVA + nickname (portable)."""
-        inst.sku = part.sku
-        inst.part_number = part.part_number
-        inst.manufacturer = part.manufacturer
-        inst.description = part.description
-        inst.image = part.image          # relativa a la librería (portable)
-        inst.library = getattr(part, "library", "")
-        # los params de librería son la base; los valores por instancia
-        # (p.ej. campos generales del proyecto) NUNCA se pisan
-        inst.params = {**dict(getattr(part, "params", {})),
-                       **(inst.params or {})}
-        if part.kind == "connector":
-            inst.color = part.color
-            inst.terminal = part.terminal
-            inst.terminal_desc = part.terminal_desc
-            # resincroniza la cantidad y numeración de pines (preserva ids ⇒ no
-            # rompe conexiones cuyo índice siga existiendo). Las conexiones que
-            # queden huérfanas se limpian con Harness.prune_orphan_wires.
-            # El auxiliar no: tiene tantos pines como conductores le llegan.
-            if not is_placeholder(inst.part_number):
-                inst.resync_pins(list(part.pins))
-        elif part.kind == "cable":
-            inst.cable_type = part.cable_type
-            inst.gauge = part.gauge
-            inst.conductor_colors = list(part.conductor_colors)
-        elif part.kind == "terminal":
-            inst.orientation = part.orientation
-
-    def _hydrate_instance(self, inst, part) -> None:
-        """Rellena los campos de CATÁLOGO de una instancia desde su Part de
-        librería SIN tocar la topología: los pines/conductores guardados
-        mandan (las conexiones dependen de ellos); sincronizarlos es la
-        acción explícita «Actualizar desde librerías» (F5)."""
-        inst.sku = part.sku
-        inst.manufacturer = part.manufacturer
-        inst.description = part.description
-        inst.image = part.image
-        inst.params = {**dict(getattr(part, "params", {})),
-                       **(inst.params or {})}
-        if part.kind == "connector":
-            inst.color = part.color
-            inst.terminal = part.terminal
-            inst.terminal_desc = part.terminal_desc
-        elif part.kind == "cable":
-            inst.cable_type = part.cable_type
-            inst.gauge = part.gauge
-            # los colores solo se refrescan si la cantidad coincide
-            if len(part.conductor_colors) == len(inst.conductor_colors):
-                inst.conductor_colors = list(part.conductor_colors)
+        library_sync.apply_part(inst, part)
 
     def _hydrate_assemblies(self, assemblies) -> set[str]:
-        """Rehidrata el catálogo de las instancias de los ensamblajes dados
-        (los archivos van «slim»: no duplican los datos de la librería).
-        Devuelve los part numbers que no se encontraron."""
-        missing: set[str] = set()
-        for h in assemblies:
-            for kind, insts in (("connector", h.connectors),
-                                ("cable", h.cables)):
-                for inst in insts:
-                    if not inst.part_number:
-                        continue
-                    part = self._find_part_for(
-                        kind, getattr(inst, "library", ""), inst.part_number)
-                    if part is None:
-                        missing.add(inst.part_number)
-                        continue
-                    self._hydrate_instance(inst, part)
-        return missing
+        return library_sync.hydrate_assemblies(assemblies, self.libraries)
 
     def _propagate_part_to_instances(self, part, old_pn: str) -> int:
-        """Vuelca los valores de catalogo a las instancias colocadas con el part
-        number anterior (en el ensamblaje activo)."""
-        if part is None:
-            return 0
-        is_conn = part.kind == "connector"
-        pool = self.harness.connectors if is_conn else self.harness.cables
-        count = 0
-        for inst in pool:
-            if inst.part_number != old_pn:
-                continue
-            self._apply_part_to_instance(inst, part)
-            count += 1
-        if count:
-            self.harness.prune_orphan_wires()   # por si cambió la cantidad de pines
-        return count
+        return library_sync.propagate_part(self.harness, part, old_pn)
 
     def _find_part_for(self, kind: str, library: str, part_number: str):
-        """Busca el Part de catalogo para una instancia. Prioriza la libreria
-        con el nickname indicado; si no, cae a cualquier libreria que tenga ese
-        part number (para instancias antiguas sin nickname)."""
-        # apodos antiguos: "Gabinete" → "Equipos de tablero"; "Estándar" se
-        # repartió por tipo y se resuelve por número de parte
-        library = LEGACY_LIBRARY_NAMES.get(library, library)
-        if library:
-            for lib in self.libraries:
-                if lib.name == library:
-                    p = lib.find_part(kind, part_number)
-                    if p is not None:
-                        return p
-        for lib in self.libraries:
-            p = lib.find_part(kind, part_number)
-            if p is not None:
-                return p
-        return None
+        return library_sync.find_part_for(self.libraries, kind, library,
+                                          part_number)
 
     def update_from_libraries(self) -> None:
         """Re-sincroniza TODAS las instancias del proyecto con las librerias
         cargadas, emparejando por (nickname, part number). Util tras copiar el
         proyecto a otra PC: migra imagenes a relativas y refresca catalogo."""
-        updated = 0
-        missing: set[str] = set()
-        pools = [("connector", lambda h: all_items(h, "connectors")),
-                 ("cable", lambda h: all_items(h, "cables"))]
-        for h in self.project.assemblies:
-            for kind, getter in pools:
-                for inst in getter(h):
-                    pn = inst.part_number
-                    if not pn:
-                        continue
-                    part = self._find_part_for(
-                        kind, getattr(inst, "library", ""), pn)
-                    if part is None:
-                        missing.add(pn)
-                        continue
-                    self._apply_part_to_instance(inst, part)
-                    updated += 1
-            h.prune_orphan_wires()   # limpia conexiones rotas por cambios de pines
+        updated, missing = library_sync.update_assemblies(
+            self.project.assemblies, self.libraries)
         # equipos de las planchas (modo Instalación): huella y bornes
         self._sync_install_project()
         updated += self.install_widget.sync_all_from_libraries()

@@ -56,6 +56,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ..model import install_ops
 from ..model.history import SnapshotHistory
 from ..model.harness import AWG_SIZES, WIRE_COLOR_CODES
 from ..model.install import (
@@ -143,17 +144,6 @@ def _combo_value(cb: QComboBox) -> str:
         return txt
     return str(cb.currentData() if cb.currentData() is not None
                else cb.currentText())
-
-
-def _free_slot(t: float, taken: list, gap: float = 0.09) -> float:
-    """Posición libre (0…1) más cercana a ``t`` que quede a ``gap`` de las
-    ocupadas."""
-    for k in range(0, 23):
-        for cand in ((t,) if k == 0 else (t + k * gap / 2, t - k * gap / 2)):
-            if 0.04 <= cand <= 0.96 and all(abs(cand - o) >= gap
-                                            for o in taken):
-                return cand
-    return t
 
 
 class InstallModeWidget(QWidget):
@@ -1093,43 +1083,11 @@ class InstallModeWidget(QWidget):
         hueco hasta la pared) es un conector de panel: se agrega como
         salida del gabinete en el modo Sistema, en la pared más cercana y a
         esa altura, y su parte trasera queda en la pared a escala."""
-        from ..model.install import enclosure_frame
-        from ..model.system import (BLOCK_ENCLOSURE, PORT_BULKHEAD,
-                                    sync_panel_connectors)
-        design = getattr(self.project, "system", None)
-        block = next((b for b in (design.blocks if design else [])
-                      if b.kind == BLOCK_ENCLOSURE
-                      and b.panel_id == self.panel.id), None)
-        if block is None:
+        placed = install_ops.place_wall_port(
+            self.project, self.panel, part, pos.x(), pos.y(), self.find_part)
+        if placed is None:
             return False
-        fp = getattr(part, "footprint", None) or {}
-        wall = (fp.get("mount") if isinstance(fp, dict) else "") == "wall"
-        x, y = pos.x(), pos.y()
-        on_plate = 0 <= x <= self.panel.width and 0 <= y <= self.panel.height
-        if not wall and on_plate:
-            return False
-        x0, y0, x1, y1 = enclosure_frame(self.panel)
-        dist = {"left": abs(x - x0), "right": abs(x1 - x),
-                "top": abs(y - y0), "bottom": abs(y1 - y)}
-        side = min(dist, key=dist.get)
-        if side in ("top", "bottom"):
-            frac = (x - x0) / (x1 - x0)
-        else:
-            frac = (y - y0) / (y1 - y0)
-        # las demás salidas de ese lado quedan fijas donde están y la nueva
-        # se corre al hueco libre más cercano (no se tapan)
-        from ..model.system import port_fraction
-        taken = []
-        for p in block.ports:
-            if p.side == side:
-                p.pos = round(port_fraction(block, p), 3)
-                taken.append(p.pos)
-        frac = _free_slot(max(0.04, min(0.96, frac)), taken)
-        port = block.add_port(PORT_BULKHEAD, part.part_number, side)
-        port.pos = round(frac, 3)
-        mates = list(getattr(part, "mating", []) or [])
-        port.mate = mates[0] if mates else ""
-        sync_panel_connectors(self.project, self.find_part)
+        block, port = placed
         self.scene.rebuild()
         self.changed.emit()
         self.system_changed.emit()
@@ -1921,22 +1879,11 @@ class InstallModeWidget(QWidget):
         return bool(self.scene.selected_objects())
 
     def copy_selection(self) -> int:
-        objs = self.scene.selected_objects()
-        devs = [o for o in objs if isinstance(o, PanelDevice)]
-        ids = {d.id for d in devs}
-        # hilos/puentes cuyos dos extremos están en equipos copiados
-        wires = [w for w in self.panel.wires
-                 if w.a.device in ids and w.b.device in ids]
-        jumpers = [j for j in self.panel.jumpers
-                   if all(pr.device in ids for pr in j.pads)]
-        rails = [o for o in objs if isinstance(o, Rail)]
-        if not (devs or rails):
+        clip = install_ops.copy_items(self.panel, self.scene.selected_objects())
+        if clip is None:
             return 0
-        self._clip = {"devices": [d.to_dict() for d in devs],
-                      "wires": [w.to_dict() for w in wires],
-                      "jumpers": [j.to_dict() for j in jumpers],
-                      "rails": [r.to_dict() for r in rails]}
-        n = len(devs) + len(rails)
+        self._clip = clip
+        n = install_ops.clip_count(clip)
         self.status.emit(self.tr("{0} items copied").format(n))
         return n
 
@@ -1947,48 +1894,7 @@ class InstallModeWidget(QWidget):
     def paste(self) -> None:
         if not self._clip or self.ensure_panel() is None:
             return
-        import uuid
-        p = self.panel
-        off = 20.0
-        idmap: dict = {}
-        new_ids: list[str] = []
-        for dd in self._clip["devices"]:
-            d = PanelDevice.from_dict(copy.deepcopy(dd))
-            old = d.id
-            d.id = uuid.uuid4().hex[:12]
-            idmap[old] = d.id
-            d.x += off
-            d.y += off
-            d.ref = p.next_device_ref(_ref_prefix_text(d.ref))
-            d.link_ref = ""
-            p.add_device(d)
-            new_ids.append(d.id)
-        for rd in self._clip["rails"]:
-            r = Rail.from_dict(copy.deepcopy(rd))
-            r.id = uuid.uuid4().hex[:12]
-            r.y += off
-            p.add_rail(r)
-            new_ids.append(r.id)
-        for wd in self._clip["wires"]:
-            w = PanelWire.from_dict(copy.deepcopy(wd))
-            if w is None:
-                continue
-            w.id = uuid.uuid4().hex[:12]
-            w.a.device, w.b.device = idmap[w.a.device], idmap[w.b.device]
-            w.points = [[x + off, y + off] for x, y in w.points]
-            w.step = ""
-            p.add_wire(w)
-            new_ids.append(w.id)
-        for jd in self._clip["jumpers"]:
-            j = PanelJumper.from_dict(copy.deepcopy(jd))
-            if j is None:
-                continue
-            j.id = uuid.uuid4().hex[:12]
-            for pr in j.pads:
-                pr.device = idmap[pr.device]
-            j.step = ""
-            p.add_jumper(j)
-            new_ids.append(j.id)
+        new_ids = install_ops.paste_items(self.panel, self._clip)
         self.scene.rebuild()
         self.scene.clearSelection()
         for i in new_ids:
@@ -2071,14 +1977,6 @@ class _PageStack(QStackedWidget):
                 else super().minimumSizeHint())
 
 
-def _ref_prefix_text(ref: str) -> str:
-    """Prefijo de letras de una referencia: "X12" -> "X"."""
-    out = ""
-    for ch in ref:
-        if ch.isdigit():
-            break
-        out += ch
-    return out or "A"
 
 
 def _ref_prefix(part) -> str:
