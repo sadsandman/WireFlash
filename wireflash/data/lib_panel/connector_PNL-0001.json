@@ -15,11 +15,31 @@
   "coding": "6h",
   "params": {
     "Estado": "Por verificar",
-    "Confianza PN": "genérico"
+    "Confianza PN": "genérico",
+    "Medidas": "aproximadas, por verificar"
   },
   "pins": [
     "L",
     "N",
     "PE"
-  ]
+  ],
+  "footprint": {
+    "width": 75.0,
+    "height": 50.0,
+    "mount": "wall",
+    "pads": {
+      "L": [
+        15.2,
+        5.0
+      ],
+      "N": [
+        37.5,
+        5.0
+      ],
+      "PE": [
+        59.8,
+        5.0
+      ]
+    }
+  }
 }

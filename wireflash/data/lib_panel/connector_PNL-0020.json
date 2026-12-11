@@ -15,12 +15,36 @@
   "coding": "",
   "params": {
     "Estado": "Por verificar",
-    "Confianza PN": "genérico"
+    "Confianza PN": "genérico",
+    "Medidas": "aproximadas, por verificar"
   },
   "pins": [
     "VBUS",
     "D-",
     "D+",
     "GND"
-  ]
+  ],
+  "footprint": {
+    "width": 35.0,
+    "height": 30.0,
+    "mount": "wall",
+    "pads": {
+      "VBUS": [
+        7.4,
+        5.0
+      ],
+      "D-": [
+        14.1,
+        5.0
+      ],
+      "D+": [
+        20.9,
+        5.0
+      ],
+      "GND": [
+        27.6,
+        5.0
+      ]
+    }
+  }
 }

@@ -140,6 +140,17 @@ def _combo_value(cb: QComboBox) -> str:
                else cb.currentText())
 
 
+def _free_slot(t: float, taken: list, gap: float = 0.09) -> float:
+    """Posición libre (0…1) más cercana a ``t`` que quede a ``gap`` de las
+    ocupadas."""
+    for k in range(0, 23):
+        for cand in ((t,) if k == 0 else (t + k * gap / 2, t - k * gap / 2)):
+            if 0.04 <= cand <= 0.96 and all(abs(cand - o) >= gap
+                                            for o in taken):
+                return cand
+    return t
+
+
 class InstallModeWidget(QWidget):
     """Modo Instalación. El proyecto lo fija ``set_project``; las búsquedas
     en librerías se inyectan con ``find_component`` (spec del árbol) y
@@ -149,6 +160,7 @@ class InstallModeWidget(QWidget):
     status = Signal(str)        # mensajes para la barra de estado
     edit_part_requested = Signal(str, str)   # (librería, part number)
     drc_requested = Signal()
+    system_changed = Signal()   # se agregó algo al esquema del Sistema
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -923,6 +935,8 @@ class InstallModeWidget(QWidget):
             return
         if part is None or getattr(part, "kind", "") != "connector":
             return
+        if self._drop_on_wall(part, pos):
+            return
         count = 1
         if QApplication.keyboardModifiers() & Qt.ShiftModifier:
             count, ok = QInputDialog.getInt(
@@ -990,6 +1004,56 @@ class InstallModeWidget(QWidget):
         else:
             self._place_linked_connector(h, obj, center)
         self.refresh_sources()
+
+    def _drop_on_wall(self, part, pos: QPointF) -> bool:
+        """Un conector de pared (o uno soltado fuera de la plancha, en el
+        hueco hasta la pared) es un conector de panel: se agrega como
+        salida del gabinete en el modo Sistema, en la pared más cercana y a
+        esa altura, y su parte trasera queda en la pared a escala."""
+        from ..model.install import enclosure_frame
+        from ..model.system import (BLOCK_ENCLOSURE, PORT_BULKHEAD,
+                                    sync_panel_connectors)
+        design = getattr(self.project, "system", None)
+        block = next((b for b in (design.blocks if design else [])
+                      if b.kind == BLOCK_ENCLOSURE
+                      and b.panel_id == self.panel.id), None)
+        if block is None:
+            return False
+        fp = getattr(part, "footprint", None) or {}
+        wall = (fp.get("mount") if isinstance(fp, dict) else "") == "wall"
+        x, y = pos.x(), pos.y()
+        on_plate = 0 <= x <= self.panel.width and 0 <= y <= self.panel.height
+        if not wall and on_plate:
+            return False
+        x0, y0, x1, y1 = enclosure_frame(self.panel)
+        dist = {"left": abs(x - x0), "right": abs(x1 - x),
+                "top": abs(y - y0), "bottom": abs(y1 - y)}
+        side = min(dist, key=dist.get)
+        if side in ("top", "bottom"):
+            frac = (x - x0) / (x1 - x0)
+        else:
+            frac = (y - y0) / (y1 - y0)
+        # las demás salidas de ese lado quedan fijas donde están y la nueva
+        # se corre al hueco libre más cercano (no se tapan)
+        from ..model.system import port_fraction
+        taken = []
+        for p in block.ports:
+            if p.side == side:
+                p.pos = round(port_fraction(block, p), 3)
+                taken.append(p.pos)
+        frac = _free_slot(max(0.04, min(0.96, frac)), taken)
+        port = block.add_port(PORT_BULKHEAD, part.part_number, side)
+        port.pos = round(frac, 3)
+        mates = list(getattr(part, "mating", []) or [])
+        port.mate = mates[0] if mates else ""
+        sync_panel_connectors(self.project, self.find_part)
+        self.scene.rebuild()
+        self.changed.emit()
+        self.system_changed.emit()
+        self.status.emit(self.tr(
+            "{0} {1} added to the wall of {2} (also in System)").format(
+                port.name, part.part_number, block.ref))
+        return True
 
     def _enter_through_port(self, pc: PanelCable, h):
         """Si el cable viene del modo Sistema y uno de sus extremos entra a

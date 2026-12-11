@@ -211,6 +211,8 @@ def check_panel(panel, find_terminal: TermLookup = None) -> list[Issue]:
     # ---- equipos: fuera de la plancha y solapes ---------------------------
     boxes = []
     for d in panel.devices:
+        if d.footprint.mount == "wall":
+            continue        # conector de panel: va en la pared, no en la plancha
         w, h = d.size()
         if (d.x < -0.5 or d.y < -0.5 or d.x + w > panel.width + 0.5
                 or d.y + h > panel.height + 0.5):

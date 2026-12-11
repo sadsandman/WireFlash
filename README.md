@@ -79,15 +79,22 @@ equipo, p. ej. Deutsch).
   conectores distintos), igual que un prensaestopas. Los proyectos de antes,
   con una hoja por cable, se juntan al generar sin perder lo hecho a mano en
   cada hoja, y si un cable deja el conector vuelve a su propia hoja.
+- **Todo a escala dentro del gabinete**: Instalación dibuja el interior del
+  gabinete con su medida exterior de la librería y la plancha centrada; la
+  pared queda a la distancia real. Los prensaestopas y conectores de panel
+  van **en la pared**, en su lado y posición del Sistema, con su medida (la
+  rosca del prensaestopas, la brida del conector) y el conector del cable
+  enchufado afuera. Un cable jalado entra por su salida.
 - **Conectores de panel**: un puerto de conector en un gabinete es un
   conector de panel (pasamuros). Al generar, su parte trasera se pone en la
-  plancha de Instalación, en el borde frente a la salida, con sus pines
-  listos para cablear con *Hilo*. Se puede mover; si el puerto cambia de
-  conector se actualiza y si se borra sale de la plancha.
-- **Salidas en Instalación**: los prensaestopas y conectores de panel del
-  gabinete se dibujan en el borde de la plancha, en su lado y posición, con
-  el mismo dibujo del Sistema (y el conector del cable enchufado si tiene
-  cable). Un cable jalado entra justo frente a su salida.
+  pared, a escala y sin ocupar plancha, con sus pines listos para cablear con
+  *Hilo*. Sigue al puerto del Sistema (se mueve allá); si cambia de conector
+  se actualiza y si se borra sale de la pared. El DRC no lo cuenta como
+  fuera de la plancha ni encimado.
+- **Definirlos desde Instalación**: un conector de panel de la librería
+  soltado en la pared (o en el hueco entre la plancha y la pared) se agrega
+  como salida del gabinete también en el Sistema, en la pared más cercana y
+  en un lugar libre, con su pareja propuesta para el cable.
 - **Generar planchas y ensamblajes**: botón de la barra del Sistema, y
   automático al salir del modo. Crea la plancha de cada caja y el ensamblaje
   de cada arnés, y **actualiza** los que cambiaron en el sistema: tipo de
@@ -108,7 +115,8 @@ La librería **Conectores de panel** trae, genéricos, las versiones de panel
 que se enchufan con los conectores de cable de las otras librerías: bases
 CEE (IEC 60309) empotrables, receptáculos Deutsch DT con brida, M12 y 7/8"
 de montaje frontal, heavy duty con módulo RJ45, RJ45 y USB IP67 pasamuros.
-Cada uno declara su pareja, que se propone sola para el cable. Los números
+Cada uno declara su pareja, que se propone sola para el cable, y trae una
+huella de pared aproximada (brida y fondo en mm, *por verificar*). Los números
 de parte son genéricos (`PNL-…`): para el pedido, se reemplazan por los del
 fabricante que se use.
 

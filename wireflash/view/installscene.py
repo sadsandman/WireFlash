@@ -79,10 +79,13 @@ class PlateItem(QGraphicsItem):
         self.setZValue(-100)
 
     def boundingRect(self) -> QRectF:
-        return QRectF(-2, -2, self.panel.width + 4, self.panel.height + 4)
+        from ..model.install import enclosure_frame
+        x0, y0, x1, y1 = enclosure_frame(self.panel)
+        return QRectF(x0 - 3, y0 - 3, x1 - x0 + 6, y1 - y0 + 6)
 
     def paint(self, p, opt, widget=None):
         p.setRenderHint(QPainter.Antialiasing, True)
+        D.paint_enclosure(p, self.panel)
         D.paint_plate(p, self.panel, self.pixmap)
 
 
@@ -104,19 +107,20 @@ class ExitItem(QGraphicsItem):
         self.setToolTip(tip)
 
     def _geom(self):
+        from ..model.install import wall_point
         e = self.exit
-        w, h = self.panel.width, self.panel.height
-        t = max(0.0, min(1.0, float(e.get("frac", 0.5))))
-        side = e.get("side", "bottom")
-        base = {"top": QPointF(w * t, 0), "bottom": QPointF(w * t, h),
-                "left": QPointF(0, h * t), "right": QPointF(w, h * t)}[side]
-        vec = {"top": (0.0, -1.0), "bottom": (0.0, 1.0), "left": (-1.0, 0.0),
-               "right": (1.0, 0.0)}[side]
-        return base, vec
+        (bx, by), vec = wall_point(self.panel, e.get("side", "bottom"),
+                                   float(e.get("frac", 0.5)))
+        return QPointF(bx, by), vec
+
+    def _device(self):
+        pid = self.exit.get("port", "")
+        return next((d for d in self.panel.devices
+                     if pid and d.port == pid), None)
 
     def boundingRect(self) -> QRectF:
         base, _ = self._geom()
-        return QRectF(base.x() - 70, base.y() - 70, 140, 140)
+        return QRectF(base.x() - 160, base.y() - 160, 320, 320)
 
     def paint(self, p, opt, widget=None):
         from .connside import DEVICE, draw_gland_side, draw_side
@@ -127,12 +131,25 @@ class ExitItem(QGraphicsItem):
         base, (vx, vy) = self._geom()
         pn = e.get("part_number", "")
         if e.get("kind") == PORT_GLAND:
+            # la rosca da el tamaño en mm: ya está a escala
             L = draw_gland_side(p, base, (vx, vy), gland_family(pn), pn, pn)
         else:
+            # lo que queda afuera de la pared (frente del conector de panel
+            # y el del cable enchufado), al ancho real de su brida
+            from .connside import dims
+            spec = spec_for(pn)
+            ph = is_placeholder(pn) or not pn
+            _, hh = dims(spec, pn, DEVICE, ph)
+            dev = self._device()
+            real = dev.footprint.width if dev is not None else 30.0
+            k = max(0.2, real / max(hh, 1.0))
+            p.save()
+            p.translate(base)
+            p.scale(k, k)
             ld = _conn_len(pn, DEVICE)
-            front = QPointF(base.x() + vx * ld, base.y() + vy * ld)
-            draw_side(p, front, (-vx, -vy), spec_for(pn), pn,
-                      is_placeholder(pn) or not pn, length=ld, role=DEVICE)
+            front = QPointF(vx * ld, vy * ld)
+            draw_side(p, front, (-vx, -vy), spec, pn, ph, length=ld,
+                      role=DEVICE)
             L = ld
             if e.get("used"):
                 class _P:          # puerto mínimo para _cable_pn
@@ -142,6 +159,8 @@ class ExitItem(QGraphicsItem):
                 draw_side(p, front, (vx, vy), spec_for(cpn), cpn,
                           is_placeholder(cpn) or not cpn, length=lc)
                 L += lc
+            p.restore()
+            L *= k
         # nombre de la salida, más afuera
         f = QFont()
         f.setPixelSize(9)
@@ -246,8 +265,12 @@ class DeviceItem(_MovableMixin, QGraphicsItem):
         self.obj = dev
         self.hover_pin = ""
         self.used: set = set()
-        self.setFlags(QGraphicsItem.ItemIsMovable | QGraphicsItem.ItemIsSelectable
-                      | QGraphicsItem.ItemSendsGeometryChanges)
+        flags = (QGraphicsItem.ItemIsSelectable
+                 | QGraphicsItem.ItemSendsGeometryChanges)
+        # el conector de panel va donde lo puso el modo Sistema (en la pared)
+        if not (dev.port and dev.footprint.mount == "wall"):
+            flags |= QGraphicsItem.ItemIsMovable
+        self.setFlags(flags)
         self.setAcceptHoverEvents(True)
         self.setPos(dev.x, dev.y)
         self.setZValue(-10)

@@ -15,7 +15,8 @@
   "coding": "",
   "params": {
     "Estado": "Por verificar",
-    "Confianza PN": "genérico"
+    "Confianza PN": "genérico",
+    "Medidas": "aproximadas, por verificar"
   },
   "pins": [
     "1",
@@ -26,5 +27,44 @@
     "6",
     "7",
     "8"
-  ]
+  ],
+  "footprint": {
+    "width": 35.0,
+    "height": 30.0,
+    "mount": "wall",
+    "pads": {
+      "1": [
+        5.7,
+        5.0
+      ],
+      "2": [
+        9.1,
+        5.0
+      ],
+      "3": [
+        12.4,
+        5.0
+      ],
+      "4": [
+        15.8,
+        5.0
+      ],
+      "5": [
+        19.2,
+        5.0
+      ],
+      "6": [
+        22.6,
+        5.0
+      ],
+      "7": [
+        25.9,
+        5.0
+      ],
+      "8": [
+        29.3,
+        5.0
+      ]
+    }
+  }
 }

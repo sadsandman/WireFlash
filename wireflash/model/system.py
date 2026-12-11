@@ -783,7 +783,8 @@ def sync_panel_connectors(project, find_connector: Callable | None = None
     su parte trasera se pone en la plancha, en el borde frente a la salida,
     con sus pines listos para cablear. Si el puerto cambia de conector se
     actualiza; si se borra del sistema, sale de la plancha."""
-    from .install import PanelDevice, apply_part_to_device, device_from_part
+    from .install import (PanelDevice, apply_part_to_device,
+                          device_from_part, place_on_wall, wall_footprint)
     design = project.system
     touched: list[str] = []
     for b in design.blocks:
@@ -801,40 +802,28 @@ def sync_panel_connectors(project, find_connector: Callable | None = None
             pn = p.part_number or PLACEHOLDER_PN
             part = find_connector("", pn) if find_connector else None
             dev = next((d for d in panel.devices if d.port == p.id), None)
-            if dev is not None:
-                if dev.part_number != pn:
-                    dev.part_number = pn
-                    if part is not None:
-                        apply_part_to_device(part, dev)
-                        dev.library = getattr(part, "library", "")
-                    touched.append(panel.name)
-                if dev.ref != p.name:
-                    dev.ref = p.name
-                    touched.append(panel.name)
-                continue
-            if part is not None:
-                dev = device_from_part(part, p.name)
-            else:
-                dev = PanelDevice(ref=p.name, part_number=pn,
-                                  pins=[str(i + 1) for i in range(4)])
-            dev.port = p.id
-            dev.description = (dev.description
-                               or "Conector de panel").strip()
-            w, h = dev.size()
-            t = port_fraction(b, p)
-            m = 12.0
-            if p.side == "top":
-                dev.x, dev.y = panel.width * t - w / 2, m
-            elif p.side == "left":
-                dev.x, dev.y = m, panel.height * t - h / 2
-            elif p.side == "right":
-                dev.x, dev.y = panel.width - w - m, panel.height * t - h / 2
-            else:
-                dev.x, dev.y = panel.width * t - w / 2, panel.height - h - m
-            dev.x = round(max(0.0, min(panel.width - w, dev.x)))
-            dev.y = round(max(0.0, min(panel.height - h, dev.y)))
-            panel.devices.append(dev)
-            touched.append(panel.name)
+            before = dev.to_dict() if dev is not None else None
+            if dev is None:
+                if part is not None:
+                    dev = device_from_part(part, p.name)
+                else:
+                    dev = PanelDevice(ref=p.name, part_number=pn,
+                                      pins=[str(i + 1) for i in range(4)])
+                dev.port = p.id
+                dev.description = dev.description or "Conector de panel"
+                panel.devices.append(dev)
+            elif dev.part_number != pn:
+                dev.part_number = pn
+                if part is not None:
+                    apply_part_to_device(part, dev)
+                    dev.library = getattr(part, "library", "")
+            dev.ref = p.name
+            # va en la pared, a escala, donde el sistema lo puso: se mueve
+            # desde el modo Sistema (la plancha queda libre)
+            dev.footprint = wall_footprint(dev.footprint, dev.pins)
+            place_on_wall(panel, dev, p.side, port_fraction(b, p))
+            if dev.to_dict() != before:
+                touched.append(panel.name)
     return list(dict.fromkeys(touched))
 
 
@@ -1005,7 +994,7 @@ def panel_exits(design: SystemDesign | None, panel_id: str) -> list[dict]:
         if b.kind != BLOCK_ENCLOSURE or b.panel_id != panel_id:
             continue
         for p in b.ports:
-            out.append({"name": p.name, "kind": p.kind,
+            out.append({"name": p.name, "kind": p.kind, "port": p.id,
                         "part_number": p.part_number, "mate": p.mate,
                         "side": p.side, "frac": port_fraction(b, p),
                         "used": bool(design.links_at(b.id, p.id))})
@@ -1015,15 +1004,15 @@ def panel_exits(design: SystemDesign | None, panel_id: str) -> list[dict]:
 def entry_points(panel, port: SystemPort, index: int = 0,
                  count: int = 1, frac: float | None = None
                  ) -> list[list[float]]:
-    """Chaqueta de un cable que entra a la plancha por el lado del
-    prensaestopas: [punto interior, punto en el borde exterior]. Con
-    ``frac`` entra justo frente a su salida."""
+    """Chaqueta de un cable que entra al gabinete por su prensaestopas:
+    [punto interior, punto afuera de la pared]. Con ``frac`` entra justo
+    por su salida (posición a lo largo de la pared)."""
+    from .install import wall_point
     t = frac if frac is not None else (index + 1) / (count + 1)
-    w, h = panel.width, panel.height
-    if port.side == "top":
-        return [[w * t, 60.0], [w * t, -40.0]]
-    if port.side == "left":
-        return [[60.0, h * t], [-40.0, h * t]]
-    if port.side == "right":
-        return [[w - 60.0, h * t], [w + 40.0, h * t]]
-    return [[w * t, h - 60.0], [w * t, h + 40.0]]
+    (bx, by), (vx, vy) = wall_point(panel, port.side, t)
+    # adentro: hasta el borde de la plancha más 60 mm
+    if vy:
+        inner_y = 60.0 if vy < 0 else panel.height - 60.0
+        return [[bx, inner_y], [bx + vx * 40.0, by + vy * 40.0]]
+    inner_x = 60.0 if vx < 0 else panel.width - 60.0
+    return [[inner_x, by], [bx + vx * 40.0, by + vy * 40.0]]

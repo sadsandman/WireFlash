@@ -89,6 +89,76 @@ def panel_preset(key: str):
     return next((p for p in PANEL_PRESETS if p[0] == key), None)
 
 
+# hueco entre la plancha y la pared cuando el gabinete no da su medida
+WALL_GAP_MM = 40.0
+
+
+def enclosure_frame(panel) -> tuple[float, float, float, float]:
+    """Interior del gabinete en coordenadas de la plancha (mm): la plancha
+    va centrada y la pared queda a la distancia real según la medida
+    exterior del gabinete de la librería. (x0, y0, x1, y1)."""
+    W = H = 0.0
+    key = getattr(panel, "enclosure", "") or ""
+    if key:
+        from .library import find_enclosure
+        e = find_enclosure(key)
+        if e is not None:
+            W, H = float(e.width or 0), float(e.height or 0)
+    mx = (W - panel.width) / 2 if W > panel.width + 1 else WALL_GAP_MM
+    my = (H - panel.height) / 2 if H > panel.height + 1 else WALL_GAP_MM
+    return (-mx, -my, panel.width + mx, panel.height + my)
+
+
+def wall_point(panel, side: str, frac: float):
+    """Punto de la pared del gabinete en ese lado, a ``frac`` (0…1) de su
+    largo, y la dirección hacia afuera."""
+    x0, y0, x1, y1 = enclosure_frame(panel)
+    t = max(0.0, min(1.0, frac))
+    if side == "top":
+        return (x0 + (x1 - x0) * t, y0), (0.0, -1.0)
+    if side == "left":
+        return (x0, y0 + (y1 - y0) * t), (-1.0, 0.0)
+    if side == "right":
+        return (x1, y0 + (y1 - y0) * t), (1.0, 0.0)
+    return (x0 + (x1 - x0) * t, y1), (0.0, 1.0)
+
+
+WALL_ROTATION = {"bottom": 0, "left": 90, "top": 180, "right": 270}
+
+
+def wall_footprint(fp: "Footprint", pins: list) -> "Footprint":
+    """Huella de un conector de pared: la de la librería si la tiene (dibujada
+    montado en la pared de abajo: brida abajo, bornes de atrás arriba); si
+    no, una genérica a escala según los pines."""
+    if not fp.is_empty() and fp.pads:
+        fp.mount = "wall"
+        return fp
+    n = max(1, len(pins))
+    w = max(24.0, 6.0 * n + 10.0)
+    h = 30.0
+    pads = {str(p): [round(5.0 + (w - 10.0) * (i + 0.5) / n, 1), 6.0]
+            for i, p in enumerate(pins)}
+    return Footprint(width=w, height=h, pads=pads, mount="wall")
+
+
+def place_on_wall(panel, dev: "PanelDevice", side: str,
+                  frac: float) -> None:
+    """Pone el conector de panel en la pared: brida contra la pared y su
+    parte de atrás hacia adentro (fuera de la plancha si el hueco alcanza)."""
+    (bx, by), _ = wall_point(panel, side, frac)
+    dev.rotation = WALL_ROTATION.get(side, 0)
+    w, h = dev.size()
+    if side == "top":
+        dev.x, dev.y = bx - w / 2, by
+    elif side == "left":
+        dev.x, dev.y = bx, by - h / 2
+    elif side == "right":
+        dev.x, dev.y = bx - w, by - h / 2
+    else:
+        dev.x, dev.y = bx - w / 2, by - h
+    dev.x, dev.y = round(dev.x, 1), round(dev.y, 1)
+
+
 def panel_presets() -> list:
     """Todos los gabinetes para elegir: los de las librerías (por
     categoría) y los de fábrica que no estén ya en ellas."""

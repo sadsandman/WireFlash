@@ -15,7 +15,8 @@
   "coding": "6h",
   "params": {
     "Estado": "Por verificar",
-    "Confianza PN": "genérico"
+    "Confianza PN": "genérico",
+    "Medidas": "aproximadas, por verificar"
   },
   "pins": [
     "L1",
@@ -23,5 +24,32 @@
     "L3",
     "N",
     "PE"
-  ]
+  ],
+  "footprint": {
+    "width": 90.0,
+    "height": 60.0,
+    "mount": "wall",
+    "pads": {
+      "L1": [
+        12.2,
+        5.0
+      ],
+      "L2": [
+        28.6,
+        5.0
+      ],
+      "L3": [
+        45.0,
+        5.0
+      ],
+      "N": [
+        61.4,
+        5.0
+      ],
+      "PE": [
+        77.8,
+        5.0
+      ]
+    }
+  }
 }

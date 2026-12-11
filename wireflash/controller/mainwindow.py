@@ -384,6 +384,8 @@ class MainWindow(QMainWindow):
         self.install_widget.list_terminals = self._all_terminals
         self.install_widget.refresh_terminals()
         self.install_widget.changed.connect(self._mark_dirty)
+        self.install_widget.system_changed.connect(
+            lambda: self.system_widget.scene.rebuild())
         self.install_widget.changed.connect(self._drc_live_refresh)
         self.install_widget.status.connect(
             lambda m: self.statusBar().showMessage(m, 6000))

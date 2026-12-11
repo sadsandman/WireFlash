@@ -112,6 +112,18 @@ def _darker(c: QColor, f: int = 160) -> QColor:
 # ===================================================================
 #  Plancha y rieles
 # ===================================================================
+def paint_enclosure(p: QPainter, panel: Panel) -> None:
+    """Interior del gabinete a escala detrás de la plancha: el fondo y la
+    pared, donde van los prensaestopas y conectores de panel."""
+    from ..model.install import enclosure_frame
+    x0, y0, x1, y1 = enclosure_frame(panel)
+    p.save()
+    p.setPen(QPen(QColor("#8f8e8f"), 3.0))
+    p.setBrush(QColor("#dcdcdc"))
+    p.drawRect(QRectF(x0, y0, x1 - x0, y1 - y0))
+    p.restore()
+
+
 def paint_plate(p: QPainter, panel: Panel, pixmap: QPixmap | None = None) -> None:
     rect = QRectF(0, 0, panel.width, panel.height)
     base = QColor(panel.color or "#b5651d")
@@ -718,8 +730,11 @@ def paint_panel(p: QPainter, panel: Panel, current: int | None = None,
 def panel_bounds(panel: Panel) -> QRectF:
     """Rectángulo que contiene plancha + rutas que se salgan (p.ej. el hilo
     a la puerta), con margen."""
-    xs = [0.0, panel.width]
-    ys = [0.0, panel.height]
+    from ..model.install import enclosure_frame
+    x0, y0, x1, y1 = enclosure_frame(panel)
+    # la pared con sus salidas (prensaestopas y conectores de afuera)
+    xs = [x0 - 60.0, x1 + 60.0]
+    ys = [y0 - 60.0, y1 + 60.0]
     for w in panel.wires:
         for x, y in panel.wire_path(w):
             xs.append(x)

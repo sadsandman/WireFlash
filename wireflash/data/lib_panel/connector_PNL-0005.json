@@ -15,11 +15,31 @@
   "coding": "",
   "params": {
     "Estado": "Por verificar",
-    "Confianza PN": "genérico"
+    "Confianza PN": "genérico",
+    "Medidas": "aproximadas, por verificar"
   },
   "pins": [
     "1",
     "2",
     "3"
-  ]
+  ],
+  "footprint": {
+    "width": 33,
+    "height": 35.0,
+    "mount": "wall",
+    "pads": {
+      "1": [
+        8.2,
+        5.0
+      ],
+      "2": [
+        16.5,
+        5.0
+      ],
+      "3": [
+        24.8,
+        5.0
+      ]
+    }
+  }
 }
