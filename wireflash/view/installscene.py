@@ -159,11 +159,9 @@ class ExitItem(QGraphicsItem):
                 part_number, mate = pn, e.get("mate", "")
             cpn = _cable_pn(_P)
             lc = _conn_len(cpn)
-            draw_mated(p, front, (vx, vy), spec, pn, spec_for(cpn), cpn,
-                       ld, lc, ph, is_placeholder(cpn) or not cpn,
-                       used=bool(e.get("used")))
-            if e.get("used"):
-                L += lc
+            L += draw_mated(p, front, (vx, vy), spec, pn, spec_for(cpn),
+                            cpn, ld, lc, ph, is_placeholder(cpn) or not cpn,
+                            used=bool(e.get("used")))
             p.restore()
             L *= k
             thick = max(4.0, real * 0.3)

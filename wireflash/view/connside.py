@@ -486,38 +486,58 @@ def _badge(p, x0, x1, d) -> None:
 # ---------------------------------------------------------------- familias
 # Cada una dibuja el cuerpo y devuelve (color del texto, x0, x1, alto) de
 # la zona donde va el rótulo.
+DT_GRAY = QColor("#8f928c")          # termoplástico gris de la serie DT
+WEDGE = QColor("#e8731c")            # cuña de bloqueo naranja
+CEE_GRAY = QColor("#8d9296")         # anillos y prensacable gris
+
+
+def _ribs_x(p, x0, x1, d, color, step=1.0) -> None:
+    """Nervios transversales finos (sellos, cuñas, tapas)."""
+    raw = p._p if isinstance(p, _Shaded) else p
+    c = QColor(color)
+    c.setAlpha(140)
+    raw.setPen(QPen(c, 0.3))
+    x = x0 + step / 2
+    while x < x1:
+        raw.drawLine(QPointF(x, -d / 2 + 0.4), QPointF(x, d / 2 - 0.4))
+        x += step
+
+
 def _deutsch(p, spec, L, h, role):
+    """Deutsch DT / DTM / DTP / AT en gris.
+
+    Enchufe (contactos hembra, DT06): cuerpo con la cuña naranja al frente,
+    traba encima con su botón y sello trasero. Receptáculo (contactos
+    macho, DT04): boca que recibe al enchufe con la rampa de la traba,
+    cuerpo, sello trasero y, en el de panel, su brida contra la pared."""
+    body = DT_GRAY
+    dark = _mix(body, QColor("#000000"), 0.25)
     if spec.gender == FEMALE:
-        body = QColor("#4f4f4f")
-        p.setPen(_pen("#2b2b2b"))
-        p.setBrush(QColor("#3c3c3c"))
-        for s in (-1, 1):            # brazos de la traba
-            arm = QPainterPath()
-            y0 = s * h / 2
-            arm.moveTo(3, y0)
-            arm.lineTo(3, y0 + s * 3.2)
-            arm.lineTo(L - 9, y0 + s * 3.2)
-            arm.quadTo(L - 5, y0 + s * 3.2, L - 5, y0)
-            arm.closeSubpath()
-            p.drawPath(arm)
-            p.drawEllipse(QPointF(3.5, y0 + s * 3.6), 2.6, 2.6)
+        _band(p, 0, L * 0.84, h, body, 1.0)
+        _band(p, 0, 1.4, h * 0.82, WEDGE, 0.3)              # cuña
+        # traba: brazo encima, con el botón atrás
+        p.setPen(_mix(body, QColor("#000000"), 0.5))
         p.setBrush(body)
-        _rr(p, 0, -h / 2, L - 2, h, 1.5)
-        p.setPen(Qt.NoPen)
-        p.setBrush(QColor("#ff6d00"))
-        p.drawRect(QRectF(L - 2, -h / 2 + 0.5, 1.6, h - 1))
-        return QColor("#ffffff"), 1.5, L - 3.0, h * 0.8
-    body = QColor("#a9aaa4")
-    p.setPen(_pen("#8d8e88"))
-    p.setBrush(QColor("#b6b7af"))
-    _rr(p, 0, -h * 0.34, 9, h * 0.68)               # nariz
+        _poly(p, [(L * 0.08, -h / 2), (L * 0.1, -h / 2 - 2.2),
+                  (L * 0.62, -h / 2 - 2.2), (L * 0.66, -h / 2 - 3.2),
+                  (L * 0.74, -h / 2 - 3.2), (L * 0.76, -h / 2)])
+        _band(p, L * 0.84, L * 0.16, h * 0.8, dark, 0.6)    # sello
+        _ribs_x(p, L * 0.84, L, h * 0.8, "#4a4c48", 1.1)
+        return QColor("#ffffff"), 1.8, L * 0.82, h * 0.62
+    shroud = L * 0.5
+    flange = role == DEVICE
+    end = L - (3.0 if flange else 0.0)
+    _band(p, shroud, end - shroud - L * 0.14, h * 0.94, body, 0.8)
+    _band(p, end - L * 0.14, L * 0.14, h * 0.8, dark, 0.6)  # sello
+    _ribs_x(p, end - L * 0.14, end, h * 0.8, "#4a4c48", 1.1)
+    _band(p, 0, shroud, h * 1.14, body, 1.0)                # boca
+    p.setPen(_mix(body, QColor("#000000"), 0.5))
     p.setBrush(body)
-    _rr(p, 5, -h * 0.6, 8, h * 1.2)                 # brida
-    p.drawRect(QRectF(12, -h / 2, L - 15, h))
-    p.setPen(Qt.NoPen)
-    p.setBrush(SEAL)
-    p.drawRect(QRectF(L - 3, -h / 2 - 0.5, 3, h + 1))
-    return QColor("#ffffff"), 6.0, L - 3.5, h * 0.8
+    _poly(p, [(L * 0.08, -h * 0.57), (L * 0.14, -h * 0.57 - 1.8),
+              (L * 0.24, -h * 0.57 - 1.8), (L * 0.24, -h * 0.57)])  # rampa
+    if flange:
+        _band(p, L - 3, 3, h * 1.6, body, 0.5)
+    return QColor("#ffffff"), 1.0, shroud - 0.5, h * 0.7
 
 
 def _hd(p, spec, L, h, role):
@@ -617,30 +637,45 @@ def _ip67(p, spec, L, h, role):
 
 
 def _cee(p, spec, L, h, role):
+    """IEC 60309 (CEE), como los Mennekes: color por tensión.
+
+    Clavija: camisa gris al frente, anillo de acople gris grande, cuerpo de
+    color con la aleta de la traba, prensacable gris atrás. Acople
+    (hembra de cable) y base de panel: boca de color con su tapa abatible."""
     col = QColor(spec.color if spec.color not in ("", "#455a64")
                  else "#c62828")
-    p.setPen(_pen(col.darker(150), 0.9))
     if role == DEVICE:
-        # base de pared / entrada de aparato: caja con tapa abisagrada
-        p.setBrush(col.darker(115))
-        _rr(p, L - 8, -h * 0.62, 8, h * 1.24, 2)
+        _band(p, L - 4, 4, h * 1.3, col, 1.2)               # brida cuadrada
+        _band(p, 0, L - 4, h * 0.96, col, 2.0)
+        p.setPen(_mix(col, QColor("#000000"), 0.45))
         p.setBrush(col)
-        _rr(p, 0, -h / 2, L - 8, h, 3)
-        p.setBrush(col.darker(130))
-        _rr(p, -1.5, -h / 2 - 3, 4, h * 0.55, 1.5)          # tapa
-        return QColor("#ffffff"), 3, L - 9, h * 0.5
-    # clavija / acople: aro de acople, mango con estrías y cola
-    p.setBrush(col.darker(115))
-    _rr(p, 0, -h / 2, L * 0.24, h, 3)
-    p.setBrush(col)
-    _poly(p, [(L * 0.22, -h * 0.44), (L * 0.78, -h * 0.38),
-              (L * 0.9, -h * 0.24), (L * 0.9, h * 0.24),
-              (L * 0.78, h * 0.38), (L * 0.22, h * 0.44)])
-    _ribs(p, L * 0.6, L * 0.78, -h * 0.34, h * 0.34, 2.2, col.darker(130))
-    p.setPen(_pen("#1a1a1a"))
-    p.setBrush(QColor("#2b2b2b"))
-    _rr(p, L * 0.9, -h * 0.18, L * 0.1, h * 0.36, 1.5)
-    return QColor("#ffffff"), L * 0.25, L * 0.6, h * 0.5
+        _poly(p, [(-1.2, -h * 0.48), (L * 0.6, -h * 0.48 - 2.6),
+                  (L * 0.66, -h * 0.48), (L * 0.66, -h * 0.4),
+                  (-1.2, -h * 0.4)])                        # tapa
+        return QColor("#ffffff"), 2, L - 5, h * 0.4
+    if spec.gender == MALE:
+        _band(p, 0, L * 0.2, h * 0.7, CEE_GRAY, 1.0)        # camisa
+        _band(p, L * 0.2, L * 0.16, h, CEE_GRAY, 1.4)       # anillo
+        _ribs_x(p, L * 0.2, L * 0.36, h, "#5d6266", 1.3)
+        _body(p, L * 0.36, L * 0.76, h * 0.78, h * 0.72, col)
+        p.setPen(_mix(col, QColor("#000000"), 0.45))
+        p.setBrush(col)
+        _poly(p, [(L * 0.37, -h * 0.39), (L * 0.42, -h * 0.39 - 3.2),
+                  (L * 0.47, -h * 0.39 - 3.2), (L * 0.47, -h * 0.39)])
+        a, b = L * 0.4, L * 0.74
+    else:
+        _band(p, 0, L * 0.3, h, col, 2.0)                   # boca
+        p.setPen(_mix(col, QColor("#000000"), 0.45))
+        p.setBrush(col)
+        _poly(p, [(L * 0.02, -h / 2), (L * 0.06, -h / 2 - 2.4),
+                  (L * 0.3, -h / 2 - 2.4), (L * 0.33, -h / 2)])  # tapa
+        _body(p, L * 0.3, L * 0.76, h * 0.86, h * 0.7, col)
+        a, b = L * 0.33, L * 0.74
+    _band(p, L * 0.76, L * 0.14, h * 0.66, CEE_GRAY, 1.0)   # prensacable
+    p.setBrush(QColor("#c9c9c9"))
+    p.drawEllipse(QPointF(L * 0.83, -h * 0.33 + 0.8), 0.8, 0.8)
+    _band(p, L * 0.9, L * 0.1, h * 0.5, CEE_GRAY.darker(115), 0.8)
+    return QColor("#ffffff"), a, b, h * 0.42
 
 
 def _han(p, spec, L, h, role):
@@ -891,7 +926,8 @@ def _angle(d: tuple[float, float]) -> float:
 def draw_side(p: QPainter, front: QPointF, d: tuple[float, float],
               spec: FaceSpec | None, pn: str, placeholder: bool = False,
               text: str | None = None, length: float | None = None,
-              role: str = CABLE, cover: float = 0.0) -> float:
+              role: str = CABLE, cover: float = 0.0,
+              flip: bool = False) -> float:
     """Dibuja el conector con el frente en ``front`` y la parte de atrás
     hacia ``d`` (vector unitario). ``role``: ``cable`` o ``device`` (el del
     equipo, con su brida contra la pared). Devuelve su largo."""
@@ -901,6 +937,10 @@ def draw_side(p: QPainter, front: QPointF, d: tuple[float, float],
     p.setRenderHint(QPainter.Antialiasing, True)
     p.translate(front)
     p.rotate(_angle(d))
+    if flip:
+        # espejo: lo de arriba sigue arriba aunque apunte al revés (la
+        # traba del receptáculo del lado de la del enchufe)
+        p.scale(1, -1)
     if placeholder or spec is None:
         fg, a, b, hh = _placeholder(p, L, h)
         label = "?" if text is None else text
@@ -908,6 +948,8 @@ def draw_side(p: QPainter, front: QPointF, d: tuple[float, float],
         fn = _DRAW.get(family(spec, pn), _generic)
         fg, a, b, hh = fn(_Shaded(p, h, cover), spec, L, h, role)
         label = short_label(spec, pn) if text is None else text
+    if flip:
+        p.scale(1, -1)
     _fit_text(p, a, b, hh, label, fg, placeholder, _angle(d))
     p.restore()
     return L
@@ -926,26 +968,64 @@ def engage(spec: FaceSpec | None, pn: str, ld: float) -> float:
     return 0.0
 
 
+def insertion(dev_spec, dev_pn: str, ld: float, cab_spec, cab_pn: str,
+              lc: float) -> float:
+    """Cuánto entra el conector de cable *dentro* del del equipo (DT: el
+    enchufe en la boca del receptáculo; CEE: la camisa de la clavija en la
+    base)."""
+    if dev_spec is None or cab_spec is None:
+        return 0.0
+    fam = family(dev_spec, dev_pn)
+    if fam != family(cab_spec, cab_pn):
+        return 0.0
+    if fam == "deutsch" and dev_spec.gender == MALE:
+        return ld * 0.46
+    if fam == "cee" and cab_spec.gender == MALE:
+        return lc * 0.2
+    return 0.0
+
+
 def draw_mated(p: QPainter, front: QPointF, d: tuple[float, float],
                dev_spec, dev_pn: str, cab_spec, cab_pn: str,
                ld: float, lc: float, dev_ph: bool = False,
-               cab_ph: bool = False, used: bool = True) -> None:
+               cab_ph: bool = False, used: bool = True) -> float:
     """Conector del equipo (frente en ``front``, la pared hacia -d) y, si
-    ``used``, el del cable enchufado. En los roscados la tuerca de acople
-    del cable avanza sobre la rosca del equipo y la tapa, como cuando están
-    enroscados; la parte de atrás del cable queda en el mismo lugar."""
+    ``used``, el del cable enchufado como queda de verdad:
+
+    * roscados (M12, IP67): la tuerca de acople del cable avanza sobre la
+      rosca del equipo y la tapa;
+    * a presión (DT, CEE): el frente del de cable entra en la boca del
+      equipo y queda oculto.
+
+    Devuelve dónde termina, desde ``front``, la parte de atrás del de
+    cable (0 si no hay cable)."""
     vx, vy = d
-    draw_side(p, front, (-vx, -vy), dev_spec, dev_pn, dev_ph, length=ld,
-              role=DEVICE)
-    if not used:
-        return
-    ov = 0.0 if (dev_ph or cab_ph or not cab_pn) else \
-        engage(dev_spec, dev_pn, ld)
+    real = used and cab_pn and not (dev_ph or cab_ph)
+    ov = engage(dev_spec, dev_pn, ld) if real else 0.0
     if ov > 0 and family(cab_spec, cab_pn) not in ("m12", "ip67"):
         ov = 0.0
+    ins = insertion(dev_spec, dev_pn, ld, cab_spec, cab_pn, lc) \
+        if real and not ov else 0.0
+
+    def device():
+        draw_side(p, front, (-vx, -vy), dev_spec, dev_pn, dev_ph,
+                  length=ld, role=DEVICE, flip=True)
+
+    if not used:
+        device()
+        return 0.0
+    if ins:
+        # primero el de cable (queda adentro), encima el del equipo
+        start = QPointF(front.x() - vx * ins, front.y() - vy * ins)
+        draw_side(p, start, (vx, vy), cab_spec, cab_pn, cab_ph, length=lc,
+                  text="")
+        device()
+        return lc - ins
+    device()
     start = QPointF(front.x() - vx * ov, front.y() - vy * ov)
     draw_side(p, start, (vx, vy), cab_spec, cab_pn, cab_ph,
               length=lc + ov, cover=ov)
+    return lc
 
 
 def _font(px: float, bold: bool = False) -> QFont:
@@ -1023,12 +1103,16 @@ def mated_pixmap(dev_spec: FaceSpec | None, dev_pn: str,
     p.setBrush(QColor("#3a3a3a"))
     tall = max(hd, hc) * 1.5 + 4
     p.drawRoundedRect(QRectF(0, -tall / 2, 6, tall), 1.5, 1.5)
+
+    back = draw_mated(p, QPointF(6 + ld, 0), (1.0, 0.0), dev_spec, dev_pn,
+                      cab_spec, cab_pn, ld, lc, dev_placeholder,
+                      cab_placeholder, used=bool(cab_pn))
     if cab_pn:
-        draw_cable_stub(p, 6 + ld + lc - 1, 6 + ld + lc + tail, 6,
+        p.save()
+        p.setCompositionMode(QPainter.CompositionMode_DestinationOver)
+        draw_cable_stub(p, 6 + ld + back - 1, 6 + ld + lc + tail, 6,
                         "#6b6b6b")
-    draw_mated(p, QPointF(6 + ld, 0), (1.0, 0.0), dev_spec, dev_pn,
-               cab_spec, cab_pn, ld, lc, dev_placeholder, cab_placeholder,
-               used=bool(cab_pn))
+        p.restore()
     p.end()
     return pm
 
@@ -1063,31 +1147,35 @@ def draw_gland_side(p: QPainter, base: QPointF, d: tuple[float, float],
     p.translate(base)
     p.rotate(_angle(d))
     p = _Shaded(p, h)
-    # poliamida gris claro (o latón niquelado en las NPT): cuerpo
-    # hexagonal contra la pared, tuerca de cierre abovedada y sello
-    body = METAL if family == "NPT" else QColor("#d3d4d0")
-    nl = L * 0.34
+    # poliamida gris claro (o latón niquelado en las NPT), como los
+    # prensaestopas reales: cuerpo hexagonal estriado contra la pared,
+    # tuerca de cierre estriada y cúpula redondeada por donde sale el cable
+    body = METAL if family == "NPT" else QColor("#e2e3e0")
+    groove = _mix(body, QColor("#000000"), 0.3)
+    nl = L * 0.3
     _hex(p, 0, nl, h, body)
-    dh = h * 0.9
-    p.setPen(_mix(body, QColor("#000000"), 0.45))
+    raw = p._p if isinstance(p, _Shaded) else p
+    g = QColor(groove)
+    g.setAlpha(110)
+    raw.setPen(QPen(g, 0.25))
+    for k in range(1, 6):                      # estrías a lo largo
+        y = -h / 2 + h * k / 6
+        raw.drawLine(QPointF(0.5, y), QPointF(nl - 0.5, y))
+    cap0, cap1 = nl + L * 0.03, L * 0.68
+    _hex(p, cap0, cap1 - cap0, h * 0.94, body)
+    for k in range(1, 8):
+        y = -h * 0.47 + h * 0.94 * k / 8
+        raw.drawLine(QPointF(cap0 + 0.5, y), QPointF(cap1 - 0.5, y))
+    dh = h * 0.86
+    p.setPen(_mix(body, QColor("#000000"), 0.4))
     p.setBrush(body)
     dome = QPainterPath()
-    dome.moveTo(nl - 0.3, -dh / 2)
-    dome.lineTo(L * 0.62, -dh / 2)
-    dome.quadTo(L * 0.92, -dh / 2, L * 0.92, -dh * 0.22)
-    dome.lineTo(L * 0.92, dh * 0.22)
-    dome.quadTo(L * 0.92, dh / 2, L * 0.62, dh / 2)
-    dome.lineTo(nl - 0.3, dh / 2)
+    dome.moveTo(cap1 - 0.3, -dh / 2)
+    dome.quadTo(L, -dh / 2, L, -dh * 0.2)
+    dome.lineTo(L, dh * 0.2)
+    dome.quadTo(L, dh / 2, cap1 - 0.3, dh / 2)
     dome.closeSubpath()
     p.drawPath(dome)
-    # caras de la tuerca de cierre
-    raw = p._p if isinstance(p, _Shaded) else p
-    edge = _mix(body, QColor("#000000"), 0.25)
-    edge.setAlpha(110)
-    raw.setPen(QPen(edge, 0.3))
-    for y in (-dh / 4, dh / 4):
-        raw.drawLine(QPointF(nl + 0.4, y), QPointF(L * 0.7, y))
-    _band(p, L * 0.9, L * 0.1, h * 0.46, QColor("#2a2a2a"), 0.6)  # sello
     if text:
         ang = _angle(d)
         vertical = abs(math.sin(math.radians(ang))) > 0.5
