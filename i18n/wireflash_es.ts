@@ -1584,857 +1584,857 @@ Los bornes se pueden arrastrar. Selecciona varios pines para crear un puente.</t
 <context>
     <name>InstallModeWidget</name>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="223"/>
+        <location filename="../wireflash/view/installmode.py" line="213"/>
         <source>Panel:</source>
         <translation>Plancha:</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="234"/>
-        <location filename="../wireflash/view/installmode.py" line="916"/>
+        <location filename="../wireflash/view/installmode.py" line="224"/>
+        <location filename="../wireflash/view/installmode.py" line="906"/>
         <source>Delete panel</source>
         <translation>Eliminar plancha</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="235"/>
+        <location filename="../wireflash/view/installmode.py" line="225"/>
         <source>Delete the current panel</source>
         <translation>Elimina la plancha actual</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="237"/>
+        <location filename="../wireflash/view/installmode.py" line="227"/>
         <source>Select</source>
         <translation>Seleccionar</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="239"/>
+        <location filename="../wireflash/view/installmode.py" line="229"/>
         <source>Select and move (S)</source>
         <translation>Seleccionar y mover (S)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="241"/>
-        <location filename="../wireflash/view/installmode.py" line="572"/>
+        <location filename="../wireflash/view/installmode.py" line="231"/>
+        <location filename="../wireflash/view/installmode.py" line="562"/>
         <source>Wire</source>
         <translation>Hilo</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="243"/>
+        <location filename="../wireflash/view/installmode.py" line="233"/>
         <source>Draw a wire from terminal to terminal (W)</source>
         <translation>Dibujar un hilo de borne a borne (W)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="246"/>
-        <location filename="../wireflash/view/installmode.py" line="742"/>
+        <location filename="../wireflash/view/installmode.py" line="236"/>
+        <location filename="../wireflash/view/installmode.py" line="732"/>
         <source>Jumper</source>
         <translation>Puente</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="248"/>
+        <location filename="../wireflash/view/installmode.py" line="238"/>
         <source>Plug-in jumper (comb) across neighbouring terminals (J)</source>
         <translation>Puente enchufable (peine) entre bornes vecinos (J)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="255"/>
+        <location filename="../wireflash/view/installmode.py" line="245"/>
         <source>DIN rail</source>
         <translation>Riel DIN</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="257"/>
+        <location filename="../wireflash/view/installmode.py" line="247"/>
         <source>Add a 35 mm DIN rail</source>
         <translation>Agrega un riel DIN de 35 mm</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="259"/>
+        <location filename="../wireflash/view/installmode.py" line="249"/>
         <source>Duct</source>
         <translation>Canaleta</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="261"/>
+        <location filename="../wireflash/view/installmode.py" line="251"/>
         <source>Add a wiring duct</source>
         <translation>Agrega una canaleta</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="263"/>
+        <location filename="../wireflash/view/installmode.py" line="253"/>
         <source>Rotate</source>
         <translation>Rotar</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="265"/>
+        <location filename="../wireflash/view/installmode.py" line="255"/>
         <source>Rotate selected devices 90° (R)</source>
         <translation>Rota 90° los equipos seleccionados (R)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="268"/>
-        <location filename="../wireflash/view/installmode.py" line="1902"/>
+        <location filename="../wireflash/view/installmode.py" line="258"/>
+        <location filename="../wireflash/view/installmode.py" line="1860"/>
         <source>Delete</source>
         <translation>Eliminar</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="270"/>
+        <location filename="../wireflash/view/installmode.py" line="260"/>
         <source>Delete selection (Del)</source>
         <translation>Eliminar selección (Supr)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="273"/>
+        <location filename="../wireflash/view/installmode.py" line="263"/>
         <source>Fit</source>
         <translation>Ajustar</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="274"/>
+        <location filename="../wireflash/view/installmode.py" line="264"/>
         <source>Fit the panel in the view</source>
         <translation>Encaja la plancha en la vista</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="277"/>
+        <location filename="../wireflash/view/installmode.py" line="267"/>
         <source>DRC</source>
         <translation>DRC</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="278"/>
+        <location filename="../wireflash/view/installmode.py" line="268"/>
         <source>Design Rules Checker: terminals vs wire gauge, terminal types, studs, wires per terminal… (Ctrl+Shift+D)</source>
         <translation>Verificador de reglas: terminales vs calibre, tipos de terminal, pernos, hilos por borne… (Ctrl+Shift+D)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="325"/>
+        <location filename="../wireflash/view/installmode.py" line="315"/>
         <source>New wire:</source>
         <translation>Hilo nuevo:</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="328"/>
+        <location filename="../wireflash/view/installmode.py" line="318"/>
         <source>Color of new wires</source>
         <translation>Color de los hilos nuevos</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="333"/>
+        <location filename="../wireflash/view/installmode.py" line="323"/>
         <source>AWG of new wires</source>
         <translation>AWG de los hilos nuevos</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="342"/>
-        <location filename="../wireflash/view/installmode.py" line="1882"/>
+        <location filename="../wireflash/view/installmode.py" line="332"/>
+        <location filename="../wireflash/view/installmode.py" line="1840"/>
         <source>Auto route</source>
         <translation>Enrutado automático</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="345"/>
+        <location filename="../wireflash/view/installmode.py" line="335"/>
         <source>Wires finished without bends are routed at right angles, through the duct when there is one. Bends can then be dragged, added (double click on the wire) or removed (double click on a bend)</source>
         <translation>Los hilos terminados sin quiebres se enrutan en ángulo recto, por la canaleta si la hay. Luego los quiebres se pueden arrastrar, agregar (doble clic en el hilo) o quitar (doble clic en el quiebre)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="357"/>
+        <location filename="../wireflash/view/installmode.py" line="347"/>
         <source>Wire tool: click a terminal, bends on the plate, another terminal to finish · Shift = free angle · Esc cancels</source>
         <translation>Herramienta Hilo: clic en un borne, quiebres sobre la plancha y otro borne para terminar · Mayús = ángulo libre · Esc cancela</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="371"/>
+        <location filename="../wireflash/view/installmode.py" line="361"/>
         <source>{0} is not in the libraries</source>
         <translation>{0} no está en las librerías</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="380"/>
+        <location filename="../wireflash/view/installmode.py" line="370"/>
         <source>{0} has no terminal {1} (wired on {2})</source>
         <translation>{0} no tiene el borne {1} (cableado en {2})</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="416"/>
+        <location filename="../wireflash/view/installmode.py" line="406"/>
         <source>Wiring steps</source>
         <translation>Pasos de cableado</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="425"/>
-        <location filename="../wireflash/view/installmode.py" line="1302"/>
+        <location filename="../wireflash/view/installmode.py" line="415"/>
+        <location filename="../wireflash/view/installmode.py" line="1260"/>
         <source>Group by connections</source>
         <translation>Agrupar por conexiones</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="427"/>
+        <location filename="../wireflash/view/installmode.py" line="417"/>
         <source>Propose one step per group of wires joined by shared terminals (and internal bridges), plus one step per pulled cable</source>
         <translation>Propone un paso por cada grupo de hilos unidos por bornes en común (y puentes internos), más un paso por cada cable jalado</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="433"/>
+        <location filename="../wireflash/view/installmode.py" line="423"/>
         <source>New empty step</source>
         <translation>Nuevo paso vacío</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="434"/>
+        <location filename="../wireflash/view/installmode.py" line="424"/>
         <source>Delete step (its wires stay unassigned)</source>
         <translation>Eliminar paso (sus hilos quedan sin paso)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="436"/>
+        <location filename="../wireflash/view/installmode.py" line="426"/>
         <source>Move step up</source>
         <translation>Subir paso</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="437"/>
+        <location filename="../wireflash/view/installmode.py" line="427"/>
         <source>Move step down</source>
         <translation>Bajar paso</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="445"/>
+        <location filename="../wireflash/view/installmode.py" line="435"/>
         <source>Assign selection to this step</source>
         <translation>Asignar la selección a este paso</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="450"/>
+        <location filename="../wireflash/view/installmode.py" line="440"/>
         <source>Instructions for this step (printed in the manual)</source>
         <translation>Instrucciones de este paso (se imprimen en el manual)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="459"/>
+        <location filename="../wireflash/view/installmode.py" line="449"/>
         <source>From the diagram</source>
         <translation>Desde el diagrama</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="464"/>
+        <location filename="../wireflash/view/installmode.py" line="454"/>
         <source>Pull into panel</source>
         <translation>Jalar a la plancha</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="466"/>
+        <location filename="../wireflash/view/installmode.py" line="456"/>
         <source>Cables: brought in with their conductors landed on the devices linked to their connectors. Connectors: placed as linked devices.</source>
         <translation>Cables: se traen con sus conductores aterrizados en los equipos enlazados a sus conectores. Conectores: se colocan como equipos enlazados.</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="486"/>
+        <location filename="../wireflash/view/installmode.py" line="476"/>
         <source>Wiring</source>
         <translation>Cableado</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="487"/>
+        <location filename="../wireflash/view/installmode.py" line="477"/>
         <source>Configurations</source>
         <translation>Configuraciones</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="508"/>
+        <location filename="../wireflash/view/installmode.py" line="498"/>
         <source>Choose the plate color</source>
         <translation>Elegir el color de la plancha</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="521"/>
+        <location filename="../wireflash/view/installmode.py" line="511"/>
         <source>Remove the background image</source>
         <translation>Quitar la imagen de fondo</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="526"/>
+        <location filename="../wireflash/view/installmode.py" line="516"/>
         <source>Panel</source>
         <translation>Plancha</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="530"/>
+        <location filename="../wireflash/view/installmode.py" line="520"/>
         <source>Enclosure size: sets the mounting plate to typical dimensions (approximate; adjust width/height to your supplier&apos;s data)</source>
         <translation>Tamaño del gabinete: ajusta la plancha de montaje a medidas típicas (aproximadas; corrige ancho/alto con los datos de tu proveedor)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="532"/>
+        <location filename="../wireflash/view/installmode.py" line="522"/>
         <source>Name</source>
         <translation>Nombre</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="533"/>
-        <location filename="../wireflash/view/installmode.py" line="892"/>
+        <location filename="../wireflash/view/installmode.py" line="523"/>
+        <location filename="../wireflash/view/installmode.py" line="882"/>
         <source>Enclosure</source>
         <translation>Gabinete</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="534"/>
+        <location filename="../wireflash/view/installmode.py" line="524"/>
         <source>Width</source>
         <translation>Ancho</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="535"/>
+        <location filename="../wireflash/view/installmode.py" line="525"/>
         <source>Height</source>
         <translation>Alto</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="536"/>
-        <location filename="../wireflash/view/installmode.py" line="1459"/>
+        <location filename="../wireflash/view/installmode.py" line="526"/>
+        <location filename="../wireflash/view/installmode.py" line="1417"/>
         <source>Plate color</source>
         <translation>Color de la plancha</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="537"/>
+        <location filename="../wireflash/view/installmode.py" line="527"/>
         <source>Background</source>
         <translation>Fondo</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="538"/>
+        <location filename="../wireflash/view/installmode.py" line="528"/>
         <source>Wire slack</source>
         <translation>Holgura de hilo</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="541"/>
+        <location filename="../wireflash/view/installmode.py" line="531"/>
         <source>Revisions A, B, C… of this panel: the current one goes in the title block of the installation PDF.</source>
         <translation>Revisiones A, B, C… de esta plancha: la vigente sale en el cajetín del PDF de instalación.</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="544"/>
+        <location filename="../wireflash/view/installmode.py" line="534"/>
         <source>Revision</source>
         <translation>Revisión</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="569"/>
-        <location filename="../wireflash/view/installmode.py" line="678"/>
+        <location filename="../wireflash/view/installmode.py" line="559"/>
+        <location filename="../wireflash/view/installmode.py" line="668"/>
         <source>Auto</source>
         <translation>Auto</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="574"/>
-        <location filename="../wireflash/view/installmode.py" line="689"/>
+        <location filename="../wireflash/view/installmode.py" line="564"/>
+        <location filename="../wireflash/view/installmode.py" line="679"/>
         <source>Color</source>
         <translation>Color</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="576"/>
+        <location filename="../wireflash/view/installmode.py" line="566"/>
         <source>Terminal A</source>
         <translation>Terminal A</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="577"/>
+        <location filename="../wireflash/view/installmode.py" line="567"/>
         <source>Terminal B</source>
         <translation>Terminal B</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="680"/>
+        <location filename="../wireflash/view/installmode.py" line="670"/>
         <source>Terminal of the conductors landed on the panel</source>
         <translation>Terminal de los conductores aterrizados en la plancha</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="684"/>
+        <location filename="../wireflash/view/installmode.py" line="674"/>
         <source>Terminal</source>
         <translation>Terminal</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="713"/>
+        <location filename="../wireflash/view/installmode.py" line="703"/>
         <source>Patch cord: plug each end into</source>
         <translation>Latiguillo: enchufar cada extremo en</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="719"/>
+        <location filename="../wireflash/view/installmode.py" line="709"/>
         <source>All conductors go pin to pin into the socket (1→1 … 8→8). You can also drag the jacket end onto the socket.</source>
         <translation>Todos los conductores entran pin a pin en la toma (1→1 … 8→8). También puedes arrastrar la punta de la chaqueta sobre la toma.</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="723"/>
+        <location filename="../wireflash/view/installmode.py" line="713"/>
         <source>End {0}</source>
         <translation>Extremo {0}</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="886"/>
+        <location filename="../wireflash/view/installmode.py" line="876"/>
         <source>Enclosure {0}</source>
         <translation>Gabinete {0}</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1016"/>
+        <location filename="../wireflash/view/installmode.py" line="1006"/>
         <source>Cable {0} placed: drag the jacket ends, then &apos;Land by clicking terminals&apos; in its properties</source>
         <translation>Cable {0} colocado: arrastra los extremos de la chaqueta y luego usa «Aterrizar con clic en bornes» en sus propiedades</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1427"/>
+        <location filename="../wireflash/view/installmode.py" line="1385"/>
         <source>No panel. Create one with &apos;New enclosure&apos;.</source>
         <translation>Sin plancha. Crea una con «Nuevo gabinete».</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="579"/>
+        <location filename="../wireflash/view/installmode.py" line="569"/>
         <source>Signal</source>
         <translation>Señal</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="192"/>
+        <location filename="../wireflash/view/installmode.py" line="182"/>
         <source>Create panel / enclosure…</source>
         <translation>Crear plancha / gabinete…</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="335"/>
+        <location filename="../wireflash/view/installmode.py" line="325"/>
         <source>Terminal:</source>
         <translation>Terminal:</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="338"/>
+        <location filename="../wireflash/view/installmode.py" line="328"/>
         <source>Terminal crimped on both ends of new wires (from the libraries or free text)</source>
         <translation>Terminal crimpado en ambos extremos de los hilos nuevos (de las librerías o texto libre)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="580"/>
+        <location filename="../wireflash/view/installmode.py" line="570"/>
         <source>Cut length</source>
         <translation>Longitud de corte</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="582"/>
-        <location filename="../wireflash/view/installmode.py" line="682"/>
-        <location filename="../wireflash/view/installmode.py" line="745"/>
+        <location filename="../wireflash/view/installmode.py" line="572"/>
+        <location filename="../wireflash/view/installmode.py" line="672"/>
+        <location filename="../wireflash/view/installmode.py" line="735"/>
         <source>Step</source>
         <translation>Paso</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="583"/>
+        <location filename="../wireflash/view/installmode.py" line="573"/>
         <source>Double-click the wire to add a bend; double-click a bend to remove it.</source>
         <translation>Doble clic en el hilo agrega un quiebre; doble clic en un quiebre lo quita.</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="608"/>
+        <location filename="../wireflash/view/installmode.py" line="598"/>
         <source>Diagram connector this device represents: pulled cables land their conductors on it by pin number</source>
         <translation>Conector del diagrama que representa este equipo: los cables jalados aterrizan sus conductores en él por número de pin</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="615"/>
-        <location filename="../wireflash/view/installmode.py" line="1892"/>
+        <location filename="../wireflash/view/installmode.py" line="605"/>
+        <location filename="../wireflash/view/installmode.py" line="1850"/>
         <source>Update from library</source>
         <translation>Actualizar desde la librería</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="617"/>
+        <location filename="../wireflash/view/installmode.py" line="607"/>
         <source>Device</source>
         <translation>Equipo</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="619"/>
+        <location filename="../wireflash/view/installmode.py" line="609"/>
         <source>Reference</source>
         <translation>Referencia</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="620"/>
+        <location filename="../wireflash/view/installmode.py" line="610"/>
         <source>Diagram link</source>
         <translation>Enlace al diagrama</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="621"/>
+        <location filename="../wireflash/view/installmode.py" line="611"/>
         <source>Rotation</source>
         <translation>Rotación</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="638"/>
+        <location filename="../wireflash/view/installmode.py" line="628"/>
         <source>DIN rail 35 mm</source>
         <translation>Riel DIN 35 mm</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="639"/>
+        <location filename="../wireflash/view/installmode.py" line="629"/>
         <source>Wiring duct</source>
         <translation>Canaleta</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="642"/>
+        <location filename="../wireflash/view/installmode.py" line="632"/>
         <source>Horizontal</source>
         <translation>Horizontal</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="643"/>
+        <location filename="../wireflash/view/installmode.py" line="633"/>
         <source>Vertical</source>
         <translation>Vertical</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="646"/>
+        <location filename="../wireflash/view/installmode.py" line="636"/>
         <source>Mounting height: distance from the reference edge of the plate to the rail axis. Mounted devices move with the rail.</source>
         <translation>Altura de montaje: distancia del borde de referencia de la plancha al eje del riel. Los equipos montados se mueven con el riel.</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="650"/>
+        <location filename="../wireflash/view/installmode.py" line="640"/>
         <source>Where the rail starts, from the left (or top) edge of the plate</source>
         <translation>Dónde empieza el riel, desde el borde izquierdo (o superior) de la plancha</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="652"/>
+        <location filename="../wireflash/view/installmode.py" line="642"/>
         <source>Show dimension on the plate</source>
         <translation>Mostrar cota en la plancha</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="653"/>
+        <location filename="../wireflash/view/installmode.py" line="643"/>
         <source>Rail</source>
         <translation>Riel</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="654"/>
+        <location filename="../wireflash/view/installmode.py" line="644"/>
         <source>Type</source>
         <translation>Tipo</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="656"/>
-        <location filename="../wireflash/view/installmode.py" line="683"/>
+        <location filename="../wireflash/view/installmode.py" line="646"/>
+        <location filename="../wireflash/view/installmode.py" line="673"/>
         <source>Length</source>
         <translation>Longitud</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="655"/>
+        <location filename="../wireflash/view/installmode.py" line="645"/>
         <source>Orientation</source>
         <translation>Orientación</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="686"/>
+        <location filename="../wireflash/view/installmode.py" line="676"/>
         <source>Conductor ends (terminal per side):</source>
         <translation>Extremos de los conductores (borne por lado):</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="689"/>
-        <location filename="../wireflash/view/installmode.py" line="695"/>
+        <location filename="../wireflash/view/installmode.py" line="679"/>
+        <location filename="../wireflash/view/installmode.py" line="685"/>
         <source>End A</source>
         <translation>Extremo A</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="689"/>
-        <location filename="../wireflash/view/installmode.py" line="696"/>
+        <location filename="../wireflash/view/installmode.py" line="679"/>
+        <location filename="../wireflash/view/installmode.py" line="686"/>
         <source>End B</source>
         <translation>Extremo B</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="697"/>
+        <location filename="../wireflash/view/installmode.py" line="687"/>
         <source>Land by clicking terminals</source>
         <translation>Aterrizar con clic en bornes</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="700"/>
+        <location filename="../wireflash/view/installmode.py" line="690"/>
         <source>Click the terminals on the panel in conductor order (from the row selected in the table); Esc or right click ends</source>
         <translation>Haz clic en los bornes de la plancha en el orden de los conductores (desde la fila elegida en la tabla); Esc o clic derecho termina</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="706"/>
+        <location filename="../wireflash/view/installmode.py" line="696"/>
         <source>Auto route conductors</source>
         <translation>Enrutar conductores automáticamente</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="707"/>
+        <location filename="../wireflash/view/installmode.py" line="697"/>
         <source>Fan the conductors out of the jacket and route them at right angles (drops the bends edited by hand)</source>
         <translation>Abre los conductores en abanico desde la chaqueta y los enruta en ángulo recto (descarta los quiebres editados a mano)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="725"/>
+        <location filename="../wireflash/view/installmode.py" line="715"/>
         <source>Land ends from the diagram</source>
         <translation>Aterrizar extremos desde el diagrama</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="740"/>
+        <location filename="../wireflash/view/installmode.py" line="730"/>
         <source>e.g. JMP-4P (automatic if empty)</source>
         <translation>p. ej. JMP-4P (automático si está vacío)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="744"/>
+        <location filename="../wireflash/view/installmode.py" line="734"/>
         <source>Part number</source>
         <translation>Número de parte</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="891"/>
+        <location filename="../wireflash/view/installmode.py" line="881"/>
         <source>Name of the panel / enclosure:</source>
         <translation>Nombre de la plancha / caja:</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="657"/>
+        <location filename="../wireflash/view/installmode.py" line="647"/>
         <source>Height (axis)</source>
         <translation>Altura (eje)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="229"/>
-        <location filename="../wireflash/view/installmode.py" line="884"/>
+        <location filename="../wireflash/view/installmode.py" line="219"/>
+        <location filename="../wireflash/view/installmode.py" line="874"/>
         <source>New enclosure</source>
         <translation>Nuevo gabinete</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="230"/>
+        <location filename="../wireflash/view/installmode.py" line="220"/>
         <source>Add a new enclosure (with its plate) to the project; it also appears in System to connect its cables</source>
         <translation>Agrega un gabinete nuevo (con su plancha) al proyecto; también aparece en Sistema para conectarle cables</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="658"/>
+        <location filename="../wireflash/view/installmode.py" line="648"/>
         <source>Measured from</source>
         <translation>Medida desde</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="659"/>
+        <location filename="../wireflash/view/installmode.py" line="649"/>
         <source>Start</source>
         <translation>Inicio</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="917"/>
+        <location filename="../wireflash/view/installmode.py" line="907"/>
         <source>Delete panel &apos;{0}&apos; and all its wiring?</source>
         <translation>¿Eliminar la plancha &apos;{0}&apos; y todo su cableado?</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1026"/>
+        <location filename="../wireflash/view/installmode.py" line="1016"/>
         <source>Place several</source>
         <translation>Colocar varios</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1027"/>
+        <location filename="../wireflash/view/installmode.py" line="1017"/>
         <source>How many {0} side by side?</source>
         <translation>¿Cuántos {0} uno al lado del otro?</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1043"/>
+        <location filename="../wireflash/view/installmode.py" line="1033"/>
         <source>{0} × {1} placed</source>
         <translation>{0} × {1} colocados</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1061"/>
+        <location filename="../wireflash/view/installmode.py" line="1051"/>
         <source>{0} was already in the panel: {1} ends re-landed</source>
         <translation>{0} ya estaba en la plancha: {1} extremos re-aterrizados</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1074"/>
+        <location filename="../wireflash/view/installmode.py" line="1064"/>
         <source>Cable {0} enters through {1}: select it and drag the tip of each conductor onto its terminal</source>
         <translation>El cable {0} entra por {1}: selecciónalo y arrastra la punta de cada conductor hasta su borne</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1078"/>
+        <location filename="../wireflash/view/installmode.py" line="1068"/>
         <source>Cable {0} pulled: {1} of {2} ends landed. Not on the panel: {3} — pull those connectors or set &apos;Diagram link&apos; on a device, then press &apos;Land ends from the diagram&apos;.</source>
         <translation>Cable {0} jalado: {1} de {2} extremos aterrizados. No están en la plancha: {3} — jala esos conectores o indica el «Enlace al diagrama» en un equipo y luego pulsa «Aterrizar extremos desde el diagrama».</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1084"/>
+        <location filename="../wireflash/view/installmode.py" line="1074"/>
         <source>Cable {0} pulled: {1} of {2} conductor ends landed</source>
         <translation>Cable {0} jalado: {1} de {2} extremos de conductor aterrizados</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1137"/>
+        <location filename="../wireflash/view/installmode.py" line="1095"/>
         <source>{0} {1} added to the wall of {2} (also in System)</source>
         <translation>{0} {1} agregado a la pared de {2} (también en Sistema)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1170"/>
+        <location filename="../wireflash/view/installmode.py" line="1128"/>
         <source>{0} is already on the panel</source>
         <translation>{0} ya está en la plancha</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1209"/>
+        <location filename="../wireflash/view/installmode.py" line="1167"/>
         <source>Overview (all steps)</source>
         <translation>Vista general (todos los pasos)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1215"/>
-        <location filename="../wireflash/view/installmode.py" line="1222"/>
-        <location filename="../wireflash/view/installmode.py" line="1319"/>
-        <location filename="../wireflash/view/installmode.py" line="1872"/>
+        <location filename="../wireflash/view/installmode.py" line="1173"/>
+        <location filename="../wireflash/view/installmode.py" line="1180"/>
+        <location filename="../wireflash/view/installmode.py" line="1277"/>
+        <location filename="../wireflash/view/installmode.py" line="1830"/>
         <source>Step {0}</source>
         <translation>Paso {0}</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1218"/>
+        <location filename="../wireflash/view/installmode.py" line="1176"/>
         <source>Step {0} of {1} · {2} wires · {3} cables</source>
         <translation>Paso {0} de {1} · {2} hilos · {3} cables</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1228"/>
+        <location filename="../wireflash/view/installmode.py" line="1186"/>
         <source>⚠ {0} without step</source>
         <translation>⚠ {0} sin paso</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1230"/>
+        <location filename="../wireflash/view/installmode.py" line="1188"/>
         <source>Click to select them on the panel</source>
         <translation>Clic para seleccionarlos en la plancha</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1258"/>
+        <location filename="../wireflash/view/installmode.py" line="1216"/>
         <source>{0} items without step selected: choose a step and use &apos;Assign selection&apos;, or right-click ▸ Move to step</source>
         <translation>{0} elementos sin paso seleccionados: elige un paso y usa «Asignar selección», o clic derecho ▸ Mover a paso</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1303"/>
+        <location filename="../wireflash/view/installmode.py" line="1261"/>
         <source>Regroup all wires and cables into steps by their connections? Titles and notes stay with the step that keeps most of their wires.</source>
         <translation>¿Reagrupar todos los hilos y cables en pasos según sus conexiones? Los títulos y notas se quedan con el paso que conserva la mayoría de sus hilos.</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1313"/>
+        <location filename="../wireflash/view/installmode.py" line="1271"/>
         <source>{0} steps proposed</source>
         <translation>{0} pasos propuestos</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1345"/>
+        <location filename="../wireflash/view/installmode.py" line="1303"/>
         <source>Select a step first</source>
         <translation>Primero selecciona un paso</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1350"/>
+        <location filename="../wireflash/view/installmode.py" line="1308"/>
         <source>{0} items assigned to the step</source>
         <translation>{0} elementos asignados al paso</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1365"/>
+        <location filename="../wireflash/view/installmode.py" line="1323"/>
         <source>(none)</source>
         <translation>(ninguno)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1432"/>
+        <location filename="../wireflash/view/installmode.py" line="1390"/>
         <source>{0} devices · {1} wires ({2:.1f} m) · {3} cables · {4} steps</source>
         <translation>{0} equipos · {1} hilos ({2:.1f} m) · {3} cables · {4} pasos</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1466"/>
+        <location filename="../wireflash/view/installmode.py" line="1424"/>
         <source>Custom size</source>
         <translation>Medida a mano</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1468"/>
+        <location filename="../wireflash/view/installmode.py" line="1426"/>
         <source>plate {0}×{1} mm</source>
         <translation>plancha {0}×{1} mm</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1491"/>
+        <location filename="../wireflash/view/installmode.py" line="1449"/>
         <source>Rev. {0} — edit…</source>
         <translation>Rev. {0} — editar…</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1492"/>
+        <location filename="../wireflash/view/installmode.py" line="1450"/>
         <source>No revisions — add…</source>
         <translation>Sin revisiones — agregar…</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1507"/>
+        <location filename="../wireflash/view/installmode.py" line="1465"/>
         <source>Panel background image</source>
         <translation>Imagen de fondo de la plancha</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1508"/>
+        <location filename="../wireflash/view/installmode.py" line="1466"/>
         <source>Images (*.png *.jpg *.jpeg *.bmp *.svg)</source>
         <translation>Imágenes (*.png *.jpg *.jpeg *.bmp *.svg)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1541"/>
+        <location filename="../wireflash/view/installmode.py" line="1499"/>
         <source>Measured {0} + slack → {1}</source>
         <translation>Medido {0} + holgura → {1}</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1576"/>
+        <location filename="../wireflash/view/installmode.py" line="1534"/>
         <source>{0} is for {1} AWG, the wire is {2} AWG</source>
         <translation>{0} es para {1} AWG; el hilo es {2} AWG</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1585"/>
+        <location filename="../wireflash/view/installmode.py" line="1543"/>
         <source>{0} terminals · {1} × {2} mm</source>
         <translation>{0} bornes · {1} × {2} mm</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1611"/>
+        <location filename="../wireflash/view/installmode.py" line="1569"/>
         <source>{0} not found in the loaded libraries</source>
         <translation>{0} no está en las librerías cargadas</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1652"/>
+        <location filename="../wireflash/view/installmode.py" line="1610"/>
         <source>left edge</source>
         <translation>borde izquierdo</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1653"/>
+        <location filename="../wireflash/view/installmode.py" line="1611"/>
         <source>right edge</source>
         <translation>borde derecho</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1655"/>
+        <location filename="../wireflash/view/installmode.py" line="1613"/>
         <source>top edge</source>
         <translation>borde superior</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1656"/>
+        <location filename="../wireflash/view/installmode.py" line="1614"/>
         <source>bottom edge</source>
         <translation>borde inferior</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1711"/>
+        <location filename="../wireflash/view/installmode.py" line="1669"/>
         <source>From assembly &apos;{0}&apos; · {1}</source>
         <translation>Del ensamblaje &apos;{0}&apos; · {1}</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1714"/>
+        <location filename="../wireflash/view/installmode.py" line="1672"/>
         <source>From library ({0}) · {1}</source>
         <translation>De librería ({0}) · {1}</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1747"/>
+        <location filename="../wireflash/view/installmode.py" line="1705"/>
         <source>(not plugged)</source>
         <translation>(sin enchufar)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1770"/>
+        <location filename="../wireflash/view/installmode.py" line="1728"/>
         <source>{0} end {1} unplugged</source>
         <translation>{0}: extremo {1} desenchufado</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1778"/>
+        <location filename="../wireflash/view/installmode.py" line="1736"/>
         <source>{0} end {1} plugged into {2} {3}: {4} conductors pin to pin</source>
         <translation>{0}: extremo {1} enchufado en {2} {3}: {4} conductores pin a pin</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1809"/>
+        <location filename="../wireflash/view/installmode.py" line="1767"/>
         <source>{0} routed automatically</source>
         <translation>{0} enrutados automáticamente</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1842"/>
+        <location filename="../wireflash/view/installmode.py" line="1800"/>
         <source>{0} poles: {1}</source>
         <translation>{0} polos: {1}</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1869"/>
+        <location filename="../wireflash/view/installmode.py" line="1827"/>
         <source>Move to step</source>
         <translation>Mover a paso</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1877"/>
+        <location filename="../wireflash/view/installmode.py" line="1835"/>
         <source>New step</source>
         <translation>Paso nuevo</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1879"/>
+        <location filename="../wireflash/view/installmode.py" line="1837"/>
         <source>No step</source>
         <translation>Sin paso</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1883"/>
+        <location filename="../wireflash/view/installmode.py" line="1841"/>
         <source>Straight (no bends)</source>
         <translation>Recto (sin quiebres)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1886"/>
+        <location filename="../wireflash/view/installmode.py" line="1844"/>
         <source>Rotate 90°</source>
         <translation>Girar 90°</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1889"/>
+        <location filename="../wireflash/view/installmode.py" line="1847"/>
         <source>Edit component…</source>
         <translation>Editar componente…</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1896"/>
+        <location filename="../wireflash/view/installmode.py" line="1854"/>
         <source>Copy</source>
         <translation>Copiar</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1897"/>
+        <location filename="../wireflash/view/installmode.py" line="1855"/>
         <source>Cut</source>
         <translation>Cortar</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1899"/>
+        <location filename="../wireflash/view/installmode.py" line="1857"/>
         <source>Paste</source>
         <translation>Pegar</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1904"/>
+        <location filename="../wireflash/view/installmode.py" line="1862"/>
         <source>Add DIN rail</source>
         <translation>Agregar riel DIN</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1905"/>
+        <location filename="../wireflash/view/installmode.py" line="1863"/>
         <source>Add duct</source>
         <translation>Agregar canaleta</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1915"/>
+        <location filename="../wireflash/view/installmode.py" line="1873"/>
         <source>{0} items moved</source>
         <translation>{0} elementos movidos</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1940"/>
+        <location filename="../wireflash/view/installmode.py" line="1887"/>
         <source>{0} items copied</source>
         <translation>{0} elementos copiados</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1999"/>
+        <location filename="../wireflash/view/installmode.py" line="1905"/>
         <source>{0} items pasted</source>
         <translation>{0} elementos pegados</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="2009"/>
+        <location filename="../wireflash/view/installmode.py" line="1915"/>
         <source>The source cable no longer exists in the diagram</source>
         <translation>El cable de origen ya no existe en el diagrama</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="2018"/>
+        <location filename="../wireflash/view/installmode.py" line="1924"/>
         <source>{0} ends landed</source>
         <translation>{0} extremos aterrizados</translation>
     </message>
@@ -2540,1151 +2540,1149 @@ Los bornes se pueden arrastrar. Selecciona varios pines para crear un puente.</t
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="107"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="96"/>
         <source>Right</source>
         <translation>Derecha</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="108"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="97"/>
         <source>Left</source>
         <translation>Izquierda</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="109"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="98"/>
         <source>Top</source>
         <translation>Arriba</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="110"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="99"/>
         <source>Bottom</source>
         <translation>Abajo</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="321"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="310"/>
         <source>WireFlash — local harness editor</source>
         <translation>WireFlash — editor local de arneses</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="337"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="3034"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="3119"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="3136"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="326"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2460"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2545"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2562"/>
         <source>Untitled project</source>
         <translation>Proyecto sin titulo</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="338"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="3035"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="327"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2461"/>
         <source>Assembly 1</source>
         <translation>Ensamblaje 1</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="447"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="434"/>
         <source>Drag connectors and cables onto the canvas · click one port and then another to connect · Del deletes · wheel=zoom</source>
         <translation>Arrastra conectores y cables al lienzo · clic en un puerto y luego en otro para conectar · Supr borra · rueda=zoom</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="509"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="513"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="518"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="501"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="506"/>
         <source>Nothing to undo</source>
         <translation>Nada que deshacer</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="523"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="509"/>
         <source>Undone</source>
         <translation>Deshecho</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="528"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="532"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="535"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="515"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="520"/>
         <source>Nothing to redo</source>
         <translation>Nada que rehacer</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="540"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="523"/>
         <source>Redone</source>
         <translation>Rehecho</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="552"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="535"/>
         <source>＋ New</source>
         <translation>＋ Nuevo</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="553"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="536"/>
         <source>Add an empty assembly to the project</source>
         <translation>Añadir un ensamblaje vacío al proyecto</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="555"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="538"/>
         <source>From library…</source>
         <translation>Desde librería…</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="556"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="539"/>
         <source>Insert a ready-made assembly from the library</source>
         <translation>Insertar un ensamblaje ya armado de la librería</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="566"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="549"/>
         <source>Project information (name, author, version, logo)</source>
         <translation>Datos del proyecto (nombre, autor, versión, logo)</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="574"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="557"/>
         <source>Project:</source>
         <translation>Proyecto:</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="576"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="559"/>
         <source>Project assemblies:</source>
         <translation>Ensamblajes del proyecto:</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="593"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="597"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="3055"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="3071"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="3120"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="3127"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="576"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="580"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2481"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2497"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2546"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2553"/>
         <source>Project</source>
         <translation>Proyecto</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="642"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="1314"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="625"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1297"/>
         <source>Rename assembly…</source>
         <translation>Renombrar ensamblaje…</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="643"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="1316"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="626"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1299"/>
         <source>Duplicate assembly</source>
         <translation>Duplicar ensamblaje</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="644"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="627"/>
         <source>Save to assembly library…</source>
         <translation>Guardar en librería de ensamblajes…</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="646"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="629"/>
         <source>Remove from project</source>
         <translation>Quitar del proyecto</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="659"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="3056"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="3170"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="642"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2482"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2596"/>
         <source>Assembly</source>
         <translation>Ensamblaje</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="666"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="649"/>
         <source>Assembly “{0}” added.</source>
         <translation>Ensamblaje «{0}» añadido.</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="671"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="654"/>
         <source>Rename assembly</source>
         <translation>Renombrar ensamblaje</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="671"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="654"/>
         <source>Name:</source>
         <translation>Nombre:</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="681"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="664"/>
         <source>{0} copy</source>
         <translation>{0} copia</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="691"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="674"/>
         <source>Not allowed</source>
         <translation>No se puede</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="692"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="675"/>
         <source>The project must have at least one assembly.</source>
         <translation>El proyecto debe tener al menos un ensamblaje.</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="696"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="679"/>
         <source>Remove assembly</source>
         <translation>Quitar ensamblaje</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="697"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="680"/>
         <source>Remove “{0}” from the project?
 (This does not delete the copy saved in the assembly library.)</source>
         <translation>¿Quitar «{0}» del proyecto?
 (No borra el que esté guardado en la librería de ensamblajes.)</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="710"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="693"/>
         <source>Save to assembly library</source>
         <translation>Guardar en librería de ensamblajes</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="711"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="694"/>
         <source>Name of the assembly in the library:</source>
         <translation>Nombre del ensamblaje en la librería:</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="719"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="702"/>
         <source>Already exists</source>
         <translation>Ya existe</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="720"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="703"/>
         <source>There is already an assembly “{0}” in the library. Replace it?</source>
         <translation>Ya hay un ensamblaje «{0}» en la librería. ¿Reemplazarlo?</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="725"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="708"/>
         <source>Assembly saved to the library: {0}</source>
         <translation>Ensamblaje guardado en la librería: {0}</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="732"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="715"/>
         <source>Empty library</source>
         <translation>Librería vacía</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="733"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="716"/>
         <source>There are no saved assemblies yet.
 Save one with right click ▸ “Save to assembly library”.</source>
         <translation>No hay ensamblajes guardados todavía.
 Guarda uno con clic derecho ▸ «Guardar en librería de ensamblajes».</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="738"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="721"/>
         <source>Add assembly from library</source>
         <translation>Añadir ensamblaje desde librería</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="739"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="722"/>
         <source>Assembly:</source>
         <translation>Ensamblaje:</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="746"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="953"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="1892"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="2266"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="3096"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="3149"/>
+        <location filename="../wireflash/controller/library_actions.py" line="198"/>
+        <location filename="../wireflash/controller/library_actions.py" line="463"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="729"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="936"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2522"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2575"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2604"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2696"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2889"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2927"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2953"/>
         <location filename="../wireflash/controller/mainwindow.py" line="3178"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="3270"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="3468"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="3506"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="3532"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="3757"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="3786"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="3207"/>
         <source>Error</source>
         <translation>Error</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="747"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="730"/>
         <source>Could not load:
 {0}</source>
         <translation>No se pudo cargar:
 {0}</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="757"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="740"/>
         <source>Assembly “{0}” inserted.</source>
         <translation>Ensamblaje «{0}» insertado.</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="765"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="748"/>
         <source>🔎 Search by type or part number…</source>
         <translation>🔎 Buscar por tipo o número de parte…</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="801"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="784"/>
         <source>Properties</source>
         <translation>Propiedades</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="814"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="797"/>
         <source>BOM</source>
         <translation>BOM</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="815"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="798"/>
         <source>Cut list</source>
         <translation>Tabla de corte</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="816"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="799"/>
         <source>Netlist</source>
         <translation>Netlist</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="823"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="806"/>
         <source>Text:</source>
         <translation>Texto:</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="829"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="812"/>
         <source>Font size of the report tables</source>
         <translation>Tamaño de letra de las tablas de reporte</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="841"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="824"/>
         <source>Reports</source>
         <translation>Reportes</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="862"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="845"/>
         <source>Previous sheet</source>
         <translation>Hoja anterior</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="864"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="847"/>
         <source>Next sheet</source>
         <translation>Hoja siguiente</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="870"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="853"/>
         <source>Fit</source>
         <translation>Ajustar</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="872"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="855"/>
         <source>Refresh the preview</source>
         <translation>Actualizar la vista previa</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="874"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="857"/>
         <source>Whole project</source>
         <translation>Todo el proyecto</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="876"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="859"/>
         <source>Save PDF…</source>
         <translation>Guardar PDF…</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="889"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="872"/>
         <source>PDF preview</source>
         <translation>Vista previa PDF</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="908"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="891"/>
         <source>Could not generate the preview: {0}</source>
         <translation>No se pudo previsualizar: {0}</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="942"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="925"/>
         <source>Save PDF</source>
         <translation>Guardar PDF</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="942"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="3522"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="3741"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="925"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2943"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="3162"/>
         <source>PDF (*.pdf)</source>
         <translation>PDF (*.pdf)</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="954"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="3533"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="937"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2954"/>
         <source>Could not export the PDF:
 {0}</source>
         <translation>No se pudo exportar el PDF:
 {0}</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="957"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="940"/>
         <source>PDF exported: {0}</source>
         <translation>PDF exportado: {0}</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="978"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="981"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="961"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="964"/>
         <source>By connected pins (straight wires)</source>
         <translation>Por pines conectados (cables rectos)</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="985"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="968"/>
         <source>Top edges</source>
         <translation>Bordes superiores</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="986"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="969"/>
         <source>Bottom edges</source>
         <translation>Bordes inferiores</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="987"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="970"/>
         <source>Left edges</source>
         <translation>Bordes izquierdos</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="988"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="971"/>
         <source>Right edges</source>
         <translation>Bordes derechos</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="989"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="972"/>
         <source>Horizontal centers</source>
         <translation>Centros en horizontal</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="990"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="973"/>
         <source>Vertical centers</source>
         <translation>Centros en vertical</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="994"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="977"/>
         <source>Distribute horizontally</source>
         <translation>Distribuir en horizontal</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="996"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="979"/>
         <source>Distribute vertically</source>
         <translation>Distribuir en vertical</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1003"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="986"/>
         <source>{0} node(s) aligned by their connected pins</source>
         <translation>{0} nodo(s) alineado(s) por sus pines conectados</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1007"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="990"/>
         <source>Select 2+ nodes joined by wires to align them</source>
         <translation>Selecciona 2+ nodos unidos por hilos para alinearlos</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1013"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="996"/>
         <source>Select at least 2 nodes to align (3 to distribute)</source>
         <translation>Selecciona al menos 2 nodos para alinear </translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1023"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1006"/>
         <source>Edit…</source>
         <translation>Editar…</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1028"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="1266"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1011"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1249"/>
         <source>Copy</source>
         <translation>Copiar</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1030"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="1267"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1013"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1250"/>
         <source>Cut</source>
         <translation>Cortar</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1032"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="1268"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1015"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1251"/>
         <source>Paste</source>
         <translation>Pegar</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1037"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1020"/>
         <source>Flip horizontal</source>
         <translation>Voltear horizontal</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1039"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1022"/>
         <source>Flip vertical</source>
         <translation>Voltear vertical</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1041"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="1292"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1024"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1275"/>
         <source>Align</source>
         <translation>Alinear</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1046"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1029"/>
         <source>Place here</source>
         <translation>Colocar aquí</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1047"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="1301"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1030"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1284"/>
         <source>Free text…</source>
         <translation>Texto libre…</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1049"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="1299"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1032"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1282"/>
         <source>Assembly title block…</source>
         <translation>Cajetín de ensamblaje…</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1051"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="1303"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1034"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1286"/>
         <source>Splice (wire junction)</source>
         <translation>Empalme (unión de hilos)</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1055"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1038"/>
         <source>Delete</source>
         <translation>Eliminar</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1062"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1045"/>
         <source>Actions</source>
         <translation>Acciones</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1071"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="1130"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1054"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1113"/>
         <source>Diagram</source>
         <translation>Diagrama</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1078"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1061"/>
         <source>Build</source>
         <translation>Armado</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1085"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1068"/>
         <source>Crimping</source>
         <translation>Crimpado</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1093"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1076"/>
         <source>Installation</source>
         <translation>Instalación</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1101"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1084"/>
         <source>System</source>
         <translation>Sistema</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1106"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1089"/>
         <source>System mode: enclosures, field devices and the cables between them; start here and go down to each panel and each cable (F4)</source>
         <translation>Modo Sistema: gabinetes, equipos de campo y los cables entre ellos; empieza aquí y baja a cada plancha y a cada cable (F4)</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1120"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1103"/>
         <source>New</source>
         <translation>Nuevo</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1121"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="1185"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1104"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1168"/>
         <source>New project</source>
         <translation>Nuevo proyecto</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1122"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1105"/>
         <source>Open</source>
         <translation>Abrir</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1123"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1106"/>
         <source>Open project / harness</source>
         <translation>Abrir proyecto / arnés</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1124"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1107"/>
         <source>Save</source>
         <translation>Guardar</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1125"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1108"/>
         <source>Save project (Ctrl+S)</source>
         <translation>Guardar proyecto (Ctrl+S)</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1132"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1115"/>
         <source>Preview</source>
         <translation>Vista previa</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1134"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1117"/>
         <source>PDF preview in side panel (Ctrl+P)</source>
         <translation>Vista previa PDF en panel lateral (Ctrl+P)</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1135"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="1225"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1118"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1208"/>
         <source>PDF</source>
         <translation>PDF</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1137"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="1234"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1120"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1217"/>
         <source>Export assembly to PDF</source>
         <translation>Exportar ensamblaje a PDF</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1138"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1121"/>
         <source>SVG</source>
         <translation>SVG</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1140"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1123"/>
         <source>Export assembly to SVG (vector)</source>
         <translation>Exportar ensamblaje a SVG (vectorial)</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1142"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1125"/>
         <source>Text</source>
         <translation>Texto</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1144"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1127"/>
         <source>Add free text (annotation on the sheet)</source>
         <translation>Agregar texto libre (anotación en la hoja)</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1146"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1129"/>
         <source>Update</source>
         <translation>Actualizar</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1148"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1131"/>
         <source>Update components from the libraries (pins, images, catalog)</source>
         <translation>Actualizar componentes desde las librerías (pines, imágenes, catálogo)</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1151"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1134"/>
         <source>Flip H</source>
         <translation>Voltear H</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1153"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1136"/>
         <source>Flip selection left↔right (X key)</source>
         <translation>Voltear selección izquierda↔derecha (tecla X)</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1154"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1137"/>
         <source>Flip V</source>
         <translation>Voltear V</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1156"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1139"/>
         <source>Flip selection top↔bottom (Y key)</source>
         <translation>Voltear selección arriba↔abajo (tecla Y)</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1157"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1140"/>
         <source>Fit sheet</source>
         <translation>Encajar hoja</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1159"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1142"/>
         <source>Fit the sheet in the view (Space)</source>
         <translation>Encajar la hoja en la vista (Espacio)</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1161"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1144"/>
         <source> Loose wire — AWG: </source>
         <translation> Hilo suelto — AWG: </translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1167"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1150"/>
         <source>  Color: </source>
         <translation>  Color: </translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="594"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="577"/>
         <source>Configurations</source>
         <translation>Configuraciones</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1184"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1167"/>
         <source>&amp;File</source>
         <translation>&amp;Archivo</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1186"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1169"/>
         <source>Open project / harness…</source>
         <translation>Abrir proyecto / arnés…</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1188"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1171"/>
         <source>Save project</source>
         <translation>Guardar proyecto</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1189"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1172"/>
         <source>Save project as…</source>
         <translation>Guardar proyecto como…</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1192"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1175"/>
         <source>Project information (author, version, logo)…</source>
         <translation>Datos del proyecto (autor, versión, logo)…</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1194"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1177"/>
         <source>General component fields…</source>
         <translation>Campos generales de componentes…</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1197"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1180"/>
         <source>Sheet setup</source>
         <translation>Configurar hoja</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1198"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1181"/>
         <source>Show frame and title block</source>
         <translation>Mostrar marco y cajetín</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1204"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1187"/>
         <source>Size</source>
         <translation>Tamaño</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1212"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1195"/>
         <source>Orientation</source>
         <translation>Orientación</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1215"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1198"/>
         <source>Portrait</source>
         <translation>Vertical</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1216"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1199"/>
         <source>Landscape</source>
         <translation>Horizontal</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1224"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1207"/>
         <source>Export</source>
         <translation>Exportar</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1226"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1209"/>
         <source>PDF preview (panel)…</source>
         <translation>Vista previa PDF (panel)…</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1228"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1211"/>
         <source>Print preview (dialog)…</source>
         <translation>Vista previa de impresión (diálogo)…</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1231"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="1236"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1214"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1219"/>
         <source>Whole project…</source>
         <translation>Proyecto completo…</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1232"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="1237"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1215"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1220"/>
         <source>Current assembly…</source>
         <translation>Ensamblaje actual…</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1235"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1218"/>
         <source>SVG (vector)</source>
         <translation>SVG (vectorial)</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1239"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1222"/>
         <source>Export assembly to SVG</source>
         <translation>Exportar ensamblaje a SVG</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1240"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="3545"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1223"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2966"/>
         <source>Installation manual</source>
         <translation>Manual de instalación</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1241"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1224"/>
         <source>Print preview…</source>
         <translation>Vista previa de impresión…</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1243"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1226"/>
         <source>PDF…</source>
         <translation>PDF…</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1244"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1227"/>
         <source>SVG (vector)…</source>
         <translation>SVG (vectorial)…</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1245"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1228"/>
         <source>CSV</source>
         <translation>CSV</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1246"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1229"/>
         <source>Purchasing BOM (totals)…</source>
         <translation>BOM compras (totales)…</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1248"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1231"/>
         <source>Assembly BOM (what goes with what)…</source>
         <translation>BOM armado (qué va con qué)…</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1250"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1233"/>
         <source>Cut list…</source>
         <translation>Tabla de corte…</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1252"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1235"/>
         <source>Netlist…</source>
         <translation>Netlist…</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1255"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1238"/>
         <source>Print settings…</source>
         <translation>Configurar impresión…</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1258"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1241"/>
         <source>&amp;Edit</source>
         <translation>&amp;Edición</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1259"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1242"/>
         <source>Undo</source>
         <translation>Deshacer</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1260"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1243"/>
         <source>Redo</source>
         <translation>Rehacer</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1279"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1262"/>
         <source>Delete selection</source>
         <translation>Borrar selección</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1283"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1266"/>
         <source>Flip horizontal (X)</source>
         <translation>Voltear horizontal (X)</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1285"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1268"/>
         <source>Flip vertical (Y)</source>
         <translation>Voltear vertical (Y)</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1288"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1271"/>
         <source>Cancel connection (Esc)</source>
         <translation>Cancelar conexión (Esc)</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1296"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1279"/>
         <source>&amp;Place</source>
         <translation>&amp;Colocar</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1310"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1293"/>
         <source>&amp;Assembly</source>
         <translation>&amp;Ensamblaje</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1312"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1295"/>
         <source>New assembly</source>
         <translation>Nuevo ensamblaje</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1320"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1303"/>
         <source>Save current assembly…</source>
         <translation>Guardar ensamblaje actual…</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1322"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1305"/>
         <source>Add from assembly library…</source>
         <translation>Añadir desde librería de ensamblajes…</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1324"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1307"/>
         <source>Save assembly to library…</source>
         <translation>Guardar ensamblaje en librería…</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1327"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1310"/>
         <source>Remove assembly from project</source>
         <translation>Quitar ensamblaje del proyecto</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1330"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1313"/>
         <source>&amp;Inspect</source>
         <translation>&amp;Inspeccionar</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1331"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1314"/>
         <source>Design Rules Checker (DRC)…</source>
         <translation>Verificador de reglas (DRC)…</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1333"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1316"/>
         <source>&amp;Library</source>
         <translation>&amp;Librería</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1334"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1317"/>
         <source>Library manager…</source>
         <translation>Gestor de librerías…</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1337"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1320"/>
         <source>New library…</source>
         <translation>Nueva librería…</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1338"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1321"/>
         <source>Import library (folder)…</source>
         <translation>Importar librería (carpeta)…</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1340"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1323"/>
         <source>Add library with nickname (table)…</source>
         <translation>Agregar librería con apodo (tabla)…</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1342"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1325"/>
         <source>Save library table to the project…</source>
         <translation>Guardar tabla de librerías en el proyecto…</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1344"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1327"/>
         <source>New component…</source>
         <translation>Nuevo componente…</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1346"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1329"/>
         <source>New enclosure (SVG from Inkscape)…</source>
         <translation>Nuevo gabinete (SVG de Inkscape)…</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1349"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1332"/>
         <source>Update components from libraries…</source>
         <translation>Actualizar componentes desde librerías…</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1351"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1334"/>
         <source>Package images into the project (portable)…</source>
         <translation>Empaquetar imágenes en el proyecto (portátil)…</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1353"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1336"/>
         <source>Open libraries folder…</source>
         <translation>Abrir carpeta de librerías…</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1356"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1339"/>
         <source>&amp;View</source>
         <translation>&amp;Ver</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1364"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1347"/>
         <source>Fit sheet in view (Space)</source>
         <translation>Encajar hoja en la vista (Espacio)</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1380"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1363"/>
         <source>&amp;Preferences</source>
         <translation>&amp;Preferencias</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1381"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1364"/>
         <source>Preferences…</source>
         <translation>Preferencias…</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1495"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1478"/>
         <source>Fit sheet in view</source>
         <translation>Encajar hoja en la vista</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1495"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1478"/>
         <source>Space</source>
         <translation>Espacio</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1496"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1479"/>
         <source>Flip selection horizontally</source>
         <translation>Voltear selección horizontal</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1497"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1480"/>
         <source>Flip selection vertically</source>
         <translation>Voltear selección vertical</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1498"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1481"/>
         <source>Edit selected element</source>
         <translation>Editar elemento seleccionado</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1499"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1482"/>
         <source>Delete selection (canvas)</source>
         <translation>Borrar selección (lienzo)</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1499"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1482"/>
         <source>Del / Backspace</source>
         <translation>Supr / Retroceso</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1500"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1483"/>
         <source>Cancel pending connection</source>
         <translation>Cancelar conexión en curso</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1501"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1484"/>
         <source>Canvas zoom</source>
         <translation>Zoom del lienzo</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1501"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1484"/>
         <source>Mouse wheel</source>
         <translation>Rueda del ratón</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1544"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1527"/>
         <source>The language will change after restarting the application</source>
         <translation>El idioma cambiará al reiniciar la aplicación</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1575"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1558"/>
         <source>Libraries reloaded ({0} in total)</source>
         <translation>Librerías recargadas ({0} en total)</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1612"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1595"/>
         <source>Enclosures go in the System view</source>
         <translation>Los gabinetes van en la vista Sistema</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1631"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1614"/>
         <source>Title block added · drag it into place · double-click to edit</source>
         <translation>Cajetín agregado · arrástralo a su sitio · doble clic para editar</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1667"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1650"/>
         <source>Text added · drag it into place · double-click to edit</source>
         <translation>Texto agregado · arrástralo a su sitio · doble clic para editar</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1680"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1663"/>
         <source>Splice {0} added · connect wires to its center port · drag it into place</source>
         <translation>Empalme {0} agregado · conecte hilos a su puerto central · arrástrelo a su lugar</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1722"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1705"/>
         <source>No library</source>
         <translation>Sin librería</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1723"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1706"/>
         <source>“{0}” is not in a loaded library; it cannot be edited.</source>
         <translation>«{0}» no está en una librería cargada; no se puede editar.</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1798"/>
+        <location filename="../wireflash/controller/library_actions.py" line="104"/>
         <source>Library folder (any location)</source>
         <translation>Carpeta de la librería (cualquier ubicación)</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="3807"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="3228"/>
         <source>Only connectors can be replaced</source>
         <translation>Solo se pueden reemplazar conectores</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="3810"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="3231"/>
         <source>{0} is not in the libraries</source>
         <translation>{0} no está en las librerías</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="3813"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="3234"/>
         <source>{0} has {1} pins and {2} has {3}: use a connector with the same pins</source>
         <translation>{0} tiene {1} pines y {2} tiene {3}: usa un conector con los mismos pines</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="789"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="1801"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="2445"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="2512"/>
+        <location filename="../wireflash/controller/library_actions.py" line="107"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="772"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1887"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1954"/>
         <source>Library</source>
         <translation>Librería</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="772"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="755"/>
         <source>Component tree</source>
         <translation>Árbol de componentes</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1075"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1058"/>
         <source>Diagram mode: full layout of the assembly (F6)</source>
         <translation>Modo Diagrama: el dibujo completo del ensamblaje (F6)</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1082"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1065"/>
         <source>Build mode: one fabrication sheet per cable (F7)</source>
         <translation>Modo Armado: una hoja de fabricación por cable (F7)</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1089"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1072"/>
         <source>Crimping view: one sheet per jumper, with connector and terminal images (F8)</source>
         <translation>Vista de crimpado: una hoja por puente, con imágenes de conector y terminal (F8)</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1097"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1080"/>
         <source>Installation mode: devices on the mounting plate of an enclosure, wiring by steps (F5)</source>
         <translation>Modo Instalación: equipos en la plancha de un gabinete, cableado por pasos (F5)</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1318"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1301"/>
         <source>Revisions…</source>
         <translation>Revisiones…</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1366"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1349"/>
         <source>Panels</source>
         <translation>Paneles</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1434"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1417"/>
         <source>Current revision: {0}</source>
         <translation>Revisión vigente: {0}</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1435"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1418"/>
         <source>No revisions</source>
         <translation>Sin revisiones</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1803"/>
+        <location filename="../wireflash/controller/library_actions.py" line="109"/>
         <source>Library nickname</source>
         <translation>Apodo de la librería</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1804"/>
+        <location filename="../wireflash/controller/library_actions.py" line="110"/>
         <source>Nickname used to reference it in projects:</source>
         <translation>Apodo (nickname) con el que se referenciará en los proyectos:</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1815"/>
+        <location filename="../wireflash/controller/library_actions.py" line="121"/>
         <source>Library “{0}” added to the global table.</source>
         <translation>Librería «{0}» agregada a la tabla global.</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1825"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="1839"/>
+        <location filename="../wireflash/controller/library_actions.py" line="131"/>
+        <location filename="../wireflash/controller/library_actions.py" line="145"/>
         <source>Library table</source>
         <translation>Tabla de librerías</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1826"/>
+        <location filename="../wireflash/controller/library_actions.py" line="132"/>
         <source>First save the project as a folder ({0}).
 
 The per-project table is stored next to the {0} file.</source>
@@ -3693,7 +3691,7 @@ The per-project table is stored next to the {0} file.</source>
 La tabla por proyecto se guarda junto al {0}.</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1840"/>
+        <location filename="../wireflash/controller/library_actions.py" line="146"/>
         <source>Table saved in the project ({0} library/ies):
 {1}
 
@@ -3704,59 +3702,59 @@ When opening the project on another PC, libraries will be resolved by nickname u
 Al abrir el proyecto en otra PC, las librerías se resolverán por apodo según esta tabla.</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1847"/>
+        <location filename="../wireflash/controller/library_actions.py" line="153"/>
         <source>External library folder</source>
         <translation>Carpeta de librería externa</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1854"/>
+        <location filename="../wireflash/controller/library_actions.py" line="160"/>
         <source>Library loaded: {0}</source>
         <translation>Librería cargada: {0}</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1857"/>
+        <location filename="../wireflash/controller/library_actions.py" line="163"/>
         <source>New library</source>
         <translation>Nueva librería</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1858"/>
+        <location filename="../wireflash/controller/library_actions.py" line="164"/>
         <source>Library name:</source>
         <translation>Nombre de la librería:</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1865"/>
+        <location filename="../wireflash/controller/library_actions.py" line="171"/>
         <source>Folder where the library will be created (default: the standard one)</source>
         <translation>Carpeta donde crear la librería (por defecto, la estándar)</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1881"/>
+        <location filename="../wireflash/controller/library_actions.py" line="187"/>
         <source>Library created: {0}</source>
         <translation>Librería creada: {0}</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1885"/>
+        <location filename="../wireflash/controller/library_actions.py" line="191"/>
         <source>Library folder to import (it will be copied into librerias/)</source>
         <translation>Carpeta de librería a importar (se copiará a librerias/)</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1893"/>
+        <location filename="../wireflash/controller/library_actions.py" line="199"/>
         <source>Could not import:
 {0}</source>
         <translation>No se pudo importar:
 {0}</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1900"/>
+        <location filename="../wireflash/controller/library_actions.py" line="206"/>
         <source>Library imported: {0} ({1} components)</source>
         <translation>Librería importada: {0} ({1} componentes)</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1905"/>
+        <location filename="../wireflash/controller/library_actions.py" line="211"/>
         <source>Libraries folder</source>
         <translation>Carpeta de librerías</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1906"/>
+        <location filename="../wireflash/controller/library_actions.py" line="212"/>
         <source>Shareable libraries live in:
 
 {0}
@@ -3769,33 +3767,33 @@ Each subfolder is one library. Copy someone else&apos;s folder there (or use “
 Cada subcarpeta es una librería. Copia ahí la carpeta de otra persona (o usa «Importar librería») y reiníciala para verla.</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1916"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="2735"/>
+        <location filename="../wireflash/controller/library_actions.py" line="222"/>
+        <location filename="../wireflash/controller/library_actions.py" line="487"/>
         <source>Component saved to its JSON file.</source>
         <translation>Componente guardado en su archivo JSON.</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1933"/>
+        <location filename="../wireflash/controller/library_actions.py" line="239"/>
         <source>Enclosure saved in “{0}”.</source>
         <translation>Gabinete guardado en «{0}».</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1953"/>
+        <location filename="../wireflash/controller/library_actions.py" line="259"/>
         <source>Component updated in “{0}” · {1} instance(s) synchronized.</source>
         <translation>Componente actualizado en «{0}» · {1} instancia(s) sincronizada(s).</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2091"/>
+        <location filename="../wireflash/controller/library_actions.py" line="288"/>
         <source>{0} instance(s) synchronized with the libraries.</source>
         <translation>{0} instancia(s) sincronizada(s) con las librerías.</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2097"/>
+        <location filename="../wireflash/controller/library_actions.py" line="294"/>
         <source>Update from libraries</source>
         <translation>Actualizar desde librerías</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2098"/>
+        <location filename="../wireflash/controller/library_actions.py" line="295"/>
         <source>{0}
 
 Not found in any loaded library ({1} part number/s):
@@ -3810,13 +3808,13 @@ No se encontró en ninguna librería cargada ({1} part number/s):
 Importa la librería correspondiente y vuelve a intentarlo.</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2112"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="2145"/>
+        <location filename="../wireflash/controller/library_actions.py" line="309"/>
+        <location filename="../wireflash/controller/library_actions.py" line="342"/>
         <source>Package images</source>
         <translation>Empaquetar imágenes</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2113"/>
+        <location filename="../wireflash/controller/library_actions.py" line="310"/>
         <source>First save the project as a folder ({0}).
 
 Packaging copies the images in use into the project folder so it opens on another PC without the libraries.</source>
@@ -3825,7 +3823,7 @@ Packaging copies the images in use into the project folder so it opens on anothe
 El empaquetado copia las imágenes usadas dentro de la carpeta del proyecto para que abra en otra PC sin tener las librerías.</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2141"/>
+        <location filename="../wireflash/controller/library_actions.py" line="338"/>
         <source>
 
 {0} image(s) could not be resolved (import those libraries and retry):
@@ -3836,12 +3834,12 @@ No se pudieron resolver {0} imagen(es) (importa esas librerías y reintenta):
 {1}{2}</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2146"/>
+        <location filename="../wireflash/controller/library_actions.py" line="343"/>
         <source>Packaged into “{0}/cache”: {1} image(s).</source>
         <translation>Empaquetadas en «{0}/cache»: {1} imagen(es).</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2149"/>
+        <location filename="../wireflash/controller/library_actions.py" line="346"/>
         <source>
 
 The project now opens with its images even if the other PC does not have the libraries.</source>
@@ -3850,83 +3848,83 @@ The project now opens with its images even if the other PC does not have the lib
 El proyecto ahora abre con sus imágenes aunque la otra PC no tenga las librerías.</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2164"/>
+        <location filename="../wireflash/controller/library_actions.py" line="361"/>
         <source>-copy</source>
         <translation>{0}-copia</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2171"/>
+        <location filename="../wireflash/controller/library_actions.py" line="368"/>
         <source>Component duplicated.</source>
         <translation>Componente duplicado.</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2177"/>
+        <location filename="../wireflash/controller/library_actions.py" line="374"/>
         <source>Delete component</source>
         <translation>Eliminar componente</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2178"/>
+        <location filename="../wireflash/controller/library_actions.py" line="375"/>
         <source>Delete “{0}” from the “{1}” library?
 Its JSON file will be deleted (already placed instances are kept).</source>
         <translation>¿Eliminar «{0}» de la librería «{1}»?
 Se borrará su archivo JSON (las instancias ya colocadas se conservan).</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2186"/>
+        <location filename="../wireflash/controller/library_actions.py" line="383"/>
         <source>Component removed from the library.</source>
         <translation>Componente eliminado de la librería.</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2205"/>
+        <location filename="../wireflash/controller/library_actions.py" line="402"/>
         <source>Delete subgroup</source>
         <translation>Eliminar subgrupo</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2206"/>
+        <location filename="../wireflash/controller/library_actions.py" line="403"/>
         <source>Delete the “{0}” subgroup and its {1} component(s) from “{2}”?
 Their JSON files will be deleted (already placed instances are kept).</source>
         <translation>¿Eliminar el subgrupo «{0}» y sus {1} componente(s) de «{2}»?
 Se borrarán sus archivos JSON (las instancias ya colocadas se conservan).</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2215"/>
+        <location filename="../wireflash/controller/library_actions.py" line="412"/>
         <source>Subgroup “{0}” deleted ({1} components).</source>
         <translation>Subgrupo «{0}» eliminado ({1} componentes).</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2226"/>
+        <location filename="../wireflash/controller/library_actions.py" line="423"/>
         <source>Rename subgroup</source>
         <translation>Renombrar subgrupo</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2226"/>
+        <location filename="../wireflash/controller/library_actions.py" line="423"/>
         <source>New subgroup name:</source>
         <translation>Nuevo nombre del subgrupo:</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2241"/>
+        <location filename="../wireflash/controller/library_actions.py" line="438"/>
         <source>Subgroup renamed to “{0}”.</source>
         <translation>Subgrupo renombrado a «{0}».</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2252"/>
+        <location filename="../wireflash/controller/library_actions.py" line="449"/>
         <source>Not editable</source>
         <translation>No editable</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2253"/>
+        <location filename="../wireflash/controller/library_actions.py" line="450"/>
         <source>The standard library cannot be deleted.
 Only user libraries (inside the “librerias/” folder).</source>
         <translation>La librería estándar no se puede eliminar.
 Solo las librerías de usuario (en la carpeta «librerias/»).</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2257"/>
+        <location filename="../wireflash/controller/library_actions.py" line="454"/>
         <source>Delete library</source>
         <translation>Eliminar librería</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2258"/>
+        <location filename="../wireflash/controller/library_actions.py" line="455"/>
         <source>Delete the “{0}” library and its WHOLE folder?
 
 {1}
@@ -3939,31 +3937,31 @@ This action cannot be undone.</source>
 Esta acción no se puede deshacer.</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2267"/>
+        <location filename="../wireflash/controller/library_actions.py" line="464"/>
         <source>Could not delete:
 {0}</source>
         <translation>No se pudo borrar:
 {0}</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2273"/>
+        <location filename="../wireflash/controller/library_actions.py" line="470"/>
         <source>Library “{0}” deleted.</source>
         <translation>Librería «{0}» eliminada.</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2291"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1733"/>
         <source>No selection.
 Select a connector, a cable or a wire.</source>
         <translation>Sin selección.
 Selecciona un conector, un cable o un hilo.</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2386"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1828"/>
         <source>Color not available</source>
         <translation>Color no disponible</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2387"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1829"/>
         <source>You cannot cut this jumper from the “{0}” cable:
 it has no conductor of color {1}.
 
@@ -3974,92 +3972,92 @@ no tiene un conductor de color {1}.
 Colores disponibles: {2}.</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2410"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1852"/>
         <source>(not in a loaded library)</source>
         <translation>(no está en una librería cargada)</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2414"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1856"/>
         <source>Edit “{0}” in {1}…</source>
         <translation>Editar «{0}» en {1}…</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2421"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1863"/>
         <source>&lt;b&gt;Connector {0}&lt;/b&gt;</source>
         <translation>&lt;b&gt;Conector {0}&lt;/b&gt;</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2425"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="2500"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="2571"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1867"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1942"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2013"/>
         <source>Reference</source>
         <translation>Referencia</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2427"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="2503"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1869"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1945"/>
         <source>Part number</source>
         <translation>Part number</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2428"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="2504"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1870"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1946"/>
         <source>Manufacturer</source>
         <translation>Fabricante</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2429"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="3015"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1871"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2441"/>
         <source>Description</source>
         <translation>Descripción</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2431"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1873"/>
         <source>Goes on</source>
         <translation>Ubicación</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2437"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1879"/>
         <source>Cable exit side</source>
         <translation>Salida de cables</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2444"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1886"/>
         <source>Terminal (library)</source>
         <translation>Terminal (librería)</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2450"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1892"/>
         <source>&lt;b&gt;Pins&lt;/b&gt;  (signal · terminal):</source>
         <translation>&lt;b&gt;Pines&lt;/b&gt;  (señal · terminal):</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2452"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1894"/>
         <source>(inherits: {0})</source>
         <translation>(hereda: {0})</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2454"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1896"/>
         <source>(inherits — connector without terminal)</source>
         <translation>(hereda — conector sin terminal)</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2459"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1901"/>
         <source>signal…</source>
         <translation>señal…</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2467"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1909"/>
         <source>No terminal</source>
         <translation>Sin terminal</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2475"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1917"/>
         <source>{0}  (not in library)</source>
         <translation>{0}  (fuera de librería)</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2479"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1921"/>
         <source>Terminal for this pin (library options only).
   inherits  →  uses the connector&apos;s default terminal
   no terminal  →  this pin carries no contact
@@ -4070,374 +4068,374 @@ Colores disponibles: {2}.</translation>
   PN  →  terminal específico para este pin</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2496"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1938"/>
         <source>&lt;b&gt;Cable {0}&lt;/b&gt;</source>
         <translation>&lt;b&gt;Cable {0}&lt;/b&gt;</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2501"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1943"/>
         <source>Type</source>
         <translation>Tipo</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2505"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1947"/>
         <source>Gauge</source>
         <translation>Calibre</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2506"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1948"/>
         <source>Conductors</source>
         <translation>Conductores</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2511"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="2610"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1953"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2052"/>
         <source>Length</source>
         <translation>Longitud</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2543"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1985"/>
         <source>&lt;b&gt;Title block: {0}&lt;/b&gt;</source>
         <translation>&lt;b&gt;Cajetín: {0}&lt;/b&gt;</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2544"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1986"/>
         <source>Terminal↔connector table placeable on the sheet (printed with the diagram).</source>
         <translation>Tabla terminal↔conector colocable en la hoja (se imprime con el diagrama).</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2548"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1990"/>
         <source>Edit title block…</source>
         <translation>Editar cajetín…</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2554"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1996"/>
         <source>&lt;b&gt;Free text&lt;/b&gt;</source>
         <translation>&lt;b&gt;Texto libre&lt;/b&gt;</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2555"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1997"/>
         <source>Annotation placeable on the sheet (printed with the diagram).</source>
         <translation>Anotación colocable en la hoja (se imprime con el diagrama).</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2559"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2001"/>
         <source>Edit text…</source>
         <translation>Editar texto…</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2566"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2008"/>
         <source>&lt;b&gt;Splice {0}&lt;/b&gt;</source>
         <translation>&lt;b&gt;Empalme {0}&lt;/b&gt;</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2573"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2015"/>
         <source>e.g. soldered · heat-shrink</source>
         <translation>p.ej. soldado · termocontraíble</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2576"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2018"/>
         <source>Detail</source>
         <translation>Detalle</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2578"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2020"/>
         <source>Joined wires</source>
         <translation>Hilos unidos</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2579"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2021"/>
         <source>All wires reaching this point are electrically joined. It is drawn in the Crimping view as part of the splice zone.</source>
         <translation>Todos los hilos que llegan a este punto quedan unidos eléctricamente. Se dibuja en la vista de crimpado como parte de la zona de empalmes.</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2586"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2028"/>
         <source>&lt;b&gt;Wire / connection&lt;/b&gt;</source>
         <translation>&lt;b&gt;Hilo / conexión&lt;/b&gt;</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2588"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="2979"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2030"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2405"/>
         <source>From</source>
         <translation>Desde</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2589"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="2979"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2031"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2405"/>
         <source>To</source>
         <translation>Hasta</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2593"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="2978"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2035"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2404"/>
         <source>Signal</source>
         <translation>Señal</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2597"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="2599"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2039"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2041"/>
         <source>{0}  (inherited from the cable)</source>
         <translation>{0}  (heredado del cable)</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2598"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="2606"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="2979"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2040"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2048"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2405"/>
         <source>Color</source>
         <translation>Color</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2613"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2055"/>
         <source>Is a jumper (goes out and comes back)</source>
         <translation>Es puenteo (se saca y vuelve)</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2615"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2057"/>
         <source>Jumper</source>
         <translation>Puenteo</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2618"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2060"/>
         <source>Extra wire to route the jumper (added to the BOM/cut list)</source>
         <translation>Cable extra para enrutar el puenteo (se suma al BOM/corte)</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2621"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2063"/>
         <source>Extra length</source>
         <translation>Longitud extra</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2628"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2070"/>
         <source>— loose (no source) —</source>
         <translation>— suelto (sin origen) —</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2634"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2076"/>
         <source>Stock cable this wire is cut from (accumulated in the BOM)</source>
         <translation>Cable de stock del que se corta este hilo (BOM lo acumula)</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2638"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2080"/>
         <source>Cut from cable</source>
         <translation>Sacar de cable</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2642"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2084"/>
         <source>empty = same cut as the rest of that cable</source>
         <translation>vacío = mismo corte que el resto de ese cable</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2644"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2086"/>
         <source>Conductors from the same source cable and same cut group count as ONE cut (the maximum). Leave empty if everything comes from the same cut; use labels (1, 2…) for separate cuts.</source>
         <translation>Conductores del mismo cable de origen y mismo grupo de corte cuentan como UN corte (el máximo). Deja vacío si todo sale del mismo corte; usa etiquetas (1, 2…) para cortes separados.</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2651"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2093"/>
         <source>Cut group</source>
         <translation>Grupo de corte</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2718"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2161"/>
         <source>Pieces are placed in System, Installation or Diagram</source>
         <translation>Las piezas se colocan en Sistema, Instalación o Diagrama</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2756"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2181"/>
         <source>Drag connectors and cables onto the sheet · click one pin and then another to make a wire · Del deletes · wheel = zoom</source>
         <translation>Arrastra conectores y cables a la hoja · clic en un pin y luego en otro para hacer un hilo · Supr borra · rueda = zoom</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2760"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2185"/>
         <source>One fabrication sheet per cable of the assembly</source>
         <translation>Una hoja de fabricación por cable del ensamblaje</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2762"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2187"/>
         <source>One sheet per jumper, with connector and terminal</source>
         <translation>Una hoja por puente, con conector y terminal</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2764"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2189"/>
         <source>Drag panel devices from the library onto the plate · W = wire, J = jumper, R = rotate</source>
         <translation>Arrastra equipos de tablero desde la librería a la plancha · W = hilo, J = puente, R = girar</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2767"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2192"/>
         <source>Drag from a port to make a cable · drop pieces from the library on blocks or ports · double click: enclosure → panel, cable → assembly</source>
         <translation>Arrastra desde un puerto para hacer un cable · suelta piezas de la librería sobre bloques o puertos · doble clic: caja → plancha, cable → ensamblaje</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2884"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2310"/>
         <source>The system is empty: add enclosures, devices and cables first</source>
         <translation>El sistema está vacío: primero agrega cajas, equipos y cables</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2910"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2336"/>
         <source>Generated / updated from the system: {0}</source>
         <translation>Generado / actualizado desde el sistema: {0}</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2915"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2341"/>
         <source>Panels and assemblies are up to date with the system</source>
         <translation>Las planchas y los ensamblajes están al día con el sistema</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2933"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2359"/>
         <source>Panel of {0}: pull its cables from &apos;From the diagram&apos; (they enter through their gland)</source>
         <translation>Plancha de {0}: jala sus cables desde «Desde el diagrama» (entran por su prensaestopas)</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2954"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2380"/>
         <source>Assembly of cable {0}: {1}</source>
         <translation>Ensamblaje del cable {0}: {1}</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2978"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2404"/>
         <source>Cable</source>
         <translation>Cable</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2980"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2406"/>
         <source>Strip (mm)</source>
         <translation>Pelado (mm)</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2984"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2410"/>
         <source>Pins</source>
         <translation>Pines</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2989"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2415"/>
         <source>{0} connectors</source>
         <translation>{0} conectores</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2990"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2416"/>
         <source>{0} cables</source>
         <translation>{0} cables</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="2991"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2417"/>
         <source>{0} wires</source>
         <translation>{0} hilos</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="3014"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2440"/>
         <source>Category</source>
         <translation>Categoría</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="3014"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2440"/>
         <source>Item</source>
         <translation>Item</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="3015"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2441"/>
         <source>Qty</source>
         <translation>Cant.</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="3015"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2441"/>
         <source>Unit</source>
         <translation>Ud</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="3057"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2483"/>
         <source>Project / Harness JSON (*.json)</source>
         <translation>Proyecto / Arnés JSON (*.json)</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="3058"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2484"/>
         <source>All (*)</source>
         <translation>Todos (*)</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="3060"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2486"/>
         <source>Open project or assembly</source>
         <translation>Abrir proyecto o ensamblaje</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="3092"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2518"/>
         <source>No library for {0} part number(s): {1}{2} — import the library and press F5</source>
         <translation>Sin librería para {0} part number(s): {1}{2} — importa la librería y pulsa F5</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="3097"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2523"/>
         <source>Could not open:
 {0}</source>
         <translation>No se pudo abrir:
 {0}</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="3110"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="3162"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2536"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2588"/>
         <source>Saved to {0}</source>
         <translation>Guardado en {0}</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="3125"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2551"/>
         <source>Save project (a folder with its name will be created)</source>
         <translation>Guardar proyecto (se creará una carpeta con su nombre)</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="3128"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2554"/>
         <source>Project JSON (*.json)</source>
         <translation>Proyecto JSON (*.json)</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="3150"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="3179"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2576"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2605"/>
         <source>Could not save:
 {0}</source>
         <translation>No se pudo guardar:
 {0}</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="3158"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2584"/>
         <source>Project saved in folder: {0}</source>
         <translation>Proyecto guardado en la carpeta: {0}</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="3169"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2595"/>
         <source>Save assembly</source>
         <translation>Guardar ensamblaje</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="3183"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2609"/>
         <source>Assembly saved: {0}</source>
         <translation>Ensamblaje guardado: {0}</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="3216"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2642"/>
         <source>Recovery copy saved</source>
         <translation>Copia de recuperación guardada</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="3243"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2669"/>
         <source>
 Saved: {0}</source>
         <translation>
 Guardado: {0}</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="3245"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2671"/>
         <source>
 Project: {0}</source>
         <translation>
 Proyecto: {0}</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="3247"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2673"/>
         <source>Recover progress</source>
         <translation>Recuperar progreso</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="3248"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2674"/>
         <source>An autosave copy from a previous session that did not close correctly was found.</source>
         <translation>Se encontró una copia de autoguardado de una sesión anterior que no se cerró correctamente.</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="3250"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2676"/>
         <source>
 
 Do you want to recover that progress?</source>
@@ -4446,141 +4444,141 @@ Do you want to recover that progress?</source>
 ¿Quieres recuperar ese progreso?</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="3268"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2694"/>
         <source>Progress recovered (not saved yet)</source>
         <translation>Progreso recuperado sin guardar</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="3271"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2697"/>
         <source>Could not recover:
 {0}</source>
         <translation>No se pudo recuperar:
 {0}</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="3277"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2703"/>
         <source>Quit</source>
         <translation>Salir</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="3278"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2704"/>
         <source>There are unsaved changes. Save before quitting?</source>
         <translation>Hay cambios sin guardar. ¿Guardar antes de salir?</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="3317"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2742"/>
         <source>Copied: {0} element(s)</source>
         <translation>Copiado: {0} elemento(s)</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="3399"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2820"/>
         <source>Pasted: {0} element(s)</source>
         <translation>Pegado: {0} elemento(s)</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="3430"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2851"/>
         <source>Export CSV</source>
         <translation>Exportar CSV</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="3436"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2857"/>
         <source>Exported to {0}</source>
         <translation>Exportado a {0}</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="3458"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2879"/>
         <source>Export to SVG</source>
         <translation>Exportar a SVG</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="3459"/>
-        <location filename="../wireflash/controller/mainwindow.py" line="3742"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2880"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="3163"/>
         <source>SVG (*.svg)</source>
         <translation>SVG (*.svg)</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="3469"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2890"/>
         <source>Could not export the SVG:
 {0}</source>
         <translation>No se pudo exportar el SVG:
 {0}</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="3473"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2894"/>
         <source>SVG exported ({0} sheet/s): {1}</source>
         <translation>SVG exportado ({0} hoja/s): {1}</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="3507"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2928"/>
         <source>Could not read the SVG template:
 {0}</source>
         <translation>No se pudo leer la plantilla SVG:
 {0}</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="3521"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2942"/>
         <source>Export to PDF</source>
         <translation>Exportar a PDF</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="3536"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2957"/>
         <source>PDF exported ({0} assembly/ies): {1}</source>
         <translation>PDF exportado ({0} ensamblaje/s): {1}</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="3546"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="2967"/>
         <source>The project has no panel with devices or wiring yet. Create one in Installation mode (F6).</source>
         <translation>El proyecto aún no tiene una plancha con equipos o cableado. Crea una en el modo Instalación (F6).</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="3694"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="3115"/>
         <source>Design Rules Checker</source>
         <translation>Verificador de reglas (DRC)</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="3695"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="3116"/>
         <source>The DRC found {0} error(s) in the panels:</source>
         <translation>El DRC encontró {0} error(es) en las planchas:</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="3698"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="3119"/>
         <source>Open DRC</source>
         <translation>Abrir DRC</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="3699"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="3120"/>
         <source>Export anyway</source>
         <translation>Exportar de todos modos</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="3714"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="3135"/>
         <source>{0} is not in the loaded libraries</source>
         <translation>{0} no está en las librerías cargadas</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="3744"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="3165"/>
         <source>Export installation manual</source>
         <translation>Exportar manual de instalación</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="3755"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="3176"/>
         <source>{0} sheet/s: {1}</source>
         <translation>{0} hoja/s: {1}</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="3758"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="3179"/>
         <source>Could not export the installation manual:
 {0}</source>
         <translation>No se pudo exportar el manual de instalación:
 {0}</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="3762"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="3183"/>
         <source>Installation manual exported: {0}</source>
         <translation>Manual de instalación exportado: {0}</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="3787"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="3208"/>
         <source>Could not generate the preview:
 {0}</source>
         <translation>No se pudo previsualizar:
@@ -4603,57 +4601,57 @@ Do you want to recover that progress?</source>
 <context>
     <name>PartTree</name>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="148"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="137"/>
         <source>Connectors</source>
         <translation>Conectores</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="153"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="142"/>
         <source>Enclosures</source>
         <translation>Gabinetes</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="158"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="147"/>
         <source>Cables</source>
         <translation>Cables</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="270"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="259"/>
         <source>Edit component…</source>
         <translation>Editar componente…</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="271"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="260"/>
         <source>Duplicate…</source>
         <translation>Duplicar…</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="273"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="262"/>
         <source>Remove from library…</source>
         <translation>Eliminar de la librería…</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="284"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="273"/>
         <source>Rename subgroup…</source>
         <translation>Renombrar subgrupo…</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="285"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="274"/>
         <source>Delete subgroup…</source>
         <translation>Eliminar subgrupo…</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="294"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="283"/>
         <source>New component here…</source>
         <translation>Nuevo componente aquí…</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="295"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="284"/>
         <source>New enclosure here…</source>
         <translation>Nuevo gabinete aquí…</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="297"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="286"/>
         <source>Delete library…</source>
         <translation>Eliminar librería…</translation>
     </message>
@@ -5083,440 +5081,440 @@ Aquí puedes añadir carpetas EXTERNAS adicionales (cada carpeta es una librerí
 <context>
     <name>SystemModeWidget</name>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1136"/>
+        <location filename="../wireflash/view/systemmode.py" line="1135"/>
         <source>Select</source>
         <translation>Seleccionar</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1138"/>
+        <location filename="../wireflash/view/systemmode.py" line="1137"/>
         <source>Select and move (S)</source>
         <translation>Seleccionar y mover (S)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1140"/>
-        <location filename="../wireflash/view/systemmode.py" line="1297"/>
-        <location filename="../wireflash/view/systemmode.py" line="1775"/>
+        <location filename="../wireflash/view/systemmode.py" line="1139"/>
+        <location filename="../wireflash/view/systemmode.py" line="1296"/>
+        <location filename="../wireflash/view/systemmode.py" line="1762"/>
         <source>Cable</source>
         <translation>Cable</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1142"/>
+        <location filename="../wireflash/view/systemmode.py" line="1141"/>
         <source>Join two ports with a cable (C)</source>
         <translation>Unir dos puertos con un cable (C)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1150"/>
+        <location filename="../wireflash/view/systemmode.py" line="1149"/>
         <source>Add an enclosure / panel (it gets its own plate in Installation mode)</source>
         <translation>Agregar una caja / tablero (tendrá su propia plancha en el modo Instalación)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1153"/>
-        <location filename="../wireflash/view/systemmode.py" line="1835"/>
-        <location filename="../wireflash/view/systemmode.py" line="1871"/>
+        <location filename="../wireflash/view/systemmode.py" line="1152"/>
+        <location filename="../wireflash/view/systemmode.py" line="1822"/>
+        <location filename="../wireflash/view/systemmode.py" line="1858"/>
         <source>Field device</source>
         <translation>Equipo de campo</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1154"/>
+        <location filename="../wireflash/view/systemmode.py" line="1153"/>
         <source>Add a device outside the enclosures (motor, sensor, another machine…)</source>
         <translation>Agregar un equipo fuera de las cajas (motor, sensor, otra máquina…)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1157"/>
-        <location filename="../wireflash/view/systemmode.py" line="1519"/>
-        <location filename="../wireflash/view/systemmode.py" line="1870"/>
+        <location filename="../wireflash/view/systemmode.py" line="1156"/>
+        <location filename="../wireflash/view/systemmode.py" line="1506"/>
+        <location filename="../wireflash/view/systemmode.py" line="1857"/>
         <source>Inline joint</source>
         <translation>Unión en línea</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1158"/>
+        <location filename="../wireflash/view/systemmode.py" line="1157"/>
         <source>Connector pair between two cables (e.g. a Deutsch DT04 plugged into a DT06): each cable gets its half</source>
         <translation>Par de conectores entre dos cables (p. ej. un Deutsch DT04 enchufado a un DT06): cada cable lleva su mitad</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1162"/>
+        <location filename="../wireflash/view/systemmode.py" line="1161"/>
         <source>Port</source>
         <translation>Puerto</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1163"/>
+        <location filename="../wireflash/view/systemmode.py" line="1162"/>
         <source>Add a port to the selected block: cable gland, bulkhead connector or device connector</source>
         <translation>Agregar un puerto al bloque seleccionado: prensaestopas, conector pasamuros o conector del equipo</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1166"/>
-        <location filename="../wireflash/view/systemmode.py" line="1832"/>
+        <location filename="../wireflash/view/systemmode.py" line="1165"/>
+        <location filename="../wireflash/view/systemmode.py" line="1819"/>
         <source>Delete</source>
         <translation>Eliminar</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1168"/>
+        <location filename="../wireflash/view/systemmode.py" line="1167"/>
         <source>Delete selection</source>
         <translation>Borrar selección</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1171"/>
+        <location filename="../wireflash/view/systemmode.py" line="1170"/>
         <source>Fit</source>
         <translation>Ajustar</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1172"/>
+        <location filename="../wireflash/view/systemmode.py" line="1171"/>
         <source>Fit the system in the view</source>
         <translation>Ajustar el sistema a la vista</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1176"/>
+        <location filename="../wireflash/view/systemmode.py" line="1175"/>
         <source>Open ▸</source>
         <translation>Abrir ▸</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1177"/>
+        <location filename="../wireflash/view/systemmode.py" line="1176"/>
         <source>Go down: enclosure → its panel (Installation); cable → its assembly (Diagram)</source>
         <translation>Bajar: caja → su plancha (Instalación); cable → su ensamblaje (Diagrama)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1181"/>
+        <location filename="../wireflash/view/systemmode.py" line="1180"/>
         <source>Generate</source>
         <translation>Generar</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1182"/>
+        <location filename="../wireflash/view/systemmode.py" line="1181"/>
         <source>Generate panels and assemblies: a panel for each enclosure and an assembly for each cable, updating the ones that changed here (it also runs when you leave this mode)</source>
         <translation>Generar planchas y ensamblajes: una plancha por caja y un ensamblaje por cable, actualizando los que cambiaron aquí (también corre al salir de este modo)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1191"/>
+        <location filename="../wireflash/view/systemmode.py" line="1190"/>
         <source>DRC</source>
         <translation>DRC</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1192"/>
+        <location filename="../wireflash/view/systemmode.py" line="1191"/>
         <source>Design Rules Checker: auxiliary connectors not replaced, pins vs conductors, mates… (Ctrl+Shift+D)</source>
         <translation>Verificador de reglas: conectores auxiliares sin reemplazar, pines frente a conductores, parejas… (Ctrl+Shift+D)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1209"/>
-        <location filename="../wireflash/view/systemmode.py" line="1864"/>
+        <location filename="../wireflash/view/systemmode.py" line="1208"/>
+        <location filename="../wireflash/view/systemmode.py" line="1851"/>
         <source>Select a block or a cable.</source>
         <translation>Selecciona un bloque o un cable.</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1231"/>
-        <location filename="../wireflash/view/systemmode.py" line="1296"/>
+        <location filename="../wireflash/view/systemmode.py" line="1230"/>
+        <location filename="../wireflash/view/systemmode.py" line="1295"/>
         <source>Reference</source>
         <translation>Referencia</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1232"/>
-        <location filename="../wireflash/view/systemmode.py" line="1241"/>
+        <location filename="../wireflash/view/systemmode.py" line="1231"/>
+        <location filename="../wireflash/view/systemmode.py" line="1240"/>
         <source>Name</source>
         <translation>Nombre</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1149"/>
-        <location filename="../wireflash/view/systemmode.py" line="1233"/>
-        <location filename="../wireflash/view/systemmode.py" line="1834"/>
-        <location filename="../wireflash/view/systemmode.py" line="1877"/>
+        <location filename="../wireflash/view/systemmode.py" line="1148"/>
+        <location filename="../wireflash/view/systemmode.py" line="1232"/>
+        <location filename="../wireflash/view/systemmode.py" line="1821"/>
+        <location filename="../wireflash/view/systemmode.py" line="1864"/>
         <source>Enclosure</source>
         <translation>Gabinete</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1096"/>
+        <location filename="../wireflash/view/systemmode.py" line="1095"/>
         <source>&lt;h3&gt;System&lt;/h3&gt;Start the design here: add the enclosures (NEMA or IP cabinet, junction box, or just a mounting plate inside a machine) and the field devices, give them ports (cable glands, bulkhead or device connectors) and join them with cables: &lt;b&gt;drag from a port&lt;/b&gt; to another port, onto a block (it gets a new port) or to empty space (a cable end in the air). Connectors and cables can also be dragged from the library onto a block, a port or a cable.&lt;br&gt;&lt;br&gt;Connectors start as the auxiliary &lt;b&gt;AUX-CONN&lt;/b&gt; so you can sketch everything first; replace it with the real part (the DRC flags it until you do).&lt;br&gt;&lt;br&gt;The panel of each enclosure and the assembly of each cable are generated from here, and updated when you change them here. Double click an enclosure to lay out its panel; double click a cable to draw its assembly.</source>
         <translation>&lt;h3&gt;Sistema&lt;/h3&gt;Empieza el diseño aquí: agrega las cajas (gabinete NEMA o IP, caja de paso o solo una plancha dentro de una máquina) y los equipos de campo, dales puertos (prensaestopas, conectores pasamuros o del equipo) y únelos con cables: &lt;b&gt;arrastra desde un puerto&lt;/b&gt; a otro puerto, sobre un bloque (se le agrega un puerto) o al vacío (un extremo de cable al aire). También puedes arrastrar conectores y cables desde la librería sobre un bloque, un puerto o un cable.&lt;br&gt;&lt;br&gt;Los conectores empiezan como el auxiliar &lt;b&gt;AUX-CONN&lt;/b&gt; para que puedas bosquejar todo primero; reemplázalo por la pieza real (el DRC lo marca hasta que lo hagas).&lt;br&gt;&lt;br&gt;La plancha de cada caja y el ensamblaje de cada cable se generan desde aquí, y se actualizan cuando los cambias aquí. Doble clic en una caja para armar su plancha; doble clic en un cable para dibujar su ensamblaje.</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1235"/>
+        <location filename="../wireflash/view/systemmode.py" line="1234"/>
         <source>Block width</source>
         <translation>Ancho del bloque</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1236"/>
+        <location filename="../wireflash/view/systemmode.py" line="1235"/>
         <source>Block height</source>
         <translation>Alto del bloque</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1238"/>
+        <location filename="../wireflash/view/systemmode.py" line="1237"/>
         <source>Ports:</source>
         <translation>Puertos:</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1241"/>
+        <location filename="../wireflash/view/systemmode.py" line="1240"/>
         <source>Type</source>
         <translation>Tipo</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1241"/>
-        <location filename="../wireflash/view/systemmode.py" line="1991"/>
+        <location filename="../wireflash/view/systemmode.py" line="1240"/>
+        <location filename="../wireflash/view/systemmode.py" line="1978"/>
         <source>On the block</source>
         <translation>En el bloque</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1242"/>
+        <location filename="../wireflash/view/systemmode.py" line="1241"/>
         <source>Side</source>
         <translation>Lado</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1242"/>
-        <location filename="../wireflash/view/systemmode.py" line="1992"/>
+        <location filename="../wireflash/view/systemmode.py" line="1241"/>
+        <location filename="../wireflash/view/systemmode.py" line="1979"/>
         <source>Cable gets</source>
         <translation>El cable lleva</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1244"/>
+        <location filename="../wireflash/view/systemmode.py" line="1243"/>
         <source>On the block: gland size or connector of the device. Cable gets: the mating connector crimped on the cable (taken from the library, e.g. DT06-4S for a DT04-4P).</source>
         <translation>En el bloque: medida del prensaestopas o conector del equipo. El cable lleva: el conector pareja que se arma en el cable (se toma de la librería, p. ej. DT06-4S para un DT04-4P).</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1263"/>
+        <location filename="../wireflash/view/systemmode.py" line="1262"/>
         <source>+ Port</source>
         <translation>+ Puerto</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1265"/>
+        <location filename="../wireflash/view/systemmode.py" line="1264"/>
         <source>Remove port</source>
         <translation>Quitar puerto</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1295"/>
-        <location filename="../wireflash/view/systemmode.py" line="1303"/>
+        <location filename="../wireflash/view/systemmode.py" line="1294"/>
+        <location filename="../wireflash/view/systemmode.py" line="1302"/>
         <source>not set</source>
         <translation>sin definir</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1298"/>
+        <location filename="../wireflash/view/systemmode.py" line="1297"/>
         <source>Length</source>
         <translation>Longitud</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1304"/>
+        <location filename="../wireflash/view/systemmode.py" line="1303"/>
         <source>Outer diameter of the cable: it is checked against the clamping range of the glands it goes through.</source>
         <translation>Diámetro exterior del cable: se compara con el rango de sujeción de los prensaestopas por los que pasa.</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1307"/>
+        <location filename="../wireflash/view/systemmode.py" line="1306"/>
         <source>Outer Ø</source>
         <translation>Ø exterior</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1312"/>
-        <location filename="../wireflash/view/systemmode.py" line="1829"/>
-        <location filename="../wireflash/view/systemmode.py" line="2191"/>
+        <location filename="../wireflash/view/systemmode.py" line="1311"/>
+        <location filename="../wireflash/view/systemmode.py" line="1816"/>
+        <location filename="../wireflash/view/systemmode.py" line="2178"/>
         <source>Open cable assembly ▸</source>
         <translation>Abrir ensamblaje del cable ▸</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1428"/>
+        <location filename="../wireflash/view/systemmode.py" line="1415"/>
         <source>{0} items copied</source>
         <translation>{0} elementos copiados</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1477"/>
+        <location filename="../wireflash/view/systemmode.py" line="1464"/>
         <source>{0} items pasted</source>
         <translation>{0} elementos pegados</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1501"/>
-        <location filename="../wireflash/view/systemmode.py" line="1746"/>
+        <location filename="../wireflash/view/systemmode.py" line="1488"/>
+        <location filename="../wireflash/view/systemmode.py" line="1733"/>
         <source>Control panel</source>
         <translation>Tablero de control</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1510"/>
-        <location filename="../wireflash/view/systemmode.py" line="1707"/>
+        <location filename="../wireflash/view/systemmode.py" line="1497"/>
+        <location filename="../wireflash/view/systemmode.py" line="1694"/>
         <source>Device</source>
         <translation>Equipo</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1531"/>
+        <location filename="../wireflash/view/systemmode.py" line="1518"/>
         <source>Connector of the first cable and its mate on the second cable:</source>
         <translation>Conector del primer cable y su pareja en el segundo cable:</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1533"/>
+        <location filename="../wireflash/view/systemmode.py" line="1520"/>
         <source>Pair</source>
         <translation>Pareja</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1570"/>
+        <location filename="../wireflash/view/systemmode.py" line="1557"/>
         <source>Select an enclosure or a device first</source>
         <translation>Selecciona primero una caja o un equipo</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1615"/>
+        <location filename="../wireflash/view/systemmode.py" line="1602"/>
         <source>That gland already has a cable: a new one was added to the enclosure</source>
         <translation>Ese prensaestopas ya tiene un cable: se agregó otro a la caja</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1626"/>
+        <location filename="../wireflash/view/systemmode.py" line="1613"/>
         <source>Cable {0}: {1}</source>
         <translation>Cable {0}: {1}</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1630"/>
+        <location filename="../wireflash/view/systemmode.py" line="1617"/>
         <source>Two cables meet there: the cable end is now the inline joint {0}</source>
         <translation>Ahí se juntan dos cables: el extremo de cable ahora es la unión en línea {0}</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1660"/>
-        <location filename="../wireflash/view/systemmode.py" line="1869"/>
+        <location filename="../wireflash/view/systemmode.py" line="1647"/>
+        <location filename="../wireflash/view/systemmode.py" line="1856"/>
         <source>Cable end</source>
         <translation>Extremo de cable</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1667"/>
+        <location filename="../wireflash/view/systemmode.py" line="1654"/>
         <source>Cable end {0}: choose its connector in the ports table, or drop one from the library on it</source>
         <translation>Extremo de cable {0}: elige su conector en la tabla de puertos, o suelta uno de la librería encima</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1680"/>
+        <location filename="../wireflash/view/systemmode.py" line="1667"/>
         <source>Drop the cable on a cable of the system (to join two ports, drag from one port to the other)</source>
         <translation>Suelta el cable sobre un cable del sistema (para unir dos puertos, arrastra de uno al otro)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1697"/>
+        <location filename="../wireflash/view/systemmode.py" line="1684"/>
         <source>{0} is a panel device: it goes on the plate of an enclosure (Installation mode)</source>
         <translation>{0} es un equipo de tablero: va en la plancha de una caja (modo Instalación)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1732"/>
+        <location filename="../wireflash/view/systemmode.py" line="1719"/>
         <source>{0}:{1} → {2}</source>
         <translation>{0}:{1} → {2}</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1741"/>
+        <location filename="../wireflash/view/systemmode.py" line="1728"/>
         <source>Drop the enclosure on an enclosure or on empty space</source>
         <translation>Suelta el gabinete sobre un gabinete o en un espacio vacío</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1761"/>
+        <location filename="../wireflash/view/systemmode.py" line="1748"/>
         <source>{0}: {1}</source>
         <translation>{0}: {1}</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1767"/>
+        <location filename="../wireflash/view/systemmode.py" line="1754"/>
         <source>Cable between ports</source>
         <translation>Cable entre puertos</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1770"/>
-        <location filename="../wireflash/view/systemmode.py" line="2180"/>
+        <location filename="../wireflash/view/systemmode.py" line="1757"/>
+        <location filename="../wireflash/view/systemmode.py" line="2167"/>
         <source>(not defined yet)</source>
         <translation>(sin definir todavía)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1826"/>
+        <location filename="../wireflash/view/systemmode.py" line="1813"/>
         <source>Open panel ▸</source>
         <translation>Abrir plancha ▸</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1827"/>
+        <location filename="../wireflash/view/systemmode.py" line="1814"/>
         <source>Add port</source>
         <translation>Agregar puerto</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1861"/>
+        <location filename="../wireflash/view/systemmode.py" line="1848"/>
         <source>System</source>
         <translation>Sistema</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1862"/>
+        <location filename="../wireflash/view/systemmode.py" line="1849"/>
         <source>{0} enclosures · {1} devices · {2} cables ({3:.1f} m)</source>
         <translation>{0} cajas · {1} equipos · {2} cables ({3:.1f} m)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1868"/>
+        <location filename="../wireflash/view/systemmode.py" line="1855"/>
         <source>Enclosure / panel</source>
         <translation>Gabinete / tablero</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1878"/>
+        <location filename="../wireflash/view/systemmode.py" line="1865"/>
         <source>Custom size / no enclosure</source>
         <translation>A medida / sin gabinete</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1888"/>
+        <location filename="../wireflash/view/systemmode.py" line="1875"/>
         <source>Part number</source>
         <translation>Número de parte</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1893"/>
+        <location filename="../wireflash/view/systemmode.py" line="1880"/>
         <source>Open panel of {0} ▸</source>
         <translation>Abrir plancha de {0} ▸</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1900"/>
+        <location filename="../wireflash/view/systemmode.py" line="1887"/>
         <source>Cable gland</source>
         <translation>Prensaestopas</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1901"/>
+        <location filename="../wireflash/view/systemmode.py" line="1888"/>
         <source>Bulkhead connector</source>
         <translation>Conector pasamuros</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1902"/>
+        <location filename="../wireflash/view/systemmode.py" line="1889"/>
         <source>Device connector</source>
         <translation>Conector del equipo</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1903"/>
+        <location filename="../wireflash/view/systemmode.py" line="1890"/>
         <source>Left</source>
         <translation>Izquierda</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1903"/>
+        <location filename="../wireflash/view/systemmode.py" line="1890"/>
         <source>Right</source>
         <translation>Derecha</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1904"/>
+        <location filename="../wireflash/view/systemmode.py" line="1891"/>
         <source>Top</source>
         <translation>Arriba</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1904"/>
+        <location filename="../wireflash/view/systemmode.py" line="1891"/>
         <source>Bottom</source>
         <translation>Abajo</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2052"/>
+        <location filename="../wireflash/view/systemmode.py" line="2039"/>
         <source>Search by part number or name…</source>
         <translation>Buscar por número de parte o nombre…</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2085"/>
+        <location filename="../wireflash/view/systemmode.py" line="2072"/>
         <source>PG thread (DIN 40430)</source>
         <translation>Rosca PG (DIN 40430)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2086"/>
+        <location filename="../wireflash/view/systemmode.py" line="2073"/>
         <source>Metric thread (EN 62444)</source>
         <translation>Rosca métrica (EN 62444)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2087"/>
+        <location filename="../wireflash/view/systemmode.py" line="2074"/>
         <source>NPT thread (conduit)</source>
         <translation>Rosca NPT (conduit)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1980"/>
-        <location filename="../wireflash/view/systemmode.py" line="2098"/>
+        <location filename="../wireflash/view/systemmode.py" line="1967"/>
+        <location filename="../wireflash/view/systemmode.py" line="2085"/>
         <source>Clamps cables of {0}–{1} mm</source>
         <translation>Sujeta cables de {0} a {1} mm</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2190"/>
+        <location filename="../wireflash/view/systemmode.py" line="2177"/>
         <source>Assembly: {0}</source>
         <translation>Ensamblaje: {0}</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2194"/>
+        <location filename="../wireflash/view/systemmode.py" line="2181"/>
         <source>No assembly yet: it is created with the cable and the connectors of each end when you open it.</source>
         <translation>Todavía sin ensamblaje: se crea al abrirlo, con el cable y los conectores de cada extremo.</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2196"/>
+        <location filename="../wireflash/view/systemmode.py" line="2183"/>
         <source>Create and open assembly ▸</source>
         <translation>Crear y abrir ensamblaje ▸</translation>
     </message>
