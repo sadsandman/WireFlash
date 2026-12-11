@@ -56,7 +56,7 @@ from PySide6.QtWidgets import (
 
 from ..model.harness import AWG_SIZES, WIRE_COLORS
 from ..model.install import (
-    PANEL_PRESETS,
+    panel_presets,
     RAIL_KINDS,
     PadRef,
     Panel,
@@ -1269,7 +1269,7 @@ class InstallModeWidget(QWidget):
 
     def _fill_enclosures(self, combo: QComboBox) -> None:
         combo.addItem(self.tr("Custom size"), "")
-        for key, label, w, h in PANEL_PRESETS:
+        for key, label, w, h in panel_presets():
             plate = self.tr("plate {0}×{1} mm").format(f"{w:g}", f"{h:g}")
             label = QCoreApplication.translate("presets", label)
             combo.addItem(f"{label}  —  {plate}", key)

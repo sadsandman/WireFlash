@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import copy
 import math
+import os
 import re
 import zlib
 
@@ -55,8 +56,8 @@ from PySide6.QtWidgets import (
 )
 
 from ..model.harness import _new_id
-from ..model.library import BUILTIN_PANEL_DEVICES
-from ..model.install import PANEL_PRESETS, panel_preset
+from ..model.library import BUILTIN_PANEL_DEVICES, find_enclosure
+from ..model.install import panel_preset, panel_presets
 from .connface import face_of
 from .connside import (CABLE, DEVICE, PLACEHOLDER_LEN, draw_gland_side,
                        draw_side, gland_dims, gland_pixmap, mated_pixmap,
@@ -66,6 +67,7 @@ from ..model.system import (
     BLOCK_ENCLOSURE,
     BLOCK_INLINE,
     BLOCK_FREE,
+    apply_enclosure,
     free_to_joint,
     normalize_free_ends,
     free_end_block,
@@ -109,14 +111,46 @@ ENCLOSURE_MIN = 70.0
 
 def enclosure_block_size(key: str):
     """Tamaño del bloque de un gabinete según su tipo (a escala, para que
-    se vea cuál es más grande), o None si no es un tipo conocido."""
-    pre = panel_preset(key) if key else None
-    if not pre:
-        return None
-    w, h = float(pre[2]), float(pre[3])
+    se vea cuál es más grande), o None si no es un tipo conocido. Usa las
+    medidas exteriores del gabinete de la librería, si las tiene."""
+    enc = find_enclosure(key) if key else None
+    if enc is not None and enc.width > 0 and enc.height > 0:
+        w, h = enc.width, enc.height
+    else:
+        pre = panel_preset(key) if key else None
+        if not pre:
+            return None
+        w, h = float(pre[2]), float(pre[3])
     k = max(ENCLOSURE_SCALE, ENCLOSURE_MIN / max(1.0, min(w, h)))
     return (max(ENCLOSURE_MIN, math.ceil(w * k / GRID) * GRID),
             max(ENCLOSURE_MIN, math.ceil(h * k / GRID) * GRID))
+
+
+_ART_CACHE: dict = {}
+
+
+def enclosure_art(key: str):
+    """Dibujo del gabinete de la librería (QSvgRenderer o QPixmap), o None.
+    Se guarda en caché por archivo y fecha de modificación."""
+    enc = find_enclosure(key) if key else None
+    path = enc.image_abs() if enc is not None and enc.image else ""
+    if not path or not os.path.isfile(path):
+        return None
+    stamp = (path, os.path.getmtime(path))
+    art = _ART_CACHE.get(stamp)
+    if art is None:
+        if path.lower().endswith(".svg"):
+            from PySide6.QtSvg import QSvgRenderer
+            art = QSvgRenderer(path)
+            if not art.isValid():
+                art = False
+        else:
+            from PySide6.QtGui import QPixmap
+            art = QPixmap(path)
+            if art.isNull():
+                art = False
+        _ART_CACHE[stamp] = art
+    return art or None
 
 
 def _side_vec(side: str) -> tuple[float, float]:
@@ -355,7 +389,16 @@ class BlockItem(QGraphicsItem):
         r = QRectF(0, 0, b.w, b.h)
         sides = {q.side for q in b.ports}
         sel = self.isSelected()
-        if b.kind == BLOCK_ENCLOSURE:
+        art = enclosure_art(b.part_number) \
+            if b.kind == BLOCK_ENCLOSURE else None
+        if art is not None:
+            # dibujo del gabinete de la librería (SVG de Inkscape)
+            if hasattr(art, "render"):
+                art.render(p, r)
+            else:
+                p.drawPixmap(r, art, QRectF(art.rect()))
+            ink = QColor("#212121")
+        elif b.kind == BLOCK_ENCLOSURE:
             # orejas de montaje en los lados sin puertos
             for side in ("left", "right"):
                 if side in sides:
@@ -1611,6 +1654,9 @@ class SystemModeWidget(QWidget):
             self._show_props(ln)
             self._on_changed()
             return
+        if kind == "enclosure":
+            self._drop_enclosure(part, pos)
+            return
         if kind != "connector":
             return
         if getattr(part, "library", "") == BUILTIN_PANEL_DEVICES:
@@ -1652,6 +1698,34 @@ class SystemModeWidget(QWidget):
         self._show_props(b)
         self.status.emit(self.tr("{0}:{1} → {2}").format(b.ref, p.name, pn)
                          + (f" · ↔ {p.mate}" if p.mate else ""))
+
+    def _drop_enclosure(self, enc, pos) -> None:
+        """Gabinete de la librería: sobre un gabinete lo cambia de tipo; en
+        el vacío crea uno nuevo con sus salidas de cable."""
+        b = self.scene.block_at(pos)
+        if b is not None and b.kind != BLOCK_ENCLOSURE:
+            self.status.emit(self.tr(
+                "Drop the enclosure on an enclosure or on empty space"))
+            return
+        if b is None:
+            w, h = enclosure_block_size(enc.part_number) or (220.0, 160.0)
+            b = SystemBlock(self.design.next_ref(BLOCK_ENCLOSURE),
+                            BLOCK_ENCLOSURE, name=self.tr("Control panel"),
+                            x=_snap(pos.x() - w / 2), y=_snap(pos.y() - h / 2),
+                            w=w, h=h)
+            if not enc.ports:
+                b.add_port(PORT_GLAND, "PG13.5", "bottom")
+            self.design.add_block(b)
+        else:
+            size = enclosure_block_size(enc.part_number)
+            if size:
+                b.w, b.h = size
+        apply_enclosure(self.design, b, enc)
+        self.scene.rebuild()
+        self.scene.select_object(b.id)
+        self._show_props(b)
+        self._on_changed()
+        self.status.emit(self.tr("{0}: {1}").format(b.ref, enc.label()))
 
     def _ask_cable(self):
         """Diálogo para elegir el cable de la librería. None = sin definir,
@@ -1769,7 +1843,7 @@ class SystemModeWidget(QWidget):
         if enc:
             self.b_size_label.setText(self.tr("Enclosure"))
             self.b_size.addItem(self.tr("Custom size / no enclosure"), "")
-            for key, label, *_ in PANEL_PRESETS:
+            for key, label, *_ in panel_presets():
                 self.b_size.addItem(
                     QCoreApplication.translate("presets", label), key)
             i = self.b_size.findData(b.part_number)
@@ -2051,6 +2125,16 @@ class SystemModeWidget(QWidget):
             try:
                 self.b_w.setValue(b.w)
                 self.b_h.setValue(b.h)
+            finally:
+                self._loading = False
+        enc = find_enclosure(b.part_number) \
+            if b.kind == BLOCK_ENCLOSURE and b.part_number != old_pn else None
+        if enc is not None:
+            # sus salidas de cable, donde las define la librería
+            apply_enclosure(self.design, b, enc)
+            self._loading = True
+            try:
+                self._load_ports(b)
             finally:
                 self._loading = False
         self.scene.refresh_all()

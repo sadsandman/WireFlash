@@ -44,9 +44,11 @@ _BUILTIN_DIR = os.path.join(_DATA_DIR, "components")
 # librería de conectores comerciales por fabricante o familia.
 BUILTIN_CONNECTORS = "Genéricos"
 BUILTIN_PANEL_DEVICES = "Equipos de tablero"
+BUILTIN_ENCLOSURES = "Gabinetes"
 _EXTRA_BUILTINS = (("Cables", "lib_cables"),
                    ("Terminales", "lib_terminales"),
                    (BUILTIN_PANEL_DEVICES, "lib_tablero"),
+                   (BUILTIN_ENCLOSURES, "lib_gabinetes"),
                    ("Amphenol", "lib_amphenol"),
                    ("Anderson Power", "lib_anderson"),
                    ("Aptiv", "lib_aptiv"),
@@ -163,10 +165,25 @@ def register_libraries(libs) -> None:
     (p.ej. la imagen de un terminal en la vista de crimpado)."""
     _LIBRARY_REGISTRY.clear()
     _LIBRARY_OBJECTS.clear()
+    _ENCLOSURES.clear()
     for lib in libs:
         _LIBRARY_OBJECTS.append(lib)
+        for e in getattr(lib, "enclosures", []):
+            _ENCLOSURES.setdefault(e.part_number, e)
         if lib.name and lib.directory:
             _LIBRARY_REGISTRY.setdefault(lib.name, os.path.abspath(lib.directory))
+
+
+_ENCLOSURES: dict = {}
+
+
+def find_enclosure(part_number: str):
+    """Gabinete de las librerías cargadas por su número de parte."""
+    return _ENCLOSURES.get(part_number or "")
+
+
+def all_enclosures() -> list:
+    return list(_ENCLOSURES.values())
 
 
 def find_terminal_part(part_number: str):
@@ -515,11 +532,121 @@ class TerminalPart:
         )
 
 
+# lados de un gabinete por donde pueden salir cables
+ENCLOSURE_SIDES = ("top", "bottom", "left", "right")
+
+
+@dataclass
+class EnclosurePart:
+    """Gabinete o caja de la librería: medidas exteriores y de la plancha
+    de montaje (mm), dibujo frontal (SVG, p. ej. hecho en Inkscape) y las
+    salidas de cable: en qué lado y a cuántos mm del inicio de ese lado
+    (desde la izquierda en arriba/abajo, desde arriba en los costados)."""
+
+    part_number: str
+    sku: str = ""
+    manufacturer: str = ""
+    description: str = ""
+    category: str = "Gabinetes"
+    image: str = ""            # SVG/PNG frontal, relativo a la librería
+    width: float = 0.0         # exterior, mm
+    height: float = 0.0
+    depth: float = 0.0
+    plate_w: float = 0.0       # plancha de montaje, mm
+    plate_h: float = 0.0
+    # [{"name": "PG1", "kind": "gland"|"bulkhead", "part_number": "PG13.5",
+    #   "side": "bottom", "pos": 60.0}]
+    ports: list = field(default_factory=list)
+    params: dict = field(default_factory=dict)
+    field_labels: dict = field(default_factory=dict)
+    source_path: str = ""
+    library: str = ""
+
+    kind = "enclosure"
+
+    @property
+    def pin_count(self) -> int:
+        return 0
+
+    def label(self) -> str:
+        return self.description or self.part_number
+
+    def image_abs(self) -> str:
+        base = os.path.dirname(self.source_path) if self.source_path else ""
+        return resolve_image(self.image, base)
+
+    def side_length(self, side: str) -> float:
+        return self.width if side in ("top", "bottom") else self.height
+
+    def to_dict(self) -> dict:
+        d = {"kind": "enclosure", "sku": self.sku,
+             "part_number": self.part_number,
+             "manufacturer": self.manufacturer,
+             "description": self.description, "category": self.category,
+             "image": self.image, "width": self.width, "height": self.height,
+             "depth": self.depth, "plate_w": self.plate_w,
+             "plate_h": self.plate_h,
+             "ports": [dict(p) for p in self.ports]}
+        if self.params:
+            d["params"] = dict(self.params)
+        if self.field_labels:
+            d["field_labels"] = dict(self.field_labels)
+        return d
+
+    @classmethod
+    def from_dict(cls, d: dict, source_path: str = "") -> "EnclosurePart":
+        def num(k):
+            try:
+                return float(d.get(k, 0) or 0)
+            except (TypeError, ValueError):
+                return 0.0
+        ports = []
+        for p in d.get("ports", []) or []:
+            if not isinstance(p, dict):
+                continue
+            side = p.get("side", "bottom")
+            try:
+                pos = float(p.get("pos", 0) or 0)
+            except (TypeError, ValueError):
+                pos = 0.0
+            ports.append({"name": str(p.get("name", "") or ""),
+                          "kind": p.get("kind", "gland") or "gland",
+                          "part_number": str(p.get("part_number", "") or ""),
+                          "side": side if side in ENCLOSURE_SIDES
+                          else "bottom",
+                          "pos": pos})
+        return cls(part_number=d["part_number"], sku=d.get("sku", ""),
+                   manufacturer=d.get("manufacturer", ""),
+                   description=d.get("description", ""),
+                   category=d.get("category", "Gabinetes"),
+                   image=d.get("image", ""), width=num("width"),
+                   height=num("height"), depth=num("depth"),
+                   plate_w=num("plate_w"), plate_h=num("plate_h"),
+                   ports=ports, params=dict(d.get("params", {})),
+                   field_labels=dict(d.get("field_labels", {})),
+                   source_path=source_path)
+
+
 def _int(v, default: int) -> int:
     try:
         return max(1, int(v))
     except (TypeError, ValueError):
         return default
+
+
+def _json_files(directory: str) -> list[str]:
+    """JSON de la librería: los de la raíz y los de sus subcarpetas
+    (connectors/, enclosures/…), sin entrar en images/ ni ocultas."""
+    out = []
+    for root, dirs, files in os.walk(directory):
+        dirs[:] = sorted(d for d in dirs
+                         if not d.startswith(".") and d != "images")
+        out += [os.path.join(root, fn) for fn in sorted(files)
+                if fn.endswith(".json") and fn != LIBRARY_INFO_FILE]
+    return out
+
+
+LIBRARY_INFO_FILE = "library.json"
 
 
 # ===================================================================
@@ -532,10 +659,12 @@ class ComponentLibrary:
         self.connectors: list[Part] = []
         self.cables: list[CablePart] = []
         self.terminals: list[TerminalPart] = []
+        self.enclosures: list[EnclosurePart] = []
 
     # ----- acceso -----------------------------------------------------
     def __len__(self) -> int:
-        return len(self.connectors) + len(self.cables) + len(self.terminals)
+        return (len(self.connectors) + len(self.cables) + len(self.terminals)
+                + len(self.enclosures))
 
     def find_connector(self, part_number: str) -> Part | None:
         return next((p for p in self.connectors
@@ -549,6 +678,10 @@ class ComponentLibrary:
         return next((c for c in self.cables
                      if c.part_number == part_number), None)
 
+    def find_enclosure(self, part_number: str) -> EnclosurePart | None:
+        return next((e for e in self.enclosures
+                     if e.part_number == part_number), None)
+
     def connectors_by_category(self) -> dict[str, list[Part]]:
         out: dict[str, list[Part]] = {}
         for p in sorted(self.connectors, key=lambda x: x.part_number):
@@ -556,13 +689,16 @@ class ComponentLibrary:
         return out
 
     def all_parts(self) -> list:
-        return list(self.connectors) + list(self.cables) + list(self.terminals)
+        return (list(self.connectors) + list(self.cables)
+                + list(self.terminals) + list(self.enclosures))
 
     def find_part(self, kind: str, part_number: str):
         if kind == "connector":
             return self.find_connector(part_number)
         if kind == "cable":
             return self.find_cable(part_number)
+        if kind == "enclosure":
+            return self.find_enclosure(part_number)
         return self.find_terminal(part_number)
 
     # ----- imagenes internas -----------------------------------------
@@ -592,10 +728,7 @@ class ComponentLibrary:
         lib = cls(directory, name)
         if not os.path.isdir(directory):
             return lib
-        for fn in sorted(os.listdir(directory)):
-            if not fn.endswith(".json"):
-                continue
-            path = os.path.join(directory, fn)
+        for path in _json_files(directory):
             try:
                 with open(path, encoding="utf-8") as f:
                     d = json.load(f)
@@ -607,6 +740,14 @@ class ComponentLibrary:
             elif d.get("kind") == "terminal":
                 comp = TerminalPart.from_dict(d, path)
                 lib.terminals.append(comp)
+            elif d.get("kind") == "enclosure":
+                try:
+                    comp = EnclosurePart.from_dict(d, path)
+                except (KeyError, TypeError):
+                    continue
+                lib.enclosures.append(comp)
+            elif d.get("kind") == "library":
+                continue
             else:
                 comp = Part.from_dict(d, path)
                 lib.connectors.append(comp)
@@ -665,6 +806,15 @@ class ComponentLibrary:
             self.cables.append(cp)
         self.save_component(cp)
 
+    def add_enclosure(self, ep: EnclosurePart) -> None:
+        existing = self.find_enclosure(ep.part_number)
+        if existing:
+            ep.source_path = existing.source_path
+            self.enclosures[self.enclosures.index(existing)] = ep
+        else:
+            self.enclosures.append(ep)
+        self.save_component(ep)
+
     def add_terminal(self, tp: TerminalPart) -> None:
         existing = self.find_terminal(tp.part_number)
         if existing:
@@ -682,6 +832,8 @@ class ComponentLibrary:
             self.cables.remove(comp)
         elif comp in self.terminals:
             self.terminals.remove(comp)
+        elif comp in self.enclosures:
+            self.enclosures.remove(comp)
         if comp.source_path and os.path.exists(comp.source_path):
             try:
                 os.remove(comp.source_path)
@@ -707,7 +859,8 @@ class ComponentLibrary:
                     pass
         lst = {"connector": self.connectors,
                "cable": self.cables,
-               "terminal": self.terminals}[new_comp.kind]
+               "terminal": self.terminals,
+               "enclosure": self.enclosures}[new_comp.kind]
         if old_comp in lst:
             lst[lst.index(old_comp)] = new_comp
         else:

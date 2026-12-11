@@ -84,6 +84,9 @@ class SystemPort:
     # p. ej. DT06-4S para un DT04-4P); vacío = el mismo número de parte
     mate: str = ""
     side: str = "bottom"
+    # posición fija a lo largo de su lado (0…1, desde la izquierda o desde
+    # arriba), tomada del gabinete de la librería; < 0 = repartida
+    pos: float = -1.0
     id: str = field(default_factory=_new_id)
 
     def to_dict(self) -> dict:
@@ -134,15 +137,19 @@ class SystemBlock:
     def port_pos(self, port: SystemPort) -> tuple[float, float]:
         """Posición del puerto en el borde: los de un mismo lado se
         reparten a lo largo de ese lado, en su orden."""
-        same = [p for p in self.ports if p.side == port.side]
-        i = next((k for k, p in enumerate(same) if p is port), 0)
-        t = (i + 1) / (len(same) + 1)
         span = self.h if port.side in ("left", "right") else self.w
-        off = span * t
-        # sobre la cuadrícula (si caben), para que los cables de dos
-        # bloques se puedan poner en línea
-        if span / (len(same) + 1) >= GRID:
-            off = round(off / GRID) * GRID
+        if port.pos is not None and port.pos >= 0:
+            off = span * min(1.0, port.pos)
+        else:
+            same = [p for p in self.ports if p.side == port.side
+                    and (p.pos is None or p.pos < 0)]
+            i = next((k for k, p in enumerate(same) if p is port), 0)
+            t = (i + 1) / (len(same) + 1)
+            off = span * t
+            # sobre la cuadrícula (si caben), para que los cables de dos
+            # bloques se puedan poner en línea
+            if span / (len(same) + 1) >= GRID:
+                off = round(off / GRID) * GRID
         if port.side == "left":
             return self.x, self.y + off
         if port.side == "right":
@@ -571,6 +578,41 @@ def free_end_block(design: SystemDesign, x: float, y: float,
 
 _OPPOSITE = {"left": "right", "right": "left", "top": "bottom",
              "bottom": "top"}
+
+
+def apply_enclosure(design: SystemDesign, b: SystemBlock, enc) -> None:
+    """Aplica al bloque un gabinete de la librería: su número de parte y
+    sus salidas de cable en el lado y la posición que trae. Los puertos con
+    el mismo nombre se actualizan (conservan sus cables); los que no están
+    en el gabinete se quitan si no tienen cable."""
+    b.part_number = enc.part_number
+    if not enc.ports:
+        for p in b.ports:
+            p.pos = -1.0
+        return
+    names = set()
+    for tp in enc.ports:
+        name = tp.get("name") or b.next_port_name(tp.get("kind", PORT_GLAND))
+        names.add(name)
+        port = next((p for p in b.ports if p.name == name), None)
+        kind = tp.get("kind") or PORT_GLAND
+        if port is None:
+            port = b.add_port(kind, tp.get("part_number", ""),
+                              tp.get("side", "bottom"), name=name)
+        else:
+            port.side = tp.get("side", "bottom")
+            if tp.get("part_number"):
+                port.part_number = tp["part_number"]
+        port.kind = kind
+        if kind != PORT_GLAND and not port.part_number:
+            port.part_number = PLACEHOLDER_PN
+        length = enc.side_length(port.side) or 1.0
+        port.pos = max(0.0, min(1.0, float(tp.get("pos", 0)) / length))
+    b.ports = [p for p in b.ports
+               if p.name in names or design.links_at(b.id, p.id)]
+    for p in b.ports:
+        if p.name not in names:
+            p.pos = -1.0
 
 
 def free_to_joint(design: SystemDesign, b: SystemBlock,

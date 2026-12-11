@@ -1,0 +1,15 @@
+{
+  "kind": "enclosure",
+  "sku": "",
+  "part_number": "iec-800x600",
+  "manufacturer": "Genérico",
+  "description": "800×600 mm",
+  "category": "IEC",
+  "image": "",
+  "width": 600.0,
+  "height": 800.0,
+  "depth": 0.0,
+  "plate_w": 550.0,
+  "plate_h": 750.0,
+  "ports": []
+}

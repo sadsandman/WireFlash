@@ -71,6 +71,35 @@ equipo, p. ej. Deutsch).
   como información (*sys-asm-orphan*).
 - Los proyectos de antes, sin sistema, abren en el Diagrama.
 
+## Gabinetes en la librería
+
+Los gabinetes son piezas de librería, como los conectores. Los tamaños de
+fábrica (NEMA, cajas de paso, IEC) están en la librería **Gabinetes**; los
+propios se guardan en una librería tuya (*Librería ▸ Nuevo gabinete (SVG de
+Inkscape)…* o clic derecho en tu librería ▸ *Nuevo gabinete aquí…*).
+
+- **Medidas**: exterior (ancho, alto, profundidad) y de la plancha de montaje.
+  La plancha da el tamaño de la plancha en Instalación.
+- **Dibujo**: un SVG hecho en Inkscape. Al importarlo se leen:
+  - la **página** = medida exterior del gabinete (*Documento ▸ Ajustar página
+    al dibujo*, unidades en mm);
+  - un rectángulo con etiqueta `plancha` = plancha de montaje;
+  - círculos en una capa `puertos` con etiquetas como `PG1 PG13.5` o
+    `X1 DT04-4P` = salidas de cable (prensaestopas o pasamuros). El lado y la
+    posición salen del borde más cercano.
+
+  El dibujo se guarda en `images/` de la librería sin la capa de puertos, y
+  así se ve el gabinete en el esquema del Sistema.
+- **Salidas de cable**: en el editor se agregan con un clic en el borde del
+  dibujo y se mueven arrastrándolas; en la tabla se cambia nombre, tipo,
+  pieza, lado y posición en mm.
+- En el Sistema, un gabinete soltado desde la librería en el vacío crea una
+  caja con sus salidas en su lugar; soltado sobre una caja (o elegido en su
+  panel) le cambia el tipo: las salidas con el mismo nombre conservan sus
+  cables.
+- Una librería puede ordenar sus piezas en subcarpetas (`enclosures/`,
+  `connectors/`…); se leen todas.
+
 ## Modo Instalación (caja NEMA / tablero)
 
 Representa la plancha de montaje en milímetros reales y genera un **manual de

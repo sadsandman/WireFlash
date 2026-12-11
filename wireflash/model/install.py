@@ -72,8 +72,33 @@ PANEL_PRESETS = [
 ]
 
 
+def _enclosure_tuple(e) -> tuple:
+    return (e.part_number, e.label(), e.plate_w or e.width,
+            e.plate_h or e.height)
+
+
 def panel_preset(key: str):
+    """(clave, etiqueta, ancho, alto de la plancha) del gabinete: primero
+    el de las librerías cargadas, si no el de la lista de fábrica."""
+    if not key:
+        return None
+    from .library import find_enclosure
+    e = find_enclosure(key)
+    if e is not None:
+        return _enclosure_tuple(e)
     return next((p for p in PANEL_PRESETS if p[0] == key), None)
+
+
+def panel_presets() -> list:
+    """Todos los gabinetes para elegir: los de las librerías (por
+    categoría) y los de fábrica que no estén ya en ellas."""
+    from .library import all_enclosures
+    libs = sorted(all_enclosures(), key=lambda e: (e.library != "Gabinetes",
+                                                   e.library, e.category))
+    out = [_enclosure_tuple(e) for e in libs]
+    seen = {t[0] for t in out}
+    out += [p for p in PANEL_PRESETS if p[0] not in seen]
+    return out
 RAIL_WIDTH = {"din": 35.0, "duct": 40.0}
 
 

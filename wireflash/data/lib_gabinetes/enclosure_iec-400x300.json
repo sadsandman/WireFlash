@@ -1,0 +1,15 @@
+{
+  "kind": "enclosure",
+  "sku": "",
+  "part_number": "iec-400x300",
+  "manufacturer": "Genérico",
+  "description": "400×300 mm",
+  "category": "IEC",
+  "image": "",
+  "width": 300.0,
+  "height": 400.0,
+  "depth": 0.0,
+  "plate_w": 250.0,
+  "plate_h": 350.0,
+  "ports": []
+}

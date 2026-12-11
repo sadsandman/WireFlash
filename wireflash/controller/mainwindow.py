@@ -143,6 +143,11 @@ class PartTree(QTreeWidget):
                 ln.addChild(cg)
                 self._fill_group(cg, lib, lib.connectors, "connector")
                 cg.setExpanded(True)
+            if lib.enclosures:
+                eg = QTreeWidgetItem([self.tr("Enclosures")])
+                ln.addChild(eg)
+                self._fill_group(eg, lib, lib.enclosures, "enclosure")
+                eg.setExpanded(True)
             if lib.cables:
                 kg = QTreeWidgetItem([self.tr("Cables")])
                 ln.addChild(kg)
@@ -209,6 +214,13 @@ class PartTree(QTreeWidget):
                    + (f"\nSKU: {comp.sku}" if comp.sku else "")
                    + f"\n{comp.manufacturer}\n{comp.description}")
             search = f"{comp.type_label()} {comp.part_number} {comp.sku}"
+        elif kind == "enclosure":
+            label = QCoreApplication.translate("presets", comp.label())
+            dims = (f"{comp.width:g}×{comp.height:g} mm"
+                    if comp.width and comp.height else "")
+            tip = "\n".join(x for x in (comp.part_number, dims,
+                                         comp.manufacturer) if x)
+            search = f"{comp.part_number} {label} {comp.sku}"
         elif kind == "terminal":
             sku = f"[{comp.sku}] " if comp.sku else ""
             orient = "⟷" if comp.orientation == "h" else "↕"
@@ -274,11 +286,14 @@ class PartTree(QTreeWidget):
     def _library_menu(self, pos, win, lib):
         menu = QMenu(self)
         a_new = menu.addAction(self.tr("New component here…"))
+        a_enc = menu.addAction(self.tr("New enclosure here…"))
         menu.addSeparator()
         a_del = menu.addAction(self.tr("Delete library…"))
         act = menu.exec(self.viewport().mapToGlobal(pos))
         if act == a_new:
             win.open_component_editor()
+        elif act == a_enc:
+            win.open_enclosure_editor(lib)
         elif act == a_del:
             win.delete_library(lib)
 
@@ -1264,6 +1279,8 @@ class MainWindow(QMainWindow):
                   self.save_library_table_to_project)
         self._act(lib, self.tr("New component…"), None,
                   self.open_component_editor)
+        self._act(lib, self.tr("New enclosure (SVG from Inkscape)…"), None,
+                  self.open_enclosure_editor)
         lib.addSeparator()
         self._act(lib, self.tr("Update components from libraries…"),
                   QKeySequence("F5"), self.update_from_libraries)
@@ -1475,6 +1492,8 @@ class MainWindow(QMainWindow):
                 comp = lib.find_connector(pn)
             elif kind == "cable":
                 comp = lib.find_cable(pn)
+            elif kind == "enclosure":
+                comp = lib.find_enclosure(pn)
             else:
                 comp = lib.find_terminal(pn)
             if comp:
@@ -1489,6 +1508,10 @@ class MainWindow(QMainWindow):
 
     def drop_component(self, spec: str, pos) -> None:
         comp = self.find_component(spec)
+        if comp is not None and comp.kind == "enclosure":
+            self.statusBar().showMessage(
+                self.tr("Enclosures go in the System view"), 4000)
+            return
         if comp:
             self.scene.add_component(comp, pos)
 
@@ -1785,9 +1808,30 @@ class MainWindow(QMainWindow):
             self.statusBar().showMessage(
                 self.tr("Component saved to its JSON file."), 4000)
 
+    def open_enclosure_editor(self, lib=None, component=None,
+                              edit_library=None) -> None:
+        """Gabinete nuevo (o editado): medidas, dibujo SVG y salidas."""
+        from ..view.enclosure_editor import EnclosureEditorDialog
+        dlg = EnclosureEditorDialog(self.libraries, self, component=component,
+                                    edit_library=edit_library)
+        if lib is not None and edit_library is None:
+            i = dlg.lib_combo.findData(lib)
+            if i >= 0:
+                dlg.lib_combo.setCurrentIndex(i)
+        if dlg.exec() and dlg.saved_library is not None:
+            register_libraries(self.libraries)
+            self.part_tree.populate()
+            self.system_widget.refresh()
+            self.statusBar().showMessage(
+                self.tr("Enclosure saved in “{0}”.").format(
+                    dlg.saved_library.name), 5000)
+
     # ----- edicion de componentes de libreria ------------------------
     def edit_library_component(self, lib, comp):
         if lib is None or comp is None:
+            return
+        if comp.kind == "enclosure":
+            self.open_enclosure_editor(component=comp, edit_library=lib)
             return
         old_pn = comp.part_number
         dlg = ComponentEditorDialog(self.libraries, self,
@@ -2009,6 +2053,9 @@ class MainWindow(QMainWindow):
                                         os.path.dirname(comp.source_path))
         clone.source_path = ""
         clone.part_number = comp.part_number + self.tr("-copy")
+        if comp.kind == "enclosure":
+            self.open_enclosure_editor(lib=lib, component=clone)
+            return
         dlg = ComponentEditorDialog(self.libraries, self, component=clone)
         if dlg.exec() and dlg.saved_library is not None:
             self.part_tree.populate()
