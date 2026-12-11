@@ -15,14 +15,19 @@ from PySide6.QtCore import (
     QT_TRANSLATE_NOOP,
 )
 from PySide6.QtGui import (
-    QAction, QActionGroup, QBrush, QColor, QCursor, QDrag, QFont, QIcon,
-    QKeySequence)
+    QAction,
+    QActionGroup,
+    QColor,
+    QCursor,
+    QDrag,
+    QFont,
+    QIcon,
+    QKeySequence,
+)
 from PySide6.QtWidgets import (
     QApplication,
-    QCheckBox,
     QComboBox,
     QDockWidget,
-    QFileDialog,
     QHBoxLayout,
     QLabel,
     QLineEdit,
@@ -31,11 +36,8 @@ from PySide6.QtWidgets import (
     QMenu,
     QMessageBox,
     QPushButton,
-    QSpinBox,
     QStackedWidget,
     QTabWidget,
-    QTableWidget,
-    QTableWidgetItem,
     QToolBar,
     QTreeWidget,
     QTreeWidgetItem,
@@ -43,7 +45,6 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from . import pdf_export as pdfexport
 from .. import i18n
 from ..model import reports
 from ..view import icons
@@ -58,7 +59,6 @@ from ..view.dialogs import (
     PreferencesDialog,
     TextNoteDialog,
 )
-from ..view.templates import FrameTemplate
 from ..model.library import (
     BUILTIN_PANEL_DEVICES,
     ComponentLibrary,
@@ -92,6 +92,7 @@ from .drc_actions import DrcActionsMixin
 from .export_actions import ExportActionsMixin
 from .library_actions import LibraryActionsMixin
 from .modes import Mode, ModeWidget
+from .reports_dock import ReportsDockMixin
 from ..model.revisions import title_fields as revision_fields
 from ..view.scene import HarnessScene
 from ..view.canvas import HarnessView
@@ -303,7 +304,7 @@ class PartTree(QTreeWidget):
 
 class MainWindow(DocumentActionsMixin, AssemblyActionsMixin,
                  LibraryActionsMixin, ExportActionsMixin, DrcActionsMixin,
-                 DiagramPropsMixin, QMainWindow):
+                 DiagramPropsMixin, ReportsDockMixin, QMainWindow):
     def __init__(self) -> None:
         super().__init__()
         self.setWindowTitle(self.tr("WireFlash — local harness editor"))
@@ -620,172 +621,6 @@ class MainWindow(DocumentActionsMixin, AssemblyActionsMixin,
         ldock.setMinimumWidth(260)
         self.addDockWidget(Qt.RightDockWidgetArea, ldock)
         self._lib_dock = ldock
-
-    def _build_reports_dock(self) -> None:
-        self.tabs = QTabWidget()
-        self.bom_table = QTableWidget()
-        self.cut_table = QTableWidget()
-        self.net_table = QTableWidget()
-        for t in (self.bom_table, self.cut_table, self.net_table):
-            t.setEditTriggers(QTableWidget.NoEditTriggers)
-            t.horizontalHeader().setStretchLastSection(True)
-        self.tabs.addTab(self.bom_table, self.tr("BOM"))
-        self.tabs.addTab(self.cut_table, self.tr("Cut list"))
-        self.tabs.addTab(self.net_table, self.tr("Netlist"))
-
-        # barra superior: control de tamaño de letra de los reportes (sobre todo
-        # para el BOM, donde a veces el texto no se alcanza a leer).
-        bar = QWidget()
-        hb = QHBoxLayout(bar)
-        hb.setContentsMargins(6, 2, 6, 2)
-        hb.addWidget(QLabel(self.tr("Text:")))
-        self.report_pt_spin = QSpinBox()
-        self.report_pt_spin.setRange(theme.MIN_REPORT_PT, theme.MAX_REPORT_PT)
-        self.report_pt_spin.setValue(self._report_pt)
-        self.report_pt_spin.setSuffix(" pt")
-        self.report_pt_spin.setToolTip(
-            self.tr("Font size of the report tables"))
-        self.report_pt_spin.valueChanged.connect(self._set_report_pt)
-        hb.addWidget(self.report_pt_spin)
-        hb.addStretch(1)
-
-        wrap = QWidget()
-        v = QVBoxLayout(wrap)
-        v.setContentsMargins(0, 0, 0, 0)
-        v.setSpacing(0)
-        v.addWidget(bar)
-        v.addWidget(self.tabs)
-
-        dock = QDockWidget(self.tr("Reports"), self)
-        dock.setWidget(wrap)
-        self._reports_dock = dock
-        self.addDockWidget(Qt.RightDockWidgetArea, dock)
-        self._apply_report_font()
-
-    # ----- vista previa de PDF (panel a la derecha) -------------------
-    def _build_preview_dock(self) -> None:
-        """Panel de vista previa del PDF (mismas páginas que la exportación),
-        con navegación por hojas, a la derecha. Se abre con Ctrl+P."""
-        from PySide6.QtPrintSupport import QPrinter, QPrintPreviewWidget
-
-        self._preview_printer = QPrinter(QPrinter.HighResolution)
-        self._preview = QPrintPreviewWidget(self._preview_printer)
-        self._preview.setSinglePageViewMode()
-        self._preview.paintRequested.connect(self._render_preview)
-        self._preview.previewChanged.connect(self._update_preview_pagelabel)
-
-        bar = QWidget(); hb = QHBoxLayout(bar)
-        hb.setContentsMargins(6, 3, 6, 3); hb.setSpacing(4)
-        b_prev = QPushButton("◀"); b_prev.setFixedWidth(30)
-        b_prev.setToolTip(self.tr("Previous sheet")); b_prev.clicked.connect(self._preview_prev)
-        b_next = QPushButton("▶"); b_next.setFixedWidth(30)
-        b_next.setToolTip(self.tr("Next sheet")); b_next.clicked.connect(self._preview_next)
-        self._pv_page = QLabel("—")
-        b_zout = QPushButton("－"); b_zout.setFixedWidth(30)
-        b_zout.clicked.connect(self._preview.zoomOut)
-        b_zin = QPushButton("＋"); b_zin.setFixedWidth(30)
-        b_zin.clicked.connect(self._preview.zoomIn)
-        b_fit = QPushButton(self.tr("Fit")); b_fit.clicked.connect(self._preview.fitInView)
-        b_ref = QPushButton("⟳"); b_ref.setFixedWidth(30)
-        b_ref.setToolTip(self.tr("Refresh the preview"))
-        b_ref.clicked.connect(self.refresh_preview)
-        self._pv_all = QCheckBox(self.tr("Whole project"))
-        self._pv_all.toggled.connect(lambda _=False: self.refresh_preview())
-        b_pdf = QPushButton(self.tr("Save PDF…")); b_pdf.clicked.connect(self._preview_save_pdf)
-        for wdg in (b_prev, b_next, self._pv_page):
-            hb.addWidget(wdg)
-        hb.addSpacing(10)
-        for wdg in (b_zout, b_zin, b_fit, b_ref):
-            hb.addWidget(wdg)
-        hb.addStretch(1)
-        hb.addWidget(self._pv_all); hb.addWidget(b_pdf)
-
-        wrap = QWidget(); v = QVBoxLayout(wrap)
-        v.setContentsMargins(0, 0, 0, 0); v.setSpacing(0)
-        v.addWidget(bar); v.addWidget(self._preview, 1)
-
-        dock = QDockWidget(self.tr("PDF preview"), self)
-        dock.setWidget(wrap)
-        self._preview_dock = dock
-        self.addDockWidget(Qt.RightDockWidgetArea, dock)
-        self.tabifyDockWidget(self._reports_dock, dock)
-        self._reports_dock.raise_()   # arranca mostrando Reportes
-
-    def _render_preview(self, printer) -> None:
-        """Callback de QPrintPreviewWidget: pinta las páginas (idénticas al PDF)."""
-        assemblies = (self.project.assemblies if self._pv_all.isChecked()
-                      else [self.harness])
-        try:
-            pdfexport._render_to_device(
-                printer, assemblies, self._pdf_fields_base(),
-                page_name=self.page_name, landscape=self.landscape,
-                template=FrameTemplate.generic(self.project.logo),
-                **self._pdf_text_opts())
-        except Exception as exc:
-            self.statusBar().showMessage(
-                self.tr("Could not generate the preview: {0}").format(exc), 5000)
-
-    def refresh_preview(self) -> None:
-        if not hasattr(self, "_preview"):
-            return
-        pdfexport._apply_page(self._preview_printer, self.page_name, self.landscape)
-        self._preview.updatePreview()
-        self._update_preview_pagelabel()
-
-    def _update_preview_pagelabel(self) -> None:
-        try:
-            self._pv_page.setText(
-                f"{self._preview.currentPage()} / {self._preview.pageCount()}")
-        except Exception:
-            self._pv_page.setText("—")
-
-    def _preview_prev(self) -> None:
-        self._preview.setCurrentPage(max(1, self._preview.currentPage() - 1))
-
-    def _preview_next(self) -> None:
-        self._preview.setCurrentPage(
-            min(self._preview.pageCount(), self._preview.currentPage() + 1))
-
-    def toggle_preview(self) -> None:
-        """Muestra/enfoca el panel de vista previa y lo regenera (Ctrl+P)."""
-        self._preview_dock.show()
-        self._preview_dock.raise_()
-        self.refresh_preview()
-
-    def _preview_save_pdf(self) -> None:
-        whole = self._pv_all.isChecked()
-        assemblies = self.project.assemblies if whole else [self.harness]
-        name = f"{self.project.name if whole else self.harness.name}.pdf"
-        path, _ = QFileDialog.getSaveFileName(
-            self, self.tr("Save PDF"), name, self.tr("PDF (*.pdf)"))
-        if not path:
-            return
-        try:
-            pdfexport.export_pdf(
-                assemblies, path, self._pdf_fields_base(),
-                page_name=self.page_name, landscape=self.landscape,
-                template=FrameTemplate.generic(self.project.logo),
-                **self._pdf_text_opts())
-        except Exception as exc:
-            QMessageBox.critical(
-                self, self.tr("Error"),
-                self.tr("Could not export the PDF:\n{0}").format(exc))
-            return
-        self.statusBar().showMessage(
-            self.tr("PDF exported: {0}").format(path), 6000)
-
-    def _apply_report_font(self) -> None:
-        f = QFont()
-        f.setPointSize(self._report_pt)
-        for t in (self.bom_table, self.cut_table, self.net_table):
-            t.setFont(f)
-            t.resizeColumnsToContents()
-            t.resizeRowsToContents()
-
-    def _set_report_pt(self, pt: int) -> None:
-        self._report_pt = int(pt)
-        theme.save_report_pt(self._report_pt)
-        self._apply_report_font()
 
     # ----- alinear / menú contextual del lienzo -----------------------
     def _fill_align_menu(self, menu, register_shortcut: bool = False) -> None:
@@ -1822,67 +1657,6 @@ class MainWindow(DocumentActionsMixin, AssemblyActionsMixin,
                 iw.delete_selected()
         else:
             self.scene.delete_selected()
-
-    def refresh_reports(self):
-        if self._mode() is Mode.BUILD:
-            self.build_widget.set_harness(self.harness)
-        elif self._mode() is Mode.CRIMP:
-            self.crimp_widget.set_harness(self.harness)
-        self._fill_bom(self.bom_table, reports.bill_of_materials(self.harness))
-        self._fill(self.cut_table,
-                   [self.tr("Cable"), self.tr("Signal"), "AWG",
-                    self.tr("Color"), "mm", self.tr("From"), self.tr("To"),
-                    self.tr("Strip (mm)")],
-                   [[r.cable, r.signal, r.gauge, r.color, f"{r.length_mm:g}",
-                     r.from_end, r.to_end, r.strip_text]
-                    for r in reports.cut_list(self.harness)])
-        self._fill(self.net_table, ["Net", self.tr("Pins")],
-                   [[name, " , ".join(labels)]
-                    for name, labels in reports.netlist(self.harness)])
-        n, w, cab = (len(self.harness.connectors), len(self.harness.wires),
-                     len(self.harness.cables))
-        title_parts = [self.tr("{0} connectors").format(n),
-                       self.tr("{0} cables").format(cab),
-                       self.tr("{0} wires").format(w)]
-        self.setWindowTitle(
-            f"WireFlash — {self.project.name}"
-            f"{'*' if self.current_path is None else ''}"
-            f"  ▸  {self.harness.name}  [{' · '.join(title_parts)}]")
-        # mantiene fresca la etiqueta del ensamblaje activo en el dock
-        if hasattr(self, "assembly_list"):
-            it = self.assembly_list.item(self._active)
-            if it is not None:
-                it.setText(f"{self.harness.name}  ({n}c · {w}h)")
-        self._update_project_label()
-
-    def _fill(self, table, headers, rows):
-        table.setColumnCount(len(headers))
-        table.setHorizontalHeaderLabels(headers)
-        table.setRowCount(len(rows))
-        for i, row in enumerate(rows):
-            for j, val in enumerate(row):
-                table.setItem(i, j, QTableWidgetItem(val))
-        table.resizeColumnsToContents()
-        table.resizeRowsToContents()
-
-    def _fill_bom(self, table, rows):
-        headers = [self.tr("Category"), "SKU", self.tr("Item"),
-                   self.tr("Description"), self.tr("Qty"), self.tr("Unit")]
-        table.setColumnCount(len(headers))
-        table.setHorizontalHeaderLabels(headers)
-        table.setRowCount(len(rows))
-        sub_fg = QBrush(QColor("#78909c"))
-        sub_bg = QBrush(QColor(255, 255, 255, 8))
-        for i, r in enumerate(rows):
-            data = [r.category, r.sku, r.item, r.description, str(r.qty), r.unit]
-            for j, val in enumerate(data):
-                it = QTableWidgetItem(val)
-                if r.level == 1:
-                    it.setForeground(sub_fg)
-                    it.setBackground(sub_bg)
-                table.setItem(i, j, it)
-        table.resizeColumnsToContents()
-        table.resizeRowsToContents()
 
     def closeEvent(self, event):
         if self._dirty:
