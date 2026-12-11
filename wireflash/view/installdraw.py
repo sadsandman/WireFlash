@@ -16,6 +16,7 @@ from PySide6.QtGui import (
     QColor,
     QFont,
     QFontMetricsF,
+    QLinearGradient,
     QPainter,
     QPainterPath,
     QPen,
@@ -434,33 +435,123 @@ def _paint_twisted(p: QPainter, groups, colors, w: float) -> None:
                 _stroke(p, path, col, w, code)
 
 
+def _cyl_gradient(hw: float, dark: str, mid: str, light: str
+                  ) -> QLinearGradient:
+    """Sombreado de cilindro a lo ancho (eje y): bordes oscuros y brillo
+    corrido hacia arriba, como el resto de los dibujos."""
+    g = QLinearGradient(0, -hw, 0, hw)
+    g.setColorAt(0.0, QColor(dark))
+    g.setColorAt(0.28, QColor(light))
+    g.setColorAt(0.55, QColor(mid))
+    g.setColorAt(1.0, QColor(dark))
+    return g
+
+
+def _paint_braid_weave(p: QPainter, L: float, hw: float) -> None:
+    """Tejido de la malla sobre el cilindro: las rendijas entre cintas de
+    hélices opuestas forman una red de rombos (más juntos hacia los bordes
+    por la curvatura) y en cada rombo se ven los hilos de la cinta que pasa
+    por encima, alternando en tejido 2×2. Solo la mitad de adelante."""
+    N = 16                                # cintas por sentido
+    w = 1.0 / hw                          # giro por mm: ~45° en el centro
+    band = 2 * math.pi / N
+
+    def front(x, ph):
+        ph = (ph + math.pi) % (2 * math.pi) - math.pi
+        return None if abs(ph) > math.pi / 2 else QPointF(x, hw * math.sin(ph))
+
+    # hilos de la cinta de encima en cada rombo (centro: cruce de los ejes
+    # de las dos cintas)
+    kmax = int(L * w / band) + N + 2
+    for k in range(N):
+        for m in range(-2, kmax):
+            j = k + m
+            x = m * band / (2 * w) + band / (2 * w)
+            if not (0.0 <= x <= L):
+                continue
+            ph = (k + j + 1) * band / 2
+            if front(x, ph) is None:
+                continue
+            dA = (((k + j) // 2) % 2 == 0)        # cinta A encima, si no B
+            d = 1 if dA else -1
+            ph0 = (ph + math.pi) % (2 * math.pi) - math.pi
+            lit = max(0.0, math.cos(ph0 + 0.55))
+            h = band / (2 * w)                    # medio rombo a lo largo
+            for off in (-0.3, 0.0, 0.3):          # tres hilos de la cinta
+                ln = 0.62 * (1 - abs(off) * 1.5)
+                pts = []
+                for s_ in (-ln, ln):
+                    q = front(x + s_ * h, ph + off * band + d * w * s_ * h)
+                    if q is not None:
+                        pts.append(q)
+                if len(pts) == 2:
+                    p.setPen(QPen(QColor.fromHsvF(0.57, 0.05,
+                                                  0.55 + 0.45 * lit),
+                                  0.11, Qt.SolidLine, Qt.RoundCap))
+                    p.drawLine(pts[0], pts[1])
+    # rendijas entre cintas: red de hélices oscuras
+    p.setPen(QPen(QColor(36, 40, 45, 120), 0.06))
+    steps = 40
+    for d in (1, -1):
+        for k in range(N):
+            prev = None
+            for st in range(steps + 1):
+                x = L * st / steps
+                q = front(x, d * w * x + k * band)
+                if q is not None and prev is not None \
+                        and abs(q.y() - prev.y()) < hw:
+                    p.drawLine(prev, q)
+                prev = q
+
+
 def paint_shield_cut(p: QPainter, end, prev, kind: str) -> None:
     """Pantalla que asoma en el corte de la chaqueta: malla tejida de cobre
-    estañado y/o lámina de aluminio, antes de que se abran los hilos."""
+    estañado (rombos de hilos que pasan por encima y por debajo, más juntos
+    hacia los bordes por la curvatura) con las puntas del corte sueltas, y/o
+    la lámina de aluminio que asoma después."""
     vx, vy = end[0] - prev[0], end[1] - prev[1]
     n = math.hypot(vx, vy) or 1.0
     p.save()
     p.translate(QPointF(*end))
     p.rotate(math.degrees(math.atan2(vy / n, vx / n)))
-    hw, L = CABLE_W * 0.42, 3.6
-    r = QRectF(0, -hw, L, 2 * hw)
-    p.setPen(QPen(QColor("#7d8288"), 0.25))
-    p.setBrush(QColor("#c9ccd0") if "braid" in kind else QColor("#dfe3e6"))
-    p.drawRect(r)
-    if "braid" in kind:
-        # tejido: diagonales cruzadas
-        p.setPen(QPen(QColor("#8a8f95"), 0.22))
-        p.setClipRect(r)
-        k = -2 * hw
-        while k < L + 2 * hw:
-            p.drawLine(QPointF(k, -hw), QPointF(k + 2 * hw, hw))
-            p.drawLine(QPointF(k + 2 * hw, -hw), QPointF(k, hw))
-            k += 0.9
-        p.setClipping(False)
-    if "foil" in kind:
-        # borde de la lámina sobre el corte
-        p.setPen(QPen(QColor("#f2f4f5"), 0.5))
-        p.drawLine(QPointF(0.4, -hw), QPointF(0.4, hw))
+    hw = CABLE_W * 0.43
+    braid = "braid" in kind
+    foil = "foil" in kind
+    L = 4.2 if braid else 0.0
+    if foil:
+        # lámina: banda lisa de aluminio, un poco más angosta, con el borde
+        # del solape en espiral
+        fl = 1.4 if braid else 3.0
+        fr = QRectF(L - 0.2, -hw * 0.9, fl + 0.2, 2 * hw * 0.9)
+        p.setPen(QPen(QColor("#8d9399"), 0.18))
+        p.setBrush(_cyl_gradient(hw * 0.9, "#9aa1a7", "#d7dcdf", "#f7f9fa"))
+        p.drawRoundedRect(fr, 0.25, 0.25)
+        p.setPen(QPen(QColor(255, 255, 255, 170), 0.15))
+        p.drawLine(QPointF(fr.left() + 0.3, hw * 0.85),
+                   QPointF(fr.right() - 0.2, -hw * 0.85))
+    if braid:
+        body = QPainterPath()
+        body.addRoundedRect(QRectF(0, -hw, L, 2 * hw), 0.35, 0.35)
+        p.setPen(Qt.NoPen)
+        p.setBrush(_cyl_gradient(hw, "#5d646b", "#a7aeb4", "#e4e8eb"))
+        p.drawPath(body)
+        p.save()
+        p.setClipPath(body)
+        _paint_braid_weave(p, L, hw)
+        p.restore()
+        # puntas de los hilos cortados en el borde de la malla
+        for j in range(23):
+            f = -math.pi / 2 + math.pi * (j + 0.5) / 23
+            y = hw * 0.97 * math.sin(f)
+            dx = 0.10 + 0.16 * ((j * 7) % 5) / 4
+            c = 0.45 + 0.45 * max(0.0, math.cos(f + 0.55))
+            p.setPen(QPen(QColor.fromHsvF(0.57, 0.07, c), 0.07, Qt.SolidLine,
+                          Qt.RoundCap))
+            p.drawLine(QPointF(L - 0.05, y),
+                       QPointF(L + dx, y + 0.05 * ((j % 3) - 1)))
+        # sombra que deja la chaqueta sobre la malla
+        p.setPen(QPen(QColor(0, 0, 0, 90), 0.35))
+        p.drawLine(QPointF(0.15, -hw), QPointF(0.15, hw))
     p.restore()
 
 
