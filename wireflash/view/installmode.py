@@ -44,6 +44,7 @@ from PySide6.QtWidgets import (
     QPushButton,
     QScrollArea,
     QSplitter,
+    QTabWidget,
     QStackedWidget,
     QStyledItemDelegate,
     QTableWidget,
@@ -203,7 +204,7 @@ class InstallModeWidget(QWidget):
         split.addWidget(self.view)
         split.addWidget(self._build_props())
         split.setStretchFactor(1, 1)
-        split.setSizes([240, 1000, 270])
+        split.setSizes([300, 940, 270])
         root.addWidget(split, 1)
 
         self._connect_scene()
@@ -318,16 +319,6 @@ class InstallModeWidget(QWidget):
     def _build_wire_bar(self) -> QToolBar:
         """Segunda fila: valores de los hilos nuevos."""
         tb = QToolBar()
-        from .configbar import ConfigBar
-        self.config_bar = ConfigBar(
-            lambda: self.panel,
-            lambda: [getattr(o, "id", "")
-                     for o in self.scene.selected_objects()],
-            self._resolve_device)
-        self.config_bar.changed.connect(self._on_config_changed)
-        self.config_bar.status.connect(self.status.emit)
-        tb.addWidget(self.config_bar)
-        tb.addSeparator()
         tb.addWidget(QLabel(" " + self.tr("New wire:") + " "))
         self.def_color = QComboBox()
         _fill_color_combo(self.def_color)
@@ -394,7 +385,7 @@ class InstallModeWidget(QWidget):
         self.refresh_steps(keep_row=True)
         self._show_props(None)
         self._load_panel()
-        self.config_bar.refresh()
+        self.config_tree.refresh()
         self._schedule_snapshot()
         self.changed.emit()
 
@@ -476,7 +467,26 @@ class InstallModeWidget(QWidget):
         lay2.addWidget(b_pull)
         box.addWidget(proj)
         box.setSizes([420, 300])
-        return box
+        # pestañas como en un CAD: cableado / configuraciones
+        from .configtree import ConfigTree
+        self.config_tree = ConfigTree(
+            lambda: self.panel,
+            lambda: [getattr(o, "id", "")
+                     for o in self.scene.selected_objects()],
+            self._resolve_device)
+        self.config_tree.changed.connect(self._on_config_changed)
+        self.config_tree.status.connect(self.status.emit)
+        self.config_tree.select_requested.connect(self.scene_select)
+        self.changed.connect(self.config_tree.refresh)
+        tabs = QTabWidget()
+        tabs.setDocumentMode(True)
+        tabs.addTab(box, self.tr("Wiring"))
+        tabs.addTab(self.config_tree, self.tr("Configurations"))
+        self.left_tabs = tabs
+        return tabs
+
+    def scene_select(self, oid: str) -> None:
+        self.scene.select_object(oid)
 
     def _build_props(self) -> QWidget:
         self.props = QStackedWidget()
@@ -847,7 +857,7 @@ class InstallModeWidget(QWidget):
         self.scene.current_step = None
         self.scene.rebuild()
         self._last = panel.to_dict() if panel else None
-        self.config_bar.refresh()
+        self.config_tree.refresh()
         self.refresh_steps()
         self.refresh_sources()
         self._show_props(None)
@@ -1998,7 +2008,7 @@ class InstallModeWidget(QWidget):
         fresh = Panel.from_dict(copy.deepcopy(state))
         self.panel.__dict__.update(fresh.__dict__)
         self._last = state
-        self.config_bar.refresh()
+        self.config_tree.refresh()
         self.scene.rebuild()          # informa la selección restaurada
         self.refresh_steps(keep_row=True)
         self.changed.emit()

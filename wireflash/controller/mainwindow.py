@@ -459,6 +459,8 @@ class MainWindow(QMainWindow):
         self.scene.dirtied.connect(self._schedule_snapshot)
         self.scene.changed_model.connect(self._mark_dirty)
         self.scene.dirtied.connect(self._mark_dirty)
+        if hasattr(self, "config_tree"):
+            self.scene.changed_model.connect(self.config_tree.refresh)
 
     # ----- deshacer / rehacer ----------------------------------------
     def _schedule_snapshot(self) -> None:
@@ -571,9 +573,26 @@ class MainWindow(QMainWindow):
         v.addWidget(self.assembly_list)
         v.addLayout(btns)
 
+        # pestañas como en un CAD: proyecto / configuraciones del ensamblaje
+        from ..view.configtree import ConfigTree
+        self.config_tree = ConfigTree(
+            lambda: self.harness, self._diagram_selected_ids,
+            self._resolve_connector)
+        self.config_tree.changed.connect(self._on_config_changed)
+        self.config_tree.status.connect(
+            lambda m: self.statusBar().showMessage(m, 6000))
+        self.config_tree.select_requested.connect(self._select_in_diagram)
+        if getattr(self, "scene", None) is not None:
+            self.scene.changed_model.connect(self.config_tree.refresh)
+        tabs = QTabWidget()
+        tabs.setDocumentMode(True)
+        tabs.addTab(wrap, self.tr("Project"))
+        tabs.addTab(self.config_tree, self.tr("Configurations"))
+        self._project_tabs = tabs
+
         dock = QDockWidget(self.tr("Project"), self)
         dock.setObjectName("project_dock")
-        dock.setWidget(wrap)
+        dock.setWidget(tabs)
         self.addDockWidget(Qt.LeftDockWidgetArea, dock)
         self._project_dock = dock
         self._refresh_assembly_list()
@@ -1149,20 +1168,6 @@ class MainWindow(QMainWindow):
         tb.addWidget(self.color_combo)
         self.addToolBar(tb)
         self._diagram_tb = tb
-        # configuraciones del ensamblaje: fila propia, bajo la del dibujo
-        self.addToolBarBreak()
-        tb = QToolBar(self.tr("Configurations"))
-        tb.setObjectName("config_toolbar")
-        from ..view.configbar import ConfigBar
-        self.config_bar = ConfigBar(
-            lambda: self.harness, self._diagram_selected_ids,
-            self._resolve_connector)
-        self.config_bar.changed.connect(self._on_config_changed)
-        self.config_bar.status.connect(
-            lambda m: self.statusBar().showMessage(m, 6000))
-        tb.addWidget(self.config_bar)
-        self.addToolBar(tb)
-        self._config_tb = tb
 
     def _tb_action(self, tb, icon, text, slot, tip):
         a = QAction(icon, text, self)
@@ -2807,9 +2812,6 @@ class MainWindow(QMainWindow):
         if tb is not None:
             # la barra de dibujo solo en el Diagrama
             tb.setVisible(index == 0)
-        ctb = getattr(self, "_config_tb", None)
-        if ctb is not None:
-            ctb.setVisible(index == 0)
         if index in own and prev not in own:
             # isHidden y no isVisible: al arrancar la ventana aún no se
             # muestra y todos contarían como ocultos
@@ -3783,6 +3785,16 @@ class MainWindow(QMainWindow):
         return {k: getattr(part, k) for k in CONNECTOR_PART_KEYS
                 if hasattr(part, k)}
 
+    def _select_in_diagram(self, oid: str) -> None:
+        self.scene.clearSelection()
+        for it in self.scene.items():
+            for attr in ("model", "cable", "splice"):
+                o = getattr(it, attr, None)
+                if getattr(o, "id", None) == oid and it.isVisible():
+                    it.setSelected(True)
+                    self.view.ensureVisible(it)
+                    return
+
     def _on_config_changed(self) -> None:
         self._make_scene()
         self.scene.default_gauge = self.gauge_combo.currentText()
@@ -3807,8 +3819,8 @@ class MainWindow(QMainWindow):
         self.view.request_fit()
         self.show_properties(None)
         self.refresh_reports()
-        if hasattr(self, "config_bar"):
-            self.config_bar.refresh()
+        if hasattr(self, "config_tree"):
+            self.config_tree.refresh()
         # al cambiar de ensamblaje/proyecto se empieza un historial nuevo; durante
         # un deshacer/rehacer NO se resetea (se está restaurando un estado).
         if not self._restoring:
