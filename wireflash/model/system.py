@@ -137,13 +137,19 @@ class SystemBlock:
         same = [p for p in self.ports if p.side == port.side]
         i = next((k for k, p in enumerate(same) if p is port), 0)
         t = (i + 1) / (len(same) + 1)
+        span = self.h if port.side in ("left", "right") else self.w
+        off = span * t
+        # sobre la cuadrícula (si caben), para que los cables de dos
+        # bloques se puedan poner en línea
+        if span / (len(same) + 1) >= GRID:
+            off = round(off / GRID) * GRID
         if port.side == "left":
-            return self.x, self.y + self.h * t
+            return self.x, self.y + off
         if port.side == "right":
-            return self.x + self.w, self.y + self.h * t
+            return self.x + self.w, self.y + off
         if port.side == "top":
-            return self.x + self.w * t, self.y
-        return self.x + self.w * t, self.y + self.h
+            return self.x + off, self.y
+        return self.x + off, self.y + self.h
 
     def to_dict(self) -> dict:
         d = asdict(self)

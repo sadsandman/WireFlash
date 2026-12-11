@@ -51,7 +51,7 @@ from PySide6.QtWidgets import (
 from ..model.library import BUILTIN_PANEL_DEVICES
 from ..model.install import PANEL_PRESETS, panel_preset
 from .connface import face_of, face_pixmap
-from .connside import (GLAND_LEN, PLACEHOLDER_LEN, draw_gland_side,
+from .connside import (gland_dims, PLACEHOLDER_LEN, draw_gland_side,
                        draw_side, side_length)
 from ..model.system import (
     BLOCK_DEVICE,
@@ -135,7 +135,7 @@ def port_stub(b: SystemBlock, p) -> float:
     if b.kind == BLOCK_INLINE:
         return 14.0
     if p.kind == PORT_GLAND:
-        return GLAND_LEN + 12.0
+        return gland_dims(p.part_number)[1] + 12.0
     return _conn_len(p.part_number) + _conn_len(_cable_pn(p)) + 12.0
 
 
@@ -151,25 +151,34 @@ def link_path(design: SystemDesign, ln: SystemLink) -> list:
         pos = port_anchor(b, p)
         v = _side_vec(p.side)
         st = port_stub(b, p)
-        ends.append((pos, (pos[0] + v[0] * st, pos[1] + v[1] * st), v))
+        # el final del tramo de salida cae en la cuadrícula (hacia afuera),
+        # así los cables se pueden alinear moviendo los bloques
+        sx, sy = pos[0] + v[0] * st, pos[1] + v[1] * st
+        if v[0]:
+            sx = (math.ceil(sx / GRID) if v[0] > 0
+                  else math.floor(sx / GRID)) * GRID
+        else:
+            sy = (math.ceil(sy / GRID) if v[1] > 0
+                  else math.floor(sy / GRID)) * GRID
+        ends.append((pos, (sx, sy), v))
     (pa, sa, va), (pb, sb, vb) = ends
     pts = [pa, sa]
     if va[0] == 0 and vb[0] == 0:            # ambos verticales
-        ym = (sa[1] + sb[1]) / 2 if va != vb else (
+        ym = _snap((sa[1] + sb[1]) / 2) if va != vb else (
             min(sa[1], sb[1]) if va[1] < 0 else max(sa[1], sb[1]))
         if va != vb and ((ym - sa[1]) * va[1] < 0
                          or (ym - sb[1]) * vb[1] < 0):
             # puertos enfrentados pero cruzados: en S por el costado
-            xm = (sa[0] + sb[0]) / 2
+            xm = _snap((sa[0] + sb[0]) / 2)
             pts += [(xm, sa[1]), (xm, sb[1])]
         else:
             pts += [(sa[0], ym), (sb[0], ym)]
     elif va[1] == 0 and vb[1] == 0:          # ambos horizontales
-        xm = (sa[0] + sb[0]) / 2 if va != vb else (
+        xm = _snap((sa[0] + sb[0]) / 2) if va != vb else (
             min(sa[0], sb[0]) if va[0] < 0 else max(sa[0], sb[0]))
         if va != vb and ((xm - sa[0]) * va[0] < 0
                          or (xm - sb[0]) * vb[0] < 0):
-            ym = (sa[1] + sb[1]) / 2
+            ym = _snap((sa[1] + sb[1]) / 2)
             pts += [(sa[0], ym), (sb[0], ym)]
         else:
             pts += [(xm, sa[1]), (xm, sb[1])]
@@ -417,7 +426,8 @@ class BlockItem(QGraphicsItem):
         pos = QPointF(x - b.x, y - b.y)
         vx, vy = _side_vec(port.side)
         if port.kind == PORT_GLAND:
-            draw_gland_side(p, pos, (vx, vy), gland_family(port.part_number))
+            draw_gland_side(p, pos, (vx, vy), gland_family(port.part_number),
+                            port.part_number)
             return
         used = bool(self.design.links_at(b.id, port.id))
         # conector del equipo: atrás contra el bloque, el frente afuera

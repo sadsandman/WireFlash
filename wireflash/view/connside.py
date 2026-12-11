@@ -76,10 +76,24 @@ def body_length(spec: FaceSpec, pn: str) -> float:
         return 34.0
     if fam in ("m12", "round"):
         return 36.0
-    return 27.0 if spec.gender != FEMALE else 25.0
+    return 30.0 if spec.gender != FEMALE else 26.0
 
 
-GLAND_LEN = 17.0
+# diámetro de la rosca (mm) de cada prensaestopas: el dibujo crece con él
+GLAND_THREAD_MM = {
+    "PG7": 12.5, "PG9": 15.2, "PG11": 18.6, "PG13.5": 20.4, "PG16": 22.5,
+    "PG21": 28.3, "PG29": 37.0,
+    "M12": 12.0, "M16": 16.0, "M20": 20.0, "M25": 25.0, "M32": 32.0,
+    "M40": 40.0,
+    'NPT 1/2"': 21.3, 'NPT 3/4"': 26.7, 'NPT 1"': 33.4,
+}
+
+
+def gland_dims(size: str) -> tuple[float, float]:
+    """(alto, largo) del prensaestopas dibujado, según su rosca."""
+    d = GLAND_THREAD_MM.get((size or "").strip(), 20.4)
+    h = max(11.0, min(40.0, d))
+    return h, h * 0.85
 
 
 def _font(px: float, bold: bool = False) -> QFont:
@@ -239,34 +253,56 @@ def draw_side(p: QPainter, front: QPointF, d: tuple[float, float],
         else:
             fg = _generic(p, spec, L, h)
         label = short_label(spec, pn) if text is None else text
-    # rótulo a lo largo del cuerpo, siempre legible (de abajo hacia
-    # arriba en los verticales, como en los planos)
-    ang = _angle(d) % 360
-    flip = 90 <= ang < 270 or abs(ang - 90) < 1
-    x0 = 0.0
-    if not (placeholder or spec is None) and _fam(spec, pn) in ("m12",
-                                                                "round"):
-        x0 = L * 0.38             # el rótulo va en el cuerpo, no en la tuerca
-    p.translate(x0, 0)
-    L -= x0
-    p.translate(L / 2, 0)
-    if flip:
-        p.rotate(180)
-    fs = max(6.0, min(10.0, h * 0.62))
-    while fs > 6 and QFontMetricsF(_font(fs)).horizontalAdvance(label) > L - 2:
-        fs -= 0.5
-    f = _font(fs, placeholder)
-    p.setFont(f)
-    p.setPen(fg)
-    p.drawText(QRectF(-L / 2, -h / 2, L, h), Qt.AlignCenter, label)
+    # zona del cuerpo donde cabe el rótulo (sin la nariz, la tuerca ni
+    # el sello): el texto se achica hasta caber entero ahí dentro
+    if placeholder or spec is None:
+        a, b, hh = 2.0, L - 2.0, h * 0.8
+    else:
+        fam = _fam(spec, pn)
+        if fam == "deutsch":
+            a, b = ((1.5, L - 3.0) if spec.gender == FEMALE
+                    else (6.0, L - 3.5))
+            hh = h * 0.8
+        elif fam in ("m12", "round"):
+            a, b, hh = L * 0.38 + 1.0, L * 0.86, h * 0.62
+        elif fam == "cee":
+            a, b, hh = L * 0.3, L * 0.95, h * 0.55
+        else:
+            a, b, hh = 6.0, L - 1.5, h * 0.8
+    _fit_text(p, a, b, hh, label, fg, placeholder, _angle(d))
     p.restore()
-    return L + x0
+    return L
+
+
+def _fit_text(p: QPainter, a: float, b: float, hh: float, label: str,
+              color: QColor, bold: bool, ang: float) -> None:
+    """Escribe ``label`` entre x = a y x = b (alto ``hh``), centrado y
+    siempre legible: de abajo hacia arriba en los verticales, como en los
+    planos."""
+    if not label or b - a < 2:
+        return
+    ref = _font(20, bold)
+    fm = QFontMetricsF(ref)
+    w = fm.horizontalAdvance(label)
+    k = min((b - a) / max(w, 1.0), hh / fm.height(), 10.0 / 20.0)
+    p.save()
+    p.translate((a + b) / 2, 0)
+    ang %= 360
+    if 90 <= ang < 270 or abs(ang - 90) < 1:
+        p.rotate(180)
+    p.scale(k, k)
+    p.setFont(ref)
+    p.setPen(color)
+    p.drawText(QRectF(-w / 2 - 2, -fm.height() / 2, w + 4, fm.height()),
+               Qt.AlignCenter, label)
+    p.restore()
 
 
 def draw_gland_side(p: QPainter, base: QPointF, d: tuple[float, float],
-                    family: str = "") -> float:
+                    family: str = "", size: str = "") -> float:
     """Prensaestopas de lado: tuerca en la pared y la cúpula por donde
-    entra el cable."""
+    entra el cable. Su tamaño sigue la rosca (PG7 chico, PG29 grande)."""
+    h, L = gland_dims(size)
     p.save()
     p.setRenderHint(QPainter.Antialiasing, True)
     p.translate(base)
@@ -274,18 +310,21 @@ def draw_gland_side(p: QPainter, base: QPointF, d: tuple[float, float],
     nut = QColor("#d6d6d6") if family == "NPT" else QColor("#e4e4e0")
     p.setPen(QPen(QColor("#9a9a96"), 0.9))
     p.setBrush(nut)
-    p.drawRect(QRectF(0, -10, 6, 20))
+    nl = L * 0.35
+    p.drawRect(QRectF(0, -h / 2, nl, h))
     p.setBrush(QColor("#f1f1ec"))
+    dh = h * 0.85
     dome = QPainterPath()
-    dome.moveTo(5, -8.5)
-    dome.lineTo(11, -8)
-    dome.quadTo(GLAND_LEN, -7, GLAND_LEN, -4.5)
-    dome.lineTo(GLAND_LEN, 4.5)
-    dome.quadTo(GLAND_LEN, 7, 11, 8)
-    dome.lineTo(5, 8.5)
+    dome.moveTo(nl - 1, -dh / 2)
+    dome.lineTo(L * 0.65, -dh / 2 * 0.95)
+    dome.quadTo(L, -dh / 2 * 0.85, L, -dh / 2 * 0.5)
+    dome.lineTo(L, dh / 2 * 0.5)
+    dome.quadTo(L, dh / 2 * 0.85, L * 0.65, dh / 2 * 0.95)
+    dome.lineTo(nl - 1, dh / 2)
     dome.closeSubpath()
     p.drawPath(dome)
     p.setPen(QPen(QColor("#c4c4be"), 0.7))
-    p.drawLine(QPointF(9, -8), QPointF(9, 8))
+    p.drawLine(QPointF(L * 0.52, -dh / 2 * 0.95), QPointF(L * 0.52,
+                                                          dh / 2 * 0.95))
     p.restore()
-    return GLAND_LEN
+    return L
