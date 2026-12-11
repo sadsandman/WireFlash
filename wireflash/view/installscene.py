@@ -128,7 +128,7 @@ class ExitItem(QGraphicsItem):
 
     def paint(self, p, opt, widget=None):
         from .connside import (DEVICE, draw_cable_stub, draw_gland_side,
-                               draw_side, gland_dims)
+                               draw_mated, gland_dims)
         from ..model.system import PORT_GLAND, gland_family, is_placeholder
         from .systemmode import _cable_pn, _conn_len, spec_for
         p.setRenderHint(QPainter.Antialiasing, True)
@@ -154,16 +154,15 @@ class ExitItem(QGraphicsItem):
             p.scale(k, k)
             ld = _conn_len(pn, DEVICE)
             front = QPointF(vx * ld, vy * ld)
-            draw_side(p, front, (-vx, -vy), spec, pn, ph, length=ld,
-                      role=DEVICE)
             L = ld
+            class _P:              # puerto mínimo para _cable_pn
+                part_number, mate = pn, e.get("mate", "")
+            cpn = _cable_pn(_P)
+            lc = _conn_len(cpn)
+            draw_mated(p, front, (vx, vy), spec, pn, spec_for(cpn), cpn,
+                       ld, lc, ph, is_placeholder(cpn) or not cpn,
+                       used=bool(e.get("used")))
             if e.get("used"):
-                class _P:          # puerto mínimo para _cable_pn
-                    part_number, mate = pn, e.get("mate", "")
-                cpn = _cable_pn(_P)
-                lc = _conn_len(cpn)
-                draw_side(p, front, (vx, vy), spec_for(cpn), cpn,
-                          is_placeholder(cpn) or not cpn, length=lc)
                 L += lc
             p.restore()
             L *= k

@@ -56,6 +56,8 @@ def family(spec: FaceSpec, pn: str) -> str:
         return "powercon"
     if cat == "xlr" or re.match(r"NC\d", u):
         return "xlr"
+    if cat in ("rj45 ip67", "usb ip67"):
+        return "ip67"
     if cat in ("m8", "m12") or cat.startswith("7-8") or spec.family == "m12" \
             or u.startswith(("7/8", "M23", "M16")):
         return "m12"
@@ -120,6 +122,8 @@ def short_label(spec: FaceSpec, pn: str) -> str:
         return f"Han {size}{gs}"
     if fam == "xlr":
         return f"XLR{n}{gs}"
+    if fam == "ip67":
+        return f"{cat.split()[0].upper()}{gs}"
     if fam == "powercon":
         return "powerCON"
     if fam == "dsub":
@@ -156,8 +160,13 @@ def dims(spec: FaceSpec | None, pn: str, role: str = CABLE,
         return (30.0 if spec.gender != FEMALE else 26.0), h
     if fam == "hd":
         return 34.0, 20.0
+    if fam == "ip67":
+        return (24.0 if dev else 50.0), 20.0
     if fam == "m12":
-        return (22.0 if dev else 36.0), (16.0 if n <= 8 else 19.0)
+        big = (pn or "").upper().replace("PNL-", "").startswith(
+            ("7/8", "M23", "M16"))
+        h = 22.0 if big else (16.0 if n <= 8 else 19.0)
+        return (h * 1.05 if dev else h * 2.8), h
     if fam == "cee":
         return (26.0 if dev else 44.0), 28.0
     if fam == "han":
@@ -233,26 +242,13 @@ def _light(c: QColor) -> QColor:
     return QColor("#ffffff") if c.lightness() < 150 else QColor("#212121")
 
 
-class _Shaded:
-    """Pintor que da volumen: cada relleno liso se vuelve un degradado
-    transversal al eje del conector (brillo arriba, sombra abajo), como
-    se ve una pieza cilíndrica iluminada. El dibujo de cada familia no
-    cambia; solo se reemplaza el relleno."""
-
-    def __init__(self, p: QPainter, h: float) -> None:
-        self._p = p
-        self._h = max(h, 1.0)
-
-    def __getattr__(self, name):
-        return getattr(self._p, name)
-
-    def setBrush(self, b) -> None:
-        if isinstance(b, (QColor, str)) or (
-                isinstance(b, QBrush) and b.style() == Qt.SolidPattern):
-            self._p.setBrush(shade_brush(QColor(b) if not isinstance(
-                b, QBrush) else b.color(), self._h))
-        else:
-            self._p.setBrush(b)
+# ---------------------------------------------------------------- materiales
+# Estética de render de producto: metal niquelado satinado, plástico negro
+# mate, contactos dorados; luz suave desde arriba y bordes sin trazo duro.
+METAL = QColor("#d8d5cc")
+METAL_DARK = QColor("#b9b5ab")
+PLASTIC = QColor("#2c2c2c")
+GOLD = QColor("#d9ad3c")
 
 
 def _mix(a: QColor, b: QColor, t: float) -> QColor:
@@ -261,30 +257,230 @@ def _mix(a: QColor, b: QColor, t: float) -> QColor:
                   round(a.blue() + (b.blue() - a.blue()) * t), a.alpha())
 
 
-def shade_brush(c: QColor, h: float) -> QBrush:
-    """Degradado de cilindro para el color ``c`` en un cuerpo de alto ``h``
-    centrado en y = 0: reflejo claro arriba y sombra abajo (también se lee
-    en los cuerpos negros)."""
+def shade_span(c: QColor, y0: float, y1: float) -> QBrush:
+    """Relleno de cilindro entre y0 e y1 (eje del conector horizontal):
+    reflejo ancho arriba, cuerpo y sombra abajo, como en una foto de
+    estudio. En los colores oscuros el reflejo es más tenue."""
     white, black = QColor("#ffffff"), QColor("#000000")
-    span = h * 0.75
-    g = QLinearGradient(QPointF(0, -span), QPointF(0, span))
-    g.setColorAt(0.0, _mix(c, black, 0.3))
-    g.setColorAt(0.2, _mix(c, white, 0.5))
-    g.setColorAt(0.34, _mix(c, white, 0.12))
-    g.setColorAt(0.6, c)
-    g.setColorAt(0.85, _mix(c, black, 0.3))
-    g.setColorAt(1.0, _mix(c, black, 0.55))
+    hi = 0.55 if c.lightness() > 110 else 0.2
+    g = QLinearGradient(QPointF(0, y0), QPointF(0, y1))
+    g.setColorAt(0.0, _mix(c, black, 0.28))
+    g.setColorAt(0.1, _mix(c, white, hi * 0.4))
+    g.setColorAt(0.27, _mix(c, white, hi))
+    g.setColorAt(0.45, _mix(c, white, hi * 0.25))
+    g.setColorAt(0.72, c)
+    g.setColorAt(0.92, _mix(c, black, 0.22))
+    g.setColorAt(1.0, _mix(c, black, 0.4))
     return QBrush(g)
 
 
+def shade_brush(c: QColor, h: float) -> QBrush:
+    """Relleno de cilindro para un cuerpo de alto ``h`` centrado en y = 0."""
+    return shade_span(QColor(c), -h / 2, h / 2)
+
+
+def _soft_pen(pen) -> QPen:
+    """Borde de render: del mismo tono, fino y semitransparente."""
+    if isinstance(pen, QPen):
+        if pen.style() == Qt.NoPen:
+            return pen
+        c, w = QColor(pen.color()), pen.widthF()
+        q = QPen(pen)
+    else:
+        if pen == Qt.NoPen:
+            return QPen(Qt.NoPen)
+        c, w = QColor(pen), 0.8
+        q = QPen(c, w)
+    c.setAlpha(min(c.alpha(), 130))
+    q.setColor(c)
+    q.setWidthF(min(w, 0.5))
+    return q
+
+
+class _Shaded:
+    """Pintor de render: cada relleno liso se vuelve un degradado de
+    cilindro ajustado al alto de *esa* pieza (una rosca angosta y una
+    tuerca ancha reciben cada una su propio brillo) y los bordes se
+    suavizan. El dibujo de cada familia no cambia."""
+
+    def __init__(self, p: QPainter, h: float = 0.0,
+                 cover: float = 0.0) -> None:
+        self._p = p
+        self._color: QColor | None = None
+        self.cover = cover          # tramo enroscado sobre la pareja
+
+    def __getattr__(self, name):
+        return getattr(self._p, name)
+
+    def setBrush(self, b) -> None:
+        if isinstance(b, (QColor, str)) or (
+                isinstance(b, QBrush) and b.style() == Qt.SolidPattern):
+            self._color = QColor(b) if not isinstance(b, QBrush) \
+                else b.color()
+            self._p.setBrush(self._color)
+        else:
+            self._color = None
+            self._p.setBrush(b)
+
+    def setPen(self, pen) -> None:
+        self._p.setPen(_soft_pen(pen))
+
+    def _fill(self, r: QRectF) -> None:
+        if self._color is not None:
+            self._p.setBrush(shade_span(self._color, r.top(), r.bottom()))
+
+    def drawRect(self, r) -> None:
+        self._fill(QRectF(r))
+        self._p.drawRect(r)
+
+    def drawRoundedRect(self, r, rx, ry) -> None:
+        self._fill(QRectF(r))
+        self._p.drawRoundedRect(r, rx, ry)
+
+    def drawPath(self, path) -> None:
+        self._fill(path.boundingRect())
+        self._p.drawPath(path)
+
+    def drawEllipse(self, *a) -> None:
+        if len(a) == 3:
+            c, rx, ry = a
+            self._fill(QRectF(c.x() - rx, c.y() - ry, 2 * rx, 2 * ry))
+        else:
+            self._fill(QRectF(a[0]))
+        self._p.drawEllipse(*a)
+
+
 def draw_cable_stub(p: QPainter, x0: float, x1: float, thick: float,
-                    color="#555555") -> None:
+                    color="#3a3a3a") -> None:
     """Trozo de cable con volumen, de x0 a x1 sobre el eje."""
     p.save()
     p.setPen(Qt.NoPen)
-    p.setBrush(shade_brush(QColor(color), thick * 1.3))
+    p.setBrush(shade_brush(QColor(color), thick))
     p.drawRect(QRectF(min(x0, x1), -thick / 2, abs(x1 - x0), thick))
     p.restore()
+
+
+# ---------------------------------------------------------------- piezas
+# Partes que se repiten en los conectores reales. ``x`` y ``w`` a lo largo
+# del eje, ``d`` el diámetro (alto en el dibujo).
+def _band(p, x, w, d, color, r=0.5) -> None:
+    p.setPen(_mix(QColor(color), QColor("#000000"), 0.45))
+    p.setBrush(QColor(color))
+    _rr(p, x, -d / 2, w, d, min(r, w / 2, d / 2))
+
+
+def _knurl(p, x, w, d, color) -> None:
+    """Anillo moleteado: estrías finas a lo largo."""
+    _band(p, x, w, d, color, 0.6)
+    c = QColor(color)
+    dark = _mix(c, QColor("#000000"), 0.35 if c.lightness() > 110 else 0.0)
+    if c.lightness() <= 110:
+        dark = _mix(c, QColor("#ffffff"), 0.18)
+    dark.setAlpha(150)
+    raw = p._p if isinstance(p, _Shaded) else p
+    raw.setPen(QPen(dark, 0.25))
+    step = max(0.55, d / 22)
+    y = -d / 2 + step
+    while y < d / 2 - step / 2:
+        raw.drawLine(QPointF(x + 0.3, y), QPointF(x + w - 0.3, y))
+        y += step
+
+
+def _thread(p, x, w, d, color) -> None:
+    """Rosca: crestas inclinadas, finas."""
+    _band(p, x, w, d, color, 0.2)
+    c = QColor(color)
+    dark = _mix(c, QColor("#000000"), 0.4)
+    dark.setAlpha(170)
+    lite = _mix(c, QColor("#ffffff"), 0.6)
+    lite.setAlpha(170)
+    raw = p._p if isinstance(p, _Shaded) else p
+    pitch = max(0.9, d / 11)
+    xx = x + pitch / 2
+    while xx < x + w - pitch * 0.3:
+        raw.setPen(QPen(dark, 0.3))
+        raw.drawLine(QPointF(xx, -d / 2 + 0.2), QPointF(xx + pitch * 0.45,
+                                                        d / 2 - 0.2))
+        raw.setPen(QPen(lite, 0.22))
+        raw.drawLine(QPointF(xx + 0.3, -d / 2 + 0.2),
+                     QPointF(xx + 0.3 + pitch * 0.45, d / 2 - 0.2))
+        xx += pitch
+
+
+def _hex(p, x, w, d, color) -> None:
+    """Tuerca hexagonal de lado: tres caras (arriba más clara, abajo más
+    oscura) y esquinas achaflanadas."""
+    ch = min(w * 0.18, d * 0.06)
+    p.setPen(_mix(QColor(color), QColor("#000000"), 0.45))
+    p.setBrush(QColor(color))
+    _poly(p, [(x + ch, -d / 2), (x + w - ch, -d / 2), (x + w, -d / 2 + ch),
+              (x + w, d / 2 - ch), (x + w - ch, d / 2), (x + ch, d / 2),
+              (x, d / 2 - ch), (x, -d / 2 + ch)])
+    raw = p._p if isinstance(p, _Shaded) else p
+    raw.save()
+    raw.setPen(Qt.NoPen)
+    top = QColor(255, 255, 255, 70)
+    bot = QColor(0, 0, 0, 45)
+    raw.setBrush(top)
+    raw.drawRect(QRectF(x + ch, -d / 2 + 0.3, w - 2 * ch, d * 0.24))
+    raw.setBrush(bot)
+    raw.drawRect(QRectF(x + ch, d / 4, w - 2 * ch, d * 0.24))
+    edge = _mix(QColor(color), QColor("#000000"), 0.3)
+    edge.setAlpha(120)
+    raw.setPen(QPen(edge, 0.3))
+    for y in (-d / 4, d / 4):
+        raw.drawLine(QPointF(x + 0.2, y), QPointF(x + w - 0.2, y))
+    raw.restore()
+
+
+def _oring(p, x, w, d) -> None:
+    _band(p, x, w, d, QColor("#1e1e1e"), w / 2)
+
+
+def _insert(p, x, w, d) -> None:
+    """Cara de contactos (inserto negro) asomando al frente."""
+    _band(p, x, w, d, QColor("#1b1b1b"), 0.4)
+
+
+def _body(p, x0, x1, d0, d1, color) -> None:
+    """Cuerpo moldeado que se angosta de d0 a d1, con hombros suaves."""
+    p.setPen(_mix(QColor(color), QColor("#000000"), 0.5))
+    p.setBrush(QColor(color))
+    path = QPainterPath()
+    r = min(1.2, (x1 - x0) * 0.1)
+    path.moveTo(x0, -d0 / 2 + r)
+    path.quadTo(x0, -d0 / 2, x0 + r, -d0 / 2)
+    path.lineTo(x0 + (x1 - x0) * 0.45, -d0 / 2)
+    path.lineTo(x1 - r, -d1 / 2)
+    path.quadTo(x1, -d1 / 2, x1, -d1 / 2 + r)
+    path.lineTo(x1, d1 / 2 - r)
+    path.quadTo(x1, d1 / 2, x1 - r, d1 / 2)
+    path.lineTo(x0 + (x1 - x0) * 0.45, d0 / 2)
+    path.lineTo(x0 + r, d0 / 2)
+    path.quadTo(x0, d0 / 2, x0, d0 / 2 - r)
+    path.closeSubpath()
+    p.drawPath(path)
+
+
+def _cable_gland_tail(p, x, L, h, color=None) -> None:
+    """Prensaestopas trasero del conector de campo: rosca y tuerca."""
+    color = color or PLASTIC
+    gap = (L - x) * 0.18
+    _thread(p, x, gap, h * 0.6, color)
+    _hex(p, x + gap, L - x - gap, h * 0.8, color)
+
+
+def _badge(p, x0, x1, d) -> None:
+    """Placa en relieve sobre el cuerpo moldeado, donde va el rótulo."""
+    raw = p._p if isinstance(p, _Shaded) else p
+    raw.save()
+    raw.setBrush(Qt.NoBrush)
+    raw.setPen(QPen(QColor(255, 255, 255, 45), 0.35))
+    r = QRectF(x0, -d / 2, x1 - x0, d)
+    raw.drawRoundedRect(r.translated(0, 0.25), d * 0.18, d * 0.18)
+    raw.setPen(QPen(QColor(0, 0, 0, 110), 0.35))
+    raw.drawRoundedRect(r, d * 0.18, d * 0.18)
+    raw.restore()
 
 
 # ---------------------------------------------------------------- familias
@@ -325,60 +521,99 @@ def _deutsch(p, spec, L, h, role):
 
 
 def _hd(p, spec, L, h, role):
-    """Deutsch HD10/HD16: tuerca de acople plástica y cuerpo cilíndrico."""
+    """Deutsch HD10/HD16: tuerca de acople plástica moleteada, cuerpo
+    cilíndrico y bota (cable) o brida cuadrada (equipo)."""
     nut = L * 0.42
-    p.setPen(_pen("#151515"))
-    p.setBrush(QColor("#2a2a2a"))
-    _rr(p, 0, -h / 2, nut, h, 2)
-    _ribs(p, 1, nut - 1, -h / 2 + 1.5, h / 2 - 1.5, 2.4, "#4a4a4a")
-    p.setPen(_pen("#151515"))
-    p.setBrush(QColor("#3d3d3d"))
-    _rr(p, nut, -h * 0.4, L * 0.35, h * 0.8)
-    _boot(p, nut + L * 0.35, L, h * 0.8, h * 0.45, "#2f2f2f")
+    _knurl(p, 0, nut, h, PLASTIC)
     if role == DEVICE:
-        p.setBrush(QColor("#555555"))
-        _rr(p, L - 4, -h * 0.65, 4, h * 1.3)
-    return QColor("#ffffff"), nut + 1, L - 2, h * 0.6
+        _band(p, nut, L - nut - 4, h * 0.82, QColor("#333333"), 0.6)
+        _hex(p, L - 4, 4, h * 1.3, QColor("#3a3a3a"))
+        return QColor("#d8d8d8"), 1, nut - 1, h * 0.5
+    _body(p, nut, L * 0.8, h * 0.85, h * 0.7, PLASTIC)
+    _cable_gland_tail(p, L * 0.8, L, h * 0.8)
+    return QColor("#d8d8d8"), nut + 1, L * 0.78, h * 0.5
+
+
+HEX_AT = 0.56        # receptáculo M12: donde empieza la tuerca (fracción)
 
 
 def _circular(p, spec, L, h, role):
-    """M8 / M12 / 7/8": tuerca moleteada o rosca, cuerpo y bota."""
+    """M8 / M12 / 7/8", como en las fotos de catálogo.
+
+    Cable: frente roscado (macho) o tuerca moleteada (hembra), hexágono de
+    metal, anillo moleteado negro, cuerpo moldeado y prensaestopas atrás.
+    Equipo (receptáculo de panel): inserto, camisa lisa (hembra) o rosca
+    (macho), rosca de fijación, tuerca hexagonal y O-ring contra la pared.
+    """
     if role == DEVICE:
-        # receptáculo de panel: rosca afuera, tuerca hexagonal y brida
-        p.setPen(_pen("#7d6a2a", 0.6))
-        p.setBrush(QColor("#c9a227"))
-        p.drawRect(QRectF(0, -h * 0.34, L * 0.5, h * 0.68))
-        p.setPen(_pen("#8a7424", 0.6))
-        x = 1.5
-        while x < L * 0.5 - 1:
-            p.drawLine(QPointF(x, -h * 0.34), QPointF(x + 1.6, h * 0.34))
-            x += 2.4
-        p.setPen(_pen("#6e6e6e"))
-        p.setBrush(QColor("#bdbdbd"))
-        p.drawRect(QRectF(L * 0.5, -h * 0.55, L * 0.25, h * 1.1))
-        p.setBrush(QColor("#9e9e9e"))
-        p.drawRect(QRectF(L * 0.75, -h * 0.7, L * 0.25, h * 1.4))
-        return QColor("#212121"), 0.5, L * 0.5 - 0.5, h * 0.6
-    nut = L * 0.38
+        # proporciones de un receptáculo M12 de panel: la parte de afuera
+        # mide más o menos lo mismo que su diámetro
+        if spec.gender == MALE:
+            _thread(p, 0, L * HEX_AT, h * 0.74, METAL)
+            _insert(p, 0, L * 0.05, h * 0.5)
+        else:
+            _band(p, 0, L * 0.36, h * 0.72, METAL, 0.4)        # camisa
+            _insert(p, 0, L * 0.04, h * 0.54)
+            _thread(p, L * 0.36, L * (HEX_AT - 0.36), h * 0.8, METAL)
+        _hex(p, L * HEX_AT, L * 0.26, h, METAL)
+        _oring(p, L * (HEX_AT + 0.26), L * (0.74 - HEX_AT), h * 0.94)
+        return QColor("#3a3a36"), 0.5, L * 0.35, h * 0.5
+    cover = getattr(p, "cover", 0.0)
+    if cover > 0:
+        # enroscado: la tuerca moleteada tapa la rosca del receptáculo
+        _knurl(p, 0, cover, h * 0.97, METAL)
+        R = L - cover
+        x = cover
+        _hex(p, x, R * 0.08, h * 0.8, METAL)
+        _knurl(p, x + R * 0.08, R * 0.13, h, PLASTIC)
+        b0 = x + R * 0.21
+        _body(p, b0, x + R * 0.8, h * 0.92, h * 0.78, PLASTIC)
+        _badge(p, b0 + 1.2, x + R * 0.66, h * 0.5)
+        _cable_gland_tail(p, x + R * 0.8, L, h * 0.95)
+        return QColor("#d8d8d8"), b0 + 2, x + R * 0.65, h * 0.4
     if spec.gender == MALE:
-        p.setPen(_pen("#7d6a2a", 0.6))
-        p.setBrush(QColor("#c9a227"))
-        p.drawRect(QRectF(0, -h * 0.32, nut, h * 0.64))
-        p.setPen(_pen("#8a7424", 0.6))
-        x = 1.5
-        while x < nut - 1:
-            p.drawLine(QPointF(x, -h * 0.32), QPointF(x + 1.6, h * 0.32))
-            x += 2.4
+        _thread(p, L * 0.02, L * 0.08, h * 0.62, METAL)
+        _insert(p, 0, L * 0.03, h * 0.5)
+        _knurl(p, L * 0.1, L * 0.12, h * 0.95, METAL)
+        x = L * 0.22
     else:
-        p.setPen(_pen("#6e6e6e"))
-        p.setBrush(QColor("#bdbdbd"))
-        _rr(p, 0, -h / 2, nut, h, 1.5)
-        _ribs(p, 1, nut - 1, -h / 2 + 1.5, h / 2 - 1.5, 2.2, "#8f8f8f")
-    p.setPen(_pen("#111111"))
-    p.setBrush(QColor("#2e2e2e"))
-    _poly(p, [(nut, -h * 0.4), (L * 0.72, -h * 0.4), (L, -h * 0.26),
-              (L, h * 0.26), (L * 0.72, h * 0.4), (nut, h * 0.4)])
-    return QColor("#ffffff"), nut + 1, L * 0.86, h * 0.62
+        _knurl(p, 0, L * 0.17, h * 0.97, METAL)
+        _insert(p, 0, L * 0.015, h * 0.42)
+        x = L * 0.17
+    _hex(p, x, L * 0.06, h * 0.8, METAL)
+    _knurl(p, x + L * 0.06, L * 0.1, h, PLASTIC)
+    b0 = x + L * 0.16
+    _body(p, b0, L * 0.84, h * 0.92, h * 0.78, PLASTIC)
+    _badge(p, b0 + 1.2, L * 0.72, h * 0.5)
+    _cable_gland_tail(p, L * 0.84, L, h * 0.95)
+    return QColor("#d8d8d8"), b0 + 2, L * 0.71, h * 0.4
+
+
+def _ip67(p, spec, L, h, role):
+    """RJ45 / USB IP67: anillo de acople plástico grande; base de panel
+    con rosca plástica, tuerca y O-ring."""
+    if role == DEVICE:
+        _band(p, 0, L * 0.45, h * 0.86, PLASTIC, 0.8)
+        _insert(p, 0, L * 0.04, h * 0.5)
+        _thread(p, L * 0.45, L * 0.2, h * 0.9, QColor("#3a3a3a"))
+        _hex(p, L * 0.65, L * 0.22, h * 1.08, PLASTIC)
+        _oring(p, L * 0.87, L * 0.13, h)
+        return QColor("#d8d8d8"), 1, L * 0.44, h * 0.45
+    cover = getattr(p, "cover", 0.0)
+    if cover > 0:
+        R = L - cover
+        _knurl(p, 0, cover + R * 0.12, h, PLASTIC)
+        _body(p, cover + R * 0.12, cover + R * 0.8, h * 0.86, h * 0.72,
+              PLASTIC)
+        _badge(p, cover + R * 0.16, cover + R * 0.7, h * 0.48)
+        _cable_gland_tail(p, cover + R * 0.8, L, h * 0.85)
+        return QColor("#d8d8d8"), cover + R * 0.17, cover + R * 0.69, \
+            h * 0.38
+    _knurl(p, 0, L * 0.3, h, PLASTIC)
+    _body(p, L * 0.3, L * 0.82, h * 0.86, h * 0.72, PLASTIC)
+    _badge(p, L * 0.33, L * 0.74, h * 0.48)
+    _cable_gland_tail(p, L * 0.82, L, h * 0.85)
+    return QColor("#d8d8d8"), L * 0.34, L * 0.73, h * 0.38
 
 
 def _cee(p, spec, L, h, role):
@@ -409,37 +644,30 @@ def _cee(p, spec, L, h, role):
 
 
 def _han(p, spec, L, h, role):
-    """Harting Han: capucha metálica con prensaestopas (cable) o base de
-    montaje con palanca de bloqueo (equipo)."""
-    metal = QColor("#a9adb1")
-    p.setPen(_pen("#6d7176"))
+    """Harting Han: capucha de metal fundido con su prensaestopas (cable)
+    o base de montaje con palanca de bloqueo (equipo)."""
+    metal = QColor("#c9c8c2")
     if role == DEVICE:
-        p.setBrush(metal.darker(108))
-        p.drawRect(QRectF(L - 4, -h * 0.66, 4, h * 1.32))   # brida de panel
-        p.setBrush(metal)
-        _rr(p, 0, -h / 2, L - 4, h, 1.5)
-        # palanca de bloqueo, por encima, con su pivote
-        p.setBrush(QColor("#d4d7da"))
+        _hex(p, L - 4, 4, h * 1.32, metal.darker(108))   # brida de panel
+        _band(p, 0, L - 4, h, metal, 1.5)
+        p.setPen(metal.darker(150))
+        p.setBrush(METAL)
         _poly(p, [(1, -h / 2 - 1), (L - 6, -h / 2 - 4.5), (L - 6, -h / 2 - 2),
                   (1, -h / 2 + 1)])
         p.setBrush(QColor("#5f6368"))
         p.drawEllipse(QPointF(L - 7, -h / 2 - 2.6), 1.8, 1.8)
-        return QColor("#212121"), 1, L - 5, h * 0.5
-    body = L * 0.66
-    p.setBrush(metal.darker(106))
-    p.drawRect(QRectF(0, -h / 2, 3.5, h))                  # borde de encaje
+        return QColor("#3a3a36"), 1, L - 5, h * 0.5
+    body = L * 0.64
+    _band(p, 0, 3.5, h, metal.darker(106), 0.6)          # borde de encaje
+    p.setPen(metal.darker(150))
     p.setBrush(metal)
     _poly(p, [(3.5, -h / 2), (body - 4, -h / 2), (body, -h * 0.3),
               (body, h * 0.3), (body - 4, h / 2), (3.5, h / 2)])
-    p.setBrush(QColor("#5f6368"))                          # pernos de cierre
-    for s in (-1, 1):
-        p.drawEllipse(QPointF(6.5, s * (h / 2 - 2.5)), 1.5, 1.5)
-    # prensaestopas trasero
-    p.setPen(_pen("#1e1e1e"))
-    p.setBrush(QColor("#3a3a3a"))
-    p.drawRect(QRectF(body, -h * 0.24, 4, h * 0.48))
-    _boot(p, body + 4, L, h * 0.44, h * 0.28, "#2e2e2e")
-    return QColor("#212121"), 4.5, body - 2, h * 0.55
+    p.setBrush(QColor("#6b6f73"))                          # pernos de cierre
+    for sg in (-1, 1):
+        p.drawEllipse(QPointF(6.5, sg * (h / 2 - 2.5)), 1.5, 1.5)
+    _cable_gland_tail(p, body, L, h * 0.55)
+    return QColor("#3a3a36"), 4.5, body - 2, h * 0.5
 
 
 def _xlr(p, spec, L, h, role, power=False):
@@ -648,7 +876,7 @@ def _powercon(p, spec, L, h, role):
     return _xlr(p, spec, L, h, role, power=True)
 
 
-_DRAW = {"deutsch": _deutsch, "hd": _hd, "m12": _circular, "cee": _cee,
+_DRAW = {"ip67": _ip67, "deutsch": _deutsch, "hd": _hd, "m12": _circular, "cee": _cee,
          "han": _han, "xlr": _xlr, "powercon": _powercon, "dsub": _dsub,
          "housing": _housing, "mstb": _mstb, "superseal": _superseal,
          "weatherpack": _weatherpack, "powerpole": _powerpole,
@@ -663,7 +891,7 @@ def _angle(d: tuple[float, float]) -> float:
 def draw_side(p: QPainter, front: QPointF, d: tuple[float, float],
               spec: FaceSpec | None, pn: str, placeholder: bool = False,
               text: str | None = None, length: float | None = None,
-              role: str = CABLE) -> float:
+              role: str = CABLE, cover: float = 0.0) -> float:
     """Dibuja el conector con el frente en ``front`` y la parte de atrás
     hacia ``d`` (vector unitario). ``role``: ``cable`` o ``device`` (el del
     equipo, con su brida contra la pared). Devuelve su largo."""
@@ -678,11 +906,46 @@ def draw_side(p: QPainter, front: QPointF, d: tuple[float, float],
         label = "?" if text is None else text
     else:
         fn = _DRAW.get(family(spec, pn), _generic)
-        fg, a, b, hh = fn(_Shaded(p, h), spec, L, h, role)
+        fg, a, b, hh = fn(_Shaded(p, h, cover), spec, L, h, role)
         label = short_label(spec, pn) if text is None else text
     _fit_text(p, a, b, hh, label, fg, placeholder, _angle(d))
     p.restore()
     return L
+
+
+def engage(spec: FaceSpec | None, pn: str, ld: float) -> float:
+    """Cuánto del frente del conector del equipo queda tapado por la
+    tuerca de acople del de cable una vez enroscados (camisa y rosca)."""
+    if spec is None:
+        return 0.0
+    fam = family(spec, pn)
+    if fam == "m12":
+        return ld * HEX_AT
+    if fam == "ip67":
+        return ld * 0.65
+    return 0.0
+
+
+def draw_mated(p: QPainter, front: QPointF, d: tuple[float, float],
+               dev_spec, dev_pn: str, cab_spec, cab_pn: str,
+               ld: float, lc: float, dev_ph: bool = False,
+               cab_ph: bool = False, used: bool = True) -> None:
+    """Conector del equipo (frente en ``front``, la pared hacia -d) y, si
+    ``used``, el del cable enchufado. En los roscados la tuerca de acople
+    del cable avanza sobre la rosca del equipo y la tapa, como cuando están
+    enroscados; la parte de atrás del cable queda en el mismo lugar."""
+    vx, vy = d
+    draw_side(p, front, (-vx, -vy), dev_spec, dev_pn, dev_ph, length=ld,
+              role=DEVICE)
+    if not used:
+        return
+    ov = 0.0 if (dev_ph or cab_ph or not cab_pn) else \
+        engage(dev_spec, dev_pn, ld)
+    if ov > 0 and family(cab_spec, cab_pn) not in ("m12", "ip67"):
+        ov = 0.0
+    start = QPointF(front.x() - vx * ov, front.y() - vy * ov)
+    draw_side(p, start, (vx, vy), cab_spec, cab_pn, cab_ph,
+              length=lc + ov, cover=ov)
 
 
 def _font(px: float, bold: bool = False) -> QFont:
@@ -763,11 +1026,9 @@ def mated_pixmap(dev_spec: FaceSpec | None, dev_pn: str,
     if cab_pn:
         draw_cable_stub(p, 6 + ld + lc - 1, 6 + ld + lc + tail, 6,
                         "#6b6b6b")
-    draw_side(p, QPointF(6 + ld, 0), (-1.0, 0.0), dev_spec, dev_pn,
-              dev_placeholder, role=DEVICE)
-    if cab_pn:
-        draw_side(p, QPointF(6 + ld, 0), (1.0, 0.0), cab_spec, cab_pn,
-                  cab_placeholder)
+    draw_mated(p, QPointF(6 + ld, 0), (1.0, 0.0), dev_spec, dev_pn,
+               cab_spec, cab_pn, ld, lc, dev_placeholder, cab_placeholder,
+               used=bool(cab_pn))
     p.end()
     return pm
 
@@ -802,25 +1063,31 @@ def draw_gland_side(p: QPainter, base: QPointF, d: tuple[float, float],
     p.translate(base)
     p.rotate(_angle(d))
     p = _Shaded(p, h)
-    nut = QColor("#d6d6d6") if family == "NPT" else QColor("#e4e4e0")
-    p.setPen(QPen(QColor("#9a9a96"), 0.9))
-    p.setBrush(nut)
-    nl = L * 0.35
-    p.drawRect(QRectF(0, -h / 2, nl, h))
-    p.setBrush(QColor("#f1f1ec"))
-    dh = h * 0.85
+    # poliamida gris claro (o latón niquelado en las NPT): cuerpo
+    # hexagonal contra la pared, tuerca de cierre abovedada y sello
+    body = METAL if family == "NPT" else QColor("#d3d4d0")
+    nl = L * 0.34
+    _hex(p, 0, nl, h, body)
+    dh = h * 0.9
+    p.setPen(_mix(body, QColor("#000000"), 0.45))
+    p.setBrush(body)
     dome = QPainterPath()
-    dome.moveTo(nl - 1, -dh / 2)
-    dome.lineTo(L * 0.65, -dh / 2 * 0.95)
-    dome.quadTo(L, -dh / 2 * 0.85, L, -dh / 2 * 0.5)
-    dome.lineTo(L, dh / 2 * 0.5)
-    dome.quadTo(L, dh / 2 * 0.85, L * 0.65, dh / 2 * 0.95)
-    dome.lineTo(nl - 1, dh / 2)
+    dome.moveTo(nl - 0.3, -dh / 2)
+    dome.lineTo(L * 0.62, -dh / 2)
+    dome.quadTo(L * 0.92, -dh / 2, L * 0.92, -dh * 0.22)
+    dome.lineTo(L * 0.92, dh * 0.22)
+    dome.quadTo(L * 0.92, dh / 2, L * 0.62, dh / 2)
+    dome.lineTo(nl - 0.3, dh / 2)
     dome.closeSubpath()
     p.drawPath(dome)
-    p.setPen(QPen(QColor("#c4c4be"), 0.7))
-    p.drawLine(QPointF(L * 0.52, -dh / 2 * 0.95), QPointF(L * 0.52,
-                                                          dh / 2 * 0.95))
+    # caras de la tuerca de cierre
+    raw = p._p if isinstance(p, _Shaded) else p
+    edge = _mix(body, QColor("#000000"), 0.25)
+    edge.setAlpha(110)
+    raw.setPen(QPen(edge, 0.3))
+    for y in (-dh / 4, dh / 4):
+        raw.drawLine(QPointF(nl + 0.4, y), QPointF(L * 0.7, y))
+    _band(p, L * 0.9, L * 0.1, h * 0.46, QColor("#2a2a2a"), 0.6)  # sello
     if text:
         ang = _angle(d)
         vertical = abs(math.sin(math.radians(ang))) > 0.5

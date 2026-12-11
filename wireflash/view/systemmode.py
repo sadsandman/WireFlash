@@ -60,6 +60,7 @@ from ..model.library import BUILTIN_PANEL_DEVICES, find_enclosure
 from ..model.install import panel_preset, panel_presets
 from .connface import face_of
 from .connside import (CABLE, DEVICE, PLACEHOLDER_LEN, draw_gland_side,
+                       draw_mated,
                        draw_side, gland_dims, gland_pixmap, mated_pixmap,
                        side_length, side_pixmap)
 from ..model.system import (
@@ -532,13 +533,12 @@ class BlockItem(QGraphicsItem):
         pn = port.part_number
         ld = _conn_len(pn, DEVICE)
         front = QPointF(pos.x() + vx * ld, pos.y() + vy * ld)
-        draw_side(p, front, (-vx, -vy), self._spec(pn), pn,
-                  is_placeholder(pn) or not pn, length=ld, role=DEVICE)
-        if used:
-            # el del cable, enchufado de frente; el cable sale por detrás
-            cpn = _cable_pn(port)
-            draw_side(p, front, (vx, vy), self._spec(cpn), cpn,
-                      is_placeholder(cpn) or not cpn, length=_conn_len(cpn))
+        # el del cable, enchufado de frente (enroscado si es roscado); el
+        # cable sale por detrás
+        cpn = _cable_pn(port)
+        draw_mated(p, front, (vx, vy), self._spec(pn), pn, self._spec(cpn),
+                   cpn, ld, _conn_len(cpn), is_placeholder(pn) or not pn,
+                   is_placeholder(cpn) or not cpn, used=used)
 
     def _paint_port_labels(self, p, ink: QColor) -> None:
         """Nombre de cada puerto por dentro del bloque, junto a su salida;
