@@ -204,7 +204,7 @@ class InstallModeWidget(QWidget):
         split.addWidget(self.view)
         split.addWidget(self._build_props())
         split.setStretchFactor(1, 1)
-        split.setSizes([300, 940, 270])
+        split.setSizes([300, 900, 300])
         root.addWidget(split, 1)
 
         self._connect_scene()
@@ -489,7 +489,7 @@ class InstallModeWidget(QWidget):
         self.scene.select_object(oid)
 
     def _build_props(self) -> QWidget:
-        self.props = QStackedWidget()
+        self.props = _PageStack()
 
         # --- plancha -------------------------------------------------------
         pg = QWidget()
@@ -748,7 +748,11 @@ class InstallModeWidget(QWidget):
         sc.setWidgetResizable(True)
         sc.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         sc.setWidget(self.props)
-        sc.setMinimumWidth(260)
+        sc.setMinimumWidth(280)
+        self.props.currentChanged.connect(
+            lambda _i: sc.setMinimumWidth(max(
+                280, self.props.minimumSizeHint().width()
+                + sc.verticalScrollBar().sizeHint().width() + 4)))
         return sc
 
     @staticmethod
@@ -1393,6 +1397,10 @@ class InstallModeWidget(QWidget):
             return
         self.p_name.setText(p.name)
         self.p_encl.blockSignals(True)
+        # los gabinetes de librerías nuevas también tienen que estar
+        self.p_encl.blockSignals(True)
+        self.p_encl.clear()
+        self._fill_enclosures(self.p_encl)
         self.p_encl.setCurrentIndex(max(0, self.p_encl.findData(p.enclosure)))
         self.p_encl.blockSignals(False)
         self.p_w.setValue(p.width)
@@ -2033,6 +2041,20 @@ class InstallModeWidget(QWidget):
         self._undo.setdefault(self._key(), []).append(self.panel.to_dict())
         self._restore(stack.pop())
         return True
+
+
+class _PageStack(QStackedWidget):
+    """Páginas de propiedades: el ancho lo pide la página visible, no la
+    más ancha de todas (si no, el panel recorta los campos)."""
+
+    def sizeHint(self):
+        w = self.currentWidget()
+        return w.sizeHint() if w is not None else super().sizeHint()
+
+    def minimumSizeHint(self):
+        w = self.currentWidget()
+        return (w.minimumSizeHint() if w is not None
+                else super().minimumSizeHint())
 
 
 def _ref_prefix_text(ref: str) -> str:

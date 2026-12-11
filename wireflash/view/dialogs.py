@@ -807,6 +807,7 @@ class TextNoteDialog(QDialog):
 
 def _wrap(layout):
     w = QWidget()
+    layout.setContentsMargins(0, 0, 0, 0)
     w.setLayout(layout)
     return w
 
@@ -1122,6 +1123,7 @@ class ComponentEditorDialog(QDialog):
         glay.addWidget(self.elec_box)
         hint = QLabel(self.tr("Valid colors: BK RD BU GN YE WH OR VT GY BN PK"))
         hint.setStyleSheet("color:#90a4ae;")
+        self.colors_hint = hint             # solo aplica a cables
         glay.addWidget(hint)
         glay.addStretch(1)
         self.tabs.addTab(general, self.tr("General"))
@@ -1164,6 +1166,8 @@ class ComponentEditorDialog(QDialog):
         self.gauge.setVisible(is_cable); self.gauge_label.setVisible(is_cable)
         self.conductors.setVisible(is_cable)
         self.cond_label.setVisible(is_cable)
+        if hasattr(self, "colors_hint"):
+            self.colors_hint.setVisible(is_cable)
         self.orient.setVisible(is_term); self.orient_label.setVisible(is_term)
         self.elec_box.setVisible(is_term)
         self.tabs.setTabVisible(self.fp_tab, is_conn)

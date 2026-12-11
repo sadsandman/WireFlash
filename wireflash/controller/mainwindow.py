@@ -95,7 +95,8 @@ from ..model import (
     AWG_SIZES, ASSEMBLY_EXT, Cable, Connector, Endpoint, Harness, Note, Project,
     PROJECT_EXT, Splice, TextNote, Wire)
 from ..model.harness import WIRE_COLOR_CODES
-from ..model.configs import display_name
+from ..model.configs import all_items, display_name
+from ..model.system import is_placeholder
 from ..view.scene import HarnessScene
 from ..view.canvas import HarnessView
 
@@ -1393,6 +1394,12 @@ class MainWindow(QMainWindow):
         if app is not None:
             app.setStyleSheet(spec["qss"])
         self.scene.set_theme(spec["canvas_bg"], spec["grid"])
+        # alrededor del gabinete: gris neutro que contraste con la caja
+        # (clara) en temas claros y oscuros
+        bg = QColor(spec["canvas_bg"])
+        around = bg.darker(125) if bg.lightness() > 128 else QColor("#3c4046")
+        if hasattr(self, "install_widget"):
+            self.install_widget.view.setBackgroundBrush(around)
         theme.save_theme(name)
 
     # ----- marco de hoja (plantilla en el lienzo) --------------------
@@ -1947,7 +1954,9 @@ class MainWindow(QMainWindow):
             # resincroniza la cantidad y numeración de pines (preserva ids ⇒ no
             # rompe conexiones cuyo índice siga existiendo). Las conexiones que
             # queden huérfanas se limpian con Harness.prune_orphan_wires.
-            inst.resync_pins(list(part.pins))
+            # El auxiliar no: tiene tantos pines como conductores le llegan.
+            if not is_placeholder(inst.part_number):
+                inst.resync_pins(list(part.pins))
         elif part.kind == "cable":
             inst.cable_type = part.cable_type
             inst.gauge = part.gauge
@@ -2038,8 +2047,8 @@ class MainWindow(QMainWindow):
         proyecto a otra PC: migra imagenes a relativas y refresca catalogo."""
         updated = 0
         missing: set[str] = set()
-        pools = [("connector", lambda h: h.connectors),
-                 ("cable", lambda h: h.cables)]
+        pools = [("connector", lambda h: all_items(h, "connectors")),
+                 ("cable", lambda h: all_items(h, "cables"))]
         for h in self.project.assemblies:
             for kind, getter in pools:
                 for inst in getter(h):

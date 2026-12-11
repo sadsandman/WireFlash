@@ -101,7 +101,7 @@
     <message>
         <location filename="../wireflash/view/dialogs.py" line="906"/>
         <source>Part number*</source>
-        <translation>Part number*</translation>
+        <translation>Número de parte*</translation>
     </message>
     <message>
         <location filename="../wireflash/view/dialogs.py" line="909"/>

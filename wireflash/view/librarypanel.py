@@ -294,7 +294,10 @@ class _Grid(QListWidget):
         self.setMovement(QListWidget.Static)
         self.setWrapping(True)
         self.setUniformItemSizes(True)
-        self.setWordWrap(True)
+        # una línea por dato (PN, pines): un PN largo se recorta al medio
+        # en vez de partirse en el guion y esconder la cantidad de pines
+        self.setWordWrap(False)
+        self.setTextElideMode(Qt.ElideMiddle)
         self.setSpacing(4)
         self.setSelectionMode(QAbstractItemView.SingleSelection)
         self.setDragEnabled(True)
