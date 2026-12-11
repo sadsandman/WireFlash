@@ -1203,7 +1203,10 @@ class MainWindow(QMainWindow):
             a.setShortcutContext(Qt.WidgetWithChildrenShortcut)
             a.triggered.connect(slot)
             e.addAction(a)
-            self.view.addAction(a)
+            # cada lienzo (diagrama, sistema, instalación) los recibe
+            for v in (self.view, self.system_widget.view,
+                      self.install_widget.view):
+                v.addAction(a)
         e.addSeparator()
         self._act(e, self.tr("Delete selection"), QKeySequence.Delete,
                   self.delete_selection)
