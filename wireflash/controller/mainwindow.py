@@ -2228,6 +2228,7 @@ class MainWindow(QMainWindow):
         while self.props_layout.count():
             w = self.props_layout.takeAt(0).widget()
             if w:
+                w.hide()            # si no, se ve hasta que Qt lo borra
                 w.deleteLater()
 
     def _form(self):

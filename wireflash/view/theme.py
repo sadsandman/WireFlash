@@ -92,6 +92,60 @@ QMenuBar {{ background:{p['panel']}; }} QMenuBar::item:selected {{ background:{p
 QMenu {{ background:{p['menu_bg']}; color:{p['fg']}; }}
 QMenu::item:selected {{ background:{p['sel']}; color:{p['sel_fg']}; }}
 QStatusBar {{ background:{p['panel']}; color:{p['muted']}; }}
+
+/* --- más amable: botones de herramienta redondeados, el modo y la
+   herramienta activa con el acento, foco visible, barras finas --- */
+QToolButton {{ border:1px solid transparent; border-radius:6px;
+    padding:3px 7px; }}
+QToolButton:hover {{ background:{p['button_hover']}; }}
+QToolButton:pressed {{ background:{p['sel']}; }}
+QToolButton:checked {{ background:{p['accent_soft']};
+    border:1px solid {p['accent']}; }}
+QToolButton#primary_action {{ border:1px solid {p['accent']};
+    color:{p['accent']}; font-weight:bold; }}
+QToolButton#primary_action:hover {{ background:{p['accent_soft']}; }}
+QPushButton {{ padding:5px 12px; border-radius:5px; }}
+QPushButton:hover {{ border:1px solid {p['accent']}; }}
+QPushButton:checked {{ background:{p['accent_soft']};
+    border:1px solid {p['accent']}; }}
+QPushButton:disabled {{ color:{p['muted']}; }}
+QLineEdit, QComboBox, QDoubleSpinBox, QSpinBox {{ border-radius:5px;
+    padding:3px 5px; }}
+QLineEdit:focus, QComboBox:focus, QDoubleSpinBox:focus, QSpinBox:focus,
+QPlainTextEdit:focus, QTextEdit:focus {{ border:1px solid {p['accent']}; }}
+QPlainTextEdit, QTextEdit {{ background:{p['field']}; color:{p['fg']};
+    border:1px solid {p['border2']}; border-radius:5px; }}
+QTabBar::tab {{ border-top-left-radius:5px; border-top-right-radius:5px;
+    margin-right:2px; border-bottom:2px solid transparent; }}
+QTabBar::tab:selected {{ border-bottom:2px solid {p['accent']}; }}
+QTabBar::tab:hover:!selected {{ color:{p['fg']}; }}
+QTreeView::item, QListView::item {{ padding:2px 3px; }}
+QTreeView::item:selected, QListView::item:selected,
+QTableView::item:selected {{ background:{p['accent_soft']}; color:{p['fg']}; }}
+QTreeView::item:hover, QListView::item:hover {{ background:{p['button']}; }}
+QDockWidget::title {{ padding:6px 8px; }}
+QGroupBox {{ border:1px solid {p['border2']}; border-radius:6px;
+    margin-top:14px; padding-top:6px; }}
+QGroupBox::title {{ subcontrol-origin:margin; left:10px; padding:0 4px;
+    color:{p['muted']}; }}
+QMenu {{ padding:4px; border:1px solid {p['border2']}; }}
+QMenu::item {{ padding:5px 22px 5px 18px; border-radius:4px; }}
+QToolTip {{ background:{p['menu_bg']}; color:{p['fg']};
+    border:1px solid {p['accent']}; padding:5px 7px; border-radius:4px; }}
+QScrollBar:vertical {{ background:transparent; width:11px; margin:2px; }}
+QScrollBar:horizontal {{ background:transparent; height:11px; margin:2px; }}
+QScrollBar::handle:vertical {{ background:{p['border2']}; border-radius:4px;
+    min-height:28px; }}
+QScrollBar::handle:horizontal {{ background:{p['border2']}; border-radius:4px;
+    min-width:28px; }}
+QScrollBar::handle:hover {{ background:{p['accent']}; }}
+QScrollBar::add-line, QScrollBar::sub-line {{ width:0; height:0; }}
+QScrollBar::add-page, QScrollBar::sub-page {{ background:transparent; }}
+QSplitter::handle {{ background:{p['border']}; }}
+QSlider::groove:horizontal {{ height:4px; background:{p['border2']};
+    border-radius:2px; }}
+QSlider::handle:horizontal {{ background:{p['accent']}; width:14px;
+    margin:-6px 0; border-radius:7px; }}
 """
 
 
@@ -101,32 +155,32 @@ _PALETTES = {
         bg="#11181f", fg="#e0e6eb", panel="#1b2630", muted="#90a4ae",
         field="#0f1419", field_alt="#141b22", border="#1f2a33", border2="#2a3947",
         sel="#26343f", sel_fg="#ffffff", button="#26343f", button_hover="#314350",
-        tab_sel="#26343f", tab_sel_fg="#ffffff", menu_bg="#1b2630"),
+        tab_sel="#26343f", tab_sel_fg="#ffffff", menu_bg="#1b2630", accent="#4fc3f7", accent_soft="#1c3a4a"),
     "light": dict(
         bg="#eef1f4", fg="#1b2730", panel="#dde3e9", muted="#5b6b78",
         field="#ffffff", field_alt="#f4f6f8", border="#cdd5dd", border2="#b9c2cb",
         sel="#cfe3f5", sel_fg="#11181f", button="#e3e8ed", button_hover="#d3dae1",
-        tab_sel="#ffffff", tab_sel_fg="#11181f", menu_bg="#ffffff"),
+        tab_sel="#ffffff", tab_sel_fg="#11181f", menu_bg="#ffffff", accent="#1976d2", accent_soft="#d6e8fa"),
     "nord": dict(
         bg="#2e3440", fg="#d8dee9", panel="#3b4252", muted="#81a1c1",
         field="#292e39", field_alt="#323847", border="#434c5e", border2="#4c566a",
         sel="#434c5e", sel_fg="#eceff4", button="#434c5e", button_hover="#4c566a",
-        tab_sel="#5e81ac", tab_sel_fg="#eceff4", menu_bg="#3b4252"),
+        tab_sel="#5e81ac", tab_sel_fg="#eceff4", menu_bg="#3b4252", accent="#88c0d0", accent_soft="#3e5566"),
     "solarized": dict(
         bg="#002b36", fg="#93a1a1", panel="#073642", muted="#586e75",
         field="#00212b", field_alt="#042f3a", border="#0a3b46", border2="#134f5c",
         sel="#094d5a", sel_fg="#fdf6e3", button="#073642", button_hover="#0d4150",
-        tab_sel="#268bd2", tab_sel_fg="#fdf6e3", menu_bg="#073642"),
+        tab_sel="#268bd2", tab_sel_fg="#fdf6e3", menu_bg="#073642", accent="#2aa198", accent_soft="#0b4a52"),
     "sepia": dict(
         bg="#efe6d4", fg="#4b3f2e", panel="#e2d5bd", muted="#8a7a5c",
         field="#fbf5e9", field_alt="#f3ead7", border="#d8c8a8", border2="#c8b58f",
         sel="#dcc89a", sel_fg="#3a3020", button="#e7dabf", button_hover="#dccaa6",
-        tab_sel="#fbf5e9", tab_sel_fg="#3a3020", menu_bg="#fbf5e9"),
+        tab_sel="#fbf5e9", tab_sel_fg="#3a3020", menu_bg="#fbf5e9", accent="#a0703a", accent_soft="#e6cfa6"),
     "contrast": dict(
         bg="#000000", fg="#ffffff", panel="#111111", muted="#d0d000",
         field="#000000", field_alt="#0d0d0d", border="#555555", border2="#888888",
         sel="#ffcc00", sel_fg="#000000", button="#1a1a1a", button_hover="#333333",
-        tab_sel="#ffcc00", tab_sel_fg="#000000", menu_bg="#0a0a0a"),
+        tab_sel="#ffcc00", tab_sel_fg="#000000", menu_bg="#0a0a0a", accent="#ffcc00", accent_soft="#3a3000"),
 }
 
 _CANVAS = {

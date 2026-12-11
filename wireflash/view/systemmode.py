@@ -1182,6 +1182,10 @@ class SystemModeWidget(QWidget):
                     "enclosure and an assembly for each cable, updating the "
                     "ones that changed here (it also runs when you leave "
                     "this mode)"), icon=icons.generate_icon())
+        # paso principal del modo: resaltado con el acento del tema
+        w = tb.widgetForAction(self.act_generate)
+        if w is not None:
+            w.setObjectName("primary_action")
         self.act_drc = self._act(
             tb, self.tr("DRC"), self.drc_requested.emit,
             self.tr("Design Rules Checker: auxiliary connectors not "
