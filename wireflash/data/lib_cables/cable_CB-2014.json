@@ -1,0 +1,22 @@
+{
+  "part_number": "LAPP 0034304",
+  "manufacturer": "LAPP",
+  "description": "UNITRONIC LiYCY 4x0,14 mm², malla de cobre, DIN 47100",
+  "gauge": "26",
+  "cable_type": "4x0,14 mm² LiYCY",
+  "conductor_colors": [
+    "WH",
+    "BN",
+    "GN",
+    "YE"
+  ],
+  "kind": "cable",
+  "category": "Cables",
+  "sku": "CB-2014",
+  "shield": "braid",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "verificado (distribuidor)",
+    "Norma de colores": "DIN 47100"
+  }
+}

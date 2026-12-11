@@ -1,0 +1,23 @@
+{
+  "part_number": "LAPP 0035800",
+  "manufacturer": "LAPP",
+  "description": "UNITRONIC LiYCY (TP) 2x2x0,25 mm², pares trenzados, malla de cobre, DIN 47100",
+  "gauge": "24",
+  "cable_type": "2x2x0,25 mm² LiYCY (TP)",
+  "conductor_colors": [
+    "WH",
+    "BN",
+    "GN",
+    "YE"
+  ],
+  "kind": "cable",
+  "category": "Cables",
+  "sku": "CB-2013",
+  "shield": "braid",
+  "twist": 2,
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "verificado (distribuidor)",
+    "Norma de colores": "DIN 47100"
+  }
+}

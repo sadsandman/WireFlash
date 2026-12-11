@@ -1,7 +1,7 @@
 {
   "part_number": "Belden 9841",
   "manufacturer": "Belden",
-  "description": "Par trenzado AWG24 (RS-485)",
+  "description": "RS-485 1 par trenzado AWG24 120 Ω, lámina + malla",
   "gauge": "24",
   "conductor_colors": [
     "BU",
@@ -9,5 +9,7 @@
   ],
   "kind": "cable",
   "category": "Cables",
-  "sku": "CB-2004"
+  "sku": "CB-2004",
+  "shield": "foil+braid",
+  "twist": 2
 }

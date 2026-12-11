@@ -312,6 +312,8 @@ class BuildSheet:
     gauge: str = ""
     length_mm: float = 0.0
     rows: list[BuildRow] = field(default_factory=list)
+    shield: str = ""         # pantalla del cable ("", "foil", "braid"…)
+    twist: int = 0           # conductores por grupo trenzado
 
 
 def _end_info(h: Harness, ep) -> BuildEnd:
@@ -348,7 +350,8 @@ def build_sheets(h: Harness) -> list[BuildSheet]:
         if connected:
             sheets.append(BuildSheet(
                 kind="cable", ref=cab.ref, cable_type=cab.cable_type,
-                gauge=cab.gauge, length_mm=cab.length_mm, rows=rows))
+                gauge=cab.gauge, length_mm=cab.length_mm, rows=rows,
+                shield=cab.shield, twist=cab.twist))
 
     loose: list[BuildRow] = []
     for w in h.wires:

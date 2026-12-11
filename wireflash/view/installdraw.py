@@ -405,6 +405,36 @@ def paint_socket(p: QPainter, c: QPointF, name: str, used: bool,
     p.restore()
 
 
+def paint_shield_cut(p: QPainter, end, prev, kind: str) -> None:
+    """Pantalla que asoma en el corte de la chaqueta: malla tejida de cobre
+    estañado y/o lámina de aluminio, antes de que se abran los hilos."""
+    vx, vy = end[0] - prev[0], end[1] - prev[1]
+    n = math.hypot(vx, vy) or 1.0
+    p.save()
+    p.translate(QPointF(*end))
+    p.rotate(math.degrees(math.atan2(vy / n, vx / n)))
+    hw, L = CABLE_W * 0.42, 3.6
+    r = QRectF(0, -hw, L, 2 * hw)
+    p.setPen(QPen(QColor("#7d8288"), 0.25))
+    p.setBrush(QColor("#c9ccd0") if "braid" in kind else QColor("#dfe3e6"))
+    p.drawRect(r)
+    if "braid" in kind:
+        # tejido: diagonales cruzadas
+        p.setPen(QPen(QColor("#8a8f95"), 0.22))
+        p.setClipRect(r)
+        k = -2 * hw
+        while k < L + 2 * hw:
+            p.drawLine(QPointF(k, -hw), QPointF(k + 2 * hw, hw))
+            p.drawLine(QPointF(k + 2 * hw, -hw), QPointF(k, hw))
+            k += 0.9
+        p.setClipping(False)
+    if "foil" in kind:
+        # borde de la lámina sobre el corte
+        p.setPen(QPen(QColor("#f2f4f5"), 0.5))
+        p.drawLine(QPointF(0.4, -hw), QPointF(0.4, hw))
+    p.restore()
+
+
 def paint_plug(p: QPainter, end, prev, boot: QColor) -> None:
     """Plug RJ45 enchufado en la toma: cuerpo transparente con los
     contactos y la bota del color del cable, alineado con el último tramo."""
@@ -788,6 +818,12 @@ def paint_cable(p: QPainter, panel: Panel, c: PanelCable, *,
     for side in c.plugs:
         end, prev = (pts[0], pts[1]) if side == "A" else (pts[-1], pts[-2])
         paint_plug(p, end, prev, QColor("#455a64"))
+    if c.shield:
+        for side in ("A", "B"):
+            if c.plugged(side) or panel.end_outside(c, side):
+                continue
+            end, prev = (pts[0], pts[1]) if side == "A" else (pts[-1], pts[-2])
+            paint_shield_cut(p, end, prev, c.shield)
     if labels and state == STATE_CURRENT:
         at = label_anchor(pts)
         if at is not None:

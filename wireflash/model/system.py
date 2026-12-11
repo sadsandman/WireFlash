@@ -580,7 +580,8 @@ def sync_assembly(design: SystemDesign, ln: SystemLink, h: Harness,
         new = _new_cable(ln, find_cable)
         for attr in ("ref", "part_number", "cable_type", "gauge",
                      "conductor_colors", "length_mm", "library", "sku",
-                     "manufacturer", "description", "image"):
+                     "manufacturer", "description", "image", "shield",
+                     "twist"):
             setattr(cab, attr, getattr(new, attr))
         cab.origin_sig = sig
         h.prune_orphan_wires()

@@ -1922,6 +1922,7 @@ class InstallModeWidget(QWidget):
             return
         n = sync_cable_ends(self.panel, h, cab, c)
         c.conductor_colors = list(cab.conductor_colors)
+        c.shield, c.twist = cab.shield, cab.twist
         self.scene.refresh_object(c)
         self._show_props(c)
         self._on_scene_changed()

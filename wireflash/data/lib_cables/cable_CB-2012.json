@@ -1,0 +1,22 @@
+{
+  "part_number": "Belden 9501",
+  "manufacturer": "Belden",
+  "description": "1 par trenzado AWG24, lámina total con drenaje AWG24, chaqueta PVC",
+  "gauge": "24",
+  "cable_type": "1x2xAWG24 TP lámina",
+  "conductor_colors": [
+    "BK",
+    "RD",
+    "SH"
+  ],
+  "kind": "cable",
+  "category": "Cables",
+  "sku": "CB-2012",
+  "shield": "foil",
+  "twist": 2,
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "verificado (fabricante)",
+    "Pantalla": "lámina 100 %; SH = drenaje AWG24"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "part_number": "LAPP 1135304",
+  "manufacturer": "LAPP",
+  "description": "ÖLFLEX CLASSIC 110 CY 4G1,5 mm², control apantallado con malla, 300/500 V",
+  "gauge": "16",
+  "cable_type": "4G1,5 mm² CY",
+  "conductor_colors": [
+    "BK",
+    "BK",
+    "BK",
+    "GN/YE"
+  ],
+  "kind": "cable",
+  "category": "Cables",
+  "sku": "CB-2015",
+  "shield": "braid",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "verificado (fabricante)",
+    "Colores": "núcleos negros numerados 1–3 + GN/YE"
+  }
+}

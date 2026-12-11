@@ -139,10 +139,26 @@ WIRE_COLORS = {
     "BK": "#222222", "RD": "#e53935", "BU": "#1e88e5", "GN": "#43a047",
     "YE": "#fdd835", "WH": "#fafafa", "OR": "#fb8c00", "VT": "#8e24aa",
     "GY": "#9e9e9e", "BN": "#6d4c41", "PK": "#ec407a",
+    "SH": "#b8bcc0",        # pantalla / hilo de drenaje (cobre estañado)
 }
 
 # hilos de dos colores: base/raya (pares Ethernet T568A/B, tierra GN/YE)
-STRIPED_COLORS = ["WH/OR", "WH/GN", "WH/BU", "WH/BN", "GN/YE"]
+STRIPED_COLORS = ["WH/OR", "WH/GN", "WH/BU", "WH/BN", "GN/YE",
+                  "BU/WH", "OR/WH", "GN/WH", "BN/WH"]
+
+# pantalla del cable: lámina (foil), malla (braid) o ambas
+SHIELD_FOIL, SHIELD_BRAID, SHIELD_BOTH = "foil", "braid", "foil+braid"
+SHIELD_KINDS = ("", SHIELD_FOIL, SHIELD_BRAID, SHIELD_BOTH)
+DRAIN_CODE = "SH"            # conductor de drenaje / coleta de la malla
+
+
+def twist_groups(colors: list, twist: int) -> list[list[int]]:
+    """Índices de conductores trenzados juntos (pares si ``twist`` = 2),
+    en orden y sin contar el drenaje."""
+    if twist < 2:
+        return []
+    idx = [i for i, c in enumerate(colors) if c != DRAIN_CODE]
+    return [idx[k:k + twist] for k in range(0, len(idx) - twist + 1, twist)]
 WIRE_COLOR_CODES = list(WIRE_COLORS) + STRIPED_COLORS
 
 
@@ -180,6 +196,8 @@ class Cable:
     cable_type: str = ""                  # etiqueta legible: "4H 22AWG", "2+2AWG 120OHMS"
     gauge: str = "22"
     conductor_colors: list[str] = field(default_factory=list)
+    shield: str = ""                      # "", "foil", "braid", "foil+braid"
+    twist: int = 0                        # conductores por grupo trenzado (2 = pares)
     length_mm: float = 0.0
     x: float = 0.0
     y: float = 0.0

@@ -395,6 +395,8 @@ class CablePart:
     cable_type: str = ""                   # etiqueta legible: "4H 22AWG", "2+2AWG 120OHMS"
     gauge: str = "22"
     conductor_colors: list[str] = field(default_factory=list)
+    shield: str = ""                       # "", "foil", "braid", "foil+braid"
+    twist: int = 0                         # conductores por grupo trenzado
     od_mm: float = 0.0                     # diámetro exterior (0 = sin dato)
     image: str = ""
     params: dict = field(default_factory=dict)   # parámetros personalizados
@@ -425,6 +427,7 @@ class CablePart:
             manufacturer=self.manufacturer, description=self.description,
             cable_type=self.cable_type, gauge=self.gauge,
             conductor_colors=list(self.conductor_colors),
+            shield=self.shield, twist=self.twist,
             image=self.image, library=self.library, length_mm=length_mm, x=x, y=y,
             params=dict(self.params),
         )
@@ -439,6 +442,10 @@ class CablePart:
         }
         if self.od_mm:
             d["od_mm"] = self.od_mm
+        if self.shield:
+            d["shield"] = self.shield
+        if self.twist:
+            d["twist"] = int(self.twist)
         if self.params:
             d["params"] = dict(self.params)
         if self.field_labels:
@@ -454,6 +461,8 @@ class CablePart:
             category=d.get("category", "Cables"),
             cable_type=d.get("cable_type", ""), gauge=d.get("gauge", "22"),
             conductor_colors=list(d.get("conductor_colors", [])),
+            shield=str(d.get("shield", "") or ""),
+            twist=int(d.get("twist", 0) or 0),
             od_mm=float(d.get("od_mm", 0) or 0),
             image=d.get("image", ""),
             params=dict(d.get("params", {})),

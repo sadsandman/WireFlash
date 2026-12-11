@@ -22,7 +22,9 @@ from PySide6.QtWidgets import (
 from ..model import (
     ASSEMBLY_FIELDS, Cable, Connector, Endpoint, Note, Splice, TextNote,
     Wire)
-from .wirecolor import base_color, fill_rect, stripe_pen
+from ..model.harness import DRAIN_CODE, twist_groups
+from .wirecolor import (base_color, fill_rect, paint_shield, paint_twist,
+                        stripe_pen)
 from ..model import reports
 from ..model.library import resolve_instance_image
 from .theme import default_palettes
@@ -613,8 +615,39 @@ class CableItem(_NodeMixin, QGraphicsObject):
             p.drawRoundedRect(chip, 4, 4)
             p.setPen(_c("text"))
             p.drawText(chip, Qt.AlignCenter, code)
+        self._paint_shield_twist(p, top, w)
 
         _paint_selection(p, self, body)
+
+    def _paint_shield_twist(self, p, top: float, w: float) -> None:
+        """Marcas de esquema: cruces entre los hilos de cada par trenzado y
+        la elipse de la pantalla, unida al drenaje si lo hay."""
+        cab = self.cable
+        colors = cab.conductor_colors
+        if not colors:
+            return
+        ink = _c("outline")
+        code_w = max(_text_w(c, PRINT_MODE, 8) for c in colors) + 12
+        x0, x1 = 20.0, w - 12 - code_w
+        row = lambda i: top + i * PIN_H + PIN_H / 2
+        for g in twist_groups(colors, cab.twist):
+            for fx in (0.22, 0.78):
+                x = x0 + (x1 - x0) * fx
+                for a, b in zip(g, g[1:]):
+                    paint_twist(p, x, row(a), row(b), 9.0, ink)
+        if cab.shield:
+            cond = [i for i, c in enumerate(colors) if c != DRAIN_CODE]
+            if not cond:
+                return
+            ya, yb = row(cond[0]) - PIN_H / 2 + 2, row(cond[-1]) + PIN_H / 2 - 2
+            ex = x0 + (x1 - x0) * 0.36
+            rect = QRectF(ex - 7, ya, 14, yb - ya)
+            paint_shield(p, rect, cab.shield, ink)
+            drains = [i for i, c in enumerate(colors) if c == DRAIN_CODE]
+            if drains:
+                p.setPen(QPen(ink, 1.0))
+                p.drawLine(QPointF(ex, rect.bottom()),
+                           QPointF(ex, row(drains[0])))
 
 
 # ===================================================================

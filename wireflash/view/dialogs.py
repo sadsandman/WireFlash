@@ -1045,6 +1045,31 @@ class ComponentEditorDialog(QDialog):
                          if isinstance(component, CablePart) else 0.0)
         self.od_label = QLabel(self.tr("Outer Ø"))
         form.addRow(self.od_label, self.od)
+        is_cab = isinstance(component, CablePart)
+        self.shield = QComboBox()
+        for label, val in ((self.tr("None"), ""), (self.tr("Foil"), "foil"),
+                           (self.tr("Braid"), "braid"),
+                           (self.tr("Foil + braid"), "foil+braid")):
+            self.shield.addItem(label, val)
+        self.shield.setCurrentIndex(max(0, self.shield.findData(
+            component.shield if is_cab else "")))
+        self.shield.setToolTip(self.tr(
+            "Cable screen. Add an SH conductor for the drain wire or the "
+            "braid pigtail if it is landed on a pin."))
+        self.shield_label = QLabel(self.tr("Shield"))
+        form.addRow(self.shield_label, self.shield)
+        self.twist = QComboBox()
+        for label, val in ((self.tr("Not twisted"), 0),
+                           (self.tr("Twisted pairs"), 2),
+                           (self.tr("Twisted triples"), 3),
+                           (self.tr("Star quad"), 4)):
+            self.twist.addItem(label, val)
+        self.twist.setCurrentIndex(max(0, self.twist.findData(
+            component.twist if is_cab else 0)))
+        self.twist.setToolTip(self.tr(
+            "Conductors are twisted in order: 1-2, 3-4… (SH is not counted)"))
+        self.twist_label = QLabel(self.tr("Twisting"))
+        form.addRow(self.twist_label, self.twist)
 
         # --- campos de terminal ---
         self.orient = QComboBox()
@@ -1133,6 +1158,8 @@ class ComponentEditorDialog(QDialog):
         self.mate_w.setVisible(is_conn); self.mate_label.setVisible(is_conn)
         self.face_w.setVisible(is_conn); self.face_label.setVisible(is_conn)
         self.od.setVisible(is_cable); self.od_label.setVisible(is_cable)
+        self.shield.setVisible(is_cable); self.shield_label.setVisible(is_cable)
+        self.twist.setVisible(is_cable); self.twist_label.setVisible(is_cable)
         self.ctype.setVisible(is_cable); self.ctype_label.setVisible(is_cable)
         self.gauge.setVisible(is_cable); self.gauge_label.setVisible(is_cable)
         self.conductors.setVisible(is_cable)
@@ -1449,6 +1476,8 @@ class ComponentEditorDialog(QDialog):
             comp = CablePart(cable_type=self.ctype.text().strip(),
                              gauge=self.gauge.text().strip() or "22",
                              conductor_colors=cond, od_mm=self.od.value(),
+                             shield=self.shield.currentData() or "",
+                             twist=int(self.twist.currentData() or 0),
                              params=params,
                              field_labels=field_labels, **common)
         if self.editing:

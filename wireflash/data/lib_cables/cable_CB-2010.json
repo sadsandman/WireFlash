@@ -1,0 +1,23 @@
+{
+  "part_number": "Belden 9842",
+  "manufacturer": "Belden",
+  "description": "RS-485 2 pares trenzados AWG24 120 Ω, lámina + malla 90 %, chaqueta PVC",
+  "gauge": "24",
+  "cable_type": "2x2xAWG24 TP 120Ω F+B",
+  "conductor_colors": [
+    "WH/BU",
+    "BU/WH",
+    "WH/OR",
+    "OR/WH"
+  ],
+  "kind": "cable",
+  "category": "Cables",
+  "sku": "CB-2010",
+  "shield": "foil+braid",
+  "twist": 2,
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "verificado (fabricante)",
+    "Colores": "par 1 WH/BU–BU/WH confirmado; par 2 WH/OR–OR/WH según 9842PE/82842, verificar"
+  }
+}

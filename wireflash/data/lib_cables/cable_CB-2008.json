@@ -21,5 +21,7 @@
     "Estado": "Por verificar",
     "Confianza PN": "genérico",
     "Norma de colores": "T568B (pin 1 = WH/OR)"
-  }
+  },
+  "twist": 2,
+  "shield": "foil+braid"
 }

@@ -604,6 +604,8 @@ class PanelCable:
     cable_type: str = ""
     gauge: str = "22"
     conductor_colors: list[str] = field(default_factory=list)
+    shield: str = ""            # pantalla: "", "foil", "braid", "foil+braid"
+    twist: int = 0              # conductores por grupo trenzado
     length_mm: float = 0.0      # longitud del diagrama (0 = medir la ruta)
     points: list = field(default_factory=list)
     ends: dict = field(default_factory=dict)
@@ -1483,6 +1485,7 @@ def cable_from_part(panel: Panel, part, at: tuple[float, float]) -> PanelCable:
     return PanelCable(ref=f"W{n}", part_number=part.part_number,
                       cable_type=part.type_label(), gauge=part.gauge,
                       conductor_colors=list(part.conductor_colors),
+                      shield=part.shield, twist=part.twist,
                       points=[[round(x, 1), round(y, 1)],
                               [round(x, 1), round(y + 80.0, 1)]])
 
@@ -1499,6 +1502,8 @@ def pull_cable(panel: Panel, assembly, cable,
                     source_id=cable.id, part_number=cable.part_number,
                     cable_type=cable.type_label(), gauge=cable.gauge,
                     conductor_colors=list(cable.conductor_colors),
+                    shield=getattr(cable, "shield", ""),
+                    twist=getattr(cable, "twist", 0),
                     length_mm=cable.length_mm)
     sync_cable_ends(panel, assembly, cable, pc)
     side_pts = {}

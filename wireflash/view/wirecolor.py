@@ -56,3 +56,35 @@ def swatch_pixmap(code: str, w: int = 14, h: int = 14) -> QPixmap:
     fill_rect(p, QRectF(0, 0, w, h), code)
     p.end()
     return pm
+
+
+# ----- pantalla y trenzado (símbolos de esquema) ------------------------
+def paint_twist(p, x: float, y0: float, y1: float, width: float,
+                color) -> None:
+    """Símbolo de par trenzado: dos tramos que se cruzan entre las filas
+    ``y0`` y ``y1`` (centros), centrado en ``x``."""
+    h = width / 2
+    p.save()
+    p.setPen(QPen(color, 1.1, Qt.SolidLine, Qt.RoundCap))
+    p.setBrush(Qt.NoBrush)
+    p.drawLine(QPointF(x - h, y0), QPointF(x + h, y1))
+    p.drawLine(QPointF(x - h, y1), QPointF(x + h, y0))
+    p.restore()
+
+
+def paint_shield(p, rect, kind: str, color) -> None:
+    """Símbolo de pantalla: elipse alrededor de los conductores; trazos
+    largos = malla, punteada = lámina, doble = lámina + malla."""
+    p.save()
+    p.setBrush(Qt.NoBrush)
+    if kind in ("braid", "foil+braid"):
+        pen = QPen(color, 1.1, Qt.CustomDashLine)
+        pen.setDashPattern([4.0, 2.0])
+        p.setPen(pen)
+        p.drawEllipse(rect)
+    if kind in ("foil", "foil+braid"):
+        pen = QPen(color, 0.9, Qt.DotLine)
+        p.setPen(pen)
+        r = rect.adjusted(2.5, 2.5, -2.5, -2.5) if kind != "foil" else rect
+        p.drawEllipse(r)
+    p.restore()

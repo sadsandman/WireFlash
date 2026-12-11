@@ -1,0 +1,25 @@
+{
+  "part_number": "Belden 8723",
+  "manufacturer": "Belden",
+  "description": "2 pares trenzados AWG22, lámina por par con drenaje, chaqueta PVC",
+  "gauge": "22",
+  "cable_type": "2x2xAWG22 TP lámina por par",
+  "conductor_colors": [
+    "RD",
+    "BK",
+    "GN",
+    "WH",
+    "SH"
+  ],
+  "kind": "cable",
+  "category": "Cables",
+  "sku": "CB-2011",
+  "shield": "foil",
+  "twist": 2,
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "verificado (fabricante)",
+    "Colores": "RD–BK, GN–WH según hoja de distribuidor, verificar",
+    "Pantalla": "individual por par; SH = drenaje"
+  }
+}
