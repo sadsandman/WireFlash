@@ -11,6 +11,7 @@ Formato de archivo (un objeto por archivo):
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import re
@@ -139,52 +140,77 @@ def resolve_image(image: str, base_dir: str) -> str:
 # imágenes de las instancias por NICKNAME (no por ruta absoluta), de modo que un
 # proyecto/ensamblaje sea portable entre PCs: basta tener una librería con el
 # mismo nombre cargada.
-_LIBRARY_REGISTRY: dict[str, str] = {}
+class LibraryContext:
+    """Librerías cargadas y carpeta del proyecto abierto.
 
-# objetos de librería registrados en esta sesión (mismo orden de prioridad)
-_LIBRARY_OBJECTS: list = []
-# Carpeta del proyecto abierto: permite que la resolución de imágenes caiga al
-# caché del proyecto (<project>/cache/<nickname>/) aunque la librería no esté.
-_PROJECT_DIR: str = ""
+    Hay uno activo (``current_context``); las funciones de este módulo lo
+    consultan. ``use_context`` activa otro por un rato (pruebas, o trabajar
+    con un proyecto sin tocar el de la ventana)."""
+
+    def __init__(self) -> None:
+        self.directories: dict[str, str] = {}   # nickname -> carpeta
+        self.libraries: list = []               # en orden de prioridad
+        self.enclosures: dict = {}              # PN -> gabinete
+        # caché de imágenes: <project>/cache/<nickname>/
+        self.project_dir: str = ""
+
+    def register(self, libs) -> None:
+        """El primer nickname y el primer PN ganan (la estándar/embebida
+        tiene prioridad)."""
+        self.directories.clear()
+        self.libraries.clear()
+        self.enclosures.clear()
+        for lib in libs:
+            self.libraries.append(lib)
+            for e in getattr(lib, "enclosures", []):
+                self.enclosures.setdefault(e.part_number, e)
+            if lib.name and lib.directory:
+                self.directories.setdefault(lib.name,
+                                            os.path.abspath(lib.directory))
+
+
+_CONTEXT = LibraryContext()
+
+
+def current_context() -> LibraryContext:
+    return _CONTEXT
+
+
+@contextlib.contextmanager
+def use_context(ctx: LibraryContext):
+    """Activa ``ctx`` dentro del bloque ``with`` y restaura el anterior."""
+    global _CONTEXT
+    prev, _CONTEXT = _CONTEXT, ctx
+    try:
+        yield ctx
+    finally:
+        _CONTEXT = prev
 
 
 def project_dir() -> str:
     """Carpeta del proyecto abierto ("" si no se ha guardado aún)."""
-    return _PROJECT_DIR
+    return _CONTEXT.project_dir
 
 
 def set_project_dir(path: str) -> None:
     """Fija la carpeta del proyecto abierto (para el caché de imágenes)."""
-    global _PROJECT_DIR
-    _PROJECT_DIR = path or ""
+    _CONTEXT.project_dir = path or ""
 
 
 def register_libraries(libs) -> None:
-    """Reconstruye el registro nickname -> carpeta a partir de las librerías
-    cargadas. El primer nickname gana (la estándar/embebida tiene prioridad).
-    También conserva los objetos de librería para consultas globales por PN
-    (p.ej. la imagen de un terminal en la vista de crimpado)."""
-    _LIBRARY_REGISTRY.clear()
-    _LIBRARY_OBJECTS.clear()
-    _ENCLOSURES.clear()
-    for lib in libs:
-        _LIBRARY_OBJECTS.append(lib)
-        for e in getattr(lib, "enclosures", []):
-            _ENCLOSURES.setdefault(e.part_number, e)
-        if lib.name and lib.directory:
-            _LIBRARY_REGISTRY.setdefault(lib.name, os.path.abspath(lib.directory))
-
-
-_ENCLOSURES: dict = {}
+    """Reconstruye el registro a partir de las librerías cargadas. También
+    conserva los objetos de librería para consultas globales por PN (p.ej.
+    la imagen de un terminal en la vista de crimpado)."""
+    _CONTEXT.register(libs)
 
 
 def find_enclosure(part_number: str):
     """Gabinete de las librerías cargadas por su número de parte."""
-    return _ENCLOSURES.get(part_number or "")
+    return _CONTEXT.enclosures.get(part_number or "")
 
 
 def all_enclosures() -> list:
-    return list(_ENCLOSURES.values())
+    return list(_CONTEXT.enclosures.values())
 
 
 def find_terminal_part(part_number: str):
@@ -193,7 +219,7 @@ def find_terminal_part(part_number: str):
     catálogo (imagen, descripción) viven en la librería."""
     if not part_number:
         return None
-    for lib in _LIBRARY_OBJECTS:
+    for lib in _CONTEXT.libraries:
         t = lib.find_terminal(part_number)
         if t is not None:
             return t
@@ -214,7 +240,7 @@ def terminal_image_path(part_number: str) -> str:
 
 def library_directory(nickname: str) -> str | None:
     """Carpeta de la librería con ese nickname, o None si no está cargada."""
-    return _LIBRARY_REGISTRY.get(nickname)
+    return _CONTEXT.directories.get(nickname)
 
 
 def resolve_instance_image(library: str, image: str, project_dir: str = "") -> str:
@@ -237,12 +263,12 @@ def resolve_instance_image(library: str, image: str, project_dir: str = "") -> s
         p = os.path.normpath(os.path.join(d, image))
         if os.path.exists(p):
             return p
-    proj = project_dir or _PROJECT_DIR
+    proj = project_dir or _CONTEXT.project_dir
     if proj:
         p = os.path.normpath(os.path.join(proj, "cache", library, image))
         if os.path.exists(p):
             return p
-    for dirpath in _LIBRARY_REGISTRY.values():
+    for dirpath in _CONTEXT.directories.values():
         p = os.path.normpath(os.path.join(dirpath, image))
         if os.path.exists(p):
             return p
