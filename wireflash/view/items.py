@@ -626,7 +626,7 @@ class CableItem(_NodeMixin, QGraphicsObject):
         colors = cab.conductor_colors
         if not colors:
             return
-        ink = _c("outline")
+        ink = _c("text")          # se lee sobre el fondo oscuro y en papel
         code_w = max(_text_w(c, PRINT_MODE, 8) for c in colors) + 12
         x0, x1 = 20.0, w - 12 - code_w
         row = lambda i: top + i * PIN_H + PIN_H / 2
