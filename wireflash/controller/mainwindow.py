@@ -473,7 +473,14 @@ class MainWindow(QMainWindow):
             self._restoring = False
         self.refresh_reports()
 
+    def _in_system_mode(self) -> bool:
+        return self._center.currentIndex() == 4
+
     def undo(self) -> None:
+        if self._in_system_mode():
+            if not self.system_widget.undo():
+                self.statusBar().showMessage(self.tr("Nothing to undo"), 2000)
+            return
         if self._in_install_mode():
             if not self.install_widget.undo():
                 self.statusBar().showMessage(self.tr("Nothing to undo"), 2000)
@@ -489,6 +496,10 @@ class MainWindow(QMainWindow):
         self.statusBar().showMessage(self.tr("Undone"), 1500)
 
     def redo(self) -> None:
+        if self._in_system_mode():
+            if not self.system_widget.redo():
+                self.statusBar().showMessage(self.tr("Nothing to redo"), 2000)
+            return
         if self._in_install_mode():
             if not self.install_widget.redo():
                 self.statusBar().showMessage(self.tr("Nothing to redo"), 2000)
@@ -2969,6 +2980,8 @@ class MainWindow(QMainWindow):
 
     # ----- copiar / cortar / pegar (nodos) ---------------------------
     def copy_selection(self) -> bool:
+        if self._in_system_mode():
+            return bool(self.system_widget.copy_selection())
         if self._in_install_mode():
             return bool(self.install_widget.copy_selection())
         nodes: list[tuple] = []
@@ -2994,6 +3007,9 @@ class MainWindow(QMainWindow):
         return True
 
     def cut_selection(self) -> None:
+        if self._in_system_mode():
+            self.system_widget.cut_selection()
+            return
         if self._in_install_mode():
             self.install_widget.cut_selection()
             return
@@ -3010,6 +3026,9 @@ class MainWindow(QMainWindow):
         return self.view.mapToScene(vp.rect().center())
 
     def paste_clipboard(self) -> None:
+        if self._in_system_mode():
+            self.system_widget.paste()
+            return
         if self._in_install_mode():
             self.install_widget.paste()
             return

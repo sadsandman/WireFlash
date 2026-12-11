@@ -6,6 +6,7 @@ Instalación) y de cada cable a su ensamblaje (modo Diagrama)."""
 
 from __future__ import annotations
 
+import copy
 import math
 import re
 import zlib
@@ -53,6 +54,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ..model.harness import _new_id
 from ..model.library import BUILTIN_PANEL_DEVICES
 from ..model.install import PANEL_PRESETS, panel_preset
 from .connface import face_of
@@ -97,6 +99,22 @@ CORNER = 18.0
 
 def _snap(v: float) -> float:
     return round(v / GRID) * GRID
+
+
+ENCLOSURE_SCALE = 0.42            # mm del gabinete → unidades del esquema
+ENCLOSURE_MIN = 70.0
+
+
+def enclosure_block_size(key: str):
+    """Tamaño del bloque de un gabinete según su tipo (a escala, para que
+    se vea cuál es más grande), o None si no es un tipo conocido."""
+    pre = panel_preset(key) if key else None
+    if not pre:
+        return None
+    w, h = float(pre[2]), float(pre[3])
+    k = max(ENCLOSURE_SCALE, ENCLOSURE_MIN / max(1.0, min(w, h)))
+    return (max(ENCLOSURE_MIN, math.ceil(w * k / GRID) * GRID),
+            max(ENCLOSURE_MIN, math.ceil(h * k / GRID) * GRID))
 
 
 def _side_vec(side: str) -> tuple[float, float]:
@@ -1001,6 +1019,14 @@ class SystemModeWidget(QWidget):
         self._loading = False
         self._sel = None
         self.design = SystemDesign()
+        # deshacer / rehacer y portapapeles propios del esquema
+        self._undo: list = []
+        self._redo: list = []
+        self._last = self.design.to_dict()
+        self._clip = None
+        self._snap_timer = QTimer(self)
+        self._snap_timer.setSingleShot(True)
+        self._snap_timer.timeout.connect(self._commit_snapshot)
         self.scene = SystemScene(self.design)
         self.view = SystemView(self.scene)
         self.view.part_dropped.connect(self._on_drop)
@@ -1224,6 +1250,7 @@ class SystemModeWidget(QWidget):
         self._connect_scene()
         self._update_empty()
         self.view.fit()
+        self._reset_history()
 
     def _connect_scene(self) -> None:
         sc = self.scene
@@ -1244,7 +1271,128 @@ class SystemModeWidget(QWidget):
 
     def _on_changed(self) -> None:
         self._update_empty()
+        self._snap_timer.start(300)
         self.changed.emit()
+
+    # ----- deshacer / rehacer ------------------------------------------
+    def _reset_history(self) -> None:
+        self._snap_timer.stop()
+        self._undo.clear()
+        self._redo.clear()
+        self._last = self.design.to_dict()
+
+    def _commit_snapshot(self) -> None:
+        state = self.design.to_dict()
+        if state != self._last:
+            self._undo.append(self._last)
+            del self._undo[:-100]
+            self._redo.clear()
+            self._last = state
+
+    def _restore(self, state: dict) -> None:
+        fresh = SystemDesign.from_dict(copy.deepcopy(state))
+        # la plancha y el ensamblaje generados no se deshacen: si no, al
+        # volver a generar saldría otra plancha para la misma caja
+        panels = {b.id: b.panel_id for b in self.design.blocks}
+        asms = {ln.id: ln.assembly for ln in self.design.links}
+        for b in fresh.blocks:
+            b.panel_id = panels.get(b.id) or b.panel_id
+        for ln in fresh.links:
+            ln.assembly = asms.get(ln.id) or ln.assembly
+        # el mismo objeto (es el del proyecto): se cambia su contenido
+        self.design.blocks = fresh.blocks
+        self.design.links = fresh.links
+        self._last = state
+        self.scene.rebuild()
+        self._show_props(self._sel_after_restore())
+        self._update_empty()
+        self.changed.emit()
+
+    def _sel_after_restore(self):
+        sel = self.scene.selected_objects()
+        return sel[0] if len(sel) == 1 else None
+
+    def undo(self) -> bool:
+        self._snap_timer.stop()
+        self._commit_snapshot()           # un cambio pendiente va primero
+        if not self._undo:
+            return False
+        self._redo.append(self._last)
+        self._restore(self._undo.pop())
+        return True
+
+    def redo(self) -> bool:
+        self._snap_timer.stop()
+        self._commit_snapshot()
+        if not self._redo:
+            return False
+        self._undo.append(self._last)
+        self._restore(self._redo.pop())
+        return True
+
+    # ----- copiar / cortar / pegar -------------------------------------
+    def copy_selection(self) -> int:
+        """Copia los bloques elegidos y los cables que van entre ellos."""
+        blocks = [o for o in self.scene.selected_objects()
+                  if isinstance(o, SystemBlock)]
+        ids = {b.id for b in blocks}
+        links = [ln for ln in self.design.links
+                 if ln.a_block in ids and ln.b_block in ids]
+        if not blocks:
+            return 0
+        self._clip = {"blocks": [b.to_dict() for b in blocks],
+                      "links": [ln.to_dict() for ln in links]}
+        self.status.emit(self.tr("{0} items copied").format(len(blocks)))
+        return len(blocks)
+
+    def cut_selection(self) -> None:
+        if self.copy_selection():
+            self.delete_selected()
+
+    def paste(self) -> int:
+        """Pega lo copiado, corrido un poco, con referencias e ids nuevos;
+        cada caja pegada tendrá su propia plancha y cada cable su propio
+        ensamblaje al generar."""
+        if not self._clip:
+            return 0
+        n = getattr(self, "_paste_count", 0) + 1
+        self._paste_count = n
+        off = GRID * 4 * n
+        bmap, pmap = {}, {}
+        new_ids = []
+        for bd in self._clip["blocks"]:
+            b = SystemBlock.from_dict(copy.deepcopy(bd))
+            new = _new_id()
+            bmap[b.id] = new
+            b.id = new
+            for p in b.ports:
+                new_p = _new_id()
+                pmap[(bd["id"], p.id)] = new_p
+                p.id = new_p
+            b.ref = self.design.next_ref(b.kind)
+            b.panel_id = ""
+            b.x, b.y = b.x + off, b.y + off
+            self.design.add_block(b)
+            new_ids.append(b.id)
+        for ld in self._clip["links"]:
+            ln = SystemLink.from_dict(copy.deepcopy(ld))
+            ln.id = _new_id()
+            ln.ref = self.design.next_link_ref()
+            ln.assembly = ""
+            ln.a_port = pmap[(ln.a_block, ln.a_port)]
+            ln.b_port = pmap[(ln.b_block, ln.b_port)]
+            ln.a_block, ln.b_block = bmap[ln.a_block], bmap[ln.b_block]
+            self.design.add_link(ln)
+            new_ids.append(ln.id)
+        self.scene.rebuild()
+        self.scene.clearSelection()
+        for i in new_ids:
+            it = self.scene.item_for(i)
+            if it is not None:
+                it.setSelected(True)
+        self._on_changed()
+        self.status.emit(self.tr("{0} items pasted").format(len(new_ids)))
+        return len(new_ids)
 
     def refresh(self) -> None:
         self.scene.rebuild()
@@ -1266,8 +1414,9 @@ class SystemModeWidget(QWidget):
     def add_enclosure(self) -> SystemBlock:
         ref = self.design.next_ref(BLOCK_ENCLOSURE)
         x, y = self._free_spot(220, 160)
+        w, h = enclosure_block_size("nema-24x20")
         b = SystemBlock(ref, BLOCK_ENCLOSURE, name=self.tr("Control panel"),
-                        part_number="nema-24x20", x=x, y=y, w=220, h=160)
+                        part_number="nema-24x20", x=x, y=y, w=w, h=h)
         b.add_port("gland", "PG13.5", "bottom")
         self._add_block(b)
         return b
@@ -1839,6 +1988,7 @@ class SystemModeWidget(QWidget):
             return
         b.ref = self.b_ref.text().strip() or b.ref
         b.name = self.b_name.text().strip()
+        old_pn = b.part_number
         if b.kind == BLOCK_ENCLOSURE:
             b.part_number = (self.b_size.currentData()
                              if self.b_size.currentText()
@@ -1848,6 +1998,17 @@ class SystemModeWidget(QWidget):
         else:
             b.part_number = self.b_size.currentText().strip()
         b.w, b.h = self.b_w.value(), self.b_h.value()
+        size = enclosure_block_size(b.part_number) \
+            if b.kind == BLOCK_ENCLOSURE and b.part_number != old_pn else None
+        if size:
+            # otro tipo de gabinete: el bloque toma su tamaño a escala
+            b.w, b.h = size
+            self._loading = True
+            try:
+                self.b_w.setValue(b.w)
+                self.b_h.setValue(b.h)
+            finally:
+                self._loading = False
         self.scene.refresh_all()
         self._on_changed()
 
