@@ -222,8 +222,9 @@ class InstallModeWidget(QWidget):
         self.panel_combo.currentIndexChanged.connect(self._on_panel_changed)
         tb.addWidget(self.panel_combo)
         self.act_new_panel = self._act(
-            tb, self.tr("New panel"), self.new_panel,
-            self.tr("Add a new panel / enclosure to the project"),
+            tb, self.tr("New enclosure"), self.new_panel,
+            self.tr("Add a new enclosure (with its plate) to the project; it "
+                    "also appears in System to connect its cables"),
             icon=icons.enclosure_icon())
         self.act_del_panel = self._act(
             tb, self.tr("Delete panel"), self.delete_panel,
@@ -815,7 +816,7 @@ class InstallModeWidget(QWidget):
         if self.project is None:
             return
         dlg = QDialog(self)
-        dlg.setWindowTitle(self.tr("New panel"))
+        dlg.setWindowTitle(self.tr("New enclosure"))
         form = QFormLayout(dlg)
         e_name = QLineEdit(self.tr("Enclosure {0}").format(
             len(self.project.panels) + 1))
@@ -836,6 +837,10 @@ class InstallModeWidget(QWidget):
             p.enclosure = pre[0]
             p.width, p.height = pre[2], pre[3]
         self.project.panels.append(p)
+        # también en Sistema, para poder conectarle cables
+        from ..model.system import adopt_panels
+        from .systemmode import enclosure_block_size
+        adopt_panels(self.project, enclosure_block_size)
         self._reload_panels(len(self.project.panels) - 1)
         self.changed.emit()
 
@@ -1350,7 +1355,7 @@ class InstallModeWidget(QWidget):
         p = self.panel
         if p is None:
             self.p_summary.setText(self.tr("No panel. Create one with "
-                                           "'New panel'."))
+                                           "'New enclosure'."))
             return
         total = sum(p.wire_length(w) for w in p.wires)
         self.p_summary.setText(self.tr(

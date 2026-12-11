@@ -985,6 +985,33 @@ def port_fraction(block: SystemBlock, port: SystemPort) -> float:
     return (y - block.y) / block.h if block.h else 0.5
 
 
+def adopt_panels(project, size_fn=None) -> list:
+    """Da un bloque de gabinete en el sistema a cada plancha que no lo
+    tenga (gabinetes creados desde Instalación o proyectos viejos), a la
+    derecha de lo que ya hay. Devuelve los bloques creados."""
+    design = project.system
+    linked = {b.panel_id for b in design.blocks
+              if b.kind == BLOCK_ENCLOSURE and b.panel_id}
+    made = []
+    for pl in project.panels:
+        if pl.id in linked:
+            continue
+        size = size_fn(pl.enclosure) if size_fn and pl.enclosure else None
+        w, h = size or (180.0, 120.0)
+        if design.blocks:
+            x = max(b.x + b.w for b in design.blocks) + 220
+            y = min(b.y for b in design.blocks)
+        else:
+            x = y = 0.0
+        b = SystemBlock(design.next_ref(BLOCK_ENCLOSURE), BLOCK_ENCLOSURE,
+                        name=pl.name, part_number=pl.enclosure or "",
+                        x=round(x / 10) * 10, y=round(y / 10) * 10,
+                        w=w, h=h, panel_id=pl.id)
+        design.add_block(b)
+        made.append(b)
+    return made
+
+
 def panel_exits(design: SystemDesign | None, panel_id: str) -> list[dict]:
     """Salidas de cable (prensaestopas y conectores de panel) del gabinete
     del esquema que tiene esa plancha, con su lado y posición (0…1)."""

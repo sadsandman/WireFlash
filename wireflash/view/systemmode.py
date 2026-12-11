@@ -68,6 +68,7 @@ from ..model.system import (
     BLOCK_ENCLOSURE,
     BLOCK_INLINE,
     BLOCK_FREE,
+    adopt_panels,
     apply_enclosure,
     free_to_joint,
     normalize_free_ends,
@@ -1323,6 +1324,8 @@ class SystemModeWidget(QWidget):
     def set_project(self, project) -> None:
         self.project = project
         self.design = project.system if project is not None else SystemDesign()
+        if project is not None:
+            adopt_panels(project, enclosure_block_size)
         normalize_free_ends(self.design, self.find_mates)
         self.scene.selectionChanged.disconnect()
         self.scene = SystemScene(self.design)
