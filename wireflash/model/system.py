@@ -569,6 +569,70 @@ def free_end_block(design: SystemDesign, x: float, y: float,
     return design.add_block(b)
 
 
+_OPPOSITE = {"left": "right", "right": "left", "top": "bottom",
+             "bottom": "top"}
+
+
+def free_to_joint(design: SystemDesign, b: SystemBlock,
+                  find_mates: Callable | None = None) -> SystemPort | None:
+    """Un extremo de cable al que llega otro cable ya no es un extremo: se
+    vuelve una unión en línea (los dos conectores de los cables enchufados
+    de frente). Devuelve el puerto libre para el cable nuevo, o None si el
+    bloque no es un extremo o ya tiene más de dos cables."""
+    if b.kind != BLOCK_FREE:
+        return None
+    used = [p for p in b.ports if design.links_at(b.id, p.id)]
+    if len(used) > 2:
+        return None
+    if not used:
+        used = b.ports[:1]
+    if not used:
+        return None
+    first = used[0]
+    second = used[1] if len(used) > 1 else None
+    cx, cy = b.x + b.w / 2, b.y + b.h / 2
+    b.kind = BLOCK_INLINE
+    b.ref = design.next_ref(BLOCK_INLINE)
+    b.name = ""
+    b.w, b.h = 120.0, 60.0
+    b.x = round((cx - b.w / 2) / GRID) * GRID
+    b.y = round((cy - b.h / 2) / GRID) * GRID
+
+    def mate_of(pn: str) -> str:
+        if not pn or is_placeholder(pn):
+            return PLACEHOLDER_PN
+        return suggest_mate(pn, find_mates) or PLACEHOLDER_PN
+
+    # en la unión cada puerto guarda el conector del bloque (part_number)
+    # y el del cable que llega (mate)
+    x = first.mate or first.part_number or PLACEHOLDER_PN
+    first.name, first.mate, first.part_number = "A", x, mate_of(x)
+    if second is None:
+        second = SystemPort("B", PORT_CONNECTOR, part_number=x,
+                            side=_OPPOSITE[first.side])
+        second.mate = mate_of(x)
+    else:
+        y = second.mate or second.part_number or PLACEHOLDER_PN
+        second.name, second.mate, second.part_number = "B", y, mate_of(y)
+        if second.side == first.side:
+            second.side = _OPPOSITE[first.side]
+    b.ports = [first, second]
+    return second
+
+
+def normalize_free_ends(design: SystemDesign,
+                        find_mates: Callable | None = None) -> int:
+    """Extremos de cable con dos cables (de proyectos anteriores): se
+    vuelven uniones en línea. Devuelve cuántos cambió."""
+    n = 0
+    for b in design.blocks:
+        if b.kind == BLOCK_FREE and len(
+                {p.id for p in b.ports if design.links_at(b.id, p.id)}) == 2:
+            free_to_joint(design, b, find_mates)
+            n += 1
+    return n
+
+
 def link_side_in_panel(design: SystemDesign, ln: SystemLink,
                        panel_id: str) -> str:
     """'a' / 'b' si ese extremo del cable entra a la caja de la plancha."""

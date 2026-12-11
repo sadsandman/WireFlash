@@ -41,8 +41,11 @@ equipo, p. ej. Deutsch).
   clic en el otro extremo). Al soltar sobre otro puerto se unen; sobre un
   bloque, se le agrega un puerto en el lado más cercano; en el vacío, el
   cable queda **al aire** en un *extremo de cable* (X-1, X-2…) con el
-  conector auxiliar, para elegir su conector después. Un prensaestopas lleva
-  un solo cable: si ya tiene uno, la caja recibe otro igual.
+  conector auxiliar, para elegir su conector después. Un extremo de cable
+  termina un solo cable: si le llega un segundo, se vuelve una **unión en
+  línea** (UL-1…), los dos conectores de los cables enchufados de frente, y
+  cada cable sale como su propio ensamblaje. Un prensaestopas lleva un solo
+  cable: si ya tiene uno, la caja recibe otro igual.
 - **Desde la librería**: un conector soltado sobre un puerto lo cambia (y
   propone su pareja para el cable); sobre un bloque, le agrega un puerto con
   ese conector; en el vacío, crea un equipo con él. Un cable soltado sobre

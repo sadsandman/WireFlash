@@ -66,6 +66,8 @@ from ..model.system import (
     BLOCK_ENCLOSURE,
     BLOCK_INLINE,
     BLOCK_FREE,
+    free_to_joint,
+    normalize_free_ends,
     free_end_block,
     GLAND_TYPES,
     nearest_side,
@@ -181,6 +183,8 @@ def port_stub(b: SystemBlock, p) -> float:
         return 14.0
     if p.kind == PORT_GLAND:
         return gland_dims(p.part_number)[1] + 12.0
+    if b.kind == BLOCK_FREE:
+        return _conn_len(_cable_pn(p)) + 12.0
     return (_conn_len(p.part_number, DEVICE) + _conn_len(_cable_pn(p))
             + 12.0)
 
@@ -473,6 +477,12 @@ class BlockItem(QGraphicsItem):
         if port.kind == PORT_GLAND:
             draw_gland_side(p, pos, (vx, vy), gland_family(port.part_number),
                             port.part_number, port.part_number)
+            return
+        if b.kind == BLOCK_FREE:
+            # extremo al aire: solo el conector del cable, sin equipo
+            cpn = _cable_pn(port)
+            draw_side(p, pos, (vx, vy), self._spec(cpn), cpn,
+                      is_placeholder(cpn) or not cpn, length=_conn_len(cpn))
             return
         used = bool(self.design.links_at(b.id, port.id))
         # conector del equipo: atrás contra el bloque, el frente afuera
@@ -1240,6 +1250,7 @@ class SystemModeWidget(QWidget):
     def set_project(self, project) -> None:
         self.project = project
         self.design = project.system if project is not None else SystemDesign()
+        normalize_free_ends(self.design, self.find_mates)
         self.scene.selectionChanged.disconnect()
         self.scene = SystemScene(self.design)
         self.view.setScene(self.scene)
@@ -1512,6 +1523,18 @@ class SystemModeWidget(QWidget):
             return None
         pa, new_a = self._free_gland(ba, pa)
         pb, new_b = self._free_gland(bb, pb)
+        # a un extremo de cable le llega otro cable: es una unión en línea
+        joined = []
+        for which in ("a", "b"):
+            blk = ba if which == "a" else bb
+            if blk.kind == BLOCK_FREE and self.design.links_at(blk.id):
+                port = free_to_joint(self.design, blk, self.find_mates)
+                if port is not None:
+                    joined.append(blk.ref)
+                    if which == "a":
+                        pa = port
+                    else:
+                        pb = port
         if new_a or new_b:
             self.status.emit(self.tr("That gland already has a cable: a new "
                                      "one was added to the enclosure"))
@@ -1526,11 +1549,27 @@ class SystemModeWidget(QWidget):
         self._on_changed()
         self.status.emit(self.tr("Cable {0}: {1}").format(
             ln.ref, self.design.describe(ln)))
+        if joined:
+            self.status.emit(self.tr(
+                "Two cables meet there: the cable end is now the inline "
+                "joint {0}").format(", ".join(joined)))
         return ln
 
     def _link_to_block(self, ba, pa, blk, pos) -> None:
         """Cable soltado sobre un bloque: puerto nuevo en su lado más
         cercano (prensaestopas en una caja, conector en un equipo)."""
+        if blk.kind in (BLOCK_FREE, BLOCK_INLINE):
+            # extremo: se vuelve unión; unión: al puerto libre más cercano
+            free = [q for q in blk.ports
+                    if not self.design.links_at(blk.id, q.id)]
+            if blk.kind == BLOCK_FREE or not free:
+                self._create_link(ba, pa, blk, blk.ports[0])
+                return
+            port = min(free, key=lambda q: (
+                (blk.port_pos(q)[0] - pos.x()) ** 2
+                + (blk.port_pos(q)[1] - pos.y()) ** 2))
+            self._create_link(ba, pa, blk, port)
+            return
         kind = PORT_GLAND if blk.kind == BLOCK_ENCLOSURE else PORT_CONNECTOR
         port = blk.add_port(kind, "PG13.5" if kind == PORT_GLAND else "",
                             nearest_side(blk, pos.x(), pos.y()))
@@ -1593,6 +1632,11 @@ class SystemModeWidget(QWidget):
                 self.design.add_block(b)
                 self.scene.rebuild()
                 p = b.ports[0]
+            elif b.kind in (BLOCK_FREE, BLOCK_INLINE) and b.ports:
+                # el extremo o la unión ya tienen sus conectores
+                p = min(b.ports, key=lambda q: (
+                    (b.port_pos(q)[0] - pos.x()) ** 2
+                    + (b.port_pos(q)[1] - pos.y()) ** 2))
             else:
                 p = b.add_port(
                     PORT_BULKHEAD if b.kind == BLOCK_ENCLOSURE
@@ -1961,8 +2005,12 @@ class SystemModeWidget(QWidget):
             port.part_number = ("PG13.5" if port.kind == PORT_GLAND
                                 else PLACEHOLDER_PN)
             port.mate = ""
+        # en un extremo al aire no hay equipo: el conector es el del cable
+        owner = next((b for b in self.design.blocks if port in b.ports), None)
+        if owner is not None and owner.kind == BLOCK_FREE:
+            port.mate = ""
         # al cambiar el conector del bloque se propone su pareja
-        if "part_number" in kw and port.kind != PORT_GLAND \
+        elif "part_number" in kw and port.kind != PORT_GLAND \
                 and port.part_number != old_pn \
                 and (not old_mate
                      or old_mate == suggest_mate(old_pn, self.find_mates)):
