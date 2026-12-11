@@ -1001,6 +1001,9 @@ def panel_exits(design: SystemDesign | None, panel_id: str) -> list[dict]:
     return out
 
 
+ENTRY_JACKET_MM = 30.0     # chaqueta que asoma adentro del gabinete
+
+
 def entry_points(panel, port: SystemPort, index: int = 0,
                  count: int = 1, frac: float | None = None
                  ) -> list[list[float]]:
@@ -1010,9 +1013,7 @@ def entry_points(panel, port: SystemPort, index: int = 0,
     from .install import wall_point
     t = frac if frac is not None else (index + 1) / (count + 1)
     (bx, by), (vx, vy) = wall_point(panel, port.side, t)
-    # adentro: hasta el borde de la plancha más 60 mm
-    if vy:
-        inner_y = 60.0 if vy < 0 else panel.height - 60.0
-        return [[bx, inner_y], [bx + vx * 40.0, by + vy * 40.0]]
-    inner_x = 60.0 if vx < 0 else panel.width - 60.0
-    return [[inner_x, by], [bx + vx * 40.0, by + vy * 40.0]]
+    # adentro solo lo que asoma la chaqueta pasada la tuerca del
+    # prensaestopas; desde ahí los conductores van sueltos a sus bornes
+    return [[bx - vx * ENTRY_JACKET_MM, by - vy * ENTRY_JACKET_MM],
+            [bx + vx * 40.0, by + vy * 40.0]]

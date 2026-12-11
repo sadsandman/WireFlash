@@ -102,7 +102,9 @@ class ExitItem(QGraphicsItem):
         super().__init__()
         self.panel = panel
         self.exit = exit_
-        self.setZValue(-90)
+        # encima de la chaqueta del cable (que pasa por adentro del
+        # prensaestopas o del conector), debajo de los hilos sueltos
+        self.setZValue(25)
         self.setAcceptedMouseButtons(Qt.NoButton)
         pn = exit_.get("part_number", "")
         tip = f"{exit_.get('name', '')}  {pn}".strip()
