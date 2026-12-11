@@ -34,8 +34,11 @@ from ..model import library_sync
 
 
 class LibraryActionsMixin:
-    """Métodos de MainWindow: Acciones de librerías de la ventana principal.
-    Los textos se traducen en el contexto "MainWindow"."""
+    """Acciones de librerías de MainWindow.
+
+    Solo se usa mezclada en MainWindow, cuyo estado usa (proyecto,
+    ensamblaje activo, escenas…). Los textos se traducen en el contexto
+    "MainWindow" para que valgan las traducciones existentes."""
 
     def _load_all_libraries(self) -> None:
         """Reconstruye self.libraries en este orden de PRIORIDAD de apodo:

@@ -8,6 +8,7 @@ que se ofrece tras un cierre inesperado.
 from __future__ import annotations
 
 import os
+
 from PySide6.QtCore import QCoreApplication
 from PySide6.QtWidgets import QFileDialog, QMessageBox
 from ..view import theme
@@ -18,8 +19,11 @@ from .modes import Mode
 
 
 class DocumentActionsMixin:
-    """Métodos de MainWindow: Documento de la ventana principal: nuevo, abrir y guardar.
-    Los textos se traducen en el contexto "MainWindow"."""
+    """Archivo, autoguardado y recuperación de MainWindow.
+
+    Solo se usa mezclada en MainWindow, cuyo estado usa (proyecto,
+    ensamblaje activo, escenas…). Los textos se traducen en el contexto
+    "MainWindow" para que valgan las traducciones existentes."""
 
     # ----- archivo ----------------------------------------------------
     def new_file(self):

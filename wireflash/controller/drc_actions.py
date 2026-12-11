@@ -18,8 +18,11 @@ from .modes import Mode
 
 
 class DrcActionsMixin:
-    """Métodos de MainWindow: Verificador de reglas (DRC) en la ventana principal.
-    Los textos se traducen en el contexto "MainWindow"."""
+    """DRC de MainWindow.
+
+    Solo se usa mezclada en MainWindow, cuyo estado usa (proyecto,
+    ensamblaje activo, escenas…). Los textos se traducen en el contexto
+    "MainWindow" para que valgan las traducciones existentes."""
 
     # ----- terminales / DRC ---------------------------------------------
     def _all_terminals(self) -> list:

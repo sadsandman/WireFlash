@@ -26,11 +26,9 @@ from PySide6.QtWidgets import (
     QFileDialog,
     QFormLayout,
     QHBoxLayout,
-    QInputDialog,
     QLabel,
     QLineEdit,
     QListWidget,
-    QListWidgetItem,
     QMainWindow,
     QMenu,
     QMessageBox,
@@ -67,8 +65,6 @@ from ..model.library import (
     BUILTIN_PANEL_DEVICES,
     ComponentLibrary,
     app_icon_path,
-    assembly_path_for,
-    discover_assemblies,
     ensure_assemblies_root,
     ensure_libraries_root,
     mates_of,
@@ -91,14 +87,13 @@ from ..model import (
 from ..model.harness import WIRE_COLOR_CODES
 from ..model.configs import display_name
 from ..model.history import SnapshotHistory
+from .assembly_actions import AssemblyActionsMixin
 from .document_actions import DocumentActionsMixin
 from .drc_actions import DrcActionsMixin
 from .export_actions import ExportActionsMixin
 from .library_actions import LibraryActionsMixin
 from .modes import Mode, ModeWidget
-from ..model.revisions import current as revision_current
 from ..model.revisions import title_fields as revision_fields
-from ..view.revisionsdialog import RevisionsDialog
 from ..view.scene import HarnessScene
 from ..view.canvas import HarnessView
 
@@ -314,8 +309,9 @@ class PartTree(QTreeWidget):
         drag.exec(Qt.CopyAction)
 
 
-class MainWindow(DocumentActionsMixin, LibraryActionsMixin,
-                 ExportActionsMixin, DrcActionsMixin, QMainWindow):
+class MainWindow(DocumentActionsMixin, AssemblyActionsMixin,
+                 LibraryActionsMixin, ExportActionsMixin, DrcActionsMixin,
+                 QMainWindow):
     def __init__(self) -> None:
         super().__init__()
         self.setWindowTitle(self.tr("WireFlash — local harness editor"))
@@ -595,160 +591,6 @@ class MainWindow(DocumentActionsMixin, LibraryActionsMixin,
         self._project_dock = dock
         self._refresh_assembly_list()
         self._update_project_label()
-
-    def _update_project_label(self):
-        if hasattr(self, "project_label"):
-            extra = []
-            if self.project.version:
-                extra.append(f"v{self.project.version}")
-            if self.project.author:
-                extra.append(self.project.author)
-            suffix = f"  ({' · '.join(extra)})" if extra else ""
-            self.project_label.setText(f"{self.project.name}{suffix}")
-
-    def _refresh_assembly_list(self):
-        self._switching = True
-        self.assembly_list.clear()
-        for i, h in enumerate(self.project.assemblies):
-            label = f"{h.name}  ({len(h.connectors)}c · {len(h.wires)}h)"
-            self.assembly_list.addItem(QListWidgetItem(label))
-        self.assembly_list.setCurrentRow(self._active)
-        self._switching = False
-
-    def _on_assembly_row(self, row: int):
-        if self._switching or row < 0 or row == self._active:
-            return
-        self._switch_assembly(row)
-
-    def _switch_assembly(self, index: int):
-        if index < 0 or index >= len(self.project.assemblies):
-            return
-        self._active = index
-        self.harness = self.project.assemblies[index]
-        self._reload_scene()
-
-    def _assembly_context_menu(self, pos):
-        item = self.assembly_list.itemAt(pos)
-        if item is None:
-            return
-        row = self.assembly_list.row(item)
-        menu = QMenu(self)
-        a_ren = menu.addAction(self.tr("Rename assembly…"))
-        a_dup = menu.addAction(self.tr("Duplicate assembly"))
-        a_libsave = menu.addAction(self.tr("Save to assembly library…"))
-        menu.addSeparator()
-        a_del = menu.addAction(self.tr("Remove from project"))
-        act = menu.exec(self.assembly_list.viewport().mapToGlobal(pos))
-        if act == a_ren:
-            self.rename_assembly(row)
-        elif act == a_dup:
-            self.duplicate_assembly(row)
-        elif act == a_libsave:
-            self.save_assembly_to_library(row)
-        elif act == a_del:
-            self.remove_assembly(row)
-
-    # ----- gestión de ensamblajes ------------------------------------
-    def add_assembly(self):
-        name = self.project.unique_name(self.tr("Assembly"))
-        h = self.project.add_assembly(Harness(name))
-        self._active = len(self.project.assemblies) - 1
-        self.harness = h
-        self._refresh_assembly_list()
-        self._reload_scene()
-        self.statusBar().showMessage(
-            self.tr("Assembly “{0}” added.").format(name), 4000)
-
-    def rename_assembly(self, row: int):
-        h = self.project.assemblies[row]
-        name, ok = QInputDialog.getText(
-            self, self.tr("Rename assembly"), self.tr("Name:"), text=h.name)
-        if ok and name.strip():
-            h.name = name.strip()
-            self._refresh_assembly_list()
-            self.refresh_reports()
-
-    def duplicate_assembly(self, row: int):
-        import copy
-        clone = copy.deepcopy(self.project.assemblies[row])
-        clone.name = self.project.unique_name(
-            self.tr("{0} copy").format(clone.name))
-        self.project.assemblies.insert(row + 1, clone)
-        self._active = row + 1
-        self.harness = clone
-        self._refresh_assembly_list()
-        self._reload_scene()
-
-    def remove_assembly(self, row: int):
-        if len(self.project.assemblies) <= 1:
-            QMessageBox.information(
-                self, self.tr("Not allowed"),
-                self.tr("The project must have at least one assembly."))
-            return
-        h = self.project.assemblies[row]
-        if QMessageBox.question(
-                self, self.tr("Remove assembly"),
-                self.tr("Remove “{0}” from the project?\n(This does not "
-                        "delete the copy saved in the assembly library.)")
-                .format(h.name)) != QMessageBox.Yes:
-            return
-        self.project.assemblies.pop(row)
-        self._active = max(0, min(self._active, len(self.project.assemblies) - 1))
-        self.harness = self.project.assemblies[self._active]
-        self._refresh_assembly_list()
-        self._reload_scene()
-
-    def save_assembly_to_library(self, row: int):
-        h = self.project.assemblies[row]
-        name, ok = QInputDialog.getText(
-            self, self.tr("Save to assembly library"),
-            self.tr("Name of the assembly in the library:"), text=h.name)
-        if not ok or not name.strip():
-            return
-        import copy
-        to_save = copy.deepcopy(h)
-        to_save.name = name.strip()
-        path = assembly_path_for(name.strip())
-        if os.path.exists(path) and QMessageBox.question(
-                self, self.tr("Already exists"),
-                self.tr("There is already an assembly “{0}” in the library. "
-                        "Replace it?").format(name.strip())) != QMessageBox.Yes:
-            return
-        to_save.save(path)
-        self.statusBar().showMessage(
-            self.tr("Assembly saved to the library: {0}").format(
-                os.path.basename(path)), 5000)
-
-    def add_assembly_from_library(self):
-        items = discover_assemblies()
-        if not items:
-            QMessageBox.information(
-                self, self.tr("Empty library"),
-                self.tr("There are no saved assemblies yet.\nSave one with "
-                        "right click ▸ “Save to assembly library”."))
-            return
-        names = [n for n, _ in items]
-        name, ok = QInputDialog.getItem(
-            self, self.tr("Add assembly from library"),
-            self.tr("Assembly:"), names, 0, False)
-        if not ok or not name:
-            return
-        path = dict(items)[name]
-        try:
-            h = Harness.load(path)            # copia independiente en el proyecto
-        except Exception as exc:
-            QMessageBox.critical(self, self.tr("Error"),
-                                 self.tr("Could not load:\n{0}").format(exc))
-            return
-        h.name = self.project.unique_name(h.name or name)
-        self._hydrate_assemblies([h])    # el archivo viene sin catálogo
-        self.project.add_assembly(h)
-        self._active = len(self.project.assemblies) - 1
-        self.harness = h
-        self._refresh_assembly_list()
-        self._reload_scene()
-        self.statusBar().showMessage(
-            self.tr("Assembly “{0}” inserted.").format(h.name), 4000)
 
     def _build_library_dock(self) -> None:
         self.part_tree = PartTree(self.libraries)
@@ -1412,21 +1254,6 @@ class MainWindow(DocumentActionsMixin, LibraryActionsMixin,
             "date": date.today().isoformat(),
             **revision_fields(self.harness),
         }
-
-    def edit_revisions(self) -> None:
-        """Revisiones A/B/C del ensamblaje activo (salen en el cajetín)."""
-        dlg = RevisionsDialog(self.harness, display_name(self.harness),
-                              self.project.author, self)
-        if not dlg.exec():
-            return
-        self._apply_page_to_scene()
-        self.scene.update()
-        self._commit_snapshot()
-        self._mark_dirty()
-        rev = revision_current(self.harness)
-        self.statusBar().showMessage(
-            self.tr("Current revision: {0}").format(rev) if rev
-            else self.tr("No revisions"), 4000)
 
     def _apply_page_to_scene(self) -> None:
         self.scene.frame_fields = self._frame_fields()

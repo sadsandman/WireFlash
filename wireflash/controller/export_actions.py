@@ -16,8 +16,11 @@ from ..view.templates import FrameTemplate
 
 
 class ExportActionsMixin:
-    """Métodos de MainWindow: Exportar desde la ventana principal.
-    Los textos se traducen en el contexto "MainWindow"."""
+    """Exportación de MainWindow.
+
+    Solo se usa mezclada en MainWindow, cuyo estado usa (proyecto,
+    ensamblaje activo, escenas…). Los textos se traducen en el contexto
+    "MainWindow" para que valgan las traducciones existentes."""
 
     def _export(self, func, default_name):
         path, _ = QFileDialog.getSaveFileName(self, QCoreApplication.translate("MainWindow", "Export CSV"),
