@@ -19,6 +19,7 @@ import math
 from PySide6.QtCore import QCoreApplication, QPointF, QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import (
     QColor,
+    QFont,
     QPainter,
     QPainterPath,
     QPainterPathStroker,
@@ -83,6 +84,79 @@ class PlateItem(QGraphicsItem):
     def paint(self, p, opt, widget=None):
         p.setRenderHint(QPainter.Antialiasing, True)
         D.paint_plate(p, self.panel, self.pixmap)
+
+
+class ExitItem(QGraphicsItem):
+    """Salida de cable del gabinete en el borde de la plancha: el
+    prensaestopas o el conector de panel que el esquema del Sistema le dio,
+    con el mismo dibujo. Solo se muestra (no se mueve aquí)."""
+
+    def __init__(self, panel: Panel, exit_: dict):
+        super().__init__()
+        self.panel = panel
+        self.exit = exit_
+        self.setZValue(-90)
+        self.setAcceptedMouseButtons(Qt.NoButton)
+        pn = exit_.get("part_number", "")
+        tip = f"{exit_.get('name', '')}  {pn}".strip()
+        if exit_.get("mate"):
+            tip += f"  ↔ {exit_['mate']}"
+        self.setToolTip(tip)
+
+    def _geom(self):
+        e = self.exit
+        w, h = self.panel.width, self.panel.height
+        t = max(0.0, min(1.0, float(e.get("frac", 0.5))))
+        side = e.get("side", "bottom")
+        base = {"top": QPointF(w * t, 0), "bottom": QPointF(w * t, h),
+                "left": QPointF(0, h * t), "right": QPointF(w, h * t)}[side]
+        vec = {"top": (0.0, -1.0), "bottom": (0.0, 1.0), "left": (-1.0, 0.0),
+               "right": (1.0, 0.0)}[side]
+        return base, vec
+
+    def boundingRect(self) -> QRectF:
+        base, _ = self._geom()
+        return QRectF(base.x() - 70, base.y() - 70, 140, 140)
+
+    def paint(self, p, opt, widget=None):
+        from .connside import DEVICE, draw_gland_side, draw_side
+        from ..model.system import PORT_GLAND, gland_family, is_placeholder
+        from .systemmode import _cable_pn, _conn_len, spec_for
+        p.setRenderHint(QPainter.Antialiasing, True)
+        e = self.exit
+        base, (vx, vy) = self._geom()
+        pn = e.get("part_number", "")
+        if e.get("kind") == PORT_GLAND:
+            L = draw_gland_side(p, base, (vx, vy), gland_family(pn), pn, pn)
+        else:
+            ld = _conn_len(pn, DEVICE)
+            front = QPointF(base.x() + vx * ld, base.y() + vy * ld)
+            draw_side(p, front, (-vx, -vy), spec_for(pn), pn,
+                      is_placeholder(pn) or not pn, length=ld, role=DEVICE)
+            L = ld
+            if e.get("used"):
+                class _P:          # puerto mínimo para _cable_pn
+                    part_number, mate = pn, e.get("mate", "")
+                cpn = _cable_pn(_P)
+                lc = _conn_len(cpn)
+                draw_side(p, front, (vx, vy), spec_for(cpn), cpn,
+                          is_placeholder(cpn) or not cpn, length=lc)
+                L += lc
+        # nombre de la salida, más afuera
+        f = QFont()
+        f.setPixelSize(9)
+        p.setFont(f)
+        p.setPen(QColor("#37474f"))
+        d = L + 6
+        c = QPointF(base.x() + vx * d, base.y() + vy * d)
+        name = e.get("name", "")
+        if vy:
+            r = QRectF(c.x() - 30, c.y() - (12 if vy < 0 else 0), 60, 12)
+            p.drawText(r, Qt.AlignCenter, name)
+        else:
+            r = QRectF(c.x() - (60 if vx < 0 else 0), c.y() - 6, 60, 12)
+            p.drawText(r, (Qt.AlignRight if vx < 0 else Qt.AlignLeft)
+                       | Qt.AlignVCenter, name)
 
 
 class _MovableMixin:
@@ -924,6 +998,9 @@ class InstallScene(QGraphicsScene):
         self._rubber.setPen(QPen(QColor("#00b0ff"), 1.2, Qt.DashLine))
         self.addItem(self._rubber)
         self.addItem(PlateItem(self.panel, D.panel_background(self.panel)))
+        provider = getattr(self, "exits_provider", None)
+        for ex in (provider() if provider else []):
+            self.addItem(ExitItem(self.panel, ex))
         for r in self.panel.rails:
             self._add(r.id, RailItem(r))
         for d in self.panel.devices:

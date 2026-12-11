@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="400mm" height="600mm" viewBox="0 0 400 600">
+<rect x="0.5" y="0.5" width="399" height="599" rx="8.0" fill="#e3e6e8" stroke="#9aa3a8" stroke-width="2.4"/>
+<rect x="18.0" y="18.0" width="364.0" height="564.0" rx="4.8" fill="#eef0f1" stroke="#9aa3a8" stroke-width="1.6"/>
+<rect x="13.0" y="90.0" width="10.0" height="48.0" rx="3.0" fill="#6d6c6d"/>
+<rect x="13.0" y="462.0" width="10.0" height="48.0" rx="3.0" fill="#6d6c6d"/>
+<circle cx="362.0" cy="120.0" r="10.0" fill="#9e9e9e" stroke="#616161" stroke-width="2.5"/>
+<rect x="355.0" y="118.2" width="14.0" height="3.6" fill="#424242"/>
+<circle cx="362.0" cy="480.0" r="10.0" fill="#9e9e9e" stroke="#616161" stroke-width="2.5"/>
+<rect x="355.0" y="478.2" width="14.0" height="3.6" fill="#424242"/>
+<line x1="24.0" y1="85.7" x2="376.0" y2="85.7" stroke="#ffffff" stroke-opacity="0.5" stroke-width="1.6"/>
+<line x1="24.0" y1="128.6" x2="376.0" y2="128.6" stroke="#ffffff" stroke-opacity="0.5" stroke-width="1.6"/>
+<line x1="24.0" y1="171.4" x2="376.0" y2="171.4" stroke="#ffffff" stroke-opacity="0.5" stroke-width="1.6"/>
+<line x1="24.0" y1="214.3" x2="376.0" y2="214.3" stroke="#ffffff" stroke-opacity="0.5" stroke-width="1.6"/>
+<line x1="24.0" y1="257.1" x2="376.0" y2="257.1" stroke="#ffffff" stroke-opacity="0.5" stroke-width="1.6"/>
+<line x1="24.0" y1="300.0" x2="376.0" y2="300.0" stroke="#ffffff" stroke-opacity="0.5" stroke-width="1.6"/>
+<line x1="24.0" y1="342.9" x2="376.0" y2="342.9" stroke="#ffffff" stroke-opacity="0.5" stroke-width="1.6"/>
+<line x1="24.0" y1="385.7" x2="376.0" y2="385.7" stroke="#ffffff" stroke-opacity="0.5" stroke-width="1.6"/>
+<line x1="24.0" y1="428.6" x2="376.0" y2="428.6" stroke="#ffffff" stroke-opacity="0.5" stroke-width="1.6"/>
+<line x1="24.0" y1="471.4" x2="376.0" y2="471.4" stroke="#ffffff" stroke-opacity="0.5" stroke-width="1.6"/>
+<line x1="24.0" y1="514.3" x2="376.0" y2="514.3" stroke="#ffffff" stroke-opacity="0.5" stroke-width="1.6"/>
+</svg>

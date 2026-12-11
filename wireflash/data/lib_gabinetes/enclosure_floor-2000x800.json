@@ -1,0 +1,15 @@
+{
+  "kind": "enclosure",
+  "sku": "",
+  "part_number": "floor-2000x800",
+  "manufacturer": "Genérico",
+  "description": "Armario de piso 2000×800 mm",
+  "category": "Armarios de piso",
+  "image": "images/enclosure-floor-2000x800.svg",
+  "width": 800,
+  "height": 2000,
+  "depth": 0.0,
+  "plate_w": 700,
+  "plate_h": 1800,
+  "ports": []
+}

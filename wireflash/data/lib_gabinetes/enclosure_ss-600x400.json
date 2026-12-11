@@ -1,0 +1,15 @@
+{
+  "kind": "enclosure",
+  "sku": "",
+  "part_number": "ss-600x400",
+  "manufacturer": "Genérico",
+  "description": "Acero inoxidable 600×400 mm",
+  "category": "Acero inoxidable",
+  "image": "images/enclosure-ss-600x400.svg",
+  "width": 400,
+  "height": 600,
+  "depth": 0.0,
+  "plate_w": 350,
+  "plate_h": 550,
+  "ports": []
+}

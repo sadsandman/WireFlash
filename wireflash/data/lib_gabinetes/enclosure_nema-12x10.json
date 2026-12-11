@@ -5,7 +5,7 @@
   "manufacturer": "Genérico",
   "description": "NEMA 12×10 in",
   "category": "NEMA",
-  "image": "",
+  "image": "images/enclosure-nema-12x10.svg",
   "width": 254.0,
   "height": 304.8,
   "depth": 0.0,

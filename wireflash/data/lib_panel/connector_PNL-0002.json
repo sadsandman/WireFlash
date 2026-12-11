@@ -1,0 +1,27 @@
+{
+  "kind": "connector",
+  "sku": "PNL-0002",
+  "part_number": "PNL-CEE-16A-5P-6h",
+  "manufacturer": "Genérico",
+  "description": "CEE base de panel empotrable inclinada 16A 5P 400V 6h (p. ej. Mennekes), genérica",
+  "category": "IEC 60309 (CEE)",
+  "color": "#c62828",
+  "image": "",
+  "mating": [
+    "CEE-16A-5P-6h-PLUG"
+  ],
+  "gender": "female",
+  "shape": "circular",
+  "coding": "6h",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "genérico"
+  },
+  "pins": [
+    "L1",
+    "L2",
+    "L3",
+    "N",
+    "PE"
+  ]
+}

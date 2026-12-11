@@ -313,6 +313,9 @@ class PanelDevice:
     pins: list[str] = field(default_factory=list)
     footprint: Footprint = field(default_factory=Footprint)
     link_ref: str = ""
+    # puerto del gabinete en el modo Sistema (conector de panel): su parte
+    # trasera vive en la plancha y se cablea aquí
+    port: str = ""
     id: str = field(default_factory=_new_id)
 
     def size(self) -> tuple[float, float]:

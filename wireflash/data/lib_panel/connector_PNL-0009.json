@@ -1,0 +1,34 @@
+{
+  "kind": "connector",
+  "sku": "PNL-0009",
+  "part_number": "PNL-DT04-12PA",
+  "manufacturer": "Genérico",
+  "description": "DT receptáculo 12 vías con brida para panel (pines), genérico",
+  "category": "DT",
+  "color": "#546e7a",
+  "image": "",
+  "mating": [
+    "DT06-12SA"
+  ],
+  "gender": "male",
+  "shape": "rect",
+  "coding": "",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "genérico"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12"
+  ]
+}

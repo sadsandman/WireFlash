@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="300mm" height="400mm" viewBox="0 0 300 400">
+<rect x="0.5" y="0.5" width="299" height="399" rx="18.0" fill="#dcdcd8" stroke="#9e9e98" stroke-width="2.4"/>
+<rect x="33.0" y="33.0" width="234.0" height="334.0" rx="5.4" fill="#c87533"/>
+<rect x="15.0" y="15.0" width="270.0" height="370.0" rx="12.6" fill="#b3e5fc" fill-opacity="0.45" stroke="#81d4fa" stroke-width="1.8"/>
+<circle cx="28.5" cy="28.5" r="10.5" fill="#bdbdb8" stroke="#8d8d88" stroke-width="2.1"/>
+<line x1="22.2" y1="28.5" x2="34.8" y2="28.5" stroke="#6d6d68" stroke-width="2.6"/>
+<circle cx="271.5" cy="28.5" r="10.5" fill="#bdbdb8" stroke="#8d8d88" stroke-width="2.1"/>
+<line x1="265.2" y1="28.5" x2="277.8" y2="28.5" stroke="#6d6d68" stroke-width="2.6"/>
+<circle cx="28.5" cy="371.5" r="10.5" fill="#bdbdb8" stroke="#8d8d88" stroke-width="2.1"/>
+<line x1="22.2" y1="371.5" x2="34.8" y2="371.5" stroke="#6d6d68" stroke-width="2.6"/>
+<circle cx="271.5" cy="371.5" r="10.5" fill="#bdbdb8" stroke="#8d8d88" stroke-width="2.1"/>
+<line x1="265.2" y1="371.5" x2="277.8" y2="371.5" stroke="#6d6d68" stroke-width="2.6"/>
+</svg>

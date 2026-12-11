@@ -1,0 +1,15 @@
+{
+  "kind": "enclosure",
+  "sku": "",
+  "part_number": "pc-200x150",
+  "manufacturer": "Genérico",
+  "description": "Policarbonato tapa transparente 200×150 mm",
+  "category": "Policarbonato",
+  "image": "images/enclosure-pc-200x150.svg",
+  "width": 150,
+  "height": 200,
+  "depth": 0.0,
+  "plate_w": 110,
+  "plate_h": 160,
+  "ports": []
+}

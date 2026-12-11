@@ -1,0 +1,24 @@
+{
+  "kind": "connector",
+  "sku": "PNL-0021",
+  "part_number": "USB-A-IP67-PLUG",
+  "manufacturer": "Genérico",
+  "description": "USB A IP67 conector de cable con tapa roscada, genérico",
+  "category": "USB IP67",
+  "color": "#263238",
+  "image": "",
+  "mating": [],
+  "gender": "male",
+  "shape": "rect",
+  "coding": "",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "genérico"
+  },
+  "pins": [
+    "VBUS",
+    "D-",
+    "D+",
+    "GND"
+  ]
+}

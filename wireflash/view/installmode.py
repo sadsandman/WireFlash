@@ -167,6 +167,9 @@ class InstallModeWidget(QWidget):
         self._snap_timer.timeout.connect(self._commit_snapshot)
 
         self.scene = InstallScene(Panel())
+        # salidas del gabinete (prensaestopas, conectores de panel) que el
+        # esquema del sistema le dio a esta plancha, en su borde
+        self.scene.exits_provider = self._panel_exits
         self.view = InstallView(self.scene)
         self.view.part_dropped.connect(self._on_drop)
         # estado vacío: sin planchas, un botón grande para crear la primera
@@ -754,6 +757,13 @@ class InstallModeWidget(QWidget):
             self._show_panel(None)
         self._update_empty_state()
 
+    def _panel_exits(self) -> list:
+        from ..model.system import panel_exits
+        if self.project is None or self.panel is None:
+            return []
+        return panel_exits(getattr(self.project, "system", None),
+                           self.panel.id)
+
     def _on_panel_changed(self, index: int) -> None:
         if self._loading or self.project is None:
             return
@@ -988,16 +998,21 @@ class InstallModeWidget(QWidget):
         design = getattr(self.project, "system", None)
         if design is None:
             return None
-        from ..model.system import entry_points, link_side_in_panel
-        ln = design.link_for_assembly(h.name)
+        from ..model.system import (entry_points, link_side_in_panel,
+                                    port_fraction)
+        # cable del sistema de este cable del ensamblaje (un arnés puede
+        # traer varios)
+        cab = h.cable_by_id(pc.source_id)
+        ln = design.link(cab.origin) if cab is not None and cab.origin \
+            else None
         if ln is None:
             return None
         side = link_side_in_panel(design, ln, self.panel.id)
         if not side:
             return None
         block, port = design.endpoint(ln, side)
-        same = [p for p in block.ports if p.side == port.side]
-        pts = entry_points(self.panel, port, same.index(port), len(same))
+        pts = entry_points(self.panel, port,
+                           frac=port_fraction(block, port))
         # extremo A del cable = lado "a" del sistema (L del ensamblaje)
         pc.points = pts if side == "a" else list(reversed(pts))
         return f"{port.name} {port.part_number}".strip()

@@ -1,0 +1,15 @@
+{
+  "kind": "enclosure",
+  "sku": "",
+  "part_number": "ss-400x300",
+  "manufacturer": "Genérico",
+  "description": "Acero inoxidable 400×300 mm",
+  "category": "Acero inoxidable",
+  "image": "images/enclosure-ss-400x300.svg",
+  "width": 300,
+  "height": 400,
+  "depth": 0.0,
+  "plate_w": 250,
+  "plate_h": 350,
+  "ports": []
+}

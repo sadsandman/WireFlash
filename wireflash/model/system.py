@@ -311,6 +311,153 @@ class SystemDesign:
 # ===================================================================
 #  Bajar a cada pieza
 # ===================================================================
+def _port_tag(block_id: str, port_id: str) -> str:
+    """Origen de un conector del ensamblaje: el puerto del sistema. Los
+    cables que llegan al mismo puerto comparten ese conector."""
+    return f"port:{block_id}:{port_id}"
+
+
+def harness_groups(design: SystemDesign) -> list[list[SystemLink]]:
+    """Cables que forman un mismo arnés: los que llegan al mismo conector
+    (mismo puerto, que no sea prensaestopas). Cada grupo es un ensamblaje;
+    una unión en línea separa arneses (A y B son conectores distintos)."""
+    parent = {ln.id: ln.id for ln in design.links}
+
+    def root(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    owner: dict = {}
+    for ln in design.links:
+        for side in ("a", "b"):
+            b, p = design.endpoint(ln, side)
+            if b is None or p is None or p.kind == PORT_GLAND:
+                continue
+            key = (b.id, p.id)
+            if key in owner:
+                parent[root(ln.id)] = root(owner[key])
+            else:
+                owner[key] = ln.id
+    groups: dict = {}
+    for ln in design.links:
+        groups.setdefault(root(ln.id), []).append(ln)
+    return list(groups.values())
+
+
+def group_label(design: SystemDesign, grp: list[SystemLink]) -> str:
+    """«W1 CAJA-1:PG1 → UL-1:A» o, si son varios, «W1+W4 UL-1:A» (el
+    conector que los junta)."""
+    if len(grp) == 1:
+        return f"{grp[0].ref} {design.describe(grp[0])}"
+    seen: dict = {}
+    shared = ""
+    for ln in grp:
+        for side in ("a", "b"):
+            b, p = design.endpoint(ln, side)
+            if b is None or p is None or p.kind == PORT_GLAND:
+                continue
+            k = (b.id, p.id)
+            if k in seen and seen[k] != ln.id and not shared:
+                shared = f"{b.ref}:{p.name}"
+            seen.setdefault(k, ln.id)
+    return "+".join(ln.ref for ln in grp) + (f" {shared}" if shared else "")
+
+
+def _link_tags(design: SystemDesign, ln: SystemLink) -> set[str]:
+    tags = {f"{ln.id}:a", f"{ln.id}:b"}
+    for side in ("a", "b"):
+        bid, pid = ln.end(side)
+        tags.add(_port_tag(bid, pid))
+    return tags
+
+
+def move_link_items(design: SystemDesign, src: Harness, dst: Harness,
+                    ln: SystemLink, everything: bool = False) -> None:
+    """Pasa el cable ``ln`` (y sus conectores e hilos) del ensamblaje
+    ``src`` al ``dst``, debajo de lo que ya hay. Con ``everything`` se pasa
+    todo ``src`` (al juntar dos ensamblajes en un arnés): notas, textos,
+    empalmes y lo agregado a mano incluidos. Lo hecho a mano no se pierde;
+    si ``dst`` ya tiene el conector de ese puerto, el de ``src`` sobra y
+    los conductores se vuelven a enganchar al que queda."""
+    tags = _link_tags(design, ln)
+    if everything:
+        cables = list(src.cables)
+        cons = list(src.connectors)
+        extra = list(src.splices) + list(src.notes) + list(src.texts)
+    else:
+        cables = [c for c in src.cables if c.origin == ln.id]
+        # el conector de un puerto al que también llega otro cable que se
+        # queda en src no se mueve
+        staying = [c.origin for c in src.cables
+                   if c.origin and c.origin != ln.id]
+        cons = [c for c in src.connectors if c.origin in tags
+                and not any(_shares(design, lid, c.origin)
+                            for lid in staying)]
+        extra = []
+    if not cables and not cons and not extra:
+        return
+    dst_tags = {c.origin: c for c in dst.connectors if c.origin}
+    ys = [o.y for o in dst.cables + dst.connectors] or [0.0]
+    ys_src = [o.y for o in cables + cons] or [0.0]
+    dy = max(ys) + 220.0 - min(ys_src)
+    moved = set()
+    dropped = set()
+    for c in cons:
+        tag = _norm_tag(design, c.origin)
+        if tag and tag in {_norm_tag(design, t) for t in dst_tags}:
+            dropped.add(c.id)
+            continue
+        c.y += dy
+        dst.add_connector(c)
+        moved.add(c.id)
+    for c in cables:
+        c.y += dy
+        dst.add_cable(c)
+        moved.add(c.id)
+        if any(w.touches(d) for w in src.wires for d in dropped
+               if w.touches(c.id)):
+            # se vuelve a enganchar al conector compartido al sincronizar
+            c.origin_sig = ""
+    for o in extra:
+        o.y += dy
+    dst.splices += [o for o in extra if o in src.splices]
+    dst.notes += [o for o in extra if o in src.notes]
+    dst.texts += [o for o in extra if o in src.texts]
+    moved |= {o.id for o in src.splices if o in extra}
+    keep = []
+    for w in src.wires:
+        if w.a.node in moved and w.b.node in moved:
+            dst.wires.append(w)
+        elif not (w.a.node in moved or w.b.node in moved):
+            keep.append(w)
+    src.wires = keep
+    src.cables = [c for c in src.cables if c.id not in moved]
+    src.connectors = [c for c in src.connectors
+                      if c.id not in moved and c.id not in dropped]
+    if everything:
+        src.splices, src.notes, src.texts = [], [], []
+    src.prune_orphan_wires()
+
+
+def _norm_tag(design: SystemDesign, tag: str) -> str:
+    """Etiqueta de conector antigua «<cable>:<lado>» → la del puerto."""
+    if not tag or tag.startswith("port:"):
+        return tag
+    lid, _, side = tag.rpartition(":")
+    ln = design.link(lid)
+    if ln is None or side not in ("a", "b"):
+        return tag
+    return _port_tag(*ln.end(side))
+
+
+def _shares(design: SystemDesign, link_id: str, con_tag: str) -> bool:
+    ln = design.link(link_id)
+    return ln is not None and _norm_tag(design, con_tag) in {
+        _norm_tag(design, t) for t in _link_tags(design, ln)}
+
+
 def build_assembly(design: SystemDesign, ln: SystemLink, name: str,
                    find_connector: Callable | None = None,
                    find_cable: Callable | None = None) -> Harness:
@@ -401,8 +548,31 @@ def sync_assembly(design: SystemDesign, ln: SystemLink, h: Harness,
             changed = True
     sig = _cable_sig(ln)
     cable_new = cab is None
+    # posición: un cable que llega a un conector que ya está en la hoja
+    # (otro cable del mismo arnés) sale de ese conector; si no, debajo de
+    # lo que ya hay
+    pos = {"a": 100.0, "b": 620.0}
+    row_y = 160.0
     if cab is None:
+        anchor = None
+        for side in ("a", "b"):
+            tag = _port_tag(*ln.end(side))
+            con = next((c for c in h.connectors
+                        if _norm_tag(design, c.origin) == tag), None)
+            if con is not None:
+                anchor = (side, con)
+                break
+        if h.cables or h.connectors:
+            row_y = max(o.y for o in h.cables + h.connectors) + 200.0
+        cx = 400.0
+        if anchor is not None:
+            side, con = anchor
+            step = 260.0 if side == "a" else -260.0
+            cx = con.x + step
+            pos = {side: con.x, ("b" if side == "a" else "a"):
+                   con.x + 2 * step}
         cab = _new_cable(ln, find_cable)
+        cab.x, cab.y = cx, row_y + 40.0
         cab.origin, cab.origin_sig = ln.id, sig
         h.add_cable(cab)
         changed = True
@@ -418,15 +588,33 @@ def sync_assembly(design: SystemDesign, ln: SystemLink, h: Harness,
     n = len(cab.conductor_colors)
 
     # --- conectores de cada extremo -------------------------------------
-    for side, cside, x in (("a", "L", 100.0), ("b", "R", 620.0)):
+    for side, cside in (("a", "L"), ("b", "R")):
+        x = pos[side]
         b, p = design.endpoint(ln, side)
-        tag = f"{ln.id}:{side}"
+        bid, pid = ln.end(side)
+        tag = _port_tag(bid, pid)
+        legacy = f"{ln.id}:{side}"
         con = next((c for c in h.connectors if c.origin == tag), None)
+        old = next((c for c in h.connectors if c.origin == legacy), None)
         if p is None or p.kind == PORT_GLAND:
-            if con is not None:
-                h.remove_connector(con.id)
-                changed = True
+            for c in (con, old):
+                if c is not None and not any(
+                        o is not ln and tag in _link_tags(design, o)
+                        for o in design.links):
+                    h.remove_connector(c.id)
+                    changed = True
             continue
+        fresh = cable_new
+        if old is not None:
+            if con is None:
+                # etiqueta de antes de los arneses: pasa a ser la del puerto
+                old.origin = tag
+                con = old
+            else:
+                # dos ensamblajes juntados: queda un solo conector
+                h.remove_connector(old.id)
+                fresh = True
+            changed = True
         pn = cable_connector_pn(p) or PLACEHOLDER_PN
         ref = _end_ref(design, ln, side)
         if con is None:
@@ -437,10 +625,9 @@ def sync_assembly(design: SystemDesign, ln: SystemLink, h: Harness,
                 con.origin = tag
                 con.origin_sig = f"{con.part_number}\n{con.ref}"
                 changed = True
-        fresh = cable_new
         if con is None:
             fresh = True
-            con = _new_connector(pn, ref, n, x, 160.0, find_connector)
+            con = _new_connector(pn, ref, n, x, row_y, find_connector)
             con.origin, con.origin_sig = tag, f"{pn}\n{ref}"
             con.side = "right" if side == "a" else "left"
             h.add_connector(con)
@@ -459,8 +646,11 @@ def sync_assembly(design: SystemDesign, ln: SystemLink, h: Harness,
             con = new
             h.prune_orphan_wires()
             changed = fresh = True
-        if is_placeholder(pn) and n and len(con.pins) != n:
-            con.resync_pins([str(i + 1) for i in range(n)])
+        # el auxiliar toma tantos pines como conductores lleguen a él
+        want = sum(len(o.conductor_colors) or 1 for o in design.links
+                   if tag in _link_tags(design, o)) or n
+        if is_placeholder(pn) and want and len(con.pins) != want:
+            con.resync_pins([str(i + 1) for i in range(want)])
             h.prune_orphan_wires()
             changed = fresh = True
         if old_ref != ref:
@@ -476,15 +666,19 @@ def sync_assembly(design: SystemDesign, ln: SystemLink, h: Harness,
             changed = True
         if not fresh:
             continue
-        # conductor i → pin i, si ninguno de los dos está ocupado (solo al
-        # crear o cambiar algo: un hilo quitado a mano no vuelve)
+        # conductor i → pin i o, si está ocupado (otro cable del arnés en el
+        # mismo conector), al siguiente libre. Solo al crear o cambiar algo:
+        # un hilo quitado a mano no vuelve
         busy = {(e.node, e.port) for w in h.wires for e in (w.a, w.b)}
-        for i in range(min(n, len(con.pins))):
-            pin_end = (con.id, con.pins[i].id)
+        free = [pp.id for pp in con.pins if (con.id, pp.id) not in busy]
+        for i in range(n):
             cab_end = (cab.id, f"{i}:{cside}")
-            if pin_end in busy or cab_end in busy:
+            if cab_end in busy or not free:
                 continue
-            h.add_wire(Wire(Endpoint("conn", *pin_end),
+            pin = con.pins[i].id if i < len(con.pins) else ""
+            pin = pin if pin in free else free[0]
+            free.remove(pin)
+            h.add_wire(Wire(Endpoint("conn", con.id, pin),
                             Endpoint("cable", *cab_end)))
             changed = True
     return changed
@@ -522,20 +716,126 @@ def sync_project(project, find_connector: Callable | None = None,
         if (not a0.connectors and not a0.cables and not a0.wires
                 and not design.link_for_assembly(a0.name)):
             project.assemblies = []
-    for ln in design.links:
-        h = next((a for a in project.assemblies
-                  if ln.assembly and a.name == ln.assembly), None)
-        if h is None:
-            name = project.unique_name(f"{ln.ref} {design.describe(ln)}")
-            h = build_assembly(design, ln, name, find_connector, find_cable)
-            project.add_assembly(h)
-            ln.assembly = h.name
-            touched.append(h.name)
-        elif sync_assembly(design, ln, h, find_connector, find_cable):
-            touched.append(h.name)
+    # un ensamblaje por arnés: los cables que llegan al mismo conector van
+    # juntos en la misma hoja
+    by_name = {a.name: a for a in project.assemblies}
+    claimed: set = set()
+    for grp in harness_groups(design):
+        main = None
+        for ln in grp:
+            a = by_name.get(ln.assembly) if ln.assembly else None
+            if a is not None and a.name not in claimed:
+                main = a
+                break
+        if main is None:
+            main = Harness(project.unique_name(group_label(design, grp)))
+            project.add_assembly(main)
+            by_name[main.name] = main
+            touched.append(main.name)
+        def repoint(old: str, new: str) -> None:
+            # los cables ya jalados a una plancha siguen a su hoja
+            for pl in project.panels:
+                for pc in pl.cables:
+                    if pc.assembly == old:
+                        pc.assembly = new
+            for o in design.links:
+                if o.assembly == old:
+                    o.assembly = new
+
+        # la hoja con el nombre automático de un solo cable pasa a llamarse
+        # como el arnés («W1+W4 UL-1:A»)
+        if len(grp) > 1 and any(main.name == f"{o.ref} {design.describe(o)}"
+                                for o in grp):
+            old = main.name
+            by_name.pop(old, None)
+            main.name = project.unique_name(group_label(design, grp))
+            by_name[main.name] = main
+            repoint(old, main.name)
+            touched.append(main.name)
+        claimed.add(main.name)
+        for ln in grp:
+            a = by_name.get(ln.assembly) if ln.assembly else None
+            if a is not None and a is not main:
+                # la hoja de otro cable del arnés se junta en esta; si sigue
+                # siendo de otro arnés, solo se pasa este cable
+                rest = [o for o in design.links if o.assembly == a.name
+                        and o not in grp]
+                move_link_items(design, a, main, ln, everything=not rest)
+                if not rest and a in project.assemblies:
+                    project.remove_assembly(a)
+                    by_name.pop(a.name, None)
+                    repoint(a.name, main.name)
+                if a.name not in touched:
+                    touched.append(a.name)
+            ln.assembly = main.name
+            if (sync_assembly(design, ln, main, find_connector, find_cable)
+                    and main.name not in touched):
+                touched.append(main.name)
+    touched += sync_panel_connectors(project, find_connector)
     if not project.assemblies:
         project.add_assembly(Harness("Ensamblaje 1"))
     return touched
+
+
+def sync_panel_connectors(project, find_connector: Callable | None = None
+                          ) -> list[str]:
+    """Conectores de panel del gabinete (puertos que no son prensaestopas):
+    su parte trasera se pone en la plancha, en el borde frente a la salida,
+    con sus pines listos para cablear. Si el puerto cambia de conector se
+    actualiza; si se borra del sistema, sale de la plancha."""
+    from .install import PanelDevice, apply_part_to_device, device_from_part
+    design = project.system
+    touched: list[str] = []
+    for b in design.blocks:
+        if b.kind != BLOCK_ENCLOSURE or not b.panel_id:
+            continue
+        panel = next((pl for pl in project.panels if pl.id == b.panel_id),
+                     None)
+        if panel is None:
+            continue
+        ports = {p.id: p for p in b.ports if p.kind != PORT_GLAND}
+        for d in [d for d in panel.devices if d.port and d.port not in ports]:
+            panel.remove_device(d.id)
+            touched.append(panel.name)
+        for p in ports.values():
+            pn = p.part_number or PLACEHOLDER_PN
+            part = find_connector("", pn) if find_connector else None
+            dev = next((d for d in panel.devices if d.port == p.id), None)
+            if dev is not None:
+                if dev.part_number != pn:
+                    dev.part_number = pn
+                    if part is not None:
+                        apply_part_to_device(part, dev)
+                        dev.library = getattr(part, "library", "")
+                    touched.append(panel.name)
+                if dev.ref != p.name:
+                    dev.ref = p.name
+                    touched.append(panel.name)
+                continue
+            if part is not None:
+                dev = device_from_part(part, p.name)
+            else:
+                dev = PanelDevice(ref=p.name, part_number=pn,
+                                  pins=[str(i + 1) for i in range(4)])
+            dev.port = p.id
+            dev.description = (dev.description
+                               or "Conector de panel").strip()
+            w, h = dev.size()
+            t = port_fraction(b, p)
+            m = 12.0
+            if p.side == "top":
+                dev.x, dev.y = panel.width * t - w / 2, m
+            elif p.side == "left":
+                dev.x, dev.y = m, panel.height * t - h / 2
+            elif p.side == "right":
+                dev.x, dev.y = panel.width - w - m, panel.height * t - h / 2
+            else:
+                dev.x, dev.y = panel.width * t - w / 2, panel.height - h - m
+            dev.x = round(max(0.0, min(panel.width - w, dev.x)))
+            dev.y = round(max(0.0, min(panel.height - h, dev.y)))
+            panel.devices.append(dev)
+            touched.append(panel.name)
+    return list(dict.fromkeys(touched))
 
 
 def cable_connector_pn(port: SystemPort) -> str:
@@ -686,11 +986,39 @@ def link_side_in_panel(design: SystemDesign, ln: SystemLink,
     return ""
 
 
+def port_fraction(block: SystemBlock, port: SystemPort) -> float:
+    """Posición del puerto a lo largo de su lado, de 0 a 1 (desde la
+    izquierda arriba y abajo, desde arriba en los costados)."""
+    x, y = block.port_pos(port)
+    if port.side in ("top", "bottom"):
+        return (x - block.x) / block.w if block.w else 0.5
+    return (y - block.y) / block.h if block.h else 0.5
+
+
+def panel_exits(design: SystemDesign | None, panel_id: str) -> list[dict]:
+    """Salidas de cable (prensaestopas y conectores de panel) del gabinete
+    del esquema que tiene esa plancha, con su lado y posición (0…1)."""
+    if design is None or not panel_id:
+        return []
+    out = []
+    for b in design.blocks:
+        if b.kind != BLOCK_ENCLOSURE or b.panel_id != panel_id:
+            continue
+        for p in b.ports:
+            out.append({"name": p.name, "kind": p.kind,
+                        "part_number": p.part_number, "mate": p.mate,
+                        "side": p.side, "frac": port_fraction(b, p),
+                        "used": bool(design.links_at(b.id, p.id))})
+    return out
+
+
 def entry_points(panel, port: SystemPort, index: int = 0,
-                 count: int = 1) -> list[list[float]]:
+                 count: int = 1, frac: float | None = None
+                 ) -> list[list[float]]:
     """Chaqueta de un cable que entra a la plancha por el lado del
-    prensaestopas: [punto interior, punto en el borde exterior]."""
-    t = (index + 1) / (count + 1)
+    prensaestopas: [punto interior, punto en el borde exterior]. Con
+    ``frac`` entra justo frente a su salida."""
+    t = frac if frac is not None else (index + 1) / (count + 1)
     w, h = panel.width, panel.height
     if port.side == "top":
         return [[w * t, 60.0], [w * t, -40.0]]

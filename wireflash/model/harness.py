@@ -730,6 +730,15 @@ class Project:
         os.makedirs(folder, exist_ok=True)
         # archivos que este proyecto tenía antes (para borrar los que sobren)
         old_refs = {h.filename for h in self.assemblies if h.filename}
+        # y los que el archivo de proyecto anterior listaba (una hoja que se
+        # juntó con otra ya no está entre los ensamblajes)
+        try:
+            with open(project_file, encoding="utf-8") as f:
+                prev = json.load(f).get("assembly_files", [])
+            old_refs |= {os.path.basename(r) for r in prev
+                         if isinstance(r, str) and r.endswith(ASSEMBLY_EXT)}
+        except (OSError, ValueError, AttributeError):
+            pass
         used: set[str] = set()
         refs: list[str] = []
         for h in self.assemblies:

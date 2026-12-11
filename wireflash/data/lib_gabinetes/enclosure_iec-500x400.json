@@ -5,7 +5,7 @@
   "manufacturer": "Genérico",
   "description": "500×400 mm",
   "category": "IEC",
-  "image": "",
+  "image": "images/enclosure-iec-500x400.svg",
   "width": 400.0,
   "height": 500.0,
   "depth": 0.0,

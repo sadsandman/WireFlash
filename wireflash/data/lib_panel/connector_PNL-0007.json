@@ -1,0 +1,28 @@
+{
+  "kind": "connector",
+  "sku": "PNL-0007",
+  "part_number": "PNL-DT04-6P",
+  "manufacturer": "Genérico",
+  "description": "DT receptáculo 6 vías con brida para panel (pines), genérico",
+  "category": "DT",
+  "color": "#546e7a",
+  "image": "",
+  "mating": [
+    "DT06-6S"
+  ],
+  "gender": "male",
+  "shape": "rect",
+  "coding": "",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "genérico"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6"
+  ]
+}

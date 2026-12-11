@@ -58,8 +58,8 @@ equipo, p. ej. Deutsch).
   cable queda **al aire** en un *extremo de cable* (X-1, X-2…) con el
   conector auxiliar, para elegir su conector después. Un extremo de cable
   termina un solo cable: si le llega un segundo, se vuelve una **unión en
-  línea** (UL-1…), los dos conectores de los cables enchufados de frente, y
-  cada cable sale como su propio ensamblaje. Un prensaestopas lleva un solo
+  línea** (UL-1…), los dos conectores de los cables enchufados de frente.
+  Un prensaestopas lleva un solo
   cable: si ya tiene uno, la caja recibe otro igual.
 - **Desde la librería**: un conector soltado sobre un puerto lo cambia (y
   propone su pareja para el cable); sobre un bloque, le agrega un puerto con
@@ -72,9 +72,25 @@ equipo, p. ej. Deutsch).
   todavía. En el ensamblaje toma tantos pines como conductores tenga el
   cable. El DRC lo marca como **error** (regla *placeholder*), en el sistema
   y en el ensamblaje, hasta que se reemplaza por el conector real.
+- **Un ensamblaje por arnés**: los cables que llegan al mismo conector son
+  una sola pieza y van en la misma hoja (p. ej. *W1+W4 UL-1:A*: el conector
+  de UL-1:A con los dos cables). Los conductores del segundo cable toman los
+  pines libres del conector. Una unión en línea separa arneses (A y B son
+  conectores distintos), igual que un prensaestopas. Los proyectos de antes,
+  con una hoja por cable, se juntan al generar sin perder lo hecho a mano en
+  cada hoja, y si un cable deja el conector vuelve a su propia hoja.
+- **Conectores de panel**: un puerto de conector en un gabinete es un
+  conector de panel (pasamuros). Al generar, su parte trasera se pone en la
+  plancha de Instalación, en el borde frente a la salida, con sus pines
+  listos para cablear con *Hilo*. Se puede mover; si el puerto cambia de
+  conector se actualiza y si se borra sale de la plancha.
+- **Salidas en Instalación**: los prensaestopas y conectores de panel del
+  gabinete se dibujan en el borde de la plancha, en su lado y posición, con
+  el mismo dibujo del Sistema (y el conector del cable enchufado si tiene
+  cable). Un cable jalado entra justo frente a su salida.
 - **Generar planchas y ensamblajes**: botón de la barra del Sistema, y
   automático al salir del modo. Crea la plancha de cada caja y el ensamblaje
-  de cada cable, y **actualiza** los que cambiaron en el sistema: tipo de
+  de cada arnés, y **actualiza** los que cambiaron en el sistema: tipo de
   cable y conductores, largo, conector de cada extremo (se reemplaza en su
   lugar y los hilos siguen enganchados) y nombre del puerto. Lo que se cambió
   solo en el ensamblaje (posiciones, terminales, hilos quitados a mano) se
@@ -86,10 +102,22 @@ equipo, p. ej. Deutsch).
   como información (*sys-asm-orphan*).
 - Los proyectos de antes, sin sistema, abren en el Diagrama.
 
+## Conectores de panel
+
+La librería **Conectores de panel** trae, genéricos, las versiones de panel
+que se enchufan con los conectores de cable de las otras librerías: bases
+CEE (IEC 60309) empotrables, receptáculos Deutsch DT con brida, M12 y 7/8"
+de montaje frontal, heavy duty con módulo RJ45, RJ45 y USB IP67 pasamuros.
+Cada uno declara su pareja, que se propone sola para el cable. Los números
+de parte son genéricos (`PNL-…`): para el pedido, se reemplazan por los del
+fabricante que se use.
+
 ## Gabinetes en la librería
 
-Los gabinetes son piezas de librería, como los conectores. Los tamaños de
-fábrica (NEMA, cajas de paso, IEC) están en la librería **Gabinetes**; los
+Los gabinetes son piezas de librería, como los conectores. Los de fábrica
+están en la librería **Gabinetes**, cada uno con su dibujo: NEMA, cajas de
+paso, IEC, policarbonato con tapa transparente, acero inoxidable y armarios
+de piso (medidas genéricas de referencia); los
 propios se guardan en una librería tuya (*Librería ▸ Nuevo gabinete (SVG de
 Inkscape)…* o clic derecho en tu librería ▸ *Nuevo gabinete aquí…*).
 
