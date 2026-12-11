@@ -8,7 +8,52 @@ sesiones.
 
 from __future__ import annotations
 
+import os
+import struct
+import tempfile
+import zlib
+
 from PySide6.QtCore import QCoreApplication, QSettings, QT_TRANSLATE_NOOP
+
+
+def _arrow(color: str, way: str = "down") -> str:
+    """Flecha de los desplegables (PNG del color del tema). Al cambiar el
+    estilo del botón, Qt deja de dibujar la suya; esta la reemplaza. Se
+    escribe una vez en la carpeta temporal y la hoja de estilo la usa."""
+    d = os.path.join(tempfile.gettempdir(), "wireflash-ui")
+    path = os.path.join(d, f"arrow-{way}-{color.lstrip('#')}.png")
+    if not os.path.exists(path):
+        os.makedirs(d, exist_ok=True)
+        w, h, ss = 20, 12, 4              # 2x, con suavizado por muestreo
+        r, g, b = (int(color.lstrip("#")[i:i + 2], 16) for i in (0, 2, 4))
+        rows = []
+        for y in range(h):
+            row = bytearray([0])
+            for x in range(w):
+                hits = 0
+                for sy in range(ss):
+                    for sx in range(ss):
+                        px = (x + (sx + 0.5) / ss) / w
+                        py = (y + (sy + 0.5) / ss) / h
+                        if way == "up":
+                            py = 1 - py
+                        if py <= 1 - abs(px - 0.5) * 2:
+                            hits += 1
+                row += bytes([r, g, b, round(255 * hits / ss / ss)])
+            rows.append(bytes(row))
+
+        def chunk(tag, data):
+            return (struct.pack(">I", len(data)) + tag + data
+                    + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF))
+        png = (b"\x89PNG\r\n\x1a\n"
+               + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0))
+               + chunk(b"IDAT", zlib.compress(b"".join(rows)))
+               + chunk(b"IEND", b""))
+        tmp = path + f".{os.getpid()}"
+        with open(tmp, "wb") as fh:
+            fh.write(png)
+        os.replace(tmp, path)
+    return path.replace(os.sep, "/")
 
 
 def _qss(p: dict) -> str:
@@ -26,7 +71,14 @@ QTabBar::tab {{ background:{p['panel']}; padding:6px 12px; color:{p['muted']}; }
 QTabBar::tab:selected {{ background:{p['tab_sel']}; color:{p['tab_sel_fg']}; }}
 QLineEdit, QComboBox, QDoubleSpinBox, QSpinBox {{ background:{p['field']};
     border:1px solid {p['border2']}; padding:3px; border-radius:3px; color:{p['fg']}; }}
-QComboBox::drop-down {{ border:none; width:18px; }}
+QComboBox::drop-down {{ subcontrol-origin:padding; subcontrol-position:top right;
+    width:18px; border:none; border-left:1px solid {p['border2']}; }}
+QComboBox::down-arrow {{ image:url({_arrow(p['fg'], 'down')}); width:10px; height:6px; }}
+QComboBox::down-arrow:disabled {{ image:url({_arrow(p['muted'], 'down')}); }}
+QAbstractSpinBox::up-button, QAbstractSpinBox::down-button {{ width:16px;
+    border:none; border-left:1px solid {p['border2']}; }}
+QAbstractSpinBox::up-arrow {{ image:url({_arrow(p['fg'], 'up')}); width:8px; height:5px; }}
+QAbstractSpinBox::down-arrow {{ image:url({_arrow(p['fg'], 'down')}); width:8px; height:5px; }}
 QComboBox QAbstractItemView {{ background:{p['field']}; color:{p['fg']};
     border:1px solid {p['border2']}; selection-background-color:{p['sel']};
     selection-color:{p['sel_fg']}; outline:0; }}

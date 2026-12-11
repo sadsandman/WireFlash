@@ -28,6 +28,9 @@ class FaceSpec:
     coding: str = ""
     color: str = "#455a64"
     family: str = ""          # m12, cee, deutsch, dsub… (detalles de dibujo)
+    category: str = ""        # categoría de la librería (Han E, XLR…)
+    maker: str = ""
+    description: str = ""
 
 
 def _family(pn: str) -> str:
@@ -70,7 +73,10 @@ def face_of(part=None, part_number: str = "") -> FaceSpec:
         ways = int(m.group(1)) if m else 4
     if fam == "cee" and not coding:
         coding = "6h"
-    return FaceSpec(shape, gender, ways, coding, color, fam)
+    return FaceSpec(shape, gender, ways, coding, color, fam,
+                    getattr(part, "category", "") or "",
+                    getattr(part, "manufacturer", "") or "",
+                    getattr(part, "description", "") or "")
 
 
 # ---------------------------------------------------------------- dibujo

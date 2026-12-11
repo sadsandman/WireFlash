@@ -7,9 +7,12 @@ Instalación) y de cada cable a su ensamblaje (modo Diagrama)."""
 from __future__ import annotations
 
 import math
+import re
 import zlib
 
-from PySide6.QtCore import QCoreApplication, QPointF, QRectF, Qt, Signal
+from PySide6.QtCore import (QCoreApplication, QModelIndex, QPointF, QRectF,
+                            QRegularExpression, QSize,
+                            QSortFilterProxyModel, Qt, QTimer, Signal)
 from PySide6.QtGui import (
     QAction,
     QBrush,
@@ -22,10 +25,12 @@ from PySide6.QtGui import (
     QPainterPathStroker,
     QIcon,
     QPen,
+    QStandardItem,
     QStandardItemModel,
 )
 from PySide6.QtWidgets import (
     QComboBox,
+    QCompleter,
     QDialog,
     QDialogButtonBox,
     QDoubleSpinBox,
@@ -50,9 +55,10 @@ from PySide6.QtWidgets import (
 
 from ..model.library import BUILTIN_PANEL_DEVICES
 from ..model.install import PANEL_PRESETS, panel_preset
-from .connface import face_of, face_pixmap
-from .connside import (gland_dims, PLACEHOLDER_LEN, draw_gland_side,
-                       draw_side, side_length)
+from .connface import face_of
+from .connside import (CABLE, DEVICE, PLACEHOLDER_LEN, draw_gland_side,
+                       draw_side, gland_dims, gland_pixmap, mated_pixmap,
+                       short_label, side_length, side_pixmap)
 from ..model.system import (
     BLOCK_DEVICE,
     BLOCK_ENCLOSURE,
@@ -104,11 +110,32 @@ def cable_color(ln: SystemLink) -> QColor:
     return QColor(CABLE_COLORS[zlib.crc32(key.encode()) % len(CABLE_COLORS)])
 
 
-def _conn_len(pn: str) -> float:
-    """Largo del conector de lado (solo depende de su número de parte)."""
+# conector de la librería por número de parte (lo fija la ventana): de él
+# salen la familia y el tamaño del dibujo
+_lookup = {"find": lambda pn: None, "cache": {}}
+
+
+def set_part_lookup(find) -> None:
+    _lookup["find"] = find or (lambda pn: None)
+    _lookup["cache"] = {}
+
+
+def spec_for(pn: str):
+    cache = _lookup["cache"]
+    if pn not in cache:
+        try:
+            part = _lookup["find"](pn) if pn else None
+        except Exception:
+            part = None
+        cache[pn] = face_of(part, pn)
+    return cache[pn]
+
+
+def _conn_len(pn: str, role: str = CABLE) -> float:
+    """Largo del conector dibujado de lado."""
     if not pn or is_placeholder(pn):
         return PLACEHOLDER_LEN
-    return side_length(face_of(None, pn), pn)
+    return side_length(spec_for(pn), pn, role=role)
 
 
 def _cable_pn(port) -> str:
@@ -136,7 +163,13 @@ def port_stub(b: SystemBlock, p) -> float:
         return 14.0
     if p.kind == PORT_GLAND:
         return gland_dims(p.part_number)[1] + 12.0
-    return _conn_len(p.part_number) + _conn_len(_cable_pn(p)) + 12.0
+    return (_conn_len(p.part_number, DEVICE) + _conn_len(_cable_pn(p))
+            + 12.0)
+
+
+def _ahead(c, s, v) -> bool:
+    """¿El punto ``c`` queda por delante de ``s`` en la dirección ``v``?"""
+    return (c[0] - s[0]) * v[0] + (c[1] - s[1]) * v[1] >= -0.01
 
 
 def link_path(design: SystemDesign, ln: SystemLink) -> list:
@@ -187,11 +220,9 @@ def link_path(design: SystemDesign, ln: SystemLink) -> list:
         # volvería a pasar por el bloque), la otra
         c1 = (sa[0], sb[1]) if va[0] == 0 else (sb[0], sa[1])
         c2 = (sb[0], sa[1]) if va[0] == 0 else (sa[0], sb[1])
-
-        def ahead(c, s, v):
-            return (c[0] - s[0]) * v[0] + (c[1] - s[1]) * v[1] >= -0.01
-        ok1 = ahead(c1, sa, va) and ahead(c1, sb, vb)
-        pts += [c1 if ok1 or not (ahead(c2, sa, va) or ahead(c2, sb, vb))
+        ok1 = _ahead(c1, sa, va) and _ahead(c1, sb, vb)
+        pts += [c1 if ok1 or not (_ahead(c2, sa, va)
+                                  or _ahead(c2, sb, vb))
                 else c2]
     pts += [sb, pb]
     out = [pts[0]]
@@ -290,11 +321,7 @@ class BlockItem(QGraphicsItem):
         return getattr(self.scene(), "find_part", None) or (lambda pn: None)
 
     def _spec(self, pn: str):
-        try:
-            part = self._find()(pn)
-        except Exception:
-            part = None
-        return face_of(part, pn)
+        return spec_for(pn)
 
     # ----------------------------------------------------------- dibujo
     def paint(self, p, opt, widget=None):
@@ -432,10 +459,10 @@ class BlockItem(QGraphicsItem):
         used = bool(self.design.links_at(b.id, port.id))
         # conector del equipo: atrás contra el bloque, el frente afuera
         pn = port.part_number
-        ld = _conn_len(pn)
+        ld = _conn_len(pn, DEVICE)
         front = QPointF(pos.x() + vx * ld, pos.y() + vy * ld)
         draw_side(p, front, (-vx, -vy), self._spec(pn), pn,
-                  is_placeholder(pn) or not pn, length=ld)
+                  is_placeholder(pn) or not pn, length=ld, role=DEVICE)
         if used:
             # el del cable, enchufado de frente; el cable sale por detrás
             cpn = _cable_pn(port)
@@ -457,8 +484,10 @@ class BlockItem(QGraphicsItem):
             x, y = b.port_pos(port)
             x, y = x - b.x, y - b.y
             vx, vy = _side_vec(port.side)
-            text = port.name + (f" {port.part_number}" if port.part_number
-                                else "")
+            pn = port.part_number
+            if port.kind != PORT_GLAND and pn and not is_placeholder(pn):
+                pn = short_label(spec_for(pn), pn)     # J1 Han 6E-M
+            text = port.name + (f" {pn}" if pn else "")
             rng = gland_range(port.part_number) \
                 if port.kind == PORT_GLAND else None
             if rng:
@@ -648,6 +677,7 @@ class SystemScene(QGraphicsScene):
         self.rebuild()
 
     def rebuild(self) -> None:
+        _lookup["cache"] = {}
         sel = {k for k, it in self._items.items() if it.isSelected()}
         self.blockSignals(True)
         self.clear()
@@ -1112,6 +1142,17 @@ class SystemModeWidget(QWidget):
         self.b_ports.horizontalHeader().setSectionResizeMode(
             2, QHeaderView.Stretch)
         v.addWidget(self.b_ports, 1)
+        # vista previa del puerto elegido: el conector, no su pinout
+        self.b_preview = QLabel()
+        self.b_preview.setAlignment(Qt.AlignCenter)
+        self.b_preview.setMinimumHeight(70)
+        self.b_preview_text = QLabel()
+        self.b_preview_text.setWordWrap(True)
+        self.b_preview_text.setAlignment(Qt.AlignCenter)
+        v.addWidget(self.b_preview)
+        v.addWidget(self.b_preview_text)
+        self.b_ports.currentCellChanged.connect(
+            lambda *_: self._update_port_preview())
         row = QHBoxLayout()
         b_add = QPushButton(self.tr("+ Port"))
         b_add.clicked.connect(self.add_port_to_selection)
@@ -1187,6 +1228,7 @@ class SystemModeWidget(QWidget):
     def _connect_scene(self) -> None:
         sc = self.scene
         sc.find_part = lambda pn: self.find_part(pn)
+        set_part_lookup(lambda pn: self.find_part(pn))
         sc.changed.connect(self._on_changed)
         sc.selection_info.connect(self._show_props)
         sc.status.connect(self.status.emit)
@@ -1556,6 +1598,7 @@ class SystemModeWidget(QWidget):
         self._load_ports(b)
 
     def _load_ports(self, b: SystemBlock) -> None:
+        self._ports_block = b
         t = self.b_ports
         t.setRowCount(len(b.ports))
         kinds = ((self.tr("Cable gland"), PORT_GLAND),
@@ -1581,14 +1624,16 @@ class SystemModeWidget(QWidget):
             if p.kind == PORT_GLAND:
                 self._fill_glands(pc)
             else:
-                self._fill_connectors(pc, conn_parts)
+                self._fill_connectors(
+                    pc, conn_parts,
+                    on_pick=lambda pn, p=p: self._set_port(p, part_number=pn))
             pc.setEditText(p.part_number)
             pc.activated.connect(
                 lambda _=0, p=p, w=pc: self._set_port(
                     p, part_number=w.currentText().strip()))
             pc.lineEdit().editingFinished.connect(
                 lambda p=p, w=pc: self._set_port(
-                    p, part_number=w.currentText().strip()))
+                    p, part_number=self._combo_pn(w)))
             t.setCellWidget(r, 2, pc)
             mc = QComboBox()
             mc.setEditable(True)
@@ -1596,14 +1641,16 @@ class SystemModeWidget(QWidget):
                 mc.setEnabled(False)
                 mc.setEditText("—")
             else:
-                self._fill_connectors(mc, conn_parts)
+                self._fill_connectors(
+                    mc, conn_parts,
+                    on_pick=lambda pn, p=p: self._set_port(p, mate=pn))
                 mc.setEditText(p.mate)
                 mc.activated.connect(
                     lambda _=0, p=p, w=mc: self._set_port(
                         p, mate=w.currentText().strip()))
                 mc.lineEdit().editingFinished.connect(
                     lambda p=p, w=mc: self._set_port(
-                        p, mate=w.currentText().strip()))
+                        p, mate=self._combo_pn(w)))
             t.setCellWidget(r, 3, mc)
             sc = QComboBox()
             for s in SIDES:
@@ -1614,35 +1661,142 @@ class SystemModeWidget(QWidget):
             t.setCellWidget(r, 4, sc)
         t.resizeColumnsToContents()
         t.horizontalHeader().setSectionResizeMode(2, QHeaderView.Stretch)
+        if b.ports and t.currentRow() < 0:
+            t.setCurrentCell(0, 0)
+        self._update_port_preview()
 
-    def _fill_connectors(self, combo: QComboBox, parts) -> None:
-        """Conectores con el icono de su cara (macho / hembra)."""
+    def _update_port_preview(self) -> None:
+        """Dibujo del puerto elegido en la tabla, con el nombre de cada
+        conector."""
+        b = getattr(self, "_ports_block", None)
+        r = self.b_ports.currentRow()
+        if not isinstance(b, SystemBlock) or not (0 <= r < len(b.ports)):
+            self.b_preview.clear()
+            self.b_preview_text.clear()
+            return
+        port = b.ports[r]
+        ratio = self.devicePixelRatioF() or 1.0
+        if port.kind == PORT_GLAND:
+            pm = gland_pixmap(port.part_number, gland_family(
+                port.part_number), 120, 64)
+            rng = gland_range(port.part_number)
+            txt = port.part_number + (
+                " · " + self.tr("Clamps cables of {0}–{1} mm").format(
+                    f"{rng[0]:g}", f"{rng[1]:g}") if rng else "")
+        else:
+            dpn, cpn = port.part_number, _cable_pn(port)
+            used = bool(self.design.links_at(b.id, port.id))
+            pm = mated_pixmap(spec_for(dpn), dpn, spec_for(cpn),
+                              cpn if used or port.mate else "",
+                              280, 70, ratio,
+                              dev_placeholder=is_placeholder(dpn) or not dpn,
+                              cab_placeholder=is_placeholder(cpn) or not cpn)
+            lines = []
+            for label, pn in ((self.tr("On the block"), dpn),
+                              (self.tr("Cable gets"), cpn)):
+                part = None
+                try:
+                    part = self.find_part(pn)
+                except Exception:
+                    pass
+                desc = getattr(part, "description", "") if part else ""
+                lines.append(f"<b>{label}:</b> {pn}"
+                             + (f" — {desc}" if desc else ""))
+            txt = "<br>".join(lines)
+        self.b_preview.setPixmap(pm)
+        self.b_preview_text.setText(txt)
+
+    def _fill_connectors(self, combo: QComboBox, parts,
+                         on_pick=None) -> None:
+        """Conectores con su dibujo (visto de lado, como se ve en el
+        esquema) y un buscador: al escribir se filtra por número de parte,
+        nombre, categoría o fabricante."""
+        combo.setIconSize(QSize(44, 20))
         combo.addItem("")
-        cache = self.__dict__.setdefault("_face_icons", {})
+        cache = self.__dict__.setdefault("_side_icons", {})
+        search = QStandardItemModel(combo)
+        combo._search_keys = keys = {}
         # el auxiliar primero: es el punto de partida
         for c in sorted(parts, key=lambda c: (not is_placeholder(
-                c.part_number), c.part_number)):
-            key = (c.part_number, c.gender, c.shape, c.color, len(c.pins))
-            icon = cache.get(key)
+                c.part_number), c.category, c.part_number)):
+            pn = c.part_number
+            icon = cache.get(pn)
             if icon is None:
-                icon = cache[key] = QIcon(face_pixmap(face_of(c)))
-            combo.addItem(icon, c.part_number)
-            combo.setItemData(combo.count() - 1, c.description,
-                              Qt.ToolTipRole)
+                icon = cache[pn] = QIcon(side_pixmap(
+                    face_of(c), pn, 44, 20, placeholder=is_placeholder(pn)))
+            combo.addItem(icon, pn)
+            tip = " · ".join(t for t in (c.description, c.category,
+                                         c.manufacturer) if t)
+            combo.setItemData(combo.count() - 1, tip, Qt.ToolTipRole)
+            it = QStandardItem(icon, f"{pn} — {c.description}"
+                               if c.description else pn)
+            it.setData(pn, Qt.UserRole)
+            # se busca también por categoría y fabricante
+            it.setData(f"{pn} {c.description} {c.category} "
+                       f"{c.manufacturer}", Qt.UserRole + 1)
+            keys[it.text()] = pn
+            it.setToolTip(tip)
+            search.appendRow(it)
+        # filtro por palabras, en cualquier orden («han hembra», «dt 4»)
+        proxy = QSortFilterProxyModel(combo)
+        proxy.setSourceModel(search)
+        proxy.setFilterRole(Qt.UserRole + 1)
+        proxy.setFilterCaseSensitivity(Qt.CaseInsensitive)
+        comp = QCompleter(proxy, combo)
+        comp.setCompletionMode(QCompleter.UnfilteredPopupCompletion)
+        comp.setCaseSensitivity(Qt.CaseInsensitive)
+        comp.setMaxVisibleItems(14)
+        pop = comp.popup()
+        pop.setIconSize(QSize(44, 20))
+        pop.setMinimumWidth(460)
+        combo.setCompleter(comp)
+        comp.popup().setIconSize(QSize(44, 20))
+        le = combo.lineEdit()
+        if le is not None:
+            le.setPlaceholderText(self.tr("Search by part number or name…"))
+
+            def typed(text, proxy=proxy, comp=comp):
+                words = text.split()
+                proxy.setFilterRegularExpression(QRegularExpression(
+                    "".join(f"(?=.*(?<![\\w]){re.escape(w)})"
+                            for w in words) + ".*",
+                    QRegularExpression.CaseInsensitiveOption))
+                if words and proxy.rowCount():
+                    comp.complete()
+                else:
+                    comp.popup().hide()
+            le.textEdited.connect(typed)
+
+        def picked(index, combo=combo):
+            pn = index.data(Qt.UserRole)
+            if not pn:
+                return
+            # el completador escribe su clave: se cambia por el PN después
+            QTimer.singleShot(0, lambda: (combo.setEditText(pn),
+                                          on_pick(pn) if on_pick else None))
+        comp.activated[QModelIndex].connect(picked)
+
+    @staticmethod
+    def _combo_pn(combo: QComboBox) -> str:
+        """Número de parte escrito en el combo (si quedó el texto de
+        búsqueda del completador, el PN que le corresponde)."""
+        t = combo.currentText().strip()
+        return getattr(combo, "_search_keys", {}).get(t, t)
 
     def _fill_glands(self, combo: QComboBox) -> None:
         """Prensaestopas agrupados por tipo de rosca, con su rango de
-        sujeción del cable."""
+        sujeción del cable y su dibujo a escala."""
         titles = {"PG": self.tr("PG thread (DIN 40430)"),
                   "M": self.tr("Metric thread (EN 62444)"),
                   "NPT": self.tr("NPT thread (conduit)")}
+        combo.setIconSize(QSize(30, 22))
         model = combo.model()
         for fam, sizes in GLAND_TYPES.items():
             combo.addItem("— " + titles.get(fam, fam) + " —")
             if isinstance(model, QStandardItemModel):
                 model.item(combo.count() - 1).setEnabled(False)
             for name, lo, hi in sizes:
-                combo.addItem(name)
+                combo.addItem(QIcon(gland_pixmap(name, fam)), name)
                 combo.setItemData(
                     combo.count() - 1,
                     self.tr("Clamps cables of {0}–{1} mm").format(
