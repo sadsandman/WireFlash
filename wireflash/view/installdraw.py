@@ -407,11 +407,13 @@ def paint_socket(p: QPainter, c: QPointF, name: str, used: bool,
 
 
 def _paint_twisted(p: QPainter, groups, colors, w: float) -> None:
-    """Pares trenzados a la salida de la chaqueta: cada hilo se corta en
-    tramos según pase por detrás o por delante; primero se pintan los de
-    atrás (algo más oscuros) y encima los de adelante, así se ve la hélice."""
+    """Pares trenzados a la salida de la chaqueta, como un cordón: los hilos
+    se tocan, cada uno se corta en tramos según pase por detrás o por
+    delante (corte recto, sin bultos) y se pintan primero los de atrás,
+    más oscuros, y encima los de adelante con su brillo."""
+    tw = w * 0.8
     for strands in groups:
-        runs = []                           # (adelante, puntos, color, código)
+        runs = []                           # (adelante, puntos, código)
         for i, pts in strands:
             cur = [pts[0]]
             for q in pts[1:]:
@@ -428,11 +430,43 @@ def _paint_twisted(p: QPainter, groups, colors, w: float) -> None:
                     continue
                 col = QColor(wire_color_hex(code))
                 if not front:
-                    col = col.darker(118)
+                    col = col.darker(135)
+                if front and len(pts) >= 2:
+                    # se alarga un poco en los cruces para tapar la unión
+                    pts = list(pts)
+                    for i0, i1 in ((0, 1), (-1, -2)):
+                        a, b = pts[i0], pts[i1]
+                        dx, dy = a[0] - b[0], a[1] - b[1]
+                        n = math.hypot(dx, dy) or 1.0
+                        e = (a[0] + dx / n * tw * 0.3, a[1] + dy / n * tw * 0.3,
+                             a[2])
+                        if i0 == 0:
+                            pts.insert(0, e)
+                        else:
+                            pts.append(e)
                 path = QPainterPath(QPointF(pts[0][0], pts[0][1]))
                 for q in pts[1:]:
                     path.lineTo(QPointF(q[0], q[1]))
-                _stroke(p, path, col, w, code)
+                edge = QColor(col).darker(230 if col.lightnessF() > 0.6
+                                          else 160)
+                p.setBrush(Qt.NoBrush)
+                p.setPen(QPen(edge, tw + 0.45, Qt.SolidLine, Qt.FlatCap,
+                              Qt.RoundJoin))
+                p.drawPath(path)
+                p.setPen(QPen(col, tw, Qt.SolidLine, Qt.FlatCap,
+                              Qt.RoundJoin))
+                p.drawPath(path)
+                sp = stripe_pen(code, tw)
+                if sp is not None:
+                    sp.setCapStyle(Qt.FlatCap)
+                    p.setPen(sp)
+                    p.drawPath(path)
+                if front:
+                    # brillo del aislante sobre el hilo de adelante
+                    hl = QColor(255, 255, 255, 95)
+                    p.setPen(QPen(hl, tw * 0.22, Qt.SolidLine, Qt.FlatCap,
+                                  Qt.RoundJoin))
+                    p.drawPath(path.translated(-tw * 0.18, -tw * 0.18))
 
 
 def _cyl_gradient(hw: float, dark: str, mid: str, light: str
@@ -906,7 +940,8 @@ def paint_cable(p: QPainter, panel: Panel, c: PanelCable, *,
     strands = {}
     if c.twist >= 2:
         for side in ("A", "B"):
-            strands[side] = panel.twist_strands(c, side)
+            strands[side] = panel.twist_strands(c, side,
+                                                amp=w * 0.8 * 0.5)
             twisted[side] = {i for g in strands[side] for i, _ in g}
     for i, code in enumerate(c.conductor_colors):
         for side in ("A", "B"):

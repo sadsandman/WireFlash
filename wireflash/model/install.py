@@ -1172,7 +1172,8 @@ class Panel:
         rank, k = self._fan_rank(c, idx, side)
         return (rank - (max(1, k) - 1) / 2) * 2.2
 
-    def twist_strands(self, c: PanelCable, side: str, samples: int = 48):
+    def twist_strands(self, c: PanelCable, side: str, samples: int = 64,
+                      amp: float | None = None):
         """Recorrido de cada conductor de los grupos trenzados desde el corte
         de la chaqueta hasta el abanico: [[(idx, [(x, y, prof), …]), …]].
         Gira en hélice alrededor del centro del grupo (``prof`` dice cuál
@@ -1192,7 +1193,7 @@ class Panel:
         for g in twist_groups(c.conductor_colors, c.twist):
             offs = {i: self._fan_offset(c, i, side) for i in g}
             cen = sum(offs.values()) / len(g)
-            amp = 0.9 if len(g) == 2 else 1.1
+            ra = amp if amp is not None else (0.9 if len(g) == 2 else 1.1)
             strands = []
             for j, i in enumerate(g):
                 ph = 2 * math.pi * j / len(g)
@@ -1200,11 +1201,12 @@ class Panel:
                 for s in range(samples + 1):
                     t = s / samples
                     th = 2 * math.pi * turns * t * 0.8 + ph
-                    lat, dep = cen + amp * math.cos(th), math.sin(th)
+                    lat, dep = cen + ra * math.cos(th), math.sin(th)
                     if t > 0.8:            # se destuerce hacia su lugar
                         u = (t - 0.8) / 0.2
+                        u = u * u * (3 - 2 * u)          # suave, sin quiebre
                         th8 = 2 * math.pi * turns * 0.8 + ph
-                        lat = (1 - u) * (cen + amp * math.cos(th8)) + u * offs[i]
+                        lat = (1 - u) * (cen + ra * math.cos(th8)) + u * offs[i]
                         dep = (1 - u) * math.sin(th8)
                     a = t0 + span * t
                     pts.append((ex + vx * a - vy * lat, ey + vy * a + vx * lat,
