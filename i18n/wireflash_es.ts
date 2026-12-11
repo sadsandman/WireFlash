@@ -1584,857 +1584,857 @@ Los bornes se pueden arrastrar. Selecciona varios pines para crear un puente.</t
 <context>
     <name>InstallModeWidget</name>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="213"/>
+        <location filename="../wireflash/view/installmode.py" line="137"/>
         <source>Panel:</source>
         <translation>Plancha:</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="224"/>
-        <location filename="../wireflash/view/installmode.py" line="906"/>
+        <location filename="../wireflash/view/installmode.py" line="148"/>
+        <location filename="../wireflash/view/installmode.py" line="539"/>
         <source>Delete panel</source>
         <translation>Eliminar plancha</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="225"/>
+        <location filename="../wireflash/view/installmode.py" line="149"/>
         <source>Delete the current panel</source>
         <translation>Elimina la plancha actual</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="227"/>
+        <location filename="../wireflash/view/installmode.py" line="151"/>
         <source>Select</source>
         <translation>Seleccionar</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="229"/>
+        <location filename="../wireflash/view/installmode.py" line="153"/>
         <source>Select and move (S)</source>
         <translation>Seleccionar y mover (S)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="231"/>
-        <location filename="../wireflash/view/installmode.py" line="562"/>
+        <location filename="../wireflash/view/installmode.py" line="155"/>
+        <location filename="../wireflash/view/install_props.py" line="138"/>
         <source>Wire</source>
         <translation>Hilo</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="233"/>
+        <location filename="../wireflash/view/installmode.py" line="157"/>
         <source>Draw a wire from terminal to terminal (W)</source>
         <translation>Dibujar un hilo de borne a borne (W)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="236"/>
-        <location filename="../wireflash/view/installmode.py" line="732"/>
+        <location filename="../wireflash/view/installmode.py" line="160"/>
+        <location filename="../wireflash/view/install_props.py" line="308"/>
         <source>Jumper</source>
         <translation>Puente</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="238"/>
+        <location filename="../wireflash/view/installmode.py" line="162"/>
         <source>Plug-in jumper (comb) across neighbouring terminals (J)</source>
         <translation>Puente enchufable (peine) entre bornes vecinos (J)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="245"/>
+        <location filename="../wireflash/view/installmode.py" line="169"/>
         <source>DIN rail</source>
         <translation>Riel DIN</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="247"/>
+        <location filename="../wireflash/view/installmode.py" line="171"/>
         <source>Add a 35 mm DIN rail</source>
         <translation>Agrega un riel DIN de 35 mm</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="249"/>
+        <location filename="../wireflash/view/installmode.py" line="173"/>
         <source>Duct</source>
         <translation>Canaleta</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="251"/>
+        <location filename="../wireflash/view/installmode.py" line="175"/>
         <source>Add a wiring duct</source>
         <translation>Agrega una canaleta</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="253"/>
+        <location filename="../wireflash/view/installmode.py" line="177"/>
         <source>Rotate</source>
         <translation>Rotar</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="255"/>
+        <location filename="../wireflash/view/installmode.py" line="179"/>
         <source>Rotate selected devices 90° (R)</source>
         <translation>Rota 90° los equipos seleccionados (R)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="258"/>
-        <location filename="../wireflash/view/installmode.py" line="1860"/>
+        <location filename="../wireflash/view/installmode.py" line="182"/>
+        <location filename="../wireflash/view/installmode.py" line="891"/>
         <source>Delete</source>
         <translation>Eliminar</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="260"/>
+        <location filename="../wireflash/view/installmode.py" line="184"/>
         <source>Delete selection (Del)</source>
         <translation>Eliminar selección (Supr)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="263"/>
+        <location filename="../wireflash/view/installmode.py" line="187"/>
         <source>Fit</source>
         <translation>Ajustar</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="264"/>
+        <location filename="../wireflash/view/installmode.py" line="188"/>
         <source>Fit the panel in the view</source>
         <translation>Encaja la plancha en la vista</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="267"/>
+        <location filename="../wireflash/view/installmode.py" line="191"/>
         <source>DRC</source>
         <translation>DRC</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="268"/>
+        <location filename="../wireflash/view/installmode.py" line="192"/>
         <source>Design Rules Checker: terminals vs wire gauge, terminal types, studs, wires per terminal… (Ctrl+Shift+D)</source>
         <translation>Verificador de reglas: terminales vs calibre, tipos de terminal, pernos, hilos por borne… (Ctrl+Shift+D)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="315"/>
+        <location filename="../wireflash/view/installmode.py" line="239"/>
         <source>New wire:</source>
         <translation>Hilo nuevo:</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="318"/>
+        <location filename="../wireflash/view/installmode.py" line="242"/>
         <source>Color of new wires</source>
         <translation>Color de los hilos nuevos</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="323"/>
+        <location filename="../wireflash/view/installmode.py" line="247"/>
         <source>AWG of new wires</source>
         <translation>AWG de los hilos nuevos</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="332"/>
-        <location filename="../wireflash/view/installmode.py" line="1840"/>
+        <location filename="../wireflash/view/installmode.py" line="256"/>
+        <location filename="../wireflash/view/installmode.py" line="871"/>
         <source>Auto route</source>
         <translation>Enrutado automático</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="335"/>
+        <location filename="../wireflash/view/installmode.py" line="259"/>
         <source>Wires finished without bends are routed at right angles, through the duct when there is one. Bends can then be dragged, added (double click on the wire) or removed (double click on a bend)</source>
         <translation>Los hilos terminados sin quiebres se enrutan en ángulo recto, por la canaleta si la hay. Luego los quiebres se pueden arrastrar, agregar (doble clic en el hilo) o quitar (doble clic en el quiebre)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="347"/>
+        <location filename="../wireflash/view/installmode.py" line="271"/>
         <source>Wire tool: click a terminal, bends on the plate, another terminal to finish · Shift = free angle · Esc cancels</source>
         <translation>Herramienta Hilo: clic en un borne, quiebres sobre la plancha y otro borne para terminar · Mayús = ángulo libre · Esc cancela</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="361"/>
+        <location filename="../wireflash/view/installmode.py" line="285"/>
         <source>{0} is not in the libraries</source>
         <translation>{0} no está en las librerías</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="370"/>
+        <location filename="../wireflash/view/installmode.py" line="294"/>
         <source>{0} has no terminal {1} (wired on {2})</source>
         <translation>{0} no tiene el borne {1} (cableado en {2})</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="406"/>
+        <location filename="../wireflash/view/installmode.py" line="330"/>
         <source>Wiring steps</source>
         <translation>Pasos de cableado</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="415"/>
-        <location filename="../wireflash/view/installmode.py" line="1260"/>
+        <location filename="../wireflash/view/installmode.py" line="339"/>
+        <location filename="../wireflash/view/install_steps.py" line="124"/>
         <source>Group by connections</source>
         <translation>Agrupar por conexiones</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="417"/>
+        <location filename="../wireflash/view/installmode.py" line="341"/>
         <source>Propose one step per group of wires joined by shared terminals (and internal bridges), plus one step per pulled cable</source>
         <translation>Propone un paso por cada grupo de hilos unidos por bornes en común (y puentes internos), más un paso por cada cable jalado</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="423"/>
+        <location filename="../wireflash/view/installmode.py" line="347"/>
         <source>New empty step</source>
         <translation>Nuevo paso vacío</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="424"/>
+        <location filename="../wireflash/view/installmode.py" line="348"/>
         <source>Delete step (its wires stay unassigned)</source>
         <translation>Eliminar paso (sus hilos quedan sin paso)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="426"/>
+        <location filename="../wireflash/view/installmode.py" line="350"/>
         <source>Move step up</source>
         <translation>Subir paso</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="427"/>
+        <location filename="../wireflash/view/installmode.py" line="351"/>
         <source>Move step down</source>
         <translation>Bajar paso</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="435"/>
+        <location filename="../wireflash/view/installmode.py" line="359"/>
         <source>Assign selection to this step</source>
         <translation>Asignar la selección a este paso</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="440"/>
+        <location filename="../wireflash/view/installmode.py" line="364"/>
         <source>Instructions for this step (printed in the manual)</source>
         <translation>Instrucciones de este paso (se imprimen en el manual)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="449"/>
+        <location filename="../wireflash/view/installmode.py" line="373"/>
         <source>From the diagram</source>
         <translation>Desde el diagrama</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="454"/>
+        <location filename="../wireflash/view/installmode.py" line="378"/>
         <source>Pull into panel</source>
         <translation>Jalar a la plancha</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="456"/>
+        <location filename="../wireflash/view/installmode.py" line="380"/>
         <source>Cables: brought in with their conductors landed on the devices linked to their connectors. Connectors: placed as linked devices.</source>
         <translation>Cables: se traen con sus conductores aterrizados en los equipos enlazados a sus conectores. Conectores: se colocan como equipos enlazados.</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="476"/>
+        <location filename="../wireflash/view/installmode.py" line="400"/>
         <source>Wiring</source>
         <translation>Cableado</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="477"/>
+        <location filename="../wireflash/view/installmode.py" line="401"/>
         <source>Configurations</source>
         <translation>Configuraciones</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="498"/>
+        <location filename="../wireflash/view/install_props.py" line="74"/>
         <source>Choose the plate color</source>
         <translation>Elegir el color de la plancha</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="511"/>
+        <location filename="../wireflash/view/install_props.py" line="87"/>
         <source>Remove the background image</source>
         <translation>Quitar la imagen de fondo</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="516"/>
+        <location filename="../wireflash/view/install_props.py" line="92"/>
         <source>Panel</source>
         <translation>Plancha</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="520"/>
+        <location filename="../wireflash/view/install_props.py" line="95"/>
         <source>Enclosure size: sets the mounting plate to typical dimensions (approximate; adjust width/height to your supplier&apos;s data)</source>
         <translation>Tamaño del gabinete: ajusta la plancha de montaje a medidas típicas (aproximadas; corrige ancho/alto con los datos de tu proveedor)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="522"/>
+        <location filename="../wireflash/view/install_props.py" line="98"/>
         <source>Name</source>
         <translation>Nombre</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="523"/>
-        <location filename="../wireflash/view/installmode.py" line="882"/>
+        <location filename="../wireflash/view/installmode.py" line="515"/>
+        <location filename="../wireflash/view/install_props.py" line="99"/>
         <source>Enclosure</source>
         <translation>Gabinete</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="524"/>
+        <location filename="../wireflash/view/install_props.py" line="100"/>
         <source>Width</source>
         <translation>Ancho</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="525"/>
+        <location filename="../wireflash/view/install_props.py" line="101"/>
         <source>Height</source>
         <translation>Alto</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="526"/>
-        <location filename="../wireflash/view/installmode.py" line="1417"/>
+        <location filename="../wireflash/view/install_props.py" line="102"/>
+        <location filename="../wireflash/view/install_props.py" line="438"/>
         <source>Plate color</source>
         <translation>Color de la plancha</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="527"/>
+        <location filename="../wireflash/view/install_props.py" line="103"/>
         <source>Background</source>
         <translation>Fondo</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="528"/>
+        <location filename="../wireflash/view/install_props.py" line="104"/>
         <source>Wire slack</source>
         <translation>Holgura de hilo</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="531"/>
+        <location filename="../wireflash/view/install_props.py" line="106"/>
         <source>Revisions A, B, C… of this panel: the current one goes in the title block of the installation PDF.</source>
         <translation>Revisiones A, B, C… de esta plancha: la vigente sale en el cajetín del PDF de instalación.</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="534"/>
+        <location filename="../wireflash/view/install_props.py" line="110"/>
         <source>Revision</source>
         <translation>Revisión</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="559"/>
-        <location filename="../wireflash/view/installmode.py" line="668"/>
+        <location filename="../wireflash/view/install_props.py" line="135"/>
+        <location filename="../wireflash/view/install_props.py" line="244"/>
         <source>Auto</source>
         <translation>Auto</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="564"/>
-        <location filename="../wireflash/view/installmode.py" line="679"/>
+        <location filename="../wireflash/view/install_props.py" line="140"/>
+        <location filename="../wireflash/view/install_props.py" line="255"/>
         <source>Color</source>
         <translation>Color</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="566"/>
+        <location filename="../wireflash/view/install_props.py" line="142"/>
         <source>Terminal A</source>
         <translation>Terminal A</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="567"/>
+        <location filename="../wireflash/view/install_props.py" line="143"/>
         <source>Terminal B</source>
         <translation>Terminal B</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="670"/>
+        <location filename="../wireflash/view/install_props.py" line="246"/>
         <source>Terminal of the conductors landed on the panel</source>
         <translation>Terminal de los conductores aterrizados en la plancha</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="674"/>
+        <location filename="../wireflash/view/install_props.py" line="250"/>
         <source>Terminal</source>
         <translation>Terminal</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="703"/>
+        <location filename="../wireflash/view/install_props.py" line="279"/>
         <source>Patch cord: plug each end into</source>
         <translation>Latiguillo: enchufar cada extremo en</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="709"/>
+        <location filename="../wireflash/view/install_props.py" line="284"/>
         <source>All conductors go pin to pin into the socket (1→1 … 8→8). You can also drag the jacket end onto the socket.</source>
         <translation>Todos los conductores entran pin a pin en la toma (1→1 … 8→8). También puedes arrastrar la punta de la chaqueta sobre la toma.</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="713"/>
+        <location filename="../wireflash/view/install_props.py" line="289"/>
         <source>End {0}</source>
         <translation>Extremo {0}</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="876"/>
+        <location filename="../wireflash/view/installmode.py" line="509"/>
         <source>Enclosure {0}</source>
         <translation>Gabinete {0}</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1006"/>
+        <location filename="../wireflash/view/installmode.py" line="639"/>
         <source>Cable {0} placed: drag the jacket ends, then &apos;Land by clicking terminals&apos; in its properties</source>
         <translation>Cable {0} colocado: arrastra los extremos de la chaqueta y luego usa «Aterrizar con clic en bornes» en sus propiedades</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1385"/>
+        <location filename="../wireflash/view/install_props.py" line="406"/>
         <source>No panel. Create one with &apos;New enclosure&apos;.</source>
         <translation>Sin plancha. Crea una con «Nuevo gabinete».</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="569"/>
+        <location filename="../wireflash/view/install_props.py" line="145"/>
         <source>Signal</source>
         <translation>Señal</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="182"/>
+        <location filename="../wireflash/view/installmode.py" line="106"/>
         <source>Create panel / enclosure…</source>
         <translation>Crear plancha / gabinete…</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="325"/>
+        <location filename="../wireflash/view/installmode.py" line="249"/>
         <source>Terminal:</source>
         <translation>Terminal:</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="328"/>
+        <location filename="../wireflash/view/installmode.py" line="252"/>
         <source>Terminal crimped on both ends of new wires (from the libraries or free text)</source>
         <translation>Terminal crimpado en ambos extremos de los hilos nuevos (de las librerías o texto libre)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="570"/>
+        <location filename="../wireflash/view/install_props.py" line="146"/>
         <source>Cut length</source>
         <translation>Longitud de corte</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="572"/>
-        <location filename="../wireflash/view/installmode.py" line="672"/>
-        <location filename="../wireflash/view/installmode.py" line="735"/>
+        <location filename="../wireflash/view/install_props.py" line="148"/>
+        <location filename="../wireflash/view/install_props.py" line="248"/>
+        <location filename="../wireflash/view/install_props.py" line="311"/>
         <source>Step</source>
         <translation>Paso</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="573"/>
+        <location filename="../wireflash/view/install_props.py" line="149"/>
         <source>Double-click the wire to add a bend; double-click a bend to remove it.</source>
         <translation>Doble clic en el hilo agrega un quiebre; doble clic en un quiebre lo quita.</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="598"/>
+        <location filename="../wireflash/view/install_props.py" line="173"/>
         <source>Diagram connector this device represents: pulled cables land their conductors on it by pin number</source>
         <translation>Conector del diagrama que representa este equipo: los cables jalados aterrizan sus conductores en él por número de pin</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="605"/>
-        <location filename="../wireflash/view/installmode.py" line="1850"/>
+        <location filename="../wireflash/view/installmode.py" line="881"/>
+        <location filename="../wireflash/view/install_props.py" line="181"/>
         <source>Update from library</source>
         <translation>Actualizar desde la librería</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="607"/>
+        <location filename="../wireflash/view/install_props.py" line="183"/>
         <source>Device</source>
         <translation>Equipo</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="609"/>
+        <location filename="../wireflash/view/install_props.py" line="185"/>
         <source>Reference</source>
         <translation>Referencia</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="610"/>
+        <location filename="../wireflash/view/install_props.py" line="186"/>
         <source>Diagram link</source>
         <translation>Enlace al diagrama</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="611"/>
+        <location filename="../wireflash/view/install_props.py" line="187"/>
         <source>Rotation</source>
         <translation>Rotación</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="628"/>
+        <location filename="../wireflash/view/install_props.py" line="204"/>
         <source>DIN rail 35 mm</source>
         <translation>Riel DIN 35 mm</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="629"/>
+        <location filename="../wireflash/view/install_props.py" line="205"/>
         <source>Wiring duct</source>
         <translation>Canaleta</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="632"/>
+        <location filename="../wireflash/view/install_props.py" line="208"/>
         <source>Horizontal</source>
         <translation>Horizontal</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="633"/>
+        <location filename="../wireflash/view/install_props.py" line="209"/>
         <source>Vertical</source>
         <translation>Vertical</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="636"/>
+        <location filename="../wireflash/view/install_props.py" line="211"/>
         <source>Mounting height: distance from the reference edge of the plate to the rail axis. Mounted devices move with the rail.</source>
         <translation>Altura de montaje: distancia del borde de referencia de la plancha al eje del riel. Los equipos montados se mueven con el riel.</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="640"/>
+        <location filename="../wireflash/view/install_props.py" line="216"/>
         <source>Where the rail starts, from the left (or top) edge of the plate</source>
         <translation>Dónde empieza el riel, desde el borde izquierdo (o superior) de la plancha</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="642"/>
+        <location filename="../wireflash/view/install_props.py" line="218"/>
         <source>Show dimension on the plate</source>
         <translation>Mostrar cota en la plancha</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="643"/>
+        <location filename="../wireflash/view/install_props.py" line="219"/>
         <source>Rail</source>
         <translation>Riel</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="644"/>
+        <location filename="../wireflash/view/install_props.py" line="220"/>
         <source>Type</source>
         <translation>Tipo</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="646"/>
-        <location filename="../wireflash/view/installmode.py" line="673"/>
+        <location filename="../wireflash/view/install_props.py" line="222"/>
+        <location filename="../wireflash/view/install_props.py" line="249"/>
         <source>Length</source>
         <translation>Longitud</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="645"/>
+        <location filename="../wireflash/view/install_props.py" line="221"/>
         <source>Orientation</source>
         <translation>Orientación</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="676"/>
+        <location filename="../wireflash/view/install_props.py" line="252"/>
         <source>Conductor ends (terminal per side):</source>
         <translation>Extremos de los conductores (borne por lado):</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="679"/>
-        <location filename="../wireflash/view/installmode.py" line="685"/>
+        <location filename="../wireflash/view/install_props.py" line="255"/>
+        <location filename="../wireflash/view/install_props.py" line="261"/>
         <source>End A</source>
         <translation>Extremo A</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="679"/>
-        <location filename="../wireflash/view/installmode.py" line="686"/>
+        <location filename="../wireflash/view/install_props.py" line="255"/>
+        <location filename="../wireflash/view/install_props.py" line="262"/>
         <source>End B</source>
         <translation>Extremo B</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="687"/>
+        <location filename="../wireflash/view/install_props.py" line="263"/>
         <source>Land by clicking terminals</source>
         <translation>Aterrizar con clic en bornes</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="690"/>
+        <location filename="../wireflash/view/install_props.py" line="265"/>
         <source>Click the terminals on the panel in conductor order (from the row selected in the table); Esc or right click ends</source>
         <translation>Haz clic en los bornes de la plancha en el orden de los conductores (desde la fila elegida en la tabla); Esc o clic derecho termina</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="696"/>
+        <location filename="../wireflash/view/install_props.py" line="272"/>
         <source>Auto route conductors</source>
         <translation>Enrutar conductores automáticamente</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="697"/>
+        <location filename="../wireflash/view/install_props.py" line="273"/>
         <source>Fan the conductors out of the jacket and route them at right angles (drops the bends edited by hand)</source>
         <translation>Abre los conductores en abanico desde la chaqueta y los enruta en ángulo recto (descarta los quiebres editados a mano)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="715"/>
+        <location filename="../wireflash/view/install_props.py" line="291"/>
         <source>Land ends from the diagram</source>
         <translation>Aterrizar extremos desde el diagrama</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="730"/>
+        <location filename="../wireflash/view/install_props.py" line="306"/>
         <source>e.g. JMP-4P (automatic if empty)</source>
         <translation>p. ej. JMP-4P (automático si está vacío)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="734"/>
+        <location filename="../wireflash/view/install_props.py" line="310"/>
         <source>Part number</source>
         <translation>Número de parte</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="881"/>
+        <location filename="../wireflash/view/installmode.py" line="514"/>
         <source>Name of the panel / enclosure:</source>
         <translation>Nombre de la plancha / caja:</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="647"/>
+        <location filename="../wireflash/view/install_props.py" line="223"/>
         <source>Height (axis)</source>
         <translation>Altura (eje)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="219"/>
-        <location filename="../wireflash/view/installmode.py" line="874"/>
+        <location filename="../wireflash/view/installmode.py" line="143"/>
+        <location filename="../wireflash/view/installmode.py" line="507"/>
         <source>New enclosure</source>
         <translation>Nuevo gabinete</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="220"/>
+        <location filename="../wireflash/view/installmode.py" line="144"/>
         <source>Add a new enclosure (with its plate) to the project; it also appears in System to connect its cables</source>
         <translation>Agrega un gabinete nuevo (con su plancha) al proyecto; también aparece en Sistema para conectarle cables</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="648"/>
+        <location filename="../wireflash/view/install_props.py" line="224"/>
         <source>Measured from</source>
         <translation>Medida desde</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="649"/>
+        <location filename="../wireflash/view/install_props.py" line="225"/>
         <source>Start</source>
         <translation>Inicio</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="907"/>
+        <location filename="../wireflash/view/installmode.py" line="540"/>
         <source>Delete panel &apos;{0}&apos; and all its wiring?</source>
         <translation>¿Eliminar la plancha &apos;{0}&apos; y todo su cableado?</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1016"/>
+        <location filename="../wireflash/view/installmode.py" line="649"/>
         <source>Place several</source>
         <translation>Colocar varios</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1017"/>
+        <location filename="../wireflash/view/installmode.py" line="650"/>
         <source>How many {0} side by side?</source>
         <translation>¿Cuántos {0} uno al lado del otro?</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1033"/>
+        <location filename="../wireflash/view/installmode.py" line="666"/>
         <source>{0} × {1} placed</source>
         <translation>{0} × {1} colocados</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1051"/>
+        <location filename="../wireflash/view/installmode.py" line="684"/>
         <source>{0} was already in the panel: {1} ends re-landed</source>
         <translation>{0} ya estaba en la plancha: {1} extremos re-aterrizados</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1064"/>
+        <location filename="../wireflash/view/installmode.py" line="697"/>
         <source>Cable {0} enters through {1}: select it and drag the tip of each conductor onto its terminal</source>
         <translation>El cable {0} entra por {1}: selecciónalo y arrastra la punta de cada conductor hasta su borne</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1068"/>
+        <location filename="../wireflash/view/installmode.py" line="701"/>
         <source>Cable {0} pulled: {1} of {2} ends landed. Not on the panel: {3} — pull those connectors or set &apos;Diagram link&apos; on a device, then press &apos;Land ends from the diagram&apos;.</source>
         <translation>Cable {0} jalado: {1} de {2} extremos aterrizados. No están en la plancha: {3} — jala esos conectores o indica el «Enlace al diagrama» en un equipo y luego pulsa «Aterrizar extremos desde el diagrama».</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1074"/>
+        <location filename="../wireflash/view/installmode.py" line="707"/>
         <source>Cable {0} pulled: {1} of {2} conductor ends landed</source>
         <translation>Cable {0} jalado: {1} de {2} extremos de conductor aterrizados</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1095"/>
+        <location filename="../wireflash/view/installmode.py" line="728"/>
         <source>{0} {1} added to the wall of {2} (also in System)</source>
         <translation>{0} {1} agregado a la pared de {2} (también en Sistema)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1128"/>
+        <location filename="../wireflash/view/installmode.py" line="761"/>
         <source>{0} is already on the panel</source>
         <translation>{0} ya está en la plancha</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1167"/>
+        <location filename="../wireflash/view/install_steps.py" line="31"/>
         <source>Overview (all steps)</source>
         <translation>Vista general (todos los pasos)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1173"/>
-        <location filename="../wireflash/view/installmode.py" line="1180"/>
-        <location filename="../wireflash/view/installmode.py" line="1277"/>
-        <location filename="../wireflash/view/installmode.py" line="1830"/>
+        <location filename="../wireflash/view/installmode.py" line="861"/>
+        <location filename="../wireflash/view/install_steps.py" line="37"/>
+        <location filename="../wireflash/view/install_steps.py" line="44"/>
+        <location filename="../wireflash/view/install_steps.py" line="141"/>
         <source>Step {0}</source>
         <translation>Paso {0}</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1176"/>
+        <location filename="../wireflash/view/install_steps.py" line="40"/>
         <source>Step {0} of {1} · {2} wires · {3} cables</source>
         <translation>Paso {0} de {1} · {2} hilos · {3} cables</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1186"/>
+        <location filename="../wireflash/view/install_steps.py" line="50"/>
         <source>⚠ {0} without step</source>
         <translation>⚠ {0} sin paso</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1188"/>
+        <location filename="../wireflash/view/install_steps.py" line="52"/>
         <source>Click to select them on the panel</source>
         <translation>Clic para seleccionarlos en la plancha</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1216"/>
+        <location filename="../wireflash/view/install_steps.py" line="80"/>
         <source>{0} items without step selected: choose a step and use &apos;Assign selection&apos;, or right-click ▸ Move to step</source>
         <translation>{0} elementos sin paso seleccionados: elige un paso y usa «Asignar selección», o clic derecho ▸ Mover a paso</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1261"/>
+        <location filename="../wireflash/view/install_steps.py" line="125"/>
         <source>Regroup all wires and cables into steps by their connections? Titles and notes stay with the step that keeps most of their wires.</source>
         <translation>¿Reagrupar todos los hilos y cables en pasos según sus conexiones? Los títulos y notas se quedan con el paso que conserva la mayoría de sus hilos.</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1271"/>
+        <location filename="../wireflash/view/install_steps.py" line="135"/>
         <source>{0} steps proposed</source>
         <translation>{0} pasos propuestos</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1303"/>
+        <location filename="../wireflash/view/install_steps.py" line="167"/>
         <source>Select a step first</source>
         <translation>Primero selecciona un paso</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1308"/>
+        <location filename="../wireflash/view/install_steps.py" line="172"/>
         <source>{0} items assigned to the step</source>
         <translation>{0} elementos asignados al paso</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1323"/>
+        <location filename="../wireflash/view/install_steps.py" line="187"/>
         <source>(none)</source>
         <translation>(ninguno)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1390"/>
+        <location filename="../wireflash/view/install_props.py" line="410"/>
         <source>{0} devices · {1} wires ({2:.1f} m) · {3} cables · {4} steps</source>
         <translation>{0} equipos · {1} hilos ({2:.1f} m) · {3} cables · {4} pasos</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1424"/>
+        <location filename="../wireflash/view/install_props.py" line="445"/>
         <source>Custom size</source>
         <translation>Medida a mano</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1426"/>
+        <location filename="../wireflash/view/install_props.py" line="447"/>
         <source>plate {0}×{1} mm</source>
         <translation>plancha {0}×{1} mm</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1449"/>
+        <location filename="../wireflash/view/install_props.py" line="470"/>
         <source>Rev. {0} — edit…</source>
         <translation>Rev. {0} — editar…</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1450"/>
+        <location filename="../wireflash/view/install_props.py" line="471"/>
         <source>No revisions — add…</source>
         <translation>Sin revisiones — agregar…</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1465"/>
+        <location filename="../wireflash/view/install_props.py" line="486"/>
         <source>Panel background image</source>
         <translation>Imagen de fondo de la plancha</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1466"/>
+        <location filename="../wireflash/view/install_props.py" line="487"/>
         <source>Images (*.png *.jpg *.jpeg *.bmp *.svg)</source>
         <translation>Imágenes (*.png *.jpg *.jpeg *.bmp *.svg)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1499"/>
+        <location filename="../wireflash/view/install_props.py" line="520"/>
         <source>Measured {0} + slack → {1}</source>
         <translation>Medido {0} + holgura → {1}</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1534"/>
+        <location filename="../wireflash/view/install_props.py" line="554"/>
         <source>{0} is for {1} AWG, the wire is {2} AWG</source>
         <translation>{0} es para {1} AWG; el hilo es {2} AWG</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1543"/>
+        <location filename="../wireflash/view/install_props.py" line="564"/>
         <source>{0} terminals · {1} × {2} mm</source>
         <translation>{0} bornes · {1} × {2} mm</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1569"/>
+        <location filename="../wireflash/view/installmode.py" line="799"/>
         <source>{0} not found in the loaded libraries</source>
         <translation>{0} no está en las librerías cargadas</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1610"/>
+        <location filename="../wireflash/view/install_props.py" line="588"/>
         <source>left edge</source>
         <translation>borde izquierdo</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1611"/>
+        <location filename="../wireflash/view/install_props.py" line="589"/>
         <source>right edge</source>
         <translation>borde derecho</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1613"/>
+        <location filename="../wireflash/view/install_props.py" line="591"/>
         <source>top edge</source>
         <translation>borde superior</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1614"/>
+        <location filename="../wireflash/view/install_props.py" line="592"/>
         <source>bottom edge</source>
         <translation>borde inferior</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1669"/>
+        <location filename="../wireflash/view/install_props.py" line="647"/>
         <source>From assembly &apos;{0}&apos; · {1}</source>
         <translation>Del ensamblaje &apos;{0}&apos; · {1}</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1672"/>
+        <location filename="../wireflash/view/install_props.py" line="650"/>
         <source>From library ({0}) · {1}</source>
         <translation>De librería ({0}) · {1}</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1705"/>
+        <location filename="../wireflash/view/install_props.py" line="683"/>
         <source>(not plugged)</source>
         <translation>(sin enchufar)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1728"/>
+        <location filename="../wireflash/view/install_props.py" line="706"/>
         <source>{0} end {1} unplugged</source>
         <translation>{0}: extremo {1} desenchufado</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1736"/>
+        <location filename="../wireflash/view/install_props.py" line="713"/>
         <source>{0} end {1} plugged into {2} {3}: {4} conductors pin to pin</source>
         <translation>{0}: extremo {1} enchufado en {2} {3}: {4} conductores pin a pin</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1767"/>
+        <location filename="../wireflash/view/installmode.py" line="840"/>
         <source>{0} routed automatically</source>
         <translation>{0} enrutados automáticamente</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1800"/>
+        <location filename="../wireflash/view/install_props.py" line="768"/>
         <source>{0} poles: {1}</source>
         <translation>{0} polos: {1}</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1827"/>
+        <location filename="../wireflash/view/installmode.py" line="858"/>
         <source>Move to step</source>
         <translation>Mover a paso</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1835"/>
+        <location filename="../wireflash/view/installmode.py" line="866"/>
         <source>New step</source>
         <translation>Paso nuevo</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1837"/>
+        <location filename="../wireflash/view/installmode.py" line="868"/>
         <source>No step</source>
         <translation>Sin paso</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1841"/>
+        <location filename="../wireflash/view/installmode.py" line="872"/>
         <source>Straight (no bends)</source>
         <translation>Recto (sin quiebres)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1844"/>
+        <location filename="../wireflash/view/installmode.py" line="875"/>
         <source>Rotate 90°</source>
         <translation>Girar 90°</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1847"/>
+        <location filename="../wireflash/view/installmode.py" line="878"/>
         <source>Edit component…</source>
         <translation>Editar componente…</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1854"/>
+        <location filename="../wireflash/view/installmode.py" line="885"/>
         <source>Copy</source>
         <translation>Copiar</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1855"/>
+        <location filename="../wireflash/view/installmode.py" line="886"/>
         <source>Cut</source>
         <translation>Cortar</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1857"/>
+        <location filename="../wireflash/view/installmode.py" line="888"/>
         <source>Paste</source>
         <translation>Pegar</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1862"/>
+        <location filename="../wireflash/view/installmode.py" line="893"/>
         <source>Add DIN rail</source>
         <translation>Agregar riel DIN</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1863"/>
+        <location filename="../wireflash/view/installmode.py" line="894"/>
         <source>Add duct</source>
         <translation>Agregar canaleta</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1873"/>
+        <location filename="../wireflash/view/installmode.py" line="904"/>
         <source>{0} items moved</source>
         <translation>{0} elementos movidos</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1887"/>
+        <location filename="../wireflash/view/installmode.py" line="918"/>
         <source>{0} items copied</source>
         <translation>{0} elementos copiados</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1905"/>
+        <location filename="../wireflash/view/installmode.py" line="936"/>
         <source>{0} items pasted</source>
         <translation>{0} elementos pegados</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1915"/>
+        <location filename="../wireflash/view/installmode.py" line="946"/>
         <source>The source cable no longer exists in the diagram</source>
         <translation>El cable de origen ya no existe en el diagrama</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/installmode.py" line="1924"/>
+        <location filename="../wireflash/view/installmode.py" line="955"/>
         <source>{0} ends landed</source>
         <translation>{0} extremos aterrizados</translation>
     </message>
