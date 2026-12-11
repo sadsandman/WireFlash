@@ -39,6 +39,7 @@ from ..view import items
 from ..view.installdraw import fmt_length, paint_panel, panel_bounds
 from ..view.scene import HarnessScene
 from ..model.templates import PAGE_SIZES, FrameTemplate
+from ..model.configs import display_name
 
 def _mm(v: float, dpi: float) -> float:
     return v / 25.4 * dpi
@@ -77,7 +78,7 @@ def _bom_doc(h, content: QRectF, rows, title: str, pt: int = 9) -> QTextDocument
     doc.setDefaultFont(QFont("Helvetica", pt))
     doc.setPageSize(QSizeF(content.width(), content.height()))
     doc.setHtml(
-        f"<h2>{html.escape(h.name)}</h2>"
+        f"<h2>{html.escape(display_name(h))}</h2>"
         f"<h3>{html.escape(title)}</h3>{_bom_html(rows)}")
     return doc
 
@@ -122,7 +123,7 @@ def _cut_doc(h, content: QRectF, pt: int = 9) -> QTextDocument:
     doc = QTextDocument()
     doc.setDefaultFont(QFont("Helvetica", pt))
     doc.setPageSize(QSizeF(content.width(), content.height()))
-    doc.setHtml(f"<h2>{html.escape(h.name)}</h2>"
+    doc.setHtml(f"<h2>{html.escape(display_name(h))}</h2>"
                 f"<h3>{_tr('Cut list')}</h3>{_cut_html(reports.cut_list(h))}")
     return doc
 
@@ -224,12 +225,12 @@ def _page_descriptors(assemblies, content: QRectF, bom_pt: int,
                                _tr("Bill of materials — Purchasing (totals)"),
                                bom_pt)
             for pi in range(max(1, compras.pageCount())):
-                descriptors.append((h.name, compras, pi, None, None))
+                descriptors.append((display_name(h), compras, pi, None, None))
         if include_cut:
             corte = _cut_doc(h, layout, bom_pt)
             for pi in range(max(1, corte.pageCount())):
-                descriptors.append((h.name, corte, pi, None, None))
-        descriptors.append((h.name, None, 0, h, None))
+                descriptors.append((display_name(h), corte, pi, None, None))
+        descriptors.append((display_name(h), None, 0, h, None))
         if include_build:
             # una hoja por cable: gráfico arriba + tabla debajo; si la tabla
             # no cabe, las páginas extra continúan SOLO la tabla
@@ -242,11 +243,11 @@ def _page_descriptors(assemblies, content: QRectF, bom_pt: int,
                                   lower.height() / k), bom_pt)
                 for pi in range(max(1, doc.pageCount())):
                     descriptors.append(
-                        (h.name, doc, pi, None, ("build", sheet, lower, g_h)))
+                        (display_name(h), doc, pi, None, ("build", sheet, lower, g_h)))
         if include_crimp:
             # una hoja por puenteo/red: solo gráfico (todo el detalle va en él)
             for sheet in reports.crimp_sheets(h):
-                descriptors.append((h.name, None, 0, None, ("crimp", sheet)))
+                descriptors.append((display_name(h), None, 0, None, ("crimp", sheet)))
     return descriptors
 
 
@@ -943,19 +944,19 @@ def _install_pages(panel, content: QRectF, dpi: float, bom_pt: int = 9,
                                diagram_scale, view, mark, focus)
             if first is not None:
                 _draw_scaled_doc(painter, first, content.x(), table_top, k)
-        pages.append((panel.name, draw))
+        pages.append((display_name(panel), draw))
 
         rest = rows[n_fit:]
         if rest:
             doc = _paged_doc(make_html(rest, cont_title), content, bom_pt, k)
             for pi in range(max(1, doc.pageCount())):
-                pages.append((panel.name,
+                pages.append((display_name(panel),
                               lambda painter, doc=doc, pi=pi:
                               _draw_scaled_doc(painter, doc, content.x(),
                                                content.y(), k, pi)))
 
     # ---- vista general -------------------------------------------------
-    title = f"{panel.name} — " + _tr("Overview")
+    title = f"{display_name(panel)} — " + _tr("Overview")
     bom = install_bom(panel, term_wires) if include_bom else []
     add_sheet(f"<h2>{html.escape(title)}</h2>", None,
               _tr("Figure {0}: {1}").format(first_figure, _tr("Overview")),

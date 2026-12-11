@@ -318,6 +318,16 @@ class InstallModeWidget(QWidget):
     def _build_wire_bar(self) -> QToolBar:
         """Segunda fila: valores de los hilos nuevos."""
         tb = QToolBar()
+        from .configbar import ConfigBar
+        self.config_bar = ConfigBar(
+            lambda: self.panel,
+            lambda: [getattr(o, "id", "")
+                     for o in self.scene.selected_objects()],
+            self._resolve_device)
+        self.config_bar.changed.connect(self._on_config_changed)
+        self.config_bar.status.connect(self.status.emit)
+        tb.addWidget(self.config_bar)
+        tb.addSeparator()
         tb.addWidget(QLabel(" " + self.tr("New wire:") + " "))
         self.def_color = QComboBox()
         _fill_color_combo(self.def_color)
@@ -356,6 +366,37 @@ class InstallModeWidget(QWidget):
         hint.setStyleSheet("color: gray")
         tb.addWidget(hint)
         return tb
+
+    # ----- configuraciones -------------------------------------------
+    def _resolve_device(self, dev, pn: str) -> dict:
+        """Campos del equipo ``pn`` de la librería para reemplazar a
+        ``dev`` en una configuración."""
+        from ..model.configs import DEVICE_PART_KEYS, _snap, all_items
+        part = self.find_part("", pn) if self.find_part else None
+        if part is None:
+            raise ValueError(self.tr("{0} is not in the libraries").format(pn))
+        new = device_from_part(part, dev.ref)
+        used = {pr.pin for w in all_items(self.panel, "wires")
+                for pr in (w.a, w.b) if pr.device == dev.id}
+        used |= {pr.pin for c in all_items(self.panel, "cables")
+                 for pr in c.ends.values() if pr.device == dev.id}
+        missing = sorted(used - set(new.pins))
+        if missing:
+            raise ValueError(self.tr(
+                "{0} has no terminal {1} (wired on {2})").format(
+                    pn, ", ".join(missing), dev.ref))
+        return _snap(new, DEVICE_PART_KEYS)
+
+    def _on_config_changed(self) -> None:
+        if self.panel is None:
+            return
+        self.scene.rebuild()
+        self.refresh_steps(keep_row=True)
+        self._show_props(None)
+        self._load_panel()
+        self.config_bar.refresh()
+        self._schedule_snapshot()
+        self.changed.emit()
 
     def _act(self, tb, text, slot, tip="", shortcut=None,
              icon=None) -> QAction:
@@ -806,6 +847,7 @@ class InstallModeWidget(QWidget):
         self.scene.current_step = None
         self.scene.rebuild()
         self._last = panel.to_dict() if panel else None
+        self.config_bar.refresh()
         self.refresh_steps()
         self.refresh_sources()
         self._show_props(None)
@@ -1956,6 +1998,7 @@ class InstallModeWidget(QWidget):
         fresh = Panel.from_dict(copy.deepcopy(state))
         self.panel.__dict__.update(fresh.__dict__)
         self._last = state
+        self.config_bar.refresh()
         self.scene.rebuild()          # informa la selección restaurada
         self.refresh_steps(keep_row=True)
         self.changed.emit()

@@ -18,6 +18,7 @@ import re
 import uuid
 from dataclasses import dataclass, field, asdict
 from typing import Optional
+from . import configs as _configs
 
 # Extensiones propias (estilo KiCad): el proyecto es una carpeta con un archivo
 # de proyecto que referencia los ensamblajes (cada uno en su propio archivo).
@@ -428,6 +429,7 @@ class Harness:
         self.notes: list[Note] = []        # cajetines de ensamblaje en la hoja
         self.texts: list[TextNote] = []    # anotaciones de texto libre
         self.filename: str | None = None   # nombre de archivo propio (.wfasm), no serializado
+        _configs.init_state(self)
 
     # ----- cajetines / notas -----------------------------------------
     def add_note(self, note: "Note") -> "Note":
@@ -632,6 +634,10 @@ class Harness:
         """Estado completo (undo/portapapeles/recuperación) o ``slim`` para
         ARCHIVOS: omite los campos de catálogo de las instancias que pueden
         resolverse desde una librería (nickname + part number presentes)."""
+        with _configs.base_state(self):
+            return _configs.dump(self, self._to_dict(slim))
+
+    def _to_dict(self, slim: bool = False) -> dict:
         d = {
             "name": self.name,
             "connectors": [c.to_dict() for c in self.connectors],
@@ -663,6 +669,7 @@ class Harness:
                    and w.get("b", {}).get("kind") != "terminal"]
         h.notes = [Note.from_dict(n) for n in d.get("notes", [])]
         h.texts = [TextNote.from_dict(t) for t in d.get("texts", [])]
+        _configs.load(h, d)
         return h
 
     def save(self, path: str, slim: bool = True) -> None:

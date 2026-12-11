@@ -13,6 +13,7 @@ from dataclasses import asdict, dataclass, field
 from typing import Callable, Optional
 
 from .harness import Endpoint, Harness, Wire, _filter, _new_id
+from .configs import all_items
 
 BLOCK_ENCLOSURE = "enclosure"     # caja NEMA / tablero (tiene plancha)
 BLOCK_DEVICE = "device"           # equipo de campo (motor, sensor, otro…)
@@ -690,6 +691,12 @@ def sync_project(project, find_connector: Callable | None = None,
     """Genera desde el sistema lo que falta y actualiza lo que cambió: una
     plancha por caja y un ensamblaje por cable. Devuelve los nombres de lo
     que se creó o cambió."""
+    from .configs import project_base_state
+    with project_base_state(project):
+        return _sync_project(project, find_connector, find_cable)
+
+
+def _sync_project(project, find_connector, find_cable) -> list[str]:
     from .install import Panel, panel_preset
     design = project.system
     touched: list[str] = []
@@ -736,7 +743,7 @@ def sync_project(project, find_connector: Callable | None = None,
         def repoint(old: str, new: str) -> None:
             # los cables ya jalados a una plancha siguen a su hoja
             for pl in project.panels:
-                for pc in pl.cables:
+                for pc in all_items(pl, "cables"):
                     if pc.assembly == old:
                         pc.assembly = new
             for o in design.links:

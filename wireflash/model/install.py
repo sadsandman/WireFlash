@@ -31,6 +31,7 @@ from typing import Optional
 
 from .harness import _filter, _new_id
 from .terminals import PadSpec
+from . import configs as _configs
 
 # holgura por defecto (mm) que se suma a la longitud medida de cada hilo
 DEFAULT_SLACK_MM = 30.0
@@ -737,6 +738,7 @@ class Panel:
         self.cables: list[PanelCable] = []
         self.jumpers: list[PanelJumper] = []
         self.steps: list[Step] = []
+        _configs.init_state(self)
 
     # ----- búsqueda ---------------------------------------------------
     def device(self, did: str) -> Optional[PanelDevice]:
@@ -1451,6 +1453,10 @@ class Panel:
 
     # ----- serialización ----------------------------------------------
     def to_dict(self) -> dict:
+        with _configs.base_state(self):
+            return _configs.dump(self, self._to_dict())
+
+    def _to_dict(self) -> dict:
         return {
             "id": self.id,
             "name": self.name, "width": self.width, "height": self.height,
@@ -1483,6 +1489,7 @@ class Panel:
         p.jumpers = [j for j in (PanelJumper.from_dict(x)
                                  for x in d.get("jumpers", [])) if j is not None]
         p.steps = [Step.from_dict(s) for s in d.get("steps", [])]
+        _configs.load(p, d)
         return p
 
 

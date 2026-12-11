@@ -95,6 +95,7 @@ from ..model import (
     AWG_SIZES, ASSEMBLY_EXT, Cable, Connector, Endpoint, Harness, Note, Project,
     PROJECT_EXT, Splice, TextNote, Wire)
 from ..model.harness import WIRE_COLOR_CODES
+from ..model.configs import display_name
 from ..view.scene import HarnessScene
 from ..view.canvas import HarnessView
 
@@ -1148,6 +1149,20 @@ class MainWindow(QMainWindow):
         tb.addWidget(self.color_combo)
         self.addToolBar(tb)
         self._diagram_tb = tb
+        # configuraciones del ensamblaje: fila propia, bajo la del dibujo
+        self.addToolBarBreak()
+        tb = QToolBar(self.tr("Configurations"))
+        tb.setObjectName("config_toolbar")
+        from ..view.configbar import ConfigBar
+        self.config_bar = ConfigBar(
+            lambda: self.harness, self._diagram_selected_ids,
+            self._resolve_connector)
+        self.config_bar.changed.connect(self._on_config_changed)
+        self.config_bar.status.connect(
+            lambda m: self.statusBar().showMessage(m, 6000))
+        tb.addWidget(self.config_bar)
+        self.addToolBar(tb)
+        self._config_tb = tb
 
     def _tb_action(self, tb, icon, text, slot, tip):
         a = QAction(icon, text, self)
@@ -1380,7 +1395,7 @@ class MainWindow(QMainWindow):
         from datetime import date
         return {
             "project": self.project.name,
-            "assembly": self.harness.name,
+            "assembly": display_name(self.harness),
             "author": self.project.author,
             "version": self.project.version,
             "logo": self.project.logo,
@@ -2792,6 +2807,9 @@ class MainWindow(QMainWindow):
         if tb is not None:
             # la barra de dibujo solo en el Diagrama
             tb.setVisible(index == 0)
+        ctb = getattr(self, "_config_tb", None)
+        if ctb is not None:
+            ctb.setVisible(index == 0)
         if index in own and prev not in own:
             # isHidden y no isVisible: al arrancar la ventana aún no se
             # muestra y todos contarían como ocultos
@@ -3736,6 +3754,46 @@ class MainWindow(QMainWindow):
                                  self.tr("Could not generate the "
                                          "preview:\n{0}").format(exc))
 
+    # ----- configuraciones del ensamblaje ------------------------------
+    def _diagram_selected_ids(self) -> list:
+        ids = []
+        for it in self.scene.selectedItems():
+            for attr in ("model", "cable", "splice", "wire"):
+                o = getattr(it, attr, None)
+                oid = getattr(o, "id", None)
+                if isinstance(oid, str) and oid not in ids:
+                    ids.append(oid)
+                    break
+        return ids
+
+    def _resolve_connector(self, item, pn: str) -> dict:
+        """Campos del conector ``pn`` de la librería para reemplazar a
+        ``item`` en una configuración (mismos pines: los hilos siguen)."""
+        from ..model.configs import CONNECTOR_PART_KEYS
+        if not isinstance(item, Connector):
+            raise ValueError(self.tr("Only connectors can be replaced"))
+        part = self._find_part_for("connector", "", pn)
+        if part is None:
+            raise ValueError(self.tr("{0} is not in the libraries").format(pn))
+        if len(part.pins) != len(item.pins):
+            raise ValueError(self.tr(
+                "{0} has {1} pins and {2} has {3}: use a connector with the "
+                "same pins").format(pn, len(part.pins), item.ref,
+                                    len(item.pins)))
+        return {k: getattr(part, k) for k in CONNECTOR_PART_KEYS
+                if hasattr(part, k)}
+
+    def _on_config_changed(self) -> None:
+        self._make_scene()
+        self.scene.default_gauge = self.gauge_combo.currentText()
+        self.scene.default_color = self.color_combo.currentText()
+        self.view.setScene(self.scene)
+        self._apply_page_to_scene()
+        self.show_properties(None)
+        self.refresh_reports()
+        self._schedule_snapshot()
+        self._mark_dirty()
+
     def _reload_scene(self):
         if hasattr(self, "install_widget"):
             self._sync_install_project()
@@ -3749,6 +3807,8 @@ class MainWindow(QMainWindow):
         self.view.request_fit()
         self.show_properties(None)
         self.refresh_reports()
+        if hasattr(self, "config_bar"):
+            self.config_bar.refresh()
         # al cambiar de ensamblaje/proyecto se empieza un historial nuevo; durante
         # un deshacer/rehacer NO se resetea (se está restaurando un estado).
         if not self._restoring:
