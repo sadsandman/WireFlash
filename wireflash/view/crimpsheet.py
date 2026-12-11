@@ -22,7 +22,7 @@ from PySide6.QtWidgets import (
 from ..model import reports
 from .wirecolor import base_color, stripe_pen
 from ..model.library import resolve_instance_image, terminal_image_path
-from .items import _pixmap
+from .items import cached_pixmap
 
 
 def _tr(text: str) -> str:
@@ -85,13 +85,13 @@ def crimp_height_mm(sheet: reports.CrimpSheet) -> float:
 
 
 def _conn_pixmap(term: reports.CrimpTerm) -> QPixmap | None:
-    return _pixmap(resolve_instance_image(term.conn_library, term.conn_image))
+    return cached_pixmap(resolve_instance_image(term.conn_library, term.conn_image))
 
 
 def _term_pixmap(term: reports.CrimpTerm) -> QPixmap | None:
     if not term.terminal:
         return None
-    return _pixmap(terminal_image_path(term.terminal))
+    return cached_pixmap(terminal_image_path(term.terminal))
 
 
 def _draw_pixmap_in(p: QPainter, pm: QPixmap, area: QRectF) -> None:

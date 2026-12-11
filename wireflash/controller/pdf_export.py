@@ -278,7 +278,7 @@ def _draw_extra_page(painter, content: QRectF, dpi: float,
     _draw_doc_page(painter, doc, lower, pi)
 
 
-def _render_to_device(device, assemblies, fields_base: dict, *,
+def render_to_device(device, assemblies, fields_base: dict, *,
                       page_name: str, landscape: bool,
                       template: FrameTemplate | None,
                       bom_pt: int = 9, title_scale: float = 1.0,
@@ -327,7 +327,7 @@ def _render_to_device(device, assemblies, fields_base: dict, *,
         painter.end()
 
 
-def _apply_page(device, page_name: str, landscape: bool) -> None:
+def apply_page(device, page_name: str, landscape: bool) -> None:
     device.setPageSize(QPageSize(PAGE_SIZES.get(page_name, QPageSize.A4)))
     device.setPageOrientation(
         QPageLayout.Landscape if landscape else QPageLayout.Portrait)
@@ -345,9 +345,9 @@ def export_pdf(assemblies, path: str, fields_base: dict, *,
     """Genera el PDF. ``fields_base`` lleva project/author/version (y opcional
     logo); ``assembly``, ``page`` y ``pages`` los completa esta función."""
     writer = QPdfWriter(path)
-    _apply_page(writer, page_name, landscape)
+    apply_page(writer, page_name, landscape)
     writer.setResolution(300)
-    _render_to_device(writer, assemblies, fields_base,
+    render_to_device(writer, assemblies, fields_base,
                        page_name=page_name, landscape=landscape,
                        template=template, bom_pt=bom_pt,
                        title_scale=title_scale, diagram_scale=diagram_scale,
@@ -466,12 +466,12 @@ def preview_pdf(parent, assemblies, fields_base: dict, *,
     from PySide6.QtPrintSupport import QPrinter, QPrintPreviewDialog
 
     printer = QPrinter(QPrinter.HighResolution)
-    _apply_page(printer, page_name, landscape)
+    apply_page(printer, page_name, landscape)
 
     dlg = QPrintPreviewDialog(printer, parent)
     dlg.setWindowTitle(_tr("Print preview"))
     dlg.paintRequested.connect(
-        lambda pr: _render_to_device(pr, assemblies, fields_base,
+        lambda pr: render_to_device(pr, assemblies, fields_base,
                                      page_name=page_name, landscape=landscape,
                                      template=template, bom_pt=bom_pt,
                                      title_scale=title_scale,
@@ -1076,7 +1076,7 @@ def export_install_pdf(panels, path: str, fields_base: dict, *,
     ``term_wires(pn) -> int`` (hilos por terminal) se pasa a ``install_bom``;
     ``zoom_steps`` amplía las hojas de paso a la zona que tocan."""
     writer = QPdfWriter(path)
-    _apply_page(writer, page_name, landscape)
+    apply_page(writer, page_name, landscape)
     writer.setResolution(300)
     _render_install_to_device(writer, panels, fields_base, template=template,
                               bom_pt=bom_pt, title_scale=title_scale,
@@ -1151,7 +1151,7 @@ def preview_install_pdf(parent, panels, fields_base: dict, *,
     from PySide6.QtPrintSupport import QPrinter, QPrintPreviewDialog
 
     printer = QPrinter(QPrinter.HighResolution)
-    _apply_page(printer, page_name, landscape)
+    apply_page(printer, page_name, landscape)
 
     dlg = QPrintPreviewDialog(printer, parent)
     dlg.setWindowTitle(_tr("Print preview"))

@@ -16,12 +16,12 @@ from .harness import (
     Harness,
     Note,
     Pin,
-    Project,
     Splice,
     TextNote,
     Wire,
 )
 from .library import CablePart, ComponentLibrary, Part, TerminalPart
+from .project import Project
 
 __all__ = [
     "ASSEMBLY_EXT", "ASSEMBLY_FIELDS", "AWG_SIZES", "DEFAULT_NOTE_FIELDS",

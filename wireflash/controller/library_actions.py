@@ -175,8 +175,8 @@ class LibraryActionsMixin:
                           "(default: the standard one)"), std)
         if not parent:
             return
-        from ..model.library import _slug
-        path = os.path.join(parent, _slug(name.strip()))
+        from ..model.library import slug
+        path = os.path.join(parent, slug(name.strip()))
         os.makedirs(path, exist_ok=True)
         # si se crea FUERA de la carpeta estándar, registrar su ruta para que
         # persista entre sesiones, se cargue al arrancar y aparezca en

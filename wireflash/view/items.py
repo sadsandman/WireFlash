@@ -125,7 +125,7 @@ _SIDE_DIR = {
 _PIXMAP_CACHE: dict[str, QPixmap] = {}
 
 
-def _pixmap(path: str) -> QPixmap | None:
+def cached_pixmap(path: str) -> QPixmap | None:
     if not path:
         return None
     pm = _PIXMAP_CACHE.get(path)
@@ -140,7 +140,7 @@ def _inst_pixmap(inst) -> QPixmap | None:
     (portable entre PCs). Cae a ruta absoluta para archivos antiguos."""
     path = resolve_instance_image(
         getattr(inst, "library", ""), getattr(inst, "image", "") or "")
-    return _pixmap(path)
+    return cached_pixmap(path)
 
 
 def _band_h(pm) -> float:

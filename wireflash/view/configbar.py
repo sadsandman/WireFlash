@@ -82,7 +82,7 @@ class ConfigTableDialog(QDialog):
                     continue
                 if col.item is not None:
                     sup = txt == C.SUPPRESSED_CELL
-                    shown = (C._fmt(C.base_value(o, col.item, col.field))
+                    shown = (C.fmt_value(C.base_value(o, col.item, col.field))
                              if sup else txt)
                     it = QTableWidgetItem(shown)
                     it.setFlags(it.flags() | Qt.ItemIsUserCheckable)

@@ -12,8 +12,27 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, field
 from typing import Callable, Optional
 
-from .harness import Endpoint, Harness, Wire, _filter, _new_id
-from .configs import all_items
+from .harness import (
+    Cable,
+    Connector,
+    Endpoint,
+    Harness,
+    known_fields,
+    new_id,
+    Pin,
+    Wire,
+)
+from .configs import all_items, project_base_state
+from .install import (
+    apply_part_to_device,
+    device_from_part,
+    Panel,
+    panel_preset,
+    PanelDevice,
+    place_on_wall,
+    wall_footprint,
+    wall_point,
+)
 
 BLOCK_ENCLOSURE = "enclosure"     # caja NEMA / tablero (tiene plancha)
 BLOCK_DEVICE = "device"           # equipo de campo (motor, sensor, otro…)
@@ -88,14 +107,14 @@ class SystemPort:
     # posición fija a lo largo de su lado (0…1, desde la izquierda o desde
     # arriba), tomada del gabinete de la librería; < 0 = repartida
     pos: float = -1.0
-    id: str = field(default_factory=_new_id)
+    id: str = field(default_factory=new_id)
 
     def to_dict(self) -> dict:
         return asdict(self)
 
     @classmethod
     def from_dict(cls, d: dict) -> "SystemPort":
-        d = _filter(cls, d)
+        d = known_fields(cls, d)
         if d.get("side") not in SIDES:
             d["side"] = "bottom"
         return cls(**d)
@@ -113,7 +132,7 @@ class SystemBlock:
     h: float = 120.0
     panel_id: str = ""           # plancha del modo Instalación (cajas)
     ports: list = field(default_factory=list)
-    id: str = field(default_factory=_new_id)
+    id: str = field(default_factory=new_id)
 
     def port(self, pid: str) -> Optional[SystemPort]:
         return next((p for p in self.ports if p.id == pid), None)
@@ -166,7 +185,7 @@ class SystemBlock:
 
     @classmethod
     def from_dict(cls, d: dict) -> "SystemBlock":
-        d = _filter(cls, d)
+        d = known_fields(cls, d)
         d["ports"] = [SystemPort.from_dict(p) for p in d.get("ports", [])
                       if isinstance(p, dict)]
         return cls(**d)
@@ -190,7 +209,7 @@ class SystemLink:
     length_mm: float = 0.0
     od_mm: float = 0.0           # diámetro exterior (para el prensaestopas)
     assembly: str = ""           # nombre del ensamblaje generado
-    id: str = field(default_factory=_new_id)
+    id: str = field(default_factory=new_id)
 
     def label(self) -> str:
         t = self.cable_type or (f"{len(self.conductor_colors)}H "
@@ -207,7 +226,7 @@ class SystemLink:
 
     @classmethod
     def from_dict(cls, d: dict) -> "SystemLink":
-        return cls(**_filter(cls, d))
+        return cls(**known_fields(cls, d))
 
 
 class SystemDesign:
@@ -482,7 +501,6 @@ def _new_cable(ln: SystemLink, find_cable: Callable | None):
     if part is not None:
         cab = part.instantiate(ln.ref, ln.length_mm, 400.0, 200.0)
     else:
-        from .harness import Cable
         cab = Cable(ln.ref, part_number=ln.part_number,
                     cable_type=ln.cable_type, gauge=ln.gauge,
                     conductor_colors=list(ln.conductor_colors) or ["BK"],
@@ -494,7 +512,6 @@ def _new_cable(ln: SystemLink, find_cable: Callable | None):
 
 def _new_connector(pn: str, ref: str, n: int, x: float, y: float,
                    find_connector: Callable | None):
-    from .harness import Connector, Pin
     part = find_connector("", pn) if (find_connector and pn) else None
     if is_placeholder(pn):
         # el auxiliar toma tantos pines como conductores tenga el cable
@@ -691,13 +708,11 @@ def sync_project(project, find_connector: Callable | None = None,
     """Genera desde el sistema lo que falta y actualiza lo que cambió: una
     plancha por caja y un ensamblaje por cable. Devuelve los nombres de lo
     que se creó o cambió."""
-    from .configs import project_base_state
     with project_base_state(project):
         return _sync_project(project, find_connector, find_cable)
 
 
 def _sync_project(project, find_connector, find_cable) -> list[str]:
-    from .install import Panel, panel_preset
     design = project.system
     touched: list[str] = []
     for b in design.blocks:
@@ -791,8 +806,6 @@ def sync_panel_connectors(project, find_connector: Callable | None = None
     su parte trasera se pone en la plancha, en el borde frente a la salida,
     con sus pines listos para cablear. Si el puerto cambia de conector se
     actualiza; si se borra del sistema, sale de la plancha."""
-    from .install import (PanelDevice, apply_part_to_device,
-                          device_from_part, place_on_wall, wall_footprint)
     design = project.system
     touched: list[str] = []
     for b in design.blocks:
@@ -1045,7 +1058,6 @@ def entry_points(panel, port: SystemPort, index: int = 0,
     """Chaqueta de un cable que entra al gabinete por su prensaestopas:
     [punto interior, punto afuera de la pared]. Con ``frac`` entra justo
     por su salida (posición a lo largo de la pared)."""
-    from .install import wall_point
     t = frac if frac is not None else (index + 1) / (count + 1)
     (bx, by), (vx, vy) = wall_point(panel, port.side, t)
     # adentro solo lo que asoma la chaqueta pasada la tuerca del

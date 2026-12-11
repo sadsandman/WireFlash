@@ -13,8 +13,6 @@ from __future__ import annotations
 
 import itertools
 import json
-import os
-import re
 import uuid
 from dataclasses import dataclass, field, asdict
 from typing import Optional
@@ -27,23 +25,11 @@ PROJECT_EXT = ".wfproj"
 ASSEMBLY_EXT = ".wfasm"
 
 
-def _new_id() -> str:
+def new_id() -> str:
     return uuid.uuid4().hex[:8]
 
 
-def _safe_filename(name: str, used: set[str]) -> str:
-    """Nombre de archivo seguro y único (sin extensión) para un ensamblaje."""
-    base = re.sub(r"[^\w.-]+", "_", name.strip()) or "ensamblaje"
-    cand = base
-    n = 2
-    while cand.lower() in used:
-        cand = f"{base}_{n}"
-        n += 1
-    used.add(cand.lower())
-    return cand
-
-
-def _filter(cls, d: dict) -> dict:
+def known_fields(cls, d: dict) -> dict:
     return {k: v for k, v in d.items() if k in cls.__dataclass_fields__}
 
 
@@ -55,14 +41,14 @@ class Pin:
     number: str
     name: str = ""
     terminal: str = ""               # PN del terminal/contacto de este pin (override)
-    id: str = field(default_factory=_new_id)
+    id: str = field(default_factory=new_id)
 
     def to_dict(self) -> dict:
         return asdict(self)
 
     @classmethod
     def from_dict(cls, d: dict) -> "Pin":
-        return cls(**_filter(cls, d))
+        return cls(**known_fields(cls, d))
 
 
 @dataclass
@@ -91,7 +77,7 @@ class Connector:
     # que puso la última sincronización (para no pisar cambios locales)
     origin: str = ""
     origin_sig: str = ""
-    id: str = field(default_factory=_new_id)
+    id: str = field(default_factory=new_id)
 
     def pin_by_id(self, pin_id: str) -> Optional[Pin]:
         return next((p for p in self.pins if p.id == pin_id), None)
@@ -127,7 +113,7 @@ class Connector:
 
     @classmethod
     def from_dict(cls, d: dict) -> "Connector":
-        d = _filter(cls, d)
+        d = known_fields(cls, d)
         d["pins"] = [Pin.from_dict(p) for p in d.get("pins", [])]
         return cls(**d)
 
@@ -208,7 +194,7 @@ class Cable:
     params: dict = field(default_factory=dict)   # parámetros personalizados
     origin: str = ""                      # id del cable del modo Sistema
     origin_sig: str = ""                  # firma de la última sincronización
-    id: str = field(default_factory=_new_id)
+    id: str = field(default_factory=new_id)
 
     @property
     def conductor_count(self) -> int:
@@ -228,7 +214,7 @@ class Cable:
 
     @classmethod
     def from_dict(cls, d: dict) -> "Cable":
-        return cls(**_filter(cls, d))
+        return cls(**known_fields(cls, d))
 
 
 # ===================================================================
@@ -244,14 +230,14 @@ class Splice:
     label: str = ""                  # detalle opcional: "soldado", "termo", etc.
     x: float = 0.0
     y: float = 0.0
-    id: str = field(default_factory=_new_id)
+    id: str = field(default_factory=new_id)
 
     def to_dict(self) -> dict:
         return asdict(self)
 
     @classmethod
     def from_dict(cls, d: dict) -> "Splice":
-        return cls(**_filter(cls, d))
+        return cls(**known_fields(cls, d))
 
 
 # ===================================================================
@@ -283,14 +269,14 @@ class Note:
     comment: str = ""
     x: float = 0.0
     y: float = 0.0
-    id: str = field(default_factory=_new_id)
+    id: str = field(default_factory=new_id)
 
     def to_dict(self) -> dict:
         return asdict(self)
 
     @classmethod
     def from_dict(cls, d: dict) -> "Note":
-        d = _filter(cls, d)
+        d = known_fields(cls, d)
         if "fields" in d and not isinstance(d["fields"], list):
             d.pop("fields")
         return cls(**d)
@@ -309,14 +295,14 @@ class TextNote:
     angle: int = 0        # orientación: 0 | 90 | 270 grados
     x: float = 0.0
     y: float = 0.0
-    id: str = field(default_factory=_new_id)
+    id: str = field(default_factory=new_id)
 
     def to_dict(self) -> dict:
         return asdict(self)
 
     @classmethod
     def from_dict(cls, d: dict) -> "TextNote":
-        return cls(**_filter(cls, d))
+        return cls(**known_fields(cls, d))
 
 
 # ===================================================================
@@ -336,7 +322,7 @@ class Endpoint:
 
     @classmethod
     def from_dict(cls, d: dict) -> "Endpoint":
-        return cls(**_filter(cls, d))
+        return cls(**known_fields(cls, d))
 
 
 @dataclass
@@ -360,7 +346,7 @@ class Wire:
     extra_length_mm: float = 0.0
     source_cable: str = ""        # part_number del cable de stock de origen
     cut_group: str = ""           # etiqueta opcional: separa cortes del mismo cable
-    id: str = field(default_factory=_new_id)
+    id: str = field(default_factory=new_id)
 
     def touches(self, node_id: str) -> bool:
         return self.a.node == node_id or self.b.node == node_id
@@ -402,7 +388,7 @@ class Wire:
                    extra_length_mm=d.get("extra_length_mm", 0.0),
                    source_cable=d.get("source_cable", ""),
                    cut_group=d.get("cut_group", ""),
-                   id=d.get("id", _new_id()))
+                   id=d.get("id", new_id()))
 
 
 # Campos de CATÁLOGO de las instancias: su fuente de verdad es la librería
@@ -685,191 +671,3 @@ class Harness:
     def load(cls, path: str) -> "Harness":
         with open(path, encoding="utf-8") as f:
             return cls.from_dict(json.load(f))
-
-
-# ===================================================================
-#  Proyecto: agrupa varios ensamblajes (cable assemblies)
-# ===================================================================
-class Project:
-    """Un proyecto contiene varios ensamblajes (cada uno es un ``Harness``).
-
-    Un mismo ensamblaje puede reutilizarse en otros proyectos a través de la
-    librería de ensamblajes: al añadirlo se copia (deep copy) en el proyecto,
-    de modo que editarlo en un proyecto no afecta a los demás.
-    """
-
-    def __init__(self, name: str = "Proyecto sin titulo") -> None:
-        self.name = name
-        self.author = ""           # para el cajetín del PDF
-        self.version = ""          # para el cajetín del PDF
-        self.logo = ""             # ruta a imagen para el cajetín genérico
-        # campos generales (estilo KiCad "field name templates"): nombres de
-        # campo que existen en TODOS los componentes del proyecto, vacíos por
-        # defecto; el valor por instancia vive en ``comp.params[nombre]``
-        self.field_templates: list[str] = []
-        self.assemblies: list[Harness] = []
-        # planchas / cajas del modo Instalación (ver model/install.py)
-        self.panels: list = []
-        # DRC: severidades por regla y exclusiones (ver model/drc.py)
-        self.drc_settings: dict = {"severities": {}, "exclusions": []}
-        # vista de sistema: cajas, equipos y cables entre ellos
-        from .system import SystemDesign
-        self.system = SystemDesign()
-
-    def add_assembly(self, h: Harness) -> Harness:
-        self.assemblies.append(h)
-        return h
-
-    def remove_assembly(self, h: Harness) -> None:
-        self.assemblies = [a for a in self.assemblies if a is not h]
-
-    def unique_name(self, base: str = "Ensamblaje") -> str:
-        existing = {a.name for a in self.assemblies}
-        if base not in existing:
-            return base
-        for n in itertools.count(2):
-            cand = f"{base} {n}"
-            if cand not in existing:
-                return cand
-
-    def to_dict(self, slim: bool = False) -> dict:
-        return {
-            "kind": "project",
-            "name": self.name,
-            "author": self.author,
-            "version": self.version,
-            "logo": self.logo,
-            "field_templates": list(self.field_templates),
-            "assemblies": [h.to_dict(slim=slim) for h in self.assemblies],
-            "panels": [pn.to_dict() for pn in self.panels],
-            "drc": self.drc_settings,
-            "system": self.system.to_dict(),
-        }
-
-    @classmethod
-    def from_dict(cls, d: dict) -> "Project":
-        # formato proyecto
-        if d.get("kind") == "project" or "assemblies" in d:
-            p = cls(d.get("name", "Proyecto"))
-            p.author = d.get("author", "")
-            p.version = d.get("version", "")
-            p.logo = d.get("logo", "")
-            p.field_templates = [str(x) for x in d.get("field_templates", [])
-                                 if str(x).strip()]
-            p.assemblies = [Harness.from_dict(a) for a in d.get("assemblies", [])]
-            p.panels = _load_panels(d)
-            p.drc_settings = _load_drc(d)
-            p.system = _load_system(d)
-            if not p.assemblies:
-                p.assemblies = [Harness("Ensamblaje 1")]
-            return p
-        # compatibilidad: un solo arnés -> proyecto con un ensamblaje
-        h = Harness.from_dict(d)
-        p = cls(h.name or "Proyecto")
-        p.assemblies = [h]
-        return p
-
-    def save(self, path: str, slim: bool = True) -> None:
-        # los ARCHIVOS van slim; la copia de recuperación usa to_dict() pleno
-        with open(path, "w", encoding="utf-8") as f:
-            json.dump(self.to_dict(slim=slim), f, indent=2, ensure_ascii=False)
-
-    @classmethod
-    def load(cls, path: str) -> "Project":
-        with open(path, encoding="utf-8") as f:
-            return cls.from_dict(json.load(f))
-
-    # ----- formato carpeta (estilo KiCad) ----------------------------
-    def save_project(self, project_file: str) -> None:
-        """Guarda el proyecto como una carpeta: un archivo de proyecto
-        (PROJECT_EXT) que referencia un archivo por ensamblaje (ASSEMBLY_EXT)
-        en la MISMA carpeta."""
-        folder = os.path.dirname(os.path.abspath(project_file))
-        os.makedirs(folder, exist_ok=True)
-        # archivos que este proyecto tenía antes (para borrar los que sobren)
-        old_refs = {h.filename for h in self.assemblies if h.filename}
-        # y los que el archivo de proyecto anterior listaba (una hoja que se
-        # juntó con otra ya no está entre los ensamblajes)
-        try:
-            with open(project_file, encoding="utf-8") as f:
-                prev = json.load(f).get("assembly_files", [])
-            old_refs |= {os.path.basename(r) for r in prev
-                         if isinstance(r, str) and r.endswith(ASSEMBLY_EXT)}
-        except (OSError, ValueError, AttributeError):
-            pass
-        used: set[str] = set()
-        refs: list[str] = []
-        for h in self.assemblies:
-            # el nombre de archivo SIGUE al nombre del ensamblaje (si lo
-            # renombras, el .wfasm se renombra al guardar)
-            fname = _safe_filename(h.name, used) + ASSEMBLY_EXT
-            h.filename = fname
-            h.save(os.path.join(folder, fname))
-            refs.append(fname)
-        # borra los .wfasm que este proyecto ya no usa (p.ej. tras renombrar)
-        for old in old_refs - set(refs):
-            try:
-                os.remove(os.path.join(folder, old))
-            except OSError:
-                pass
-        data = {
-            "kind": "project",
-            "name": self.name,
-            "author": self.author,
-            "version": self.version,
-            "logo": self.logo,
-            "field_templates": list(self.field_templates),
-            "assembly_files": refs,
-            "panels": [pn.to_dict() for pn in self.panels],
-            "drc": self.drc_settings,
-            "system": self.system.to_dict(),
-        }
-        with open(project_file, "w", encoding="utf-8") as f:
-            json.dump(data, f, indent=2, ensure_ascii=False)
-
-    @classmethod
-    def load_project(cls, project_file: str) -> "Project":
-        """Carga un proyecto-carpeta: lee el archivo de proyecto y cada
-        ensamblaje referenciado desde la misma carpeta."""
-        folder = os.path.dirname(os.path.abspath(project_file))
-        with open(project_file, encoding="utf-8") as f:
-            d = json.load(f)
-        # archivos de ensamblaje externos -> formato carpeta
-        if "assembly_files" in d:
-            p = cls(d.get("name", "Proyecto"))
-            p.author = d.get("author", "")
-            p.version = d.get("version", "")
-            p.logo = d.get("logo", "")
-            p.field_templates = [str(x) for x in d.get("field_templates", [])
-                                 if str(x).strip()]
-            p.panels = _load_panels(d)
-            p.drc_settings = _load_drc(d)
-            p.system = _load_system(d)
-            p.assemblies = []
-            for fname in d.get("assembly_files", []):
-                h = Harness.load(os.path.join(folder, fname))
-                h.filename = fname
-                p.assemblies.append(h)
-            if not p.assemblies:
-                p.assemblies = [Harness("Ensamblaje 1")]
-            return p
-        # si no, es el formato antiguo (todo embebido)
-        return cls.from_dict(d)
-
-
-def _load_system(d: dict):
-    from .system import SystemDesign
-    return SystemDesign.from_dict(d.get("system"))
-
-
-def _load_drc(d: dict) -> dict:
-    raw = d.get("drc") if isinstance(d.get("drc"), dict) else {}
-    sev = raw.get("severities") if isinstance(raw.get("severities"), dict) else {}
-    exc = raw.get("exclusions") if isinstance(raw.get("exclusions"), list) else []
-    return {"severities": {str(k): str(v) for k, v in sev.items()},
-            "exclusions": [str(x) for x in exc]}
-
-
-def _load_panels(d: dict) -> list:
-    from .install import Panel   # import diferido: install importa harness
-    return [Panel.from_dict(x) for x in d.get("panels", [])]

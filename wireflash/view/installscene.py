@@ -36,7 +36,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..model.install import (
-    _clean_bends,
+    clean_bends,
     PadRef,
     Panel,
     PanelCable,
@@ -132,7 +132,7 @@ class ExitItem(QGraphicsItem):
         from .connside import (DEVICE, draw_cable_stub, draw_gland_side,
                                draw_mated, gland_dims)
         from ..model.system import PORT_GLAND, gland_family, is_placeholder
-        from .systemmode import _cable_pn, _conn_len, spec_for
+        from .systemmode import cable_pn, conn_len, spec_for
         p.setRenderHint(QPainter.Antialiasing, True)
         e = self.exit
         base, (vx, vy) = self._geom()
@@ -154,13 +154,13 @@ class ExitItem(QGraphicsItem):
             p.save()
             p.translate(base)
             p.scale(k, k)
-            ld = _conn_len(pn, DEVICE)
+            ld = conn_len(pn, DEVICE)
             front = QPointF(vx * ld, vy * ld)
             L = ld
-            class _P:              # puerto mínimo para _cable_pn
+            class _P:              # puerto mínimo para cable_pn
                 part_number, mate = pn, e.get("mate", "")
-            cpn = _cable_pn(_P)
-            lc = _conn_len(cpn)
+            cpn = cable_pn(_P)
+            lc = conn_len(cpn)
             L += draw_mated(p, front, (vx, vy), spec, pn, spec_for(cpn),
                             cpn, ld, lc, ph, is_placeholder(cpn) or not cpn,
                             used=bool(e.get("used")))
@@ -601,7 +601,7 @@ class _RouteItem(QGraphicsObject):
         head = self.fixed_head()
         if len(R) < head + 1:
             return
-        bends = _clean_bends(R[head - 1], R[head:-1], R[-1])
+        bends = clean_bends(R[head - 1], R[head:-1], R[-1])
         self.obj.points[:] = bends
 
     def mouseDoubleClickEvent(self, e):
@@ -851,7 +851,7 @@ class TipHandle(QGraphicsItem):
                 pos = QPointF(*pp)
         self.setPos(pos)
         if isinstance(sc, InstallScene):
-            start = sc.panel._fan_start(self.owner.obj, self.idx, self.side)
+            start = sc.panel.fan_start(self.owner.obj, self.idx, self.side)
             path = QPainterPath()
             if start is not None:
                 path.moveTo(QPointF(*start))

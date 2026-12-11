@@ -101,7 +101,7 @@ class InstallModeWidget(InstallPropsMixin, InstallStepsMixin, QWidget):
         # esquema del sistema le dio a esta plancha, en su borde
         self.scene.exits_provider = self._panel_exits
         self.view = InstallView(self.scene)
-        self.view.part_dropped.connect(self._on_drop)
+        self.view.part_dropped.connect(self.on_drop)
         # estado vacío: sin planchas, un botón grande para crear la primera
         self.empty_btn = QPushButton(self.tr("Create panel / enclosure…"),
                                      self.view.viewport())
@@ -279,7 +279,7 @@ class InstallModeWidget(InstallPropsMixin, InstallStepsMixin, QWidget):
     def _resolve_device(self, dev, pn: str) -> dict:
         """Campos del equipo ``pn`` de la librería para reemplazar a
         ``dev`` en una configuración."""
-        from ..model.configs import DEVICE_PART_KEYS, _snap, all_items
+        from ..model.configs import DEVICE_PART_KEYS, snapshot_fields, all_items
         part = self.find_part("", pn) if self.find_part else None
         if part is None:
             raise ValueError(self.tr("{0} is not in the libraries").format(pn))
@@ -293,7 +293,7 @@ class InstallModeWidget(InstallPropsMixin, InstallStepsMixin, QWidget):
             raise ValueError(self.tr(
                 "{0} has no terminal {1} (wired on {2})").format(
                     pn, ", ".join(missing), dev.ref))
-        return _snap(new, DEVICE_PART_KEYS)
+        return snapshot_fields(new, DEVICE_PART_KEYS)
 
     def _on_config_changed(self) -> None:
         if self.panel is None:
@@ -412,7 +412,7 @@ class InstallModeWidget(InstallPropsMixin, InstallStepsMixin, QWidget):
         """Fija el proyecto (al abrir/nuevo). Reinicia historiales."""
         self.project = project
         self._histories.clear()
-        self._reload_panels(0)
+        self.reload_panels(0)
 
     def refresh_sources(self) -> None:
         """Repuebla la lista de cables/conectores de los ensamblajes."""
@@ -452,7 +452,7 @@ class InstallModeWidget(InstallPropsMixin, InstallStepsMixin, QWidget):
         self.d_link.setEditText(cur)
         self.d_link.blockSignals(False)
 
-    def _reload_panels(self, index: int) -> None:
+    def reload_panels(self, index: int) -> None:
         self._loading = True
         self.panel_combo.blockSignals(True)
         self.panel_combo.clear()
@@ -467,7 +467,7 @@ class InstallModeWidget(InstallPropsMixin, InstallStepsMixin, QWidget):
             self._show_panel(panels[index])
         else:
             self._show_panel(None)
-        self._update_empty_state()
+        self.update_empty_state()
 
     def _panel_exits(self) -> list:
         from ..model.system import panel_exits
@@ -529,7 +529,7 @@ class InstallModeWidget(InstallPropsMixin, InstallStepsMixin, QWidget):
         from ..model.system import adopt_panels
         from .systemmode import enclosure_block_size
         adopt_panels(self.project, enclosure_block_size)
-        self._reload_panels(len(self.project.panels) - 1)
+        self.reload_panels(len(self.project.panels) - 1)
         self.changed.emit()
 
     def delete_panel(self) -> None:
@@ -542,7 +542,7 @@ class InstallModeWidget(InstallPropsMixin, InstallStepsMixin, QWidget):
             return
         i = self.project.panels.index(self.panel)
         self.project.panels.pop(i)
-        self._reload_panels(i - 1)
+        self.reload_panels(i - 1)
         self.changed.emit()
 
     def ensure_panel(self) -> Panel | None:
@@ -553,7 +553,7 @@ class InstallModeWidget(InstallPropsMixin, InstallStepsMixin, QWidget):
             self.new_panel()          # pide nombre y tamaño de gabinete
         return self.panel if self.project.panels else None
 
-    def _update_empty_state(self) -> None:
+    def update_empty_state(self) -> None:
         empty = self.project is not None and not self.project.panels
         self.empty_btn.setVisible(empty)
         if empty:
@@ -565,11 +565,11 @@ class InstallModeWidget(InstallPropsMixin, InstallStepsMixin, QWidget):
 
     def resizeEvent(self, e):
         super().resizeEvent(e)
-        self._update_empty_state()
+        self.update_empty_state()
 
     def showEvent(self, e):
         super().showEvent(e)
-        self._update_empty_state()
+        self.update_empty_state()
 
     # ===============================================================
     #  Escena
@@ -626,7 +626,7 @@ class InstallModeWidget(InstallPropsMixin, InstallStepsMixin, QWidget):
     def delete_selected(self) -> None:
         self.scene.delete_selected()
 
-    def _on_drop(self, spec: str, pos: QPointF) -> None:
+    def on_drop(self, spec: str, pos: QPointF) -> None:
         if self.find_component is None or self.ensure_panel() is None:
             return
         part = self.find_component(spec)

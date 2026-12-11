@@ -464,8 +464,8 @@ class EnclosureEditorDialog(QDialog):
         if self._svg_src:
             img_dir = os.path.join(lib.directory, "images")
             os.makedirs(img_dir, exist_ok=True)
-            from ..model.library import _slug
-            dst = os.path.join(img_dir, f"enclosure-{_slug(pn)}.svg")
+            from ..model.library import slug
+            dst = os.path.join(img_dir, f"enclosure-{slug(pn)}.svg")
             try:
                 strip_port_marks(self._svg_src, dst)
             except Exception:

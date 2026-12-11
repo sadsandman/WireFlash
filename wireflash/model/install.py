@@ -29,10 +29,11 @@ import math
 from dataclasses import asdict, dataclass, field
 from typing import Optional
 
-from .harness import _filter, _new_id
+from .harness import color_hex, known_fields, new_id, twist_groups
 from .terminals import PadSpec
 from . import configs as _configs
 from . import revisions as _revisions
+from .library import all_enclosures, find_enclosure, strip_length
 
 # holgura por defecto (mm) que se suma a la longitud medida de cada hilo
 DEFAULT_SLACK_MM = 30.0
@@ -84,7 +85,6 @@ def panel_preset(key: str):
     el de las librerías cargadas, si no el de la lista de fábrica."""
     if not key:
         return None
-    from .library import find_enclosure
     e = find_enclosure(key)
     if e is not None:
         return _enclosure_tuple(e)
@@ -102,7 +102,6 @@ def enclosure_frame(panel) -> tuple[float, float, float, float]:
     W = H = 0.0
     key = getattr(panel, "enclosure", "") or ""
     if key:
-        from .library import find_enclosure
         e = find_enclosure(key)
         if e is not None:
             W, H = float(e.width or 0), float(e.height or 0)
@@ -193,7 +192,6 @@ def _num(v) -> float:
 def panel_presets() -> list:
     """Todos los gabinetes para elegir: los de las librerías (por
     categoría) y los de fábrica que no estén ya en ellas."""
-    from .library import all_enclosures
     libs = sorted(all_enclosures(), key=lambda e: (e.library != "Gabinetes",
                                                    e.library, e.category))
     out = [_enclosure_tuple(e) for e in libs]
@@ -363,7 +361,7 @@ class Rail:
     # EJE del riel ("top"/"bottom"; en rieles verticales = izquierda/derecha)
     dim_ref: str = "top"
     show_dim: bool = True
-    id: str = field(default_factory=_new_id)
+    id: str = field(default_factory=new_id)
 
     @property
     def thickness(self) -> float:
@@ -421,7 +419,7 @@ class Rail:
 
     @classmethod
     def from_dict(cls, d: dict) -> "Rail":
-        return cls(**_filter(cls, d))
+        return cls(**known_fields(cls, d))
 
 
 @dataclass
@@ -446,7 +444,7 @@ class PanelDevice:
     # puerto del gabinete en el modo Sistema (conector de panel): su parte
     # trasera vive en la plancha y se cablea aquí
     port: str = ""
-    id: str = field(default_factory=_new_id)
+    id: str = field(default_factory=new_id)
 
     def size(self) -> tuple[float, float]:
         fp = self.footprint.resolved(self.pins)
@@ -517,7 +515,7 @@ class PanelDevice:
 
     @classmethod
     def from_dict(cls, d: dict) -> "PanelDevice":
-        d = _filter(cls, d)
+        d = known_fields(cls, d)
         d["footprint"] = Footprint.from_dict(d.get("footprint"))
         d["pins"] = [str(p) for p in d.get("pins", [])]
         return cls(**d)
@@ -559,7 +557,7 @@ class PanelWire:
     points: list = field(default_factory=list)   # [[x, y], …]
     length_mm: float = 0.0
     step: str = ""              # id del paso
-    id: str = field(default_factory=_new_id)
+    id: str = field(default_factory=new_id)
 
     def terminal_at(self, side: str) -> str:
         return (self.terminal_a if side == "A" else self.terminal_b).strip()
@@ -599,7 +597,7 @@ class PanelWire:
                    points=[[float(p[0]), float(p[1])]
                            for p in d.get("points", []) if len(p) >= 2],
                    length_mm=float(d.get("length_mm", 0) or 0),
-                   step=d.get("step", ""), id=d.get("id") or _new_id())
+                   step=d.get("step", ""), id=d.get("id") or new_id())
 
 
 @dataclass
@@ -636,7 +634,7 @@ class PanelCable:
     # {"device": id, "socket": nombre}); sus conductores van pin a pin
     plugs: dict = field(default_factory=dict)
     step: str = ""
-    id: str = field(default_factory=_new_id)
+    id: str = field(default_factory=new_id)
 
     def plugged(self, side: str) -> bool:
         return side in self.plugs
@@ -656,7 +654,7 @@ class PanelCable:
 
     @classmethod
     def from_dict(cls, d: dict) -> "PanelCable":
-        d = _filter(cls, d)
+        d = known_fields(cls, d)
         ends = {}
         for k, v in (d.get("ends") or {}).items():
             pr = PadRef.from_dict(v)
@@ -680,7 +678,7 @@ class PanelJumper:
     pads: list = field(default_factory=list)      # [PadRef, …] (2 o más)
     part_number: str = ""
     step: str = ""
-    id: str = field(default_factory=_new_id)
+    id: str = field(default_factory=new_id)
 
     @property
     def poles(self) -> int:
@@ -701,7 +699,7 @@ class PanelJumper:
         if len(pads) < 2:
             return None
         return cls(pads=pads, part_number=d.get("part_number", ""),
-                   step=d.get("step", ""), id=d.get("id") or _new_id())
+                   step=d.get("step", ""), id=d.get("id") or new_id())
 
 
 @dataclass
@@ -710,14 +708,14 @@ class Step:
 
     title: str = ""
     note: str = ""
-    id: str = field(default_factory=_new_id)
+    id: str = field(default_factory=new_id)
 
     def to_dict(self) -> dict:
         return asdict(self)
 
     @classmethod
     def from_dict(cls, d: dict) -> "Step":
-        return cls(**_filter(cls, d))
+        return cls(**known_fields(cls, d))
 
 
 # ===================================================================
@@ -725,7 +723,7 @@ class Step:
 # ===================================================================
 class Panel:
     def __init__(self, name: str = "Panel") -> None:
-        self.id = _new_id()          # enlace desde el modo Sistema
+        self.id = new_id()          # enlace desde el modo Sistema
         self.name = name
         self.width = 400.0           # mm
         self.height = 500.0          # mm
@@ -741,6 +739,40 @@ class Panel:
         self.steps: list[Step] = []
         _configs.init_state(self)
         _revisions.init_state(self)
+
+    # ----- lo que las configuraciones piden a una plancha ------------
+    # (configs no importa este módulo: llama a estos métodos)
+    def wall_places(self) -> list:
+        """(equipo, lado, fracción) de los conectores de pared, medidos en
+        el gabinete actual."""
+        x0, y0, x1, y1 = enclosure_frame(self)
+        side_of = {v: k for k, v in WALL_ROTATION.items()}
+        out = []
+        for d in self.devices:
+            if not d.port:
+                continue
+            side = side_of.get(d.rotation % 360, "bottom")
+            w, h = d.size()
+            cx, cy = d.x + w / 2, d.y + h / 2
+            if side in ("top", "bottom"):
+                frac = (cx - x0) / max(1e-6, x1 - x0)
+            else:
+                frac = (cy - y0) / max(1e-6, y1 - y0)
+            out.append((d, side, frac))
+        return out
+
+    def put_on_wall(self, dev: "PanelDevice", side: str, frac: float) -> None:
+        place_on_wall(self, dev, side, frac)
+
+    @staticmethod
+    def enclosure_values(key: str) -> dict | None:
+        """Campos de la plancha para el gabinete ``key`` (None si no
+        existe en las librerías)."""
+        pre = panel_preset(key)
+        if not pre:
+            return None
+        return {"enclosure": pre[0], "width": float(pre[2]),
+                "height": float(pre[3])}
 
     # ----- búsqueda ---------------------------------------------------
     def device(self, did: str) -> Optional[PanelDevice]:
@@ -1099,7 +1131,7 @@ class Panel:
                 # por la canaleta se prefiere aunque sea algo más largo
                 cands.append((manhattan([a, *bends, b]) * 0.55, bends))
         best = min(cands, key=lambda c: c[0])[1]
-        return _clean_bends(a, best, b)
+        return clean_bends(a, best, b)
 
     def _device_box(self, pr: PadRef):
         """Contorno del equipo del borne, extendido a los vecinos pegados de
@@ -1163,7 +1195,7 @@ class Panel:
         order = sorted(range(k), key=lambda i: keys[i])
         return order.index(idx), k
 
-    def _fan_start(self, c: PanelCable, idx: int,
+    def fan_start(self, c: PanelCable, idx: int,
                    side: str) -> Optional[tuple[float, float]]:
         """Punto donde el conductor sale de la chaqueta: los conductores se
         abren en abanico, separados en perpendicular al último tramo."""
@@ -1196,7 +1228,6 @@ class Panel:
         de la chaqueta hasta el abanico: [[(idx, [(x, y, prof), …]), …]].
         Gira en hélice alrededor del centro del grupo (``prof`` dice cuál
         pasa por encima) y al final se separa hacia su lugar del abanico."""
-        from .harness import twist_groups
         if c.twist < 2 or c.plugged(side) or self.end_outside(c, side):
             return []
         je = self._jacket_end(c, side)
@@ -1242,7 +1273,7 @@ class Panel:
     def auto_breakout(self, c: PanelCable, idx: int,
                       side: str) -> list[list[float]]:
         pr = c.end(idx, side)
-        start = self._fan_start(c, idx, side)
+        start = self.fan_start(c, idx, side)
         dest = self.pad_pos(pr) if pr is not None else None
         if start is None or dest is None:
             return []
@@ -1284,7 +1315,7 @@ class Panel:
                 or self.end_outside(c, side)):
             return []
         je = self._jacket_end(c, side)
-        start = self._fan_start(c, idx, side)
+        start = self.fan_start(c, idx, side)
         if je is None or start is None:
             return []
         end, (vx, vy) = je
@@ -1311,7 +1342,7 @@ class Panel:
         if len(pts) < 2 or pr is None or c.plugged(side):
             return []
         dest = self.pad_pos(pr)
-        start = self._fan_start(c, idx, side)
+        start = self.fan_start(c, idx, side)
         if dest is None or start is None:
             return []
         key = f"{idx}:{side}"
@@ -1540,7 +1571,7 @@ def apply_part_to_device(part, dev: PanelDevice) -> None:
 # ===================================================================
 #  Jalar cables del diagrama
 # ===================================================================
-def _clean_bends(a, bends, b) -> list[list[float]]:
+def clean_bends(a, bends, b) -> list[list[float]]:
     """Quita quiebres repetidos o alineados con sus vecinos."""
     pts = [tuple(a)] + [tuple(p) for p in bends] + [tuple(b)]
     out = [pts[0]]
@@ -1648,7 +1679,6 @@ def sync_cable_ends(panel: Panel, assembly, cable, pc: PanelCable) -> int:
 
 def wire_color_hex(code: str) -> str:
     """Color de pantalla de un código de hilo (BK, RD…) o '#rrggbb'."""
-    from .harness import color_hex
     return color_hex(code)
 
 
@@ -1671,7 +1701,6 @@ class InstallRow:
 
 def _with_strip(pn: str) -> str:
     """'TE-123 (7 mm)' si la librería da el largo de pelado del terminal."""
-    from .library import strip_length
     mm = strip_length(pn) if pn else 0.0
     return f"{pn} ({mm:g} mm)" if mm else pn
 

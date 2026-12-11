@@ -114,7 +114,7 @@ LIBRARIES_ROOT = os.path.join(_PROJECT_ROOT, "librerias")
 _IMG_EXT = (".png", ".jpg", ".jpeg", ".bmp", ".svg", ".gif")
 
 
-def _slug(s: str) -> str:
+def slug(s: str) -> str:
     return re.sub(r"[^A-Za-z0-9._-]+", "-", s).strip("-") or "componente"
 
 
@@ -744,7 +744,7 @@ class ComponentLibrary:
         img_dir = os.path.join(self.directory, "images")
         os.makedirs(img_dir, exist_ok=True)
         ext = os.path.splitext(src_path)[1].lower() or ".png"
-        name = f"{_slug(os.path.splitext(os.path.basename(src_path))[0])}-{uuid.uuid4().hex[:6]}{ext}"
+        name = f"{slug(os.path.splitext(os.path.basename(src_path))[0])}-{uuid.uuid4().hex[:6]}{ext}"
         dst = os.path.join(img_dir, name)
         shutil.copyfile(src_path, dst)
         return os.path.join("images", name)
@@ -802,7 +802,7 @@ class ComponentLibrary:
                 | set(LEGACY_LIBRARY_NAMES))
 
     def _path_for(self, comp) -> str:
-        base = _slug(comp.sku or comp.part_number)
+        base = slug(comp.sku or comp.part_number)
         return os.path.join(self.directory, f"{comp.kind}_{base}.json")
 
     def save_component(self, comp) -> str:
@@ -975,7 +975,7 @@ def discover_assemblies(root: str | None = None) -> list[tuple[str, str]]:
 
 def assembly_path_for(name: str, root: str | None = None) -> str:
     root = ensure_assemblies_root() if root is None else root
-    return os.path.join(root, f"{_slug(name)}.json")
+    return os.path.join(root, f"{slug(name)}.json")
 
 
 def import_library_folder(src_dir: str, root: str | None = None) -> "ComponentLibrary":

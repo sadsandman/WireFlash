@@ -35,7 +35,7 @@ class HarnessScene(QGraphicsScene):
         self.landscape = False
         self.frame_template: FrameTemplate | None = None  # None -> genérica
         self.frame_fields: dict = {}
-        self._node_items: dict[str, object] = {}      # node_id -> Connector/CableItem
+        self.node_items: dict[str, object] = {}      # node_id -> Connector/CableItem
         self._wire_items: dict[str, WireItem] = {}
         self._pending: PortItem | None = None
         self.default_gauge = "20"
@@ -181,7 +181,7 @@ class HarnessScene(QGraphicsScene):
     # ----- construccion ----------------------------------------------
     def rebuild(self) -> None:
         self.clear()
-        self._node_items.clear()
+        self.node_items.clear()
         self._wire_items.clear()
         self._pending = None
         for c in self.harness.connectors:
@@ -200,11 +200,11 @@ class HarnessScene(QGraphicsScene):
 
     def _add_node_item(self, item):
         self.addItem(item)
-        self._node_items[item.node_id] = item
+        self.node_items[item.node_id] = item
         return item
 
     def _port_item(self, ep: Endpoint) -> PortItem | None:
-        node = self._node_items.get(ep.node)
+        node = self.node_items.get(ep.node)
         return node.port_for(ep.port) if node else None
 
     def _add_wire_item(self, w: Wire) -> WireItem | None:
@@ -250,7 +250,7 @@ class HarnessScene(QGraphicsScene):
         self.changed_model.emit()
 
     def note_item(self, note_id: str):
-        it = self._node_items.get(note_id)
+        it = self.node_items.get(note_id)
         return it if isinstance(it, NoteItem) else None
 
     def add_text(self, textnote, pos: QPointF) -> None:
@@ -261,7 +261,7 @@ class HarnessScene(QGraphicsScene):
         self.changed_model.emit()
 
     def text_item(self, text_id: str):
-        it = self._node_items.get(text_id)
+        it = self.node_items.get(text_id)
         return it if isinstance(it, TextItem) else None
 
     def add_splice(self, pos: QPointF) -> Splice:
@@ -308,7 +308,7 @@ class HarnessScene(QGraphicsScene):
                 wi.update_path()
 
     def relayout_connector(self, conn_id: str) -> None:
-        item = self._node_items.get(conn_id)
+        item = self.node_items.get(conn_id)
         if item and isinstance(item, ConnectorItem):
             item.relayout()
             self.update()
@@ -327,7 +327,7 @@ class HarnessScene(QGraphicsScene):
         self._refresh_ports()
 
     def _refresh_ports(self) -> None:
-        for node in self._node_items.values():
+        for node in self.node_items.values():
             for port in node.ports:
                 on = self.harness.wires_on_port(port.endpoint.node,
                                                 port.endpoint.port)
@@ -344,12 +344,12 @@ class HarnessScene(QGraphicsScene):
                 removed = True
             elif isinstance(it, NoteItem):
                 self.harness.remove_note(it.node_id)
-                self._node_items.pop(it.node_id, None)
+                self.node_items.pop(it.node_id, None)
                 self.removeItem(it)
                 removed = True
             elif isinstance(it, TextItem):
                 self.harness.remove_text(it.node_id)
-                self._node_items.pop(it.node_id, None)
+                self.node_items.pop(it.node_id, None)
                 self.removeItem(it)
                 removed = True
             elif isinstance(it, (ConnectorItem, CableItem, SpliceItem)):
@@ -364,7 +364,7 @@ class HarnessScene(QGraphicsScene):
                     self.harness.remove_splice(nid)
                 else:
                     self.harness.remove_cable(nid)
-                self._node_items.pop(nid, None)
+                self.node_items.pop(nid, None)
                 self.removeItem(it)
                 removed = True
         if removed:

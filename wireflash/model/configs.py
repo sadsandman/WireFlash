@@ -129,7 +129,7 @@ def is_suppressed(obj, oid: str) -> bool:
 
 
 # --- leer / escribir campos de un elemento ---------------------------
-def _snap(it, keys) -> dict:
+def snapshot_fields(it, keys) -> dict:
     if hasattr(it, "to_dict") and not hasattr(it, "configs"):
         d = it.to_dict()
         return {k: copy.deepcopy(d[k]) for k in keys if k in d}
@@ -155,7 +155,7 @@ def base_value(obj, it, key: str):
     for _, o, vals in getattr(obj, "_base", []):
         if o is it and key in vals:
             return vals[key]
-    return _snap(it, (key,)).get(key)
+    return snapshot_fields(it, (key,)).get(key)
 
 
 # ===================================================================
@@ -193,27 +193,6 @@ def _closure(obj, ids: set) -> dict:
     return out
 
 
-def _wall_places(panel) -> list:
-    """(equipo, lado, fracción) de los conectores de pared, medidos en el
-    gabinete actual."""
-    from .install import WALL_ROTATION, enclosure_frame
-    x0, y0, x1, y1 = enclosure_frame(panel)
-    side_of = {v: k for k, v in WALL_ROTATION.items()}
-    out = []
-    for d in panel.devices:
-        if not d.port:
-            continue
-        side = side_of.get(d.rotation % 360, "bottom")
-        w, h = d.size()
-        cx, cy = d.x + w / 2, d.y + h / 2
-        if side in ("top", "bottom"):
-            frac = (cx - x0) / max(1e-6, x1 - x0)
-        else:
-            frac = (cy - y0) / max(1e-6, y1 - y0)
-        out.append((d, side, frac))
-    return out
-
-
 def restore(obj) -> None:
     """Vuelve a la forma común. Lo que se editó en un campo reemplazado
     queda guardado en la configuración activa."""
@@ -227,7 +206,7 @@ def restore(obj) -> None:
     for oid, it, vals in reversed(getattr(obj, "_base", [])):
         ov = cfg.overrides.get(oid) if cfg is not None else None
         if ov:
-            cur = _snap(it, [k for k in vals if k in ov])
+            cur = snapshot_fields(it, [k for k in vals if k in ov])
             ov.update(cur)
         _put(it, vals)
     obj._base = []
@@ -240,21 +219,20 @@ def apply(obj, name: str) -> None:
     cfg = active(obj)
     if cfg is None:
         return
-    walls = _wall_places(obj) if (is_panel(obj)
+    walls = obj.wall_places() if (is_panel(obj)
                                   and cfg.overrides.get(SELF)) else []
     for oid, vals in cfg.overrides.items():
         it = find_item(obj, oid)
         if it is None or not vals:
             continue
-        obj._base.append((oid, it, _snap(it, vals.keys())))
+        obj._base.append((oid, it, snapshot_fields(it, vals.keys())))
         _put(it, vals)
     if walls:
         # otro gabinete: los conectores de pared siguen a su pared
-        from .install import place_on_wall
         for dev, side, frac in walls:
-            obj._base.append((dev.id, dev, _snap(dev, ("x", "y",
+            obj._base.append((dev.id, dev, snapshot_fields(dev, ("x", "y",
                                                        "rotation"))))
-            place_on_wall(obj, dev, side, frac)
+            obj.put_on_wall(dev, side, frac)
     hide = _closure(obj, set(cfg.suppressed))
     for kind, ids in hide.items():
         if not ids:
@@ -440,7 +418,7 @@ def table_columns(obj) -> list[Column]:
     return cols
 
 
-def _fmt(v) -> str:
+def fmt_value(v) -> str:
     if isinstance(v, float):
         return f"{v:g}"
     return "" if v is None else str(v)
@@ -451,13 +429,13 @@ def cell(obj, cfg: Config, col: Column) -> str:
         return getattr(cfg, col.key)
     if col.key == "enclosure":
         v = cfg.overrides.get(SELF, {}).get("enclosure")
-        return _fmt(v if v is not None else base_value(obj, obj, "enclosure"))
+        return fmt_value(v if v is not None else base_value(obj, obj, "enclosure"))
     if col.key in cfg.suppressed:
         return SUPPRESSED_CELL
     v = cfg.overrides.get(col.key, {}).get(col.field)
     if v is None:
         v = base_value(obj, col.item, col.field)
-    return _fmt(v)
+    return fmt_value(v)
 
 
 def table(obj) -> list[list[str]]:
@@ -492,12 +470,9 @@ def set_cell(obj, cfg_name: str, col: Column, text: str,
             if not text or text == base_value(obj, obj, "enclosure"):
                 cfg.overrides.pop(SELF, None)
             else:
-                from .install import panel_preset
-                pre = panel_preset(text)
-                if not pre:
+                ov = obj.enclosure_values(text)
+                if ov is None:
                     return f"Gabinete desconocido: {text}"
-                ov = {"enclosure": pre[0], "width": float(pre[2]),
-                      "height": float(pre[3])}
                 cfg.overrides[SELF] = ov
             return ""
         sup = set(cfg.suppressed)

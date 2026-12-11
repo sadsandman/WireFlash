@@ -56,7 +56,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..model.history import SnapshotHistory
-from ..model.harness import _new_id
+from ..model.harness import new_id
 from ..model.library import BUILTIN_PANEL_DEVICES, find_enclosure
 from ..model.install import panel_preset, panel_presets
 from .connface import face_of
@@ -188,14 +188,14 @@ def spec_for(pn: str):
     return cache[pn]
 
 
-def _conn_len(pn: str, role: str = CABLE) -> float:
+def conn_len(pn: str, role: str = CABLE) -> float:
     """Largo del conector dibujado de lado."""
     if not pn or is_placeholder(pn):
         return PLACEHOLDER_LEN
     return side_length(spec_for(pn), pn, role=role)
 
 
-def _cable_pn(port) -> str:
+def cable_pn(port) -> str:
     """Conector que lleva el cable en ese puerto."""
     return port.mate or port.part_number
 
@@ -208,7 +208,7 @@ def port_anchor(b: SystemBlock, p) -> tuple[float, float]:
     if b.kind != BLOCK_INLINE:
         return x, y
     vx, vy = _side_vec(p.side)
-    L = _conn_len(_cable_pn(p))
+    L = conn_len(cable_pn(p))
     if vx:
         return b.x + b.w / 2 + vx * L, y
     return x, b.y + b.h / 2 + vy * L
@@ -221,8 +221,8 @@ def port_stub(b: SystemBlock, p) -> float:
     if p.kind == PORT_GLAND:
         return gland_dims(p.part_number)[1] + 12.0
     if b.kind == BLOCK_FREE:
-        return _conn_len(_cable_pn(p)) + 12.0
-    return (_conn_len(p.part_number, DEVICE) + _conn_len(_cable_pn(p))
+        return conn_len(cable_pn(p)) + 12.0
+    return (conn_len(p.part_number, DEVICE) + conn_len(cable_pn(p))
             + 12.0)
 
 
@@ -526,20 +526,20 @@ class BlockItem(QGraphicsItem):
             return
         if b.kind == BLOCK_FREE:
             # extremo al aire: solo el conector del cable, sin equipo
-            cpn = _cable_pn(port)
+            cpn = cable_pn(port)
             draw_side(p, pos, (vx, vy), self._spec(cpn), cpn,
-                      is_placeholder(cpn) or not cpn, length=_conn_len(cpn))
+                      is_placeholder(cpn) or not cpn, length=conn_len(cpn))
             return
         used = bool(self.design.links_at(b.id, port.id))
         # conector del equipo: atrás contra el bloque, el frente afuera
         pn = port.part_number
-        ld = _conn_len(pn, DEVICE)
+        ld = conn_len(pn, DEVICE)
         front = QPointF(pos.x() + vx * ld, pos.y() + vy * ld)
         # el del cable, enchufado de frente (enroscado si es roscado); el
         # cable sale por detrás
-        cpn = _cable_pn(port)
+        cpn = cable_pn(port)
         draw_mated(p, front, (vx, vy), self._spec(pn), pn, self._spec(cpn),
-                   cpn, ld, _conn_len(cpn), is_placeholder(pn) or not pn,
+                   cpn, ld, conn_len(cpn), is_placeholder(pn) or not pn,
                    is_placeholder(cpn) or not cpn, used=used)
 
     def _paint_port_labels(self, p, ink: QColor) -> None:
@@ -593,9 +593,9 @@ class BlockItem(QGraphicsItem):
             x, y = x - b.x, y - b.y
             vx, vy = _side_vec(port.side)
             front = QPointF(cx, y) if vx else QPointF(x, cy)
-            cpn = _cable_pn(port)
+            cpn = cable_pn(port)
             draw_side(p, front, (vx, vy), self._spec(cpn), cpn,
-                      is_placeholder(cpn) or not cpn, length=_conn_len(cpn))
+                      is_placeholder(cpn) or not cpn, length=conn_len(cpn))
         if not b.ports:
             p.setPen(QPen(QColor("#616161"), 1.0, Qt.DashLine))
             p.setBrush(Qt.NoBrush)
@@ -1079,7 +1079,7 @@ class SystemModeWidget(QWidget):
         self._snap_timer.timeout.connect(self._commit_snapshot)
         self.scene = SystemScene(self.design)
         self.view = SystemView(self.scene)
-        self.view.part_dropped.connect(self._on_drop)
+        self.view.part_dropped.connect(self.on_drop)
 
         root = QVBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
@@ -1432,11 +1432,11 @@ class SystemModeWidget(QWidget):
         new_ids = []
         for bd in self._clip["blocks"]:
             b = SystemBlock.from_dict(copy.deepcopy(bd))
-            new = _new_id()
+            new = new_id()
             bmap[b.id] = new
             b.id = new
             for p in b.ports:
-                new_p = _new_id()
+                new_p = new_id()
                 pmap[(bd["id"], p.id)] = new_p
                 p.id = new_p
             b.ref = self.design.next_ref(b.kind)
@@ -1446,7 +1446,7 @@ class SystemModeWidget(QWidget):
             new_ids.append(b.id)
         for ld in self._clip["links"]:
             ln = SystemLink.from_dict(copy.deepcopy(ld))
-            ln.id = _new_id()
+            ln.id = new_id()
             ln.ref = self.design.next_link_ref()
             ln.assembly = ""
             ln.a_port = pmap[(ln.a_block, ln.a_port)]
@@ -1655,7 +1655,7 @@ class SystemModeWidget(QWidget):
             "drop one from the library on it").format(blk.ref))
 
     # ----- soltar piezas de la librería ------------------------------
-    def _on_drop(self, spec: str, pos) -> None:
+    def on_drop(self, spec: str, pos) -> None:
         part = self.find_component(spec)
         if part is None:
             return
@@ -1967,7 +1967,7 @@ class SystemModeWidget(QWidget):
                 " · " + self.tr("Clamps cables of {0}–{1} mm").format(
                     f"{rng[0]:g}", f"{rng[1]:g}") if rng else "")
         else:
-            dpn, cpn = port.part_number, _cable_pn(port)
+            dpn, cpn = port.part_number, cable_pn(port)
             used = bool(self.design.links_at(b.id, port.id))
             pm = mated_pixmap(spec_for(dpn), dpn, spec_for(cpn),
                               cpn if used or port.mate else "",

@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 
 from PySide6.QtCore import QCoreApplication
 
-from .harness import Harness
+from .harness import ASSEMBLY_FIELDS, Endpoint, Harness
 from .library import strip_length
 
 
@@ -200,7 +200,6 @@ def assembly_field_options(h: Harness,
     """Campos disponibles para el cajetín: los de fábrica + los campos
     generales del proyecto (aunque estén vacíos) + los parámetros
     personalizados presentes en conectores/cables del ensamblaje."""
-    from .harness import ASSEMBLY_FIELDS
     opts = list(ASSEMBLY_FIELDS)
     known = {k for k, _ in opts}
     for key in (general_fields or []):
@@ -303,7 +302,6 @@ def netlist(h: Harness) -> list[tuple[str, list[str]]]:
 
     out: list[tuple[str, list[str]]] = []
     for i, net in enumerate(h.nets(), start=1):
-        from .harness import Endpoint
         labels = sorted(h.endpoint_label(Endpoint(*k)) for k in net)
         name = next((pin_name[k] for k in net if k in pin_name), f"NET{i}")
         out.append((name, labels))
@@ -491,7 +489,6 @@ def crimp_sheets(h: Harness) -> list[CrimpSheet]:
     verdad). Redes sin empalme salen como CADENA (extremo·tramos·extremo,
     con pines intermedios si un pin encadena dos hilos); redes con empalme
     salen como RAMALES desde la zona de empalmes."""
-    from .harness import Endpoint
 
     sheets: list[CrimpSheet] = []
     for i, net in enumerate(h.nets(), start=1):

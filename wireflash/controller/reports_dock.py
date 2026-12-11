@@ -132,7 +132,7 @@ class ReportsDockMixin:
         assemblies = (self.project.assemblies if self._pv_all.isChecked()
                       else [self.harness])
         try:
-            pdfexport._render_to_device(
+            pdfexport.render_to_device(
                 printer, assemblies, self._pdf_fields_base(),
                 page_name=self.page_name, landscape=self.landscape,
                 template=FrameTemplate.generic(self.project.logo),
@@ -144,7 +144,7 @@ class ReportsDockMixin:
     def refresh_preview(self) -> None:
         if not hasattr(self, "_preview"):
             return
-        pdfexport._apply_page(self._preview_printer, self.page_name, self.landscape)
+        pdfexport.apply_page(self._preview_printer, self.page_name, self.landscape)
         self._preview.updatePreview()
         self._update_preview_pagelabel()
 

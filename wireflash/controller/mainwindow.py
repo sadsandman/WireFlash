@@ -1391,7 +1391,7 @@ class MainWindow(DocumentActionsMixin, AssemblyActionsMixin,
             self.crimp_widget.set_harness(self.harness)
         elif index is Mode.INSTALL:
             self._sync_install_project()
-            self.install_widget._update_empty_state()
+            self.install_widget.update_empty_state()
             self.install_widget.refresh_sources()
             self._push_drc_marks()
             self.install_widget.view.setFocus()
@@ -1410,11 +1410,11 @@ class MainWindow(DocumentActionsMixin, AssemblyActionsMixin,
         mode = self._mode()
         if mode is Mode.SYSTEM:
             v = self.system_widget.view
-            self.system_widget._on_drop(
+            self.system_widget.on_drop(
                 spec, v.mapToScene(v.viewport().rect().center()))
         elif mode is Mode.INSTALL:
             v = self.install_widget.view
-            self.install_widget._on_drop(
+            self.install_widget.on_drop(
                 spec, v.mapToScene(v.viewport().rect().center()))
         elif mode is Mode.DIAGRAM:
             self.drop_component(
@@ -1594,7 +1594,7 @@ class MainWindow(DocumentActionsMixin, AssemblyActionsMixin,
                     or self.harness.to_dict() != before):
                 self._reload_scene()
             self._sync_install_project()
-            self.install_widget._reload_panels(
+            self.install_widget.reload_panels(
                 max(0, self.install_widget.panel_combo.currentIndex()))
             self.statusBar().showMessage(
                 self.tr("Generated / updated from the system: {0}").format(
@@ -1617,7 +1617,7 @@ class MainWindow(DocumentActionsMixin, AssemblyActionsMixin,
         self._sync_install_project()
         self.set_mode(Mode.INSTALL)
         iw = self.install_widget
-        iw._reload_panels(self.project.panels.index(panel))
+        iw.reload_panels(self.project.panels.index(panel))
         iw.refresh_sources()
         self.statusBar().showMessage(
             self.tr("Panel of {0}: pull its cables from 'From the diagram' "
@@ -1773,7 +1773,7 @@ class MainWindow(DocumentActionsMixin, AssemblyActionsMixin,
             self.harness.add_wire(w)
         self.scene.rebuild()
         for i in new_ids:
-            item = self.scene._node_items.get(i)
+            item = self.scene.node_items.get(i)
             if item is not None:
                 item.setSelected(True)
         self.refresh_reports()

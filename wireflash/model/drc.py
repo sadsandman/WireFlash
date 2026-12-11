@@ -26,6 +26,7 @@ from .terminals import (
     fmt_awg_range,
     stud_value,
 )
+from .system import cable_connector_pn, gland_range, is_placeholder, PORT_GLAND
 
 ERROR = "error"
 WARNING = "warning"
@@ -313,7 +314,6 @@ def check_harness(harness, find_terminal: TermLookup = None,
         out.append(Issue(sev, code, template, tuple(args), "assembly",
                          harness.name, list(targets)))
 
-    from .system import is_placeholder
     for conn in harness.connectors:
         if is_placeholder(conn.part_number):
             add(ERROR, "placeholder",
@@ -375,8 +375,6 @@ def check_system(design, find_part: TermLookup = None,
                  find_mates: TermLookup = None) -> list[Issue]:
     """Sistema: en cada puerto con conector, el cable debe llevar la pareja
     del conector del bloque y tener pines para todos sus conductores."""
-    from .system import (PORT_GLAND, cable_connector_pn, gland_range,
-                         is_placeholder)
     out: list[Issue] = []
 
     def add(sev, code, template, *args, targets=()):
