@@ -1155,10 +1155,63 @@ class Panel:
         if je is None:
             return None
         end, (vx, vy) = je
+        o = self._fan_offset(c, idx, side)
+        # un poco más allá del corte de la chaqueta (y del tramo trenzado)
+        # y separado en abanico
+        r = self.fan_reach(c)
+        return (end[0] + vx * r - vy * o, end[1] + vy * r + vx * o)
+
+    TWIST_MM = 11.0     # tramo que los pares salen trenzados de la chaqueta
+    TWIST_LAY = 5.0     # paso de una vuelta completa del trenzado (mm)
+
+    def fan_reach(self, c: PanelCable) -> float:
+        """Distancia del corte de la chaqueta a donde se abre el abanico."""
+        return 4.0 + (self.TWIST_MM if c.twist >= 2 else 0.0)
+
+    def _fan_offset(self, c: PanelCable, idx: int, side: str) -> float:
         rank, k = self._fan_rank(c, idx, side)
-        o = (rank - (max(1, k) - 1) / 2) * 2.2
-        # un poco más allá del corte de la chaqueta y separado en abanico
-        return (end[0] + vx * 4.0 - vy * o, end[1] + vy * 4.0 + vx * o)
+        return (rank - (max(1, k) - 1) / 2) * 2.2
+
+    def twist_strands(self, c: PanelCable, side: str, samples: int = 48):
+        """Recorrido de cada conductor de los grupos trenzados desde el corte
+        de la chaqueta hasta el abanico: [[(idx, [(x, y, prof), …]), …]].
+        Gira en hélice alrededor del centro del grupo (``prof`` dice cuál
+        pasa por encima) y al final se separa hacia su lugar del abanico."""
+        from .harness import twist_groups
+        if c.twist < 2 or c.plugged(side) or self.end_outside(c, side):
+            return []
+        je = self._jacket_end(c, side)
+        if je is None:
+            return []
+        (ex, ey), (vx, vy) = je
+        t0 = 3.8 if c.shield else 0.6
+        t1 = self.fan_reach(c)
+        span = t1 - t0
+        turns = self.TWIST_MM / self.TWIST_LAY
+        out = []
+        for g in twist_groups(c.conductor_colors, c.twist):
+            offs = {i: self._fan_offset(c, i, side) for i in g}
+            cen = sum(offs.values()) / len(g)
+            amp = 0.9 if len(g) == 2 else 1.1
+            strands = []
+            for j, i in enumerate(g):
+                ph = 2 * math.pi * j / len(g)
+                pts = []
+                for s in range(samples + 1):
+                    t = s / samples
+                    th = 2 * math.pi * turns * t * 0.8 + ph
+                    lat, dep = cen + amp * math.cos(th), math.sin(th)
+                    if t > 0.8:            # se destuerce hacia su lugar
+                        u = (t - 0.8) / 0.2
+                        th8 = 2 * math.pi * turns * 0.8 + ph
+                        lat = (1 - u) * (cen + amp * math.cos(th8)) + u * offs[i]
+                        dep = (1 - u) * math.sin(th8)
+                    a = t0 + span * t
+                    pts.append((ex + vx * a - vy * lat, ey + vy * a + vx * lat,
+                                dep))
+                strands.append((i, pts))
+            out.append(strands)
+        return out
 
     def auto_breakout(self, c: PanelCable, idx: int,
                       side: str) -> list[list[float]]:

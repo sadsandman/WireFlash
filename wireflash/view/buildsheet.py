@@ -22,8 +22,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..model import reports
-from .wirecolor import base_color, paint_shield, paint_twist, stripe_pen
-from ..model.harness import DRAIN_CODE, twist_groups
+from .wirecolor import base_color, stripe_pen
 
 
 def _tr(text: str) -> str:
@@ -177,37 +176,8 @@ def draw_graphic(painter: QPainter, rect: QRectF, dpi: float,
                          Qt.AlignRight | Qt.AlignVCenter, _end_text(r.a))
         painter.drawText(QRectF(x0 + w - lbl_w, y - row_h / 2, lbl_w, row_h),
                          Qt.AlignLeft | Qt.AlignVCenter, _end_text(r.b))
-    if is_cable:
-        _paint_shield_twist(painter, sheet, top, row_h, x0 + lbl_w,
-                            cab_x0, cab_x1, x0 + w - lbl_w, dpi)
     painter.restore()
 
-
-def _paint_shield_twist(painter, sheet, top, row_h, l0, cab_x0, cab_x1, r1,
-                        dpi) -> None:
-    """Pares trenzados (cruces en cada tramo) y pantalla (elipse en el
-    corte de la chaqueta, a los dos lados de la caja del cable)."""
-    ink = QColor("#37474f")
-    colors = [r.color for r in sheet.rows]
-    row = lambda i: top + i * row_h + row_h / 2
-    rows = sheet.rows
-    for g in twist_groups(colors, sheet.twist):
-        for x, side in (((l0 + cab_x0 - _mm(14, dpi)) / 2, "a"),
-                        ((cab_x1 + r1) / 2, "b")):
-            for a, b in zip(g, g[1:]):
-                # solo donde hay tramo dibujado (extremo conectado)
-                if getattr(rows[a], side).label and getattr(rows[b], side).label:
-                    paint_twist(painter, x, row(a), row(b), _mm(3, dpi), ink)
-    if sheet.shield:
-        cond = [i for i, c in enumerate(colors) if c != DRAIN_CODE]
-        if not cond:
-            return
-        ya = row(cond[0]) - row_h / 2 + _mm(0.6, dpi)
-        yb = row(cond[-1]) + row_h / 2 - _mm(0.6, dpi)
-        ew = _mm(3.2, dpi)
-        for cx in (cab_x0 - _mm(1.8, dpi), cab_x1 + _mm(1.8, dpi)):
-            paint_shield(painter, QRectF(cx - ew / 2, ya, ew, yb - ya),
-                         sheet.shield, ink)
 
 
 def graphic_px_height(sheet: reports.BuildSheet, content_height: float,

@@ -405,6 +405,35 @@ def paint_socket(p: QPainter, c: QPointF, name: str, used: bool,
     p.restore()
 
 
+def _paint_twisted(p: QPainter, groups, colors, w: float) -> None:
+    """Pares trenzados a la salida de la chaqueta: cada hilo se corta en
+    tramos según pase por detrás o por delante; primero se pintan los de
+    atrás (algo más oscuros) y encima los de adelante, así se ve la hélice."""
+    for strands in groups:
+        runs = []                           # (adelante, puntos, color, código)
+        for i, pts in strands:
+            cur = [pts[0]]
+            for q in pts[1:]:
+                if (q[2] >= 0) != (cur[-1][2] >= 0) and len(cur) > 1:
+                    runs.append((cur[-1][2] >= 0, cur + [q], colors[i]))
+                    cur = [q]
+                else:
+                    cur.append(q)
+            if len(cur) > 1:
+                runs.append((cur[-1][2] >= 0, cur, colors[i]))
+        for front in (False, True):
+            for f, pts, code in runs:
+                if f != front:
+                    continue
+                col = QColor(wire_color_hex(code))
+                if not front:
+                    col = col.darker(118)
+                path = QPainterPath(QPointF(pts[0][0], pts[0][1]))
+                for q in pts[1:]:
+                    path.lineTo(QPointF(q[0], q[1]))
+                _stroke(p, path, col, w, code)
+
+
 def paint_shield_cut(p: QPainter, end, prev, kind: str) -> None:
     """Pantalla que asoma en el corte de la chaqueta: malla tejida de cobre
     estañado y/o lámina de aluminio, antes de que se abran los hilos."""
@@ -781,12 +810,23 @@ def paint_cable(p: QPainter, panel: Panel, c: PanelCable, *,
         p.setOpacity(FADE_OPACITY)
     # abanico de conductores hacia sus bornes
     w = wire_width(c.gauge)
+    # pares trenzados: su tramo desde la chaqueta lo pinta la hélice
+    twisted = {"A": set(), "B": set()}
+    strands = {}
+    if c.twist >= 2:
+        for side in ("A", "B"):
+            strands[side] = panel.twist_strands(c, side)
+            twisted[side] = {i for g in strands[side] for i, _ in g}
     for i, code in enumerate(c.conductor_colors):
         for side in ("A", "B"):
             seg = panel.breakout_path(c, i, side)
+            if i in twisted[side]:
+                seg = seg[1:]
             if len(seg) < 2:
                 # conductor suelto: cola corta con la punta marcada
                 tail = panel.free_tail(c, i, side)
+                if i in twisted[side]:
+                    tail = tail[1:]
                 if len(tail) >= 2:
                     col = QColor(wire_color_hex(code))
                     _stroke(p, rounded_path(tail, 2.0), col, w, code)
@@ -798,6 +838,8 @@ def paint_cable(p: QPainter, panel: Panel, c: PanelCable, *,
             _stroke(p, rounded_path(seg, 3.0),
                     QColor(wire_color_hex(code)), w, code)
             paint_terminal(p, seg[-1], seg[-2], c.terminal_at(i, side), w)
+    for side, groups in strands.items():
+        _paint_twisted(p, groups, c.conductor_colors, w)
     # la chaqueta termina en la bota del plug de los extremos enchufados
     jacket = list(pts)
     for side in c.plugs:
