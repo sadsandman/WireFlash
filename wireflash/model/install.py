@@ -1036,11 +1036,22 @@ class Panel:
 
     FREE_TAIL = 16.0     # largo (mm) de un conductor suelto fuera de la chaqueta
 
+    def end_outside(self, c: PanelCable, side: str) -> bool:
+        """El extremo de la chaqueta quedó afuera del gabinete (el cable que
+        entra por un prensaestopas sigue hacia el equipo de campo): ahí los
+        conductores no se abren ni se aterrizan."""
+        je = self._jacket_end(c, side)
+        if je is None:
+            return False
+        (x, y), _ = je
+        x0, y0, x1, y1 = enclosure_frame(self)
+        return not (x0 <= x <= x1 and y0 <= y <= y1)
+
     def free_tail(self, c: PanelCable, idx: int,
                   side: str) -> list[tuple[float, float]]:
         """Conductor sin borne: cola corta que sale de la chaqueta en
         abanico; su punta se arrastra hasta el borne para aterrizarlo."""
-        if c.end(idx, side) is not None:
+        if c.end(idx, side) is not None or self.end_outside(c, side):
             return []
         je = self._jacket_end(c, side)
         start = self._fan_start(c, idx, side)
