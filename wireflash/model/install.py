@@ -126,6 +126,18 @@ def wall_point(panel, side: str, frac: float):
 WALL_ROTATION = {"bottom": 0, "left": 90, "top": 180, "right": 270}
 
 
+BRAID_MM = 5.2          # malla que asoma del corte de la chaqueta
+FOIL_MM = 1.4           # lámina que asoma después de la malla (o 3 mm sola)
+
+
+def shield_cut_mm(kind: str) -> float:
+    """Largo de pantalla que asoma en el corte de la chaqueta."""
+    braid = "braid" in (kind or "")
+    foil = "foil" in (kind or "")
+    return (BRAID_MM if braid else 0.0) + (
+        (FOIL_MM if braid else 3.0) if foil else 0.0)
+
+
 def _sockets(v) -> dict:
     out: dict = {}
     if isinstance(v, dict):
@@ -1161,12 +1173,14 @@ class Panel:
         r = self.fan_reach(c)
         return (end[0] + vx * r - vy * o, end[1] + vy * r + vx * o)
 
-    TWIST_MM = 11.0     # tramo que los pares salen trenzados de la chaqueta
-    TWIST_LAY = 5.0     # paso de una vuelta completa del trenzado (mm)
+    TWIST_MM = 12.0     # tramo que los pares salen trenzados de la chaqueta
+    TWIST_LAY = 7.5     # paso de una vuelta completa del trenzado (mm)
+    TWIST_HELIX = 0.8   # fracción del tramo en hélice (el resto se abre)
 
     def fan_reach(self, c: PanelCable) -> float:
         """Distancia del corte de la chaqueta a donde se abre el abanico."""
-        return 4.0 + (self.TWIST_MM if c.twist >= 2 else 0.0)
+        base = max(4.0, shield_cut_mm(c.shield) + 0.8)
+        return base + (self.TWIST_MM if c.twist >= 2 else 0.0)
 
     def _fan_offset(self, c: PanelCable, idx: int, side: str) -> float:
         rank, k = self._fan_rank(c, idx, side)
@@ -1185,29 +1199,35 @@ class Panel:
         if je is None:
             return []
         (ex, ey), (vx, vy) = je
-        t0 = 3.8 if c.shield else 0.6
+        t0 = shield_cut_mm(c.shield) + 0.2 if c.shield else 0.6
         t1 = self.fan_reach(c)
         span = t1 - t0
         turns = self.TWIST_MM / self.TWIST_LAY
+        h = self.TWIST_HELIX
         out = []
         for g in twist_groups(c.conductor_colors, c.twist):
             offs = {i: self._fan_offset(c, i, side) for i in g}
             cen = sum(offs.values()) / len(g)
             ra = amp if amp is not None else (0.9 if len(g) == 2 else 1.1)
             strands = []
+            # fase tal que al terminar la hélice cada hilo quede del lado
+            # de su lugar en el abanico: se abren sin volver a cruzarse
+            end_th = 2 * math.pi * turns * h
+            base = -end_th + (0.0 if offs[g[0]] >= cen else math.pi)
             for j, i in enumerate(g):
-                ph = 2 * math.pi * j / len(g)
+                ph = base + 2 * math.pi * j / len(g)
                 pts = []
                 for s in range(samples + 1):
                     t = s / samples
-                    th = 2 * math.pi * turns * t * 0.8 + ph
+                    th = 2 * math.pi * turns * t + ph
                     lat, dep = cen + ra * math.cos(th), math.sin(th)
-                    if t > 0.8:            # se destuerce hacia su lugar
-                        u = (t - 0.8) / 0.2
+                    if t > h:              # se destuerce hacia su lugar
+                        u = (t - h) / (1 - h)
                         u = u * u * (3 - 2 * u)          # suave, sin quiebre
-                        th8 = 2 * math.pi * turns * 0.8 + ph
+                        th8 = 2 * math.pi * turns * h + ph
                         lat = (1 - u) * (cen + ra * math.cos(th8)) + u * offs[i]
-                        dep = (1 - u) * math.sin(th8)
+                        # termina por delante: sigue igual en el abanico
+                        dep = (1 - u) * math.sin(th8) + u
                     a = t0 + span * t
                     pts.append((ex + vx * a - vy * lat, ey + vy * a + vx * lat,
                                 dep))

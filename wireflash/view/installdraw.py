@@ -23,7 +23,8 @@ from PySide6.QtGui import (
     QPixmap,
 )
 
-from ..model.install import Panel, PanelCable, PanelDevice, Rail, wire_color_hex
+from ..model.install import (BRAID_MM, FOIL_MM, Panel, PanelCable,
+                             PanelDevice, Rail, wire_color_hex)
 from .wirecolor import stripe_pen
 import os
 
@@ -406,9 +407,14 @@ def paint_socket(p: QPainter, c: QPointF, name: str, used: bool,
     p.restore()
 
 
+def _untwist_index(pts) -> int:
+    """Índice donde termina la hélice y el hilo empieza a abrirse."""
+    return int(round(Panel.TWIST_HELIX * (len(pts) - 1)))
+
+
 def _depth_color(col: QColor, dep: float) -> QColor:
     """Color del hilo según cuán adelante pasa (−1 atrás … 1 adelante)."""
-    f = 0.60 + 0.40 * (dep + 1) / 2
+    f = 0.62 + 0.38 * max(0.0, (dep + 1) / 2) ** 0.5
     h, sat, v, al = col.getHsvF()
     return QColor.fromHsvF(max(0.0, h), sat, max(0.0, min(1.0, v * f)), al)
 
@@ -437,10 +443,13 @@ def _paint_twisted(p: QPainter, groups, colors, w: float) -> None:
     atrás y encima los de adelante. El color sigue la profundidad con un
     degradado continuo y el brillo crece y se apaga a lo largo del tramo,
     así el giro se ve fluido."""
-    tw = w * 0.9
+    tw = w
     for strands in groups:
         runs = []                           # (adelante, puntos, código)
         for i, pts in strands:
+            # solo la hélice: desde donde se separan, el hilo lo sigue el
+            # abanico (sin unión visible)
+            pts = pts[:_untwist_index(pts) + 1]
             cur = [pts[0]]
             for q in pts[1:]:
                 if (q[2] >= 0) != (cur[-1][2] >= 0) and len(cur) > 1:
@@ -458,16 +467,22 @@ def _paint_twisted(p: QPainter, groups, colors, w: float) -> None:
                 path = QPainterPath(QPointF(pts[0][0], pts[0][1]))
                 for q in pts[1:]:
                     path.lineTo(QPointF(q[0], q[1]))
-                edge = QColor(col).darker(230 if col.lightnessF() > 0.6
-                                          else 160)
+                edge = QColor(col).darker(190 if col.lightnessF() > 0.6
+                                          else 150)
+                side_c = col.darker(124)
                 p.setBrush(Qt.NoBrush)
                 p.setPen(QPen(_run_gradient(pts, lambda d: _depth_color(
                     edge, d)), tw + 0.4, Qt.SolidLine, Qt.RoundCap,
                     Qt.RoundJoin))
                 p.drawPath(path)
-                p.setPen(QPen(_run_gradient(pts, lambda d: _depth_color(
-                    col, d)), tw, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
-                p.drawPath(path)
+                for k in range(_TUBE_STEPS):
+                    f = k / (_TUBE_STEPS - 1)
+                    ck = _mix(side_c, col, f)
+                    p.setPen(QPen(_run_gradient(
+                        pts, lambda d, ck=ck: _depth_color(ck, d)),
+                        tw * (1.0 - 0.62 * f), Qt.SolidLine, Qt.RoundCap,
+                        Qt.RoundJoin))
+                    p.drawPath(path)
                 sp = stripe_pen(code, tw)
                 if sp is not None:
                     sp.setCapStyle(Qt.FlatCap)
@@ -476,10 +491,10 @@ def _paint_twisted(p: QPainter, groups, colors, w: float) -> None:
                 if front:
                     # brillo del aislante: nace y se apaga con la curva
                     hl = _run_gradient(pts, lambda d: QColor(
-                        255, 255, 255, int(120 * max(0.0, d) ** 1.5)))
-                    p.setPen(QPen(hl, tw * 0.24, Qt.SolidLine, Qt.RoundCap,
+                        255, 255, 255, int(110 * max(0.0, d) ** 1.5)))
+                    p.setPen(QPen(hl, tw * 0.22, Qt.SolidLine, Qt.RoundCap,
                                   Qt.RoundJoin))
-                    p.drawPath(path.translated(-tw * 0.17, -tw * 0.17))
+                    p.drawPath(path)
 
 
 def _cyl_gradient(hw: float, dark: str, mid: str, light: str
@@ -494,7 +509,8 @@ def _cyl_gradient(hw: float, dark: str, mid: str, light: str
     return g
 
 
-def _paint_braid_weave(p: QPainter, L: float, hw: float) -> None:
+def _paint_braid_weave(p: QPainter, L: float, hw: float,
+                       flare: float = 1.0) -> None:
     """Tejido de la malla sobre el cilindro: las rendijas entre cintas de
     hélices opuestas forman una red de rombos (más juntos hacia los bordes
     por la curvatura) y en cada rombo se ven los hilos de la cinta que pasa
@@ -503,9 +519,14 @@ def _paint_braid_weave(p: QPainter, L: float, hw: float) -> None:
     w = 1.0 / hw                          # giro por mm: ~45° en el centro
     band = 2 * math.pi / N
 
+    def radius(x):
+        u = max(0.0, (x / L - 0.6) / 0.4) if L > 0 else 0.0
+        return hw * (1 + (flare - 1) * u * u)
+
     def front(x, ph):
         ph = (ph + math.pi) % (2 * math.pi) - math.pi
-        return None if abs(ph) > math.pi / 2 else QPointF(x, hw * math.sin(ph))
+        return (None if abs(ph) > math.pi / 2
+                else QPointF(x, radius(x) * math.sin(ph)))
 
     # hilos de la cinta de encima en cada rombo (centro: cruce de los ejes
     # de las dos cintas)
@@ -532,9 +553,9 @@ def _paint_braid_weave(p: QPainter, L: float, hw: float) -> None:
                     if q is not None:
                         pts.append(q)
                 if len(pts) == 2:
-                    p.setPen(QPen(QColor.fromHsvF(0.57, 0.05,
-                                                  0.55 + 0.45 * lit),
-                                  0.11, Qt.SolidLine, Qt.RoundCap))
+                    p.setPen(QPen(QColor.fromHsvF(0.57, 0.04,
+                                                  0.58 + 0.42 * lit),
+                                  0.14, Qt.SolidLine, Qt.RoundCap))
                     p.drawLine(pts[0], pts[1])
     # rendijas entre cintas: red de hélices oscuras
     p.setPen(QPen(QColor(36, 40, 45, 120), 0.06))
@@ -561,14 +582,15 @@ def paint_shield_cut(p: QPainter, end, prev, kind: str) -> None:
     p.save()
     p.translate(QPointF(*end))
     p.rotate(math.degrees(math.atan2(vy / n, vx / n)))
-    hw = CABLE_W * 0.43
+    hw = CABLE_W * 0.47
     braid = "braid" in kind
     foil = "foil" in kind
-    L = 4.2 if braid else 0.0
+    L = BRAID_MM if braid else 0.0
+    flare = 1.10                # la malla se abre un poco en el corte
     if foil:
         # lámina: banda lisa de aluminio, un poco más angosta, con el borde
         # del solape en espiral
-        fl = 1.4 if braid else 3.0
+        fl = FOIL_MM if braid else 3.0
         fr = QRectF(L - 0.2, -hw * 0.9, fl + 0.2, 2 * hw * 0.9)
         p.setPen(QPen(QColor("#8d9399"), 0.18))
         p.setBrush(_cyl_gradient(hw * 0.9, "#9aa1a7", "#d7dcdf", "#f7f9fa"))
@@ -577,19 +599,24 @@ def paint_shield_cut(p: QPainter, end, prev, kind: str) -> None:
         p.drawLine(QPointF(fr.left() + 0.3, hw * 0.85),
                    QPointF(fr.right() - 0.2, -hw * 0.85))
     if braid:
-        body = QPainterPath()
-        body.addRoundedRect(QRectF(0, -hw, L, 2 * hw), 0.35, 0.35)
+        body = QPainterPath(QPointF(0, -hw))
+        body.cubicTo(QPointF(L * 0.6, -hw), QPointF(L * 0.8, -hw * flare),
+                     QPointF(L, -hw * flare))
+        body.lineTo(QPointF(L, hw * flare))
+        body.cubicTo(QPointF(L * 0.8, hw * flare), QPointF(L * 0.6, hw),
+                     QPointF(0, hw))
+        body.closeSubpath()
         p.setPen(Qt.NoPen)
         p.setBrush(_cyl_gradient(hw, "#5d646b", "#a7aeb4", "#e4e8eb"))
         p.drawPath(body)
         p.save()
         p.setClipPath(body)
-        _paint_braid_weave(p, L, hw)
+        _paint_braid_weave(p, L, hw, flare)
         p.restore()
         # puntas de los hilos cortados en el borde de la malla
         for j in range(23):
             f = -math.pi / 2 + math.pi * (j + 0.5) / 23
-            y = hw * 0.97 * math.sin(f)
+            y = hw * flare * 0.97 * math.sin(f)
             dx = 0.10 + 0.16 * ((j * 7) % 5) / 4
             c = 0.45 + 0.45 * max(0.0, math.cos(f + 0.55))
             p.setPen(QPen(QColor.fromHsvF(0.57, 0.07, c), 0.07, Qt.SolidLine,
@@ -711,20 +738,39 @@ def rounded_path(pts, radius: float = CORNER_R) -> QPainterPath:
     return path
 
 
+_TUBE_STEPS = 6          # capas del sombreado de un tubo (hilo, chaqueta)
+
+
+def _mix(a: QColor, b: QColor, f: float) -> QColor:
+    return QColor.fromRgbF(a.redF() + (b.redF() - a.redF()) * f,
+                           a.greenF() + (b.greenF() - a.greenF()) * f,
+                           a.blueF() + (b.blueF() - a.blueF()) * f,
+                           a.alphaF() + (b.alphaF() - a.alphaF()) * f)
+
+
 def _stroke(p: QPainter, path: QPainterPath, color: QColor,
-            width: float, code: str = "") -> None:
+            width: float, code: str = "", cap=Qt.RoundCap) -> None:
     # contorno oscuro (hace visibles los hilos blancos/amarillos)
-    outline = QColor(color).darker(260 if color.lightnessF() > 0.6 else 170)
+    # hilo como tubo: borde fino, costados algo más oscuros, centro del
+    # color y un brillo suave a lo largo
+    outline = QColor(color).darker(190 if color.lightnessF() > 0.6 else 150)
     p.setBrush(Qt.NoBrush)
-    p.setPen(QPen(outline, width + 0.9, Qt.SolidLine, Qt.RoundCap,
+    p.setPen(QPen(outline, width + 0.45, Qt.SolidLine, cap,
                   Qt.RoundJoin))
     p.drawPath(path)
-    p.setPen(QPen(color, width, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
-    p.drawPath(path)
+    for k in range(_TUBE_STEPS):
+        f = k / (_TUBE_STEPS - 1)
+        p.setPen(QPen(_mix(color.darker(124), color, f),
+                      width * (1.0 - 0.62 * f), Qt.SolidLine, cap,
+                      Qt.RoundJoin))
+        p.drawPath(path)
     sp = stripe_pen(code, width) if code else None
     if sp is not None:
         p.setPen(sp)
         p.drawPath(path)
+    p.setPen(QPen(QColor(255, 255, 255, 80), width * 0.2, Qt.SolidLine,
+                  cap, Qt.RoundJoin))
+    p.drawPath(path)
 
 
 # buscador de terminales de la librería: pn -> TermSpec | None (lo fija la
@@ -954,7 +1000,7 @@ def paint_cable(p: QPainter, panel: Panel, c: PanelCable, *,
     if c.twist >= 2:
         for side in ("A", "B"):
             strands[side] = panel.twist_strands(c, side,
-                                                amp=w * 0.9 * 0.5)
+                                                amp=w * 0.5)
             twisted[side] = {i for g in strands[side] for i, _ in g}
     # orden: hilos sin trenzar, luego los pares trenzados y encima el
     # abanico de los pares (tapa la unión con el tramo trenzado)
@@ -968,23 +1014,30 @@ def paint_cable(p: QPainter, panel: Panel, c: PanelCable, *,
                 if (i in twisted[side]) != twisted_pass:
                     continue
                 seg = panel.breakout_path(c, i, side)
+                cap = Qt.RoundCap
                 if i in twisted[side]:
-                    seg = seg[1:]
+                    # sigue desde el final del tramo trenzado, sin unión
+                    lead = [q[:2] for g in strands[side] for k, pts_ in g
+                            if k == i for q in pts_[_untwist_index(pts_):-1]]
+                    seg = lead + seg[1:] if len(seg) >= 2 else seg
                 if len(seg) < 2:
                     # conductor suelto: cola corta con la punta marcada
                     tail = panel.free_tail(c, i, side)
                     if i in twisted[side]:
-                        tail = tail[1:]
+                        lead = [q[:2] for g in strands[side] for k, pts_ in g
+                                if k == i
+                                for q in pts_[_untwist_index(pts_):-1]]
+                        tail = lead + tail[1:]
                     if len(tail) >= 2:
                         col = QColor(wire_color_hex(code))
-                        _stroke(p, rounded_path(tail, 2.0), col, w, code)
+                        _stroke(p, rounded_path(tail, 2.0), col, w, code, cap)
                         p.setPen(QPen(QColor("#212121"), 0.3))
                         p.setBrush(col)
                         p.drawEllipse(QPointF(*tail[-1]), w * 0.9, w * 0.9)
                     continue
                 # sale de la chaqueta en abanico y sigue sus quiebres
                 _stroke(p, rounded_path(seg, 3.0),
-                        QColor(wire_color_hex(code)), w, code)
+                        QColor(wire_color_hex(code)), w, code, cap)
                 paint_terminal(p, seg[-1], seg[-2], c.terminal_at(i, side), w)
     # la chaqueta termina en la bota del plug de los extremos enchufados
     jacket = list(pts)
@@ -1000,8 +1053,18 @@ def paint_cable(p: QPainter, panel: Panel, c: PanelCable, *,
                       Qt.RoundCap, Qt.RoundJoin))
         p.drawPath(path)
     p.setBrush(Qt.NoBrush)
-    p.setPen(QPen(QColor("#111111"), CABLE_W, Qt.SolidLine, Qt.FlatCap,
+    p.setPen(QPen(QColor("#0d0e0f"), CABLE_W, Qt.SolidLine, Qt.FlatCap,
                   Qt.RoundJoin))
+    p.drawPath(path)
+    # chaqueta como cilindro: centro algo más claro y un brillo mate
+    dark, mid = QColor("#0d0e0f"), QColor("#2b2f33")
+    for k in range(1, 9):
+        f = k / 8
+        p.setPen(QPen(_mix(dark, mid, f ** 0.8), CABLE_W * (1 - 0.82 * f),
+                      Qt.SolidLine, Qt.FlatCap, Qt.RoundJoin))
+        p.drawPath(path)
+    p.setPen(QPen(QColor(150, 158, 166, 45), CABLE_W * 0.10, Qt.SolidLine,
+                  Qt.FlatCap, Qt.RoundJoin))
     p.drawPath(path)
     for side in c.plugs:
         end, prev = (pts[0], pts[1]) if side == "A" else (pts[-1], pts[-2])
