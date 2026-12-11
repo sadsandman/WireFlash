@@ -200,6 +200,12 @@ def find_terminal_part(part_number: str):
     return None
 
 
+def strip_length(part_number: str) -> float:
+    """Largo de pelado (mm) del terminal con ese PN; 0 si no hay dato."""
+    t = find_terminal_part(part_number)
+    return float(getattr(t, "strip_mm", 0.0) or 0.0) if t is not None else 0.0
+
+
 def terminal_image_path(part_number: str) -> str:
     """Ruta absoluta de la imagen del terminal con ese PN ("" si no tiene)."""
     t = find_terminal_part(part_number)
@@ -488,6 +494,7 @@ class TerminalPart:
     stud: str = ""            # perno para ojo/horquilla, p.ej. "M4"
     wires: int = 1            # hilos por terminal: 1, 2 (doble) o 3 (triple)
     term_color: str = ""      # color del aislante (rojo/azul/amarillo…)
+    strip_mm: float = 0.0     # largo de pelado del hilo (0 = sin dato)
     params: dict = field(default_factory=dict)        # parámetros personalizados
     field_labels: dict = field(default_factory=dict)  # etiquetas renombradas de campos fijos
     source_path: str = ""
@@ -515,6 +522,8 @@ class TerminalPart:
                 d[k] = getattr(self, k)
         if self.wires and self.wires != 1:
             d["wires"] = int(self.wires)
+        if self.strip_mm:
+            d["strip_mm"] = float(self.strip_mm)
         if self.params:
             d["params"] = dict(self.params)
         if self.field_labels:
@@ -536,6 +545,7 @@ class TerminalPart:
             stud=str(d.get("stud", "") or ""),
             wires=_int(d.get("wires", 1), 1),
             term_color=str(d.get("term_color", "") or ""),
+            strip_mm=_float(d.get("strip_mm", 0.0)),
             params=dict(d.get("params", {})),
             field_labels=dict(d.get("field_labels", {})),
             source_path=source_path,
@@ -642,6 +652,13 @@ def _int(v, default: int) -> int:
         return max(1, int(v))
     except (TypeError, ValueError):
         return default
+
+
+def _float(v) -> float:
+    try:
+        return max(0.0, float(v or 0))
+    except (TypeError, ValueError):
+        return 0.0
 
 
 def _json_files(directory: str) -> list[str]:

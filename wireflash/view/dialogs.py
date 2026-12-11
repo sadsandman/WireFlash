@@ -1225,6 +1225,17 @@ class ComponentEditorDialog(QDialog):
         self.term_color.addItems(_TERM_COLORS)
         f.addRow(self.tr("Insulation color"), self.term_color)
 
+        self.term_strip = QDoubleSpinBox()
+        self.term_strip.setRange(0, 100)
+        self.term_strip.setDecimals(1)
+        self.term_strip.setSingleStep(0.5)
+        self.term_strip.setSuffix(" mm")
+        self.term_strip.setSpecialValueText(self.tr("(not set)"))
+        self.term_strip.setToolTip(self.tr(
+            "How much insulation to strip from the wire for this terminal. "
+            "It appears in the cut list, build and crimp sheets."))
+        f.addRow(self.tr("Strip length"), self.term_strip)
+
         if tp is not None:
             i = self.term_type.findData(tp.term_type or TERM_BARE)
             self.term_type.setCurrentIndex(i if i >= 0 else 0)
@@ -1234,6 +1245,7 @@ class ComponentEditorDialog(QDialog):
             i = self.term_wires.findData(int(tp.wires or 1))
             self.term_wires.setCurrentIndex(i if i >= 0 else 0)
             self.term_color.setCurrentText(tp.term_color)
+            self.term_strip.setValue(float(tp.strip_mm or 0))
         self.term_type.currentIndexChanged.connect(self._update_stud_enabled)
         self._update_stud_enabled()
         return box
@@ -1470,6 +1482,7 @@ class ComponentEditorDialog(QDialog):
                                       if ttype in STUD_TERMS else ""),
                                 wires=int(self.term_wires.currentData() or 1),
                                 term_color=self.term_color.currentText().strip().upper(),
+                                strip_mm=self.term_strip.value(),
                                 params=params, field_labels=field_labels, **common)
         else:
             cond = self._parse_list(self.conductors.text())

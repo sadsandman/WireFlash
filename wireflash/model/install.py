@@ -32,6 +32,7 @@ from typing import Optional
 from .harness import _filter, _new_id
 from .terminals import PadSpec
 from . import configs as _configs
+from . import revisions as _revisions
 
 # holgura por defecto (mm) que se suma a la longitud medida de cada hilo
 DEFAULT_SLACK_MM = 30.0
@@ -739,6 +740,7 @@ class Panel:
         self.jumpers: list[PanelJumper] = []
         self.steps: list[Step] = []
         _configs.init_state(self)
+        _revisions.init_state(self)
 
     # ----- búsqueda ---------------------------------------------------
     def device(self, did: str) -> Optional[PanelDevice]:
@@ -1454,7 +1456,8 @@ class Panel:
     # ----- serialización ----------------------------------------------
     def to_dict(self) -> dict:
         with _configs.base_state(self):
-            return _configs.dump(self, self._to_dict())
+            return _revisions.dump(
+                self, _configs.dump(self, self._to_dict()))
 
     def _to_dict(self) -> dict:
         return {
@@ -1490,6 +1493,7 @@ class Panel:
                                  for x in d.get("jumpers", [])) if j is not None]
         p.steps = [Step.from_dict(s) for s in d.get("steps", [])]
         _configs.load(p, d)
+        _revisions.load(p, d)
         return p
 
 
@@ -1665,6 +1669,13 @@ class InstallRow:
     length_mm: float
 
 
+def _with_strip(pn: str) -> str:
+    """'TE-123 (7 mm)' si la librería da el largo de pelado del terminal."""
+    from .library import strip_length
+    mm = strip_length(pn) if pn else 0.0
+    return f"{pn} ({mm:g} mm)" if mm else pn
+
+
 def step_rows(panel: Panel, sid: str) -> list[InstallRow]:
     """Tabla de un paso: los hilos y los conductores aterrizados."""
     return rows_for(panel, *panel.items_in_step(sid))
@@ -1678,7 +1689,8 @@ def rows_for(panel: Panel, wires, cables) -> list[InstallRow]:
         n += 1
         rows.append(InstallRow(n, "wire", "", w.color, w.gauge,
                                panel.pad_label(w.a), panel.pad_label(w.b),
-                               w.terminal, w.signal, panel.wire_length(w)))
+                               _with_strip(w.terminal), w.signal,
+                               panel.wire_length(w)))
     for c in cables:
         total = panel.cable_length(c)
         for i, col in enumerate(c.conductor_colors):
@@ -1686,6 +1698,7 @@ def rows_for(panel: Panel, wires, cables) -> list[InstallRow]:
             n += 1
             ta = c.terminal_at(i, "A") if a else ""
             tb = c.terminal_at(i, "B") if b else ""
+            ta, tb = _with_strip(ta), _with_strip(tb)
             term = ta if ta == tb else f"{ta or '—'} / {tb or '—'}"
             rows.append(InstallRow(n, "conductor", c.ref, col, c.gauge,
                                    panel.pad_label(a), panel.pad_label(b),

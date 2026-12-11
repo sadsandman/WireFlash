@@ -75,6 +75,9 @@ from ..model.install import (
     sync_cable_ends,
 )
 from ..model.library import project_dir
+from ..model.configs import display_name
+from ..model.revisions import current as revision_current
+from .revisionsdialog import RevisionsDialog
 from . import icons
 from . import installdraw as D
 from .installscene import InstallScene, InstallView
@@ -533,6 +536,12 @@ class InstallModeWidget(QWidget):
         f.addRow(self.tr("Plate color"), color_row)
         f.addRow(self.tr("Background"), img_row)
         f.addRow(self.tr("Wire slack"), self.p_slack)
+        self.p_rev = QPushButton()
+        self.p_rev.setToolTip(self.tr(
+            "Revisions A, B, C… of this panel: the current one goes in the "
+            "title block of the installation PDF."))
+        self.p_rev.clicked.connect(self.edit_revisions)
+        f.addRow(self.tr("Revision"), self.p_rev)
         self.p_summary = QLabel()
         self.p_summary.setWordWrap(True)
         f.addRow(self.p_summary)
@@ -1397,6 +1406,7 @@ class InstallModeWidget(QWidget):
             return
         self.p_name.setText(p.name)
         self.p_encl.blockSignals(True)
+        self._show_revision(p)
         # los gabinetes de librerías nuevas también tienen que estar
         self.p_encl.blockSignals(True)
         self.p_encl.clear()
@@ -1475,6 +1485,20 @@ class InstallModeWidget(QWidget):
         self.scene.rebuild()
         self._on_scene_changed()
         self.view.fit()
+
+    def _show_revision(self, p) -> None:
+        rev = revision_current(p)
+        self.p_rev.setText(self.tr("Rev. {0} — edit…").format(rev) if rev
+                           else self.tr("No revisions — add…"))
+
+    def edit_revisions(self) -> None:
+        p = self.panel
+        if p is None:
+            return
+        author = getattr(self.project, "author", "") if self.project else ""
+        if RevisionsDialog(p, display_name(p), author, self).exec():
+            self._show_revision(p)
+            self.changed.emit()
 
     def _pick_panel_image(self) -> None:
         if self.panel is None:

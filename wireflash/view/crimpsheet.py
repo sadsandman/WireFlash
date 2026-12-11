@@ -29,6 +29,14 @@ def _tr(text: str) -> str:
     return QCoreApplication.translate("crimpsheet", text)
 
 
+def _term_label(term: reports.CrimpTerm) -> str:
+    """PN del terminal y, si la librería lo sabe, el largo de pelado."""
+    if not term.strip_mm:
+        return term.terminal
+    strip = _tr("strip {0} mm").format(f"{term.strip_mm:g}")
+    return f"{term.terminal} · {strip}" if term.terminal else strip
+
+
 def _mm(v: float, dpi: float) -> float:
     return v * dpi / 25.4
 
@@ -150,11 +158,11 @@ def _draw_end(p: QPainter, dpi: float, zone: QRectF, y: float,
         p.drawText(QRectF(bubble.x() - _mm(8, dpi), bubble.top() - _mm(4.5, dpi),
                           bubble.width() + _mm(16, dpi), _mm(4, dpi)),
                    Qt.AlignCenter, term.pin_name)
-    if term.terminal:
+    if term.terminal or term.strip_mm:
         p.setFont(f6); p.setPen(_SOFT)
         p.drawText(QRectF(bubble.x() - _mm(10, dpi), bubble.bottom() + _mm(0.5, dpi),
                           bubble.width() + _mm(20, dpi), _mm(4, dpi)),
-                   Qt.AlignCenter, term.terminal)
+                   Qt.AlignCenter, _term_label(term))
 
     # conector: imagen (si tiene) con el nombre debajo; sin imagen, el nombre
     # va centrado a la altura de la línea (no queda colgando al fondo)
@@ -225,11 +233,11 @@ def _draw_inline_term(p: QPainter, dpi: float, x: float, y: float,
     f8 = QFont("Helvetica", 8); f8.setBold(True)
     p.setFont(f8); p.setPen(_INK)
     p.drawText(bubble, Qt.AlignCenter, f"{term.conn_ref}:{term.pin}")
-    if term.terminal:
+    if term.terminal or term.strip_mm:
         p.setFont(QFont("Helvetica", 6)); p.setPen(_SOFT)
         p.drawText(QRectF(x - _mm(14, dpi), bubble.bottom() + _mm(0.5, dpi),
                           _mm(28, dpi), _mm(4, dpi)),
-                   Qt.AlignCenter, term.terminal)
+                   Qt.AlignCenter, _term_label(term))
 
 
 def draw_crimp(painter: QPainter, rect: QRectF, dpi: float,

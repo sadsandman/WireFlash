@@ -96,6 +96,9 @@ from ..model import (
     PROJECT_EXT, Splice, TextNote, Wire)
 from ..model.harness import WIRE_COLOR_CODES
 from ..model.configs import all_items, display_name
+from ..model.revisions import current as revision_current
+from ..model.revisions import title_fields as revision_fields
+from ..view.revisionsdialog import RevisionsDialog
 from ..model.system import is_placeholder
 from ..view.scene import HarnessScene
 from ..view.canvas import HarnessView
@@ -1312,6 +1315,7 @@ class MainWindow(QMainWindow):
                   lambda: self.rename_assembly(self._active))
         self._act(en, self.tr("Duplicate assembly"), QKeySequence("Ctrl+D"),
                   lambda: self.duplicate_assembly(self._active))
+        self._act(en, self.tr("Revisions…"), None, self.edit_revisions)
         en.addSeparator()
         self._act(en, self.tr("Save current assembly…"), None,
                   self.save_current_assembly)
@@ -1412,7 +1416,23 @@ class MainWindow(QMainWindow):
             "version": self.project.version,
             "logo": self.project.logo,
             "date": date.today().isoformat(),
+            **revision_fields(self.harness),
         }
+
+    def edit_revisions(self) -> None:
+        """Revisiones A/B/C del ensamblaje activo (salen en el cajetín)."""
+        dlg = RevisionsDialog(self.harness, display_name(self.harness),
+                              self.project.author, self)
+        if not dlg.exec():
+            return
+        self._apply_page_to_scene()
+        self.scene.update()
+        self._commit_snapshot()
+        self._mark_dirty()
+        rev = revision_current(self.harness)
+        self.statusBar().showMessage(
+            self.tr("Current revision: {0}").format(rev) if rev
+            else self.tr("No revisions"), 4000)
 
     def _apply_page_to_scene(self) -> None:
         self.scene.frame_fields = self._frame_fields()
@@ -2956,9 +2976,11 @@ class MainWindow(QMainWindow):
         self._fill_bom(self.bom_table, reports.bill_of_materials(self.harness))
         self._fill(self.cut_table,
                    [self.tr("Cable"), self.tr("Signal"), "AWG",
-                    self.tr("Color"), "mm", self.tr("From"), self.tr("To")],
-                   [[r.cable, r.signal, r.gauge, r.color, str(r.length_mm),
-                     r.from_end, r.to_end] for r in reports.cut_list(self.harness)])
+                    self.tr("Color"), "mm", self.tr("From"), self.tr("To"),
+                    self.tr("Strip (mm)")],
+                   [[r.cable, r.signal, r.gauge, r.color, f"{r.length_mm:g}",
+                     r.from_end, r.to_end, r.strip_text]
+                    for r in reports.cut_list(self.harness)])
         self._fill(self.net_table, ["Net", self.tr("Pins")],
                    [[name, " , ".join(labels)]
                     for name, labels in reports.netlist(self.harness)])

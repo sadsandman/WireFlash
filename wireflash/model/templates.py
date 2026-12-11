@@ -50,7 +50,10 @@ _DEF_TOP, _DEF_SIDE, _DEF_BOTTOM = 12.0, 12.0, 40.0
 _BORDER_MM = 8.0
 _TITLE_MM = 30.0
 
-_PLACEHOLDERS = ("project", "assembly", "author", "version", "date", "page", "pages")
+_PLACEHOLDERS = ("project", "assembly", "author", "version", "revision",
+                 "date", "page", "pages")
+# ancho de la tabla de revisiones dentro del cajetín (solo si hay revisiones)
+_REV_TABLE_MM = 72.0
 
 
 def _mm(v: float, dpi: float) -> float:
@@ -151,6 +154,45 @@ class FrameTemplate:
             if renderer.isValid():
                 renderer.render(painter, page)
 
+    @staticmethod
+    def _draw_revisions(painter, box: QRectF, dpi: float, revs: list,
+                        text_scale: float, ink: QColor) -> None:
+        """Tabla Rev | Fecha | Descripción, la más reciente abajo."""
+        from PySide6.QtGui import QFontMetricsF
+        painter.save()
+        pen = QPen(ink, max(0.5, _mm(0.2, dpi)))
+        painter.setPen(pen)
+        painter.drawLine(int(box.x()), int(box.y()),
+                         int(box.x()), int(box.bottom()))
+        n = len(revs) + 1
+        rh = box.height() / max(n, 3)
+        cols = (_mm(9, dpi), _mm(19, dpi))
+        xs = [box.x(), box.x() + cols[0], box.x() + cols[0] + cols[1],
+              box.right()]
+        pad = _mm(1.2, dpi)
+        hf = QFont(); hf.setPointSizeF(6 * text_scale)
+        vf = QFont(); vf.setPointSizeF(7 * text_scale)
+        for ri in range(n):
+            y = box.y() + ri * rh
+            if ri:
+                painter.setPen(pen)
+                painter.drawLine(int(box.x()), int(y), int(box.right()), int(y))
+            cells = (("Rev.", "Fecha", "Descripción") if ri == 0
+                     else revs[ri - 1])
+            painter.setFont(hf if ri == 0 else vf)
+            painter.setPen(QColor("#555555") if ri == 0 else ink)
+            fm = QFontMetricsF(painter.font())
+            for ci, text in enumerate(cells):
+                cell = QRectF(xs[ci] + pad, y, xs[ci + 1] - xs[ci] - 2 * pad, rh)
+                painter.drawText(cell, Qt.AlignLeft | Qt.AlignVCenter,
+                                 fm.elidedText(str(text), Qt.ElideRight,
+                                               cell.width()))
+        painter.setPen(pen)
+        for x in xs[1:-1]:
+            painter.drawLine(int(x), int(box.y()),
+                             int(x), int(box.y() + n * rh))
+        painter.restore()
+
     def _draw_generic(self, painter, page: QRectF, dpi: float, fields: dict,
                       text_scale: float = 1.0) -> None:
         painter.save()
@@ -192,13 +234,23 @@ class FrameTemplate:
                              Qt.AlignCenter, "LOGO")
 
         # ---- campos del cajetín ----
+        revs = fields.get("revisions") or []
+        rev_w = min(_mm(_REV_TABLE_MM, dpi),
+                    (tb.width() - logo_w) * 0.45) if revs else 0.0
         fields_area = QRectF(tb.x() + logo_w, tb.y(),
-                             tb.width() - logo_w, th)
+                             tb.width() - logo_w - rev_w, th)
+        if revs:
+            self._draw_revisions(
+                painter, QRectF(fields_area.right(), tb.y(), rev_w, th),
+                dpi, revs, text_scale, ink)
+        second = [("Autor", fields.get("author", "")),
+                  ("Versión", fields.get("version", ""))]
+        if fields.get("revision"):
+            second.append(("Rev.", fields.get("revision", "")))
         rows = [
             [("Proyecto", fields.get("project", "")),
              ("Ensamblaje", fields.get("assembly", ""))],
-            [("Autor", fields.get("author", "")),
-             ("Versión", fields.get("version", ""))],
+            second,
             [("Fecha", fields.get("date", "")),
              ("Hoja", f"{fields.get('page', '')}/{fields.get('pages', '')}")],
         ]

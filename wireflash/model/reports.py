@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from PySide6.QtCore import QCoreApplication
 
 from .harness import Harness
+from .library import strip_length
 
 
 def _tr(text: str) -> str:
@@ -225,6 +226,34 @@ class CutRow:
     length_mm: float
     from_end: str
     to_end: str
+    strip_a: float = 0.0     # largo de pelado en cada punta (0 = sin dato)
+    strip_b: float = 0.0
+
+    @property
+    def strip_text(self) -> str:
+        return strip_pair_text(self.strip_a, self.strip_b)
+
+
+def strip_pair_text(a: float, b: float) -> str:
+    """'7', '7 / 10', '7 / —' o '' según el pelado de las dos puntas (mm)."""
+    if not a and not b:
+        return ""
+    if a == b:
+        return f"{a:g}"
+    return " / ".join(f"{v:g}" if v else "—" for v in (a, b))
+
+
+def _end_terminal(h: Harness, ep) -> str:
+    """PN efectivo del terminal en un extremo (vacío si no es un pin)."""
+    if ep is None or ep.kind != "conn":
+        return ""
+    c = h.connector_by_id(ep.node)
+    p = c.pin_by_id(ep.port) if c else None
+    return c.pin_terminal(p) if (c and p) else ""
+
+
+def _strip(h: Harness, ep) -> float:
+    return strip_length(_end_terminal(h, ep))
 
 
 def cut_list(h: Harness) -> list[CutRow]:
@@ -242,7 +271,8 @@ def cut_list(h: Harness) -> list[CutRow]:
             rows.append(CutRow(
                 cable=f"{cab.ref}:{i+1}", signal="",
                 gauge=cab.gauge, color=cab.conductor_color(i),
-                length_mm=cab.length_mm, from_end=from_end, to_end=to_end))
+                length_mm=cab.length_mm, from_end=from_end, to_end=to_end,
+                strip_a=_strip(h, left), strip_b=_strip(h, right)))
 
     # hilos sueltos / puenteos (conector-conector)
     for w in h.wires:
@@ -256,7 +286,8 @@ def cut_list(h: Harness) -> list[CutRow]:
         rows.append(CutRow(
             cable=cable, signal=signal, gauge=g, color=col,
             length_mm=w.total_length_mm,
-            from_end=h.endpoint_label(w.a), to_end=h.endpoint_label(w.b)))
+            from_end=h.endpoint_label(w.a), to_end=h.endpoint_label(w.b),
+            strip_a=_strip(h, w.a), strip_b=_strip(h, w.b)))
 
     rows.sort(key=lambda r: (r.cable, r.gauge, r.color, r.from_end))
     return rows
@@ -287,6 +318,7 @@ class BuildEnd:
     """Un extremo de conductor en la hoja de armado."""
     label: str = ""          # "J1:1" (vacío = conductor sin conectar)
     terminal: str = ""       # PN efectivo del terminal/contacto (o vacío)
+    strip_mm: float = 0.0    # largo de pelado de esa punta (0 = sin dato)
 
 
 @dataclass
@@ -323,7 +355,8 @@ def _end_info(h: Harness, ep) -> BuildEnd:
         c = h.connector_by_id(ep.node)
         p = c.pin_by_id(ep.port) if c else None
         term = c.pin_terminal(p) if (c and p) else ""
-        return BuildEnd(label=h.endpoint_label(ep), terminal=term)
+        return BuildEnd(label=h.endpoint_label(ep), terminal=term,
+                        strip_mm=strip_length(term))
     return BuildEnd(label=h.endpoint_label(ep))
 
 
@@ -380,6 +413,7 @@ class CrimpTerm:
     pin: str
     pin_name: str = ""
     terminal: str = ""        # PN efectivo del terminal ("" = sin terminal)
+    strip_mm: float = 0.0     # largo de pelado del terminal (0 = sin dato)
     conn_pn: str = ""
     conn_desc: str = ""
     conn_library: str = ""
@@ -423,9 +457,10 @@ def _crimp_term(h: Harness, key) -> CrimpTerm | None:
     p = c.pin_by_id(port) if c else None
     if not c or not p:
         return None
+    term = c.pin_terminal(p)
     return CrimpTerm(
         conn_ref=c.ref, pin=p.number, pin_name=p.name,
-        terminal=c.pin_terminal(p), conn_pn=c.part_number,
+        terminal=term, strip_mm=strip_length(term), conn_pn=c.part_number,
         conn_desc=c.description, conn_library=c.library, conn_image=c.image)
 
 
@@ -578,10 +613,11 @@ def cut_list_to_csv(h: Harness) -> str:
     buf = io.StringIO()
     w = csv.writer(buf)
     w.writerow([_tr("Cable"), _tr("Signal"), "AWG", _tr("Color"),
-                _tr("Length(mm)"), _tr("From"), _tr("To")])
+                _tr("Length(mm)"), _tr("From"), _tr("To"),
+                _tr("Strip (mm)")])
     for r in cut_list(h):
         w.writerow([r.cable, r.signal, r.gauge, r.color, r.length_mm,
-                    r.from_end, r.to_end])
+                    r.from_end, r.to_end, r.strip_text])
     return buf.getvalue()
 
 

@@ -40,6 +40,7 @@ from ..view.installdraw import fmt_length, paint_panel, panel_bounds
 from ..view.scene import HarnessScene
 from ..model.templates import PAGE_SIZES, FrameTemplate
 from ..model.configs import display_name
+from ..model.revisions import title_fields as revision_fields
 
 def _mm(v: float, dpi: float) -> float:
     return v / 25.4 * dpi
@@ -110,11 +111,12 @@ def _cut_html(rows) -> str:
             f"<td align='right'>{r.length_mm:g}</td>"
             f"<td>{html.escape(r.from_end)}</td>"
             f"<td>{html.escape(r.to_end)}</td>"
+            f"<td align='right'>{html.escape(r.strip_text)}</td>"
             "</tr>")
     head = ("<tr><th>" + _tr("Cable") + "</th><th>" + _tr("Signal")
             + "</th><th>AWG</th><th>" + _tr("Color") + "</th><th>"
             + _tr("Length (mm)") + "</th><th>" + _tr("From") + "</th><th>"
-            + _tr("To") + "</th></tr>")
+            + _tr("To") + "</th><th>" + _tr("Strip (mm)") + "</th></tr>")
     return ("<table border='1' cellspacing='0' cellpadding='4' width='100%'>"
             f"{head}{''.join(body)}</table>")
 
@@ -202,6 +204,18 @@ def _draw_diagram(painter, h, page: QRectF, content: QRectF, dpi: float,
     painter.restore()
 
 
+class _SheetName(str):
+    """Nombre de la hoja que además lleva los campos propios del cajetín
+    (revisión del ensamblaje o de la plancha)."""
+    fields: dict = {}
+
+
+def _sheet(obj) -> _SheetName:
+    name = _SheetName(display_name(obj))
+    name.fields = revision_fields(obj)
+    return name
+
+
 def _page_descriptors(assemblies, content: QRectF, bom_pt: int,
                       include_bom: bool = True,
                       include_cut: bool = False,
@@ -225,12 +239,12 @@ def _page_descriptors(assemblies, content: QRectF, bom_pt: int,
                                _tr("Bill of materials — Purchasing (totals)"),
                                bom_pt)
             for pi in range(max(1, compras.pageCount())):
-                descriptors.append((display_name(h), compras, pi, None, None))
+                descriptors.append((_sheet(h), compras, pi, None, None))
         if include_cut:
             corte = _cut_doc(h, layout, bom_pt)
             for pi in range(max(1, corte.pageCount())):
-                descriptors.append((display_name(h), corte, pi, None, None))
-        descriptors.append((display_name(h), None, 0, h, None))
+                descriptors.append((_sheet(h), corte, pi, None, None))
+        descriptors.append((_sheet(h), None, 0, h, None))
         if include_build:
             # una hoja por cable: gráfico arriba + tabla debajo; si la tabla
             # no cabe, las páginas extra continúan SOLO la tabla
@@ -243,11 +257,11 @@ def _page_descriptors(assemblies, content: QRectF, bom_pt: int,
                                   lower.height() / k), bom_pt)
                 for pi in range(max(1, doc.pageCount())):
                     descriptors.append(
-                        (display_name(h), doc, pi, None, ("build", sheet, lower, g_h)))
+                        (_sheet(h), doc, pi, None, ("build", sheet, lower, g_h)))
         if include_crimp:
             # una hoja por puenteo/red: solo gráfico (todo el detalle va en él)
             for sheet in reports.crimp_sheets(h):
-                descriptors.append((display_name(h), None, 0, None, ("crimp", sheet)))
+                descriptors.append((_sheet(h), None, 0, None, ("crimp", sheet)))
     return descriptors
 
 
@@ -298,7 +312,8 @@ def _render_to_device(device, assemblies, fields_base: dict, *,
             if idx > 0:
                 device.newPage()
             fields = dict(base)
-            fields.update(assembly=aname, page=idx + 1, pages=total)
+            fields.update(assembly=aname, page=idx + 1, pages=total,
+                          **getattr(aname, "fields", {}))
             template.draw(painter, page, dpi, fields, title_scale)
             if extra is not None:
                 _draw_extra_page(painter, content, dpi, doc, pi, extra)
@@ -421,7 +436,8 @@ def export_svg(assemblies, path: str, fields_base: dict, *,
         painter.setRenderHint(QPainter.TextAntialiasing)
         try:
             fields = dict(base)
-            fields.update(assembly=aname, page=idx + 1, pages=total)
+            fields.update(assembly=aname, page=idx + 1, pages=total,
+                          **getattr(aname, "fields", {}))
             template.draw(painter, page, dpi, fields, title_scale)
             if extra is not None:
                 _draw_extra_page(painter, content, dpi, doc, pi, extra)
@@ -944,13 +960,13 @@ def _install_pages(panel, content: QRectF, dpi: float, bom_pt: int = 9,
                                diagram_scale, view, mark, focus)
             if first is not None:
                 _draw_scaled_doc(painter, first, content.x(), table_top, k)
-        pages.append((display_name(panel), draw))
+        pages.append((_sheet(panel), draw))
 
         rest = rows[n_fit:]
         if rest:
             doc = _paged_doc(make_html(rest, cont_title), content, bom_pt, k)
             for pi in range(max(1, doc.pageCount())):
-                pages.append((display_name(panel),
+                pages.append((_sheet(panel),
                               lambda painter, doc=doc, pi=pi:
                               _draw_scaled_doc(painter, doc, content.x(),
                                                content.y(), k, pi)))
@@ -1039,7 +1055,8 @@ def _render_install_to_device(device, panels, fields_base: dict, *,
             if idx > 0:
                 device.newPage()
             fields = dict(base)
-            fields.update(assembly=pname, page=idx + 1, pages=total)
+            fields.update(assembly=pname, page=idx + 1, pages=total,
+                          **getattr(pname, "fields", {}))
             template.draw(painter, page, dpi, fields, title_scale)
             draw(painter)
     finally:
@@ -1112,7 +1129,8 @@ def export_install_svg(panels, path: str, fields_base: dict, *,
         painter.setRenderHint(QPainter.TextAntialiasing)
         try:
             fields = dict(base)
-            fields.update(assembly=pname, page=idx + 1, pages=total)
+            fields.update(assembly=pname, page=idx + 1, pages=total,
+                          **getattr(pname, "fields", {}))
             template.draw(painter, page, dpi, fields, title_scale)
             draw(painter)
         finally:

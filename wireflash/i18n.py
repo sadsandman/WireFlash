@@ -92,6 +92,7 @@ _REPORT_LABELS = (
     QT_TRANSLATE_NOOP("reports", "Color"),
     QT_TRANSLATE_NOOP("reports", "Length(mm)"),
     QT_TRANSLATE_NOOP("reports", "Length (mm)"),
+    QT_TRANSLATE_NOOP("reports", "Strip (mm)"),
     QT_TRANSLATE_NOOP("reports", "From"),
     QT_TRANSLATE_NOOP("reports", "To"),
     QT_TRANSLATE_NOOP("reports", "Pins"),
@@ -146,6 +147,7 @@ _BUILDSHEET_LABELS = (
     QT_TRANSLATE_NOOP("buildsheet", "Color"),
     QT_TRANSLATE_NOOP("buildsheet", "From"),
     QT_TRANSLATE_NOOP("buildsheet", "Term."),
+    QT_TRANSLATE_NOOP("buildsheet", "strip {0} mm"),
     QT_TRANSLATE_NOOP("buildsheet", "To"),
     QT_TRANSLATE_NOOP("buildsheet", "Signal"),
     QT_TRANSLATE_NOOP("buildsheet", "Cut from"),
@@ -158,6 +160,7 @@ _BUILDSHEET_LABELS = (
 _CRIMPSHEET_LABELS = (
     QT_TRANSLATE_NOOP("crimpsheet", "Crimping — {0}"),
     QT_TRANSLATE_NOOP("crimpsheet", "SPLICES"),
+    QT_TRANSLATE_NOOP("crimpsheet", "strip {0} mm"),
     QT_TRANSLATE_NOOP("crimpsheet", "(unconnected)"),
     QT_TRANSLATE_NOOP("crimpsheet", "No connections to crimp in this assembly"),
 )

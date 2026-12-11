@@ -49,6 +49,14 @@ def _end_text(end: reports.BuildEnd) -> str:
     return end.label or "—"
 
 
+def _term_text(end: reports.BuildEnd) -> str:
+    """PN del terminal con el pelado: 'TE-123 · ✂ 7 mm'."""
+    if not end.strip_mm:
+        return end.terminal
+    strip = _tr("strip {0} mm").format(f"{end.strip_mm:g}")
+    return f"{end.terminal} · {strip}" if end.terminal else strip
+
+
 def _table_html(sheet: reports.BuildSheet) -> str:
     loose = sheet.kind == "loose"
     cols = ["#", _tr("Color"), "AWG", _tr("From"), _tr("Term."),
@@ -60,8 +68,8 @@ def _table_html(sheet: reports.BuildSheet) -> str:
     body = []
     for r in sheet.rows:
         cells = [str(r.index), html.escape(r.color), html.escape(r.gauge),
-                 html.escape(_end_text(r.a)), html.escape(r.a.terminal),
-                 html.escape(_end_text(r.b)), html.escape(r.b.terminal),
+                 html.escape(_end_text(r.a)), html.escape(_term_text(r.a)),
+                 html.escape(_end_text(r.b)), html.escape(_term_text(r.b)),
                  html.escape(r.signal)]
         if loose:
             cells.append(html.escape(r.origin))
