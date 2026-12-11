@@ -159,6 +159,13 @@ def place_on_wall(panel, dev: "PanelDevice", side: str,
     dev.x, dev.y = round(dev.x, 1), round(dev.y, 1)
 
 
+def _num(v) -> float:
+    try:
+        return max(0.0, float(v or 0))
+    except (TypeError, ValueError):
+        return 0.0
+
+
 def panel_presets() -> list:
     """Todos los gabinetes para elegir: los de las librerías (por
     categoría) y los de fábrica que no estén ya en ellas."""
@@ -201,6 +208,15 @@ class Footprint:
     # montaje: "din" (riel DIN), "plate" (atornillado a la plancha),
     # "wall" (pared del gabinete: prensaestopas, pasamuros) o "" (sin dato)
     mount: str = ""
+    # eje del riel DIN medido desde el borde de arriba de la huella (mm): no
+    # todos van centrados (p. ej. fuentes de 24 V). 0 = al medio
+    rail_offset: float = 0.0
+
+    def rail_y(self, height: float | None = None) -> float:
+        h = self.height if height is None else height
+        if 0 < self.rail_offset < h:
+            return self.rail_offset
+        return h / 2
 
     def is_empty(self) -> bool:
         return self.width <= 0 or self.height <= 0
@@ -223,6 +239,8 @@ class Footprint:
             d["image"] = self.image
         if self.mount:
             d["mount"] = self.mount
+        if self.rail_offset > 0:
+            d["rail_offset"] = float(self.rail_offset)
         if self.pads:
             d["pads"] = {str(k): [float(v[0]), float(v[1])]
                          for k, v in self.pads.items()}
@@ -257,7 +275,8 @@ class Footprint:
                    bridges=bridges, spec=dict(spec),
                    pad_specs={str(k): dict(v) for k, v in pss.items()
                               if isinstance(v, dict)},
-                   mount=str(d.get("mount", "") or ""))
+                   mount=str(d.get("mount", "") or ""),
+                   rail_offset=_num(d.get("rail_offset")))
 
     # ----- huella genérica ------------------------------------------
     @staticmethod
@@ -286,7 +305,7 @@ class Footprint:
                          bridges=[list(g) for g in self.bridges],
                          spec=dict(self.spec),
                          pad_specs={k: dict(v) for k, v in self.pad_specs.items()},
-                         mount=self.mount)
+                         mount=self.mount, rail_offset=self.rail_offset)
 
 
 # ===================================================================
@@ -340,11 +359,13 @@ class Rail:
         a = self.axis()
         for d in devices:
             w, h = d.size()
+            # el eje del clip, que no siempre es el medio del equipo
+            lx, ly = d.rail_local()
             if self.vertical:
-                c, along = d.x + w / 2, d.y + h / 2
+                c, along = d.x + lx, d.y + h / 2
                 inside = self.y <= along <= self.y + self.length
             else:
-                c, along = d.y + h / 2, d.x + w / 2
+                c, along = d.y + ly, d.x + w / 2
                 inside = self.x <= along <= self.x + self.length
             if abs(c - a) <= 1.5 and inside:
                 out.append(d)
@@ -401,6 +422,21 @@ class PanelDevice:
         if pos is None:
             return None
         x, y = pos
+        w, h = fp.width, fp.height
+        r = self.rotation % 360
+        if r == 90:
+            return h - y, x
+        if r == 180:
+            return w - x, h - y
+        if r == 270:
+            return y, w - x
+        return x, y
+
+    def rail_local(self) -> tuple[float, float]:
+        """Punto del clip del riel (centro a lo ancho, a la altura del eje
+        del riel) relativo a la esquina del equipo ya rotado."""
+        fp = self.footprint.resolved(self.pins)
+        x, y = fp.width / 2, fp.rail_y()
         w, h = fp.width, fp.height
         r = self.rotation % 360
         if r == 90:

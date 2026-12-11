@@ -891,236 +891,251 @@ Crea componentes de tipo «Terminal» y vuelve a intentarlo.</translation>
 <context>
     <name>FootprintEditorWidget</name>
     <message>
-        <location filename="../wireflash/view/footprint_editor.py" line="293"/>
+        <location filename="../wireflash/view/footprint_editor.py" line="303"/>
         <source>Use generic</source>
         <translation>Usar genérica</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/footprint_editor.py" line="295"/>
+        <location filename="../wireflash/view/footprint_editor.py" line="305"/>
         <source>Reset width and height to the generic size computed from the pin count.</source>
         <translation>Restablece ancho y alto al tamaño genérico calculado según la cantidad de pines.</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/footprint_editor.py" line="300"/>
+        <location filename="../wireflash/view/footprint_editor.py" line="310"/>
         <source>Size (W × H)</source>
         <translation>Tamaño (An × Al)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/footprint_editor.py" line="305"/>
+        <location filename="../wireflash/view/footprint_editor.py" line="315"/>
         <source>front image PNG/JPG (optional)</source>
         <translation>imagen frontal PNG/JPG (opcional)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/footprint_editor.py" line="307"/>
+        <location filename="../wireflash/view/footprint_editor.py" line="317"/>
         <source>Browse…</source>
         <translation>Examinar…</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/footprint_editor.py" line="309"/>
+        <location filename="../wireflash/view/footprint_editor.py" line="319"/>
         <source>Clear</source>
         <translation>Quitar</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/footprint_editor.py" line="314"/>
+        <location filename="../wireflash/view/footprint_editor.py" line="324"/>
         <source>Front image</source>
         <translation>Imagen frontal</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/footprint_editor.py" line="322"/>
+        <location filename="../wireflash/view/footprint_editor.py" line="332"/>
         <source>Pins</source>
         <translation>Pines</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/footprint_editor.py" line="326"/>
+        <location filename="../wireflash/view/footprint_editor.py" line="336"/>
         <source>Select a pin and click on the preview to place its pad.
 Pads can be dragged. Select several pins to create a bridge.</source>
         <translation>Selecciona un pin y haz clic en la vista previa para ubicar su borne.
 Los bornes se pueden arrastrar. Selecciona varios pines para crear un puente.</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/footprint_editor.py" line="331"/>
+        <location filename="../wireflash/view/footprint_editor.py" line="341"/>
         <source>Auto layout</source>
         <translation>Distribución automática</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/footprint_editor.py" line="333"/>
+        <location filename="../wireflash/view/footprint_editor.py" line="343"/>
         <source>Discard the custom pad positions and use the generic layout (half the pins on top, half at the bottom).</source>
         <translation>Descarta las posiciones propias de los bornes y usa la distribución genérica (mitad de los pines arriba, mitad abajo).</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/footprint_editor.py" line="338"/>
+        <location filename="../wireflash/view/footprint_editor.py" line="348"/>
         <source>Internal bridges</source>
         <translation>Puentes internos</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/footprint_editor.py" line="341"/>
+        <location filename="../wireflash/view/footprint_editor.py" line="351"/>
         <source>Each row is a group of internally connected pins, e.g. &quot;1, 2&quot;. Double-click to edit.</source>
         <translation>Cada fila es un grupo de pines unidos internamente, p. ej. &quot;1, 2&quot;. Doble clic para editar.</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/footprint_editor.py" line="346"/>
+        <location filename="../wireflash/view/footprint_editor.py" line="356"/>
         <source>+ Bridge</source>
         <translation>+ Puente</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/footprint_editor.py" line="348"/>
+        <location filename="../wireflash/view/footprint_editor.py" line="358"/>
         <source>New bridge with the selected pins (or an empty row to type).</source>
         <translation>Nuevo puente con los pines seleccionados (o una fila vacía para escribir).</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/footprint_editor.py" line="351"/>
+        <location filename="../wireflash/view/footprint_editor.py" line="361"/>
         <source>Remove</source>
         <translation>Quitar</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/footprint_editor.py" line="390"/>
+        <location filename="../wireflash/view/footprint_editor.py" line="400"/>
         <source>Terminal connection (for DRC)</source>
         <translation>Conexión de los bornes (para el DRC)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/footprint_editor.py" line="397"/>
+        <location filename="../wireflash/view/footprint_editor.py" line="407"/>
         <source>Not specified</source>
         <translation>Sin especificar</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/footprint_editor.py" line="398"/>
+        <location filename="../wireflash/view/footprint_editor.py" line="408"/>
         <source>Screw</source>
         <translation>Tornillo</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/footprint_editor.py" line="399"/>
+        <location filename="../wireflash/view/footprint_editor.py" line="409"/>
         <source>Spring - push-in</source>
         <translation>Resorte / push-in</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/footprint_editor.py" line="400"/>
-        <location filename="../wireflash/view/footprint_editor.py" line="433"/>
+        <location filename="../wireflash/view/footprint_editor.py" line="410"/>
+        <location filename="../wireflash/view/footprint_editor.py" line="443"/>
         <source>Stud</source>
         <translation>Perno</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/footprint_editor.py" line="401"/>
+        <location filename="../wireflash/view/footprint_editor.py" line="411"/>
         <source>Tab (faston)</source>
         <translation>Lengüeta (faston)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/footprint_editor.py" line="404"/>
+        <location filename="../wireflash/view/footprint_editor.py" line="414"/>
         <source>How wires are connected to the terminals. The DRC checks that the wire terminations are compatible.</source>
         <translation>Cómo se conectan los hilos a los bornes. El DRC verifica que los terminales de los hilos sean compatibles.</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/footprint_editor.py" line="418"/>
+        <location filename="../wireflash/view/footprint_editor.py" line="428"/>
         <source>Stud size, e.g. M4. Ring and fork terminals must match.</source>
         <translation>Medida del perno, p. ej. M4. Los terminales de ojo y horquilla deben coincidir.</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/footprint_editor.py" line="422"/>
+        <location filename="../wireflash/view/footprint_editor.py" line="432"/>
         <source>no limit</source>
         <translation>sin límite</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/footprint_editor.py" line="424"/>
+        <location filename="../wireflash/view/footprint_editor.py" line="434"/>
         <source>Maximum wires/terminals per terminal. A twin or triple ferrule counts as one.</source>
         <translation>Máximo de hilos/terminales por borne. Una puntera doble o triple cuenta como uno.</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/footprint_editor.py" line="427"/>
+        <location filename="../wireflash/view/footprint_editor.py" line="437"/>
         <source>Connection</source>
         <translation>Conexión</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/footprint_editor.py" line="429"/>
+        <location filename="../wireflash/view/footprint_editor.py" line="439"/>
         <source>Max. wires/terminals per terminal</source>
         <translation>Máx. hilos/terminales por borne</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/footprint_editor.py" line="431"/>
+        <location filename="../wireflash/view/footprint_editor.py" line="441"/>
         <source>Wire range (AWG)</source>
         <translation>Rango de hilo (AWG)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/footprint_editor.py" line="435"/>
-        <location filename="../wireflash/view/footprint_editor.py" line="620"/>
+        <location filename="../wireflash/view/footprint_editor.py" line="445"/>
+        <location filename="../wireflash/view/footprint_editor.py" line="649"/>
         <source>Override for selected pin</source>
         <translation>Excepción para el pin seleccionado</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/footprint_editor.py" line="437"/>
+        <location filename="../wireflash/view/footprint_editor.py" line="447"/>
         <source>When checked, the fields above apply only to the selected pin (exception). Otherwise they apply to all terminals.</source>
         <translation>Marcado: los campos de arriba valen solo para el pin seleccionado (excepción). Si no, valen para todos los bornes.</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/footprint_editor.py" line="446"/>
+        <location filename="../wireflash/view/footprint_editor.py" line="456"/>
         <source>Automatic</source>
         <translation>Automático</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/footprint_editor.py" line="447"/>
+        <location filename="../wireflash/view/footprint_editor.py" line="457"/>
         <source>DIN rail</source>
         <translation>Riel DIN</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/footprint_editor.py" line="448"/>
+        <location filename="../wireflash/view/footprint_editor.py" line="458"/>
         <source>Screwed to the plate</source>
         <translation>Atornillado a la plancha</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/footprint_editor.py" line="449"/>
+        <location filename="../wireflash/view/footprint_editor.py" line="459"/>
         <source>Enclosure wall (gland, bulkhead)</source>
         <translation>Pared del gabinete (prensaestopas, pasamuros)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/footprint_editor.py" line="453"/>
+        <location filename="../wireflash/view/footprint_editor.py" line="463"/>
         <source>How the device is mounted. Only DIN rail devices snap onto a rail. Automatic: DIN rail if the component has its own footprint, otherwise free (harness connectors).</source>
         <translation>Cómo se monta el equipo. Solo los de riel DIN se encajan en un riel. Automático: riel DIN si el componente tiene huella propia; si no, libre (conectores de arnés).</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/footprint_editor.py" line="456"/>
+        <location filename="../wireflash/view/footprint_editor.py" line="466"/>
         <source>Mounting</source>
         <translation>Montaje</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/footprint_editor.py" line="619"/>
+        <location filename="../wireflash/view/footprint_editor.py" line="473"/>
+        <source>Centered</source>
+        <translation>Centrado</translation>
+    </message>
+    <message>
+        <location filename="../wireflash/view/footprint_editor.py" line="475"/>
+        <source>Distance from the top edge of the device to the axis of the DIN rail. Many devices are not centered on the rail (24 V power supplies, for example). 0 = centered.</source>
+        <translation>Distancia del borde de arriba del equipo al eje del riel DIN. Muchos equipos no van centrados en el riel (las fuentes de 24 V, por ejemplo). 0 = centrado.</translation>
+    </message>
+    <message>
+        <location filename="../wireflash/view/footprint_editor.py" line="480"/>
+        <source>DIN rail axis from top</source>
+        <translation>Eje del riel DIN desde arriba</translation>
+    </message>
+    <message>
+        <location filename="../wireflash/view/footprint_editor.py" line="648"/>
         <source>Override for pin {0}</source>
         <translation>Excepción para el pin {0}</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/footprint_editor.py" line="634"/>
+        <location filename="../wireflash/view/footprint_editor.py" line="663"/>
         <source>Editing: pin {0} only</source>
         <translation>Editando: solo el pin {0}</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/footprint_editor.py" line="636"/>
+        <location filename="../wireflash/view/footprint_editor.py" line="665"/>
         <source>Editing: all terminals</source>
         <translation>Editando: todos los bornes</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/footprint_editor.py" line="792"/>
+        <location filename="../wireflash/view/footprint_editor.py" line="827"/>
         <source>Unknown pins: {0}</source>
         <translation>Pines desconocidos: {0}</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/footprint_editor.py" line="796"/>
+        <location filename="../wireflash/view/footprint_editor.py" line="831"/>
         <source>A bridge needs at least two pins.</source>
         <translation>Un puente necesita al menos dos pines.</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/footprint_editor.py" line="805"/>
+        <location filename="../wireflash/view/footprint_editor.py" line="840"/>
         <source>Generic ({0:g} mm)</source>
         <translation>Genérico ({0:g} mm)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/footprint_editor.py" line="818"/>
+        <location filename="../wireflash/view/footprint_editor.py" line="853"/>
         <source>Click to place pin {0}</source>
         <translation>Clic para ubicar el pin {0}</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/footprint_editor.py" line="820"/>
+        <location filename="../wireflash/view/footprint_editor.py" line="855"/>
         <source>Select a pin to place it</source>
         <translation>Selecciona un pin para ubicarlo</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/footprint_editor.py" line="822"/>
+        <location filename="../wireflash/view/footprint_editor.py" line="857"/>
         <source>generic layout</source>
         <translation>distribución genérica</translation>
     </message>

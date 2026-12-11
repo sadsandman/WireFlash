@@ -1230,16 +1230,17 @@ class InstallScene(QGraphicsScene):
         # solo los equipos de riel DIN se encajan (un conector de arnés no)
         if not dev.footprint.din_mountable():
             return y
-        _, h = dev.size()
         w, _ = dev.size()
-        cy = y + h / 2
+        # el clip puede no estar al medio (fuentes de 24 V…): offset de riel
+        _, ly = dev.rail_local()
+        cy = y + ly
         for r in self.panel.rails:
             if r.kind != "din" or r.vertical:
                 continue
             rcy = r.y + r.thickness / 2
             if (abs(cy - rcy) < RAIL_SNAP and r.x - w / 2 <= x <= r.x + r.length
                     - w / 2):
-                return rcy - h / 2
+                return rcy - ly
         return y
 
     # ----- selección -----------------------------------------------------

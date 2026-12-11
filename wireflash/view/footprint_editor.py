@@ -186,6 +186,16 @@ class FootprintCanvas(QWidget):
         p.setBrush(Qt.NoBrush)
         p.drawRect(body)
 
+        # eje del riel DIN (35 mm de ancho) donde encaja el clip
+        if self._fp.mount in ("", "din") and self._fp.height > 0:
+            ry = oy + self._fp.rail_y() * s
+            band = QRectF(body.left() - 6, ry - 17.5 * s,
+                          body.width() + 12, 35.0 * s)
+            p.fillRect(band, QColor(120, 144, 156, 40))
+            p.setPen(QPen(QColor("#00897b"), 1.2, Qt.DashDotLine))
+            p.drawLine(QPointF(body.left() - 10, ry),
+                       QPointF(body.right() + 10, ry))
+
         # puentes internos: línea discontinua entre bornes del grupo
         pen = QPen(QColor("#e53935"), 2, Qt.DashLine)
         p.setPen(pen)
@@ -455,6 +465,20 @@ class FootprintEditorWidget(QWidget):
             "footprint, otherwise free (harness connectors)."))
         g.addWidget(QLabel(self.tr("Mounting")), 3, 0)
         g.addWidget(self.mount_combo, 3, 1)
+        self.rail_spin = QDoubleSpinBox()
+        self.rail_spin.setRange(0.0, MAX_SIZE_MM)
+        self.rail_spin.setDecimals(1)
+        self.rail_spin.setSingleStep(0.5)
+        self.rail_spin.setSuffix(" mm")
+        self.rail_spin.setSpecialValueText(self.tr("Centered"))
+        self.rail_spin.setToolTip(self.tr(
+            "Distance from the top edge of the device to the axis of the DIN "
+            "rail. Many devices are not centered on the rail (24 V power "
+            "supplies, for example). 0 = centered."))
+        self.rail_spin.valueChanged.connect(self._on_rail_changed)
+        self.mount_combo.currentIndexChanged.connect(self._on_rail_changed)
+        g.addWidget(QLabel(self.tr("DIN rail axis from top")), 3, 2)
+        g.addWidget(self.rail_spin, 3, 3)
         g.setColumnStretch(1, 1)
         g.setColumnStretch(3, 1)
 
@@ -504,6 +528,7 @@ class FootprintEditorWidget(QWidget):
                            for k, v in fp.pad_specs.items()}
         self.mount_combo.setCurrentIndex(
             max(0, self.mount_combo.findData(fp.mount)))
+        self.rail_spin.setValue(fp.rail_offset)
         self._loading = False
         self._reload_pin_list()
         self._validate_bridges()
@@ -534,11 +559,13 @@ class FootprintEditorWidget(QWidget):
         image = self.image.text().strip()
         spec, pad_specs = self._specs_for_pins()
         mount = self.mount_combo.currentData() or ""
-        if not (w or image or pads or bridges or spec or pad_specs or mount):
+        rail = self.rail_spin.value()
+        if not (w or image or pads or bridges or spec or pad_specs or mount
+                or rail):
             return {}
         return Footprint(width=w, height=h, image=image, pads=pads,
                          bridges=bridges, spec=spec, pad_specs=pad_specs,
-                         mount=mount).to_dict()
+                         mount=mount, rail_offset=rail).to_dict()
 
     def resolved(self) -> Footprint:
         """Huella efectiva (con tamaño y bornes genéricos donde falten)."""
@@ -548,7 +575,9 @@ class FootprintEditorWidget(QWidget):
         pins = set(self._pins)
         fp = Footprint(width=w, height=h, image=self.image.text().strip(),
                        pads={k: v for k, v in self._pads.items() if k in pins},
-                       bridges=self._bridges(valid_only=True))
+                       bridges=self._bridges(valid_only=True),
+                       mount=self.mount_combo.currentData() or "",
+                       rail_offset=self.rail_spin.value())
         fp.spec, fp.pad_specs = self._specs_for_pins()
         return fp.resolved(self._pins)
 
@@ -702,6 +731,12 @@ class FootprintEditorWidget(QWidget):
 
     # ----- tamaño ---------------------------------------------------
     def _on_size_changed(self, _v=None) -> None:
+        if self._loading:
+            return
+        self._refresh()
+        self.changed.emit()
+
+    def _on_rail_changed(self, _v=None) -> None:
         if self._loading:
             return
         self._refresh()

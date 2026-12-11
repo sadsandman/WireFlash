@@ -194,6 +194,13 @@ fuente, relé, barra de tierra) y **Terminales** (punteras simples, dobles y
 triples, ojos, horquillas, pines y faston). Los equipos propios se crean como
 componentes de una librería.
 
+**Eje del riel DIN**: en la huella del equipo (editor de huella, junto a
+*Montaje*) se indica a qué distancia del borde de arriba va el eje del riel.
+Muchos equipos no van centrados en el riel (las fuentes de 24 V, por
+ejemplo); con ese dato encajan en el riel a su altura real y el DRC los
+reconoce montados. En 0 va centrado. El editor muestra la franja de 35 mm del
+riel sobre el dibujo.
+
 Manual gráfico de uso: [`docs/Manual_Modo_Instalacion.pdf`](docs/Manual_Modo_Instalacion.pdf).
 
 ## Ejecutar (desarrollo)
