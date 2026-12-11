@@ -736,9 +736,11 @@ def gland_dims(size: str) -> tuple[float, float]:
 
 
 def draw_gland_side(p: QPainter, base: QPointF, d: tuple[float, float],
-                    family: str = "", size: str = "") -> float:
+                    family: str = "", size: str = "",
+                    text: str = "") -> float:
     """Prensaestopas de lado: tuerca en la pared y la cúpula por donde
-    entra el cable. Su tamaño sigue la rosca (PG7 chico, PG29 grande)."""
+    entra el cable. Su tamaño sigue la rosca (PG7 chico, PG29 grande).
+    ``text`` (la rosca, p. ej. PG13.5) se escribe encima, horizontal."""
     h, L = gland_dims(size)
     p.save()
     p.setRenderHint(QPainter.Antialiasing, True)
@@ -763,6 +765,21 @@ def draw_gland_side(p: QPainter, base: QPointF, d: tuple[float, float],
     p.setPen(QPen(QColor("#c4c4be"), 0.7))
     p.drawLine(QPointF(L * 0.52, -dh / 2 * 0.95), QPointF(L * 0.52,
                                                           dh / 2 * 0.95))
+    if text:
+        ang = _angle(d)
+        vertical = abs(math.sin(math.radians(ang))) > 0.5
+        avail = (h if vertical else L) * 0.95
+        ref = _font(20, True)
+        fm = QFontMetricsF(ref)
+        w = fm.horizontalAdvance(text)
+        k = min(avail / max(w, 1.0), 9.0 / 20.0)
+        p.translate(L / 2, 0)
+        p.rotate(-ang)
+        p.scale(k, k)
+        p.setFont(ref)
+        p.setPen(QColor("#3c3c3a"))
+        p.drawText(QRectF(-w / 2 - 2, -fm.height() / 2, w + 4, fm.height()),
+                   Qt.AlignCenter, text)
     p.restore()
     return L
 

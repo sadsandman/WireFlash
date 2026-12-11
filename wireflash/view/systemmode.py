@@ -60,7 +60,7 @@ from ..model.install import PANEL_PRESETS, panel_preset
 from .connface import face_of
 from .connside import (CABLE, DEVICE, PLACEHOLDER_LEN, draw_gland_side,
                        draw_side, gland_dims, gland_pixmap, mated_pixmap,
-                       short_label, side_length, side_pixmap)
+                       side_length, side_pixmap)
 from ..model.system import (
     BLOCK_DEVICE,
     BLOCK_ENCLOSURE,
@@ -472,7 +472,7 @@ class BlockItem(QGraphicsItem):
         vx, vy = _side_vec(port.side)
         if port.kind == PORT_GLAND:
             draw_gland_side(p, pos, (vx, vy), gland_family(port.part_number),
-                            port.part_number)
+                            port.part_number, port.part_number)
             return
         used = bool(self.design.links_at(b.id, port.id))
         # conector del equipo: atrás contra el bloque, el frente afuera
@@ -499,19 +499,15 @@ class BlockItem(QGraphicsItem):
         both_v = {"top", "bottom"} <= sides
         both_h = {"left", "right"} <= sides
         for port in b.ports:
+            # la pieza ya lleva su rótulo encima (Han 6E-M, PG13.5): aquí
+            # solo el nombre del puerto, y nada en los prensaestopas
+            if port.kind == PORT_GLAND:
+                continue
             x, y = b.port_pos(port)
             x, y = x - b.x, y - b.y
             vx, vy = _side_vec(port.side)
-            pn = port.part_number
-            if port.kind != PORT_GLAND and pn and not is_placeholder(pn):
-                pn = short_label(spec_for(pn), pn)     # J1 Han 6E-M
-            text = port.name + (f" {pn}" if pn else "")
-            rng = gland_range(port.part_number) \
-                if port.kind == PORT_GLAND else None
-            if rng:
-                text += f" ({rng[0]:g}–{rng[1]:g})"
-            ph = port.kind != PORT_GLAND and (
-                is_placeholder(port.part_number) or is_placeholder(port.mate))
+            text = port.name
+            ph = is_placeholder(port.part_number) or is_placeholder(port.mate)
             p.setPen(QColor(PLACEHOLDER_COLOR) if ph else ink)
             p.save()
             if vy:
