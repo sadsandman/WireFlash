@@ -55,6 +55,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ..model.history import SnapshotHistory
 from ..model.harness import _new_id
 from ..model.library import BUILTIN_PANEL_DEVICES, find_enclosure
 from ..model.install import panel_preset, panel_presets
@@ -1071,9 +1072,7 @@ class SystemModeWidget(QWidget):
         self._sel = None
         self.design = SystemDesign()
         # deshacer / rehacer y portapapeles propios del esquema
-        self._undo: list = []
-        self._redo: list = []
-        self._last = self.design.to_dict()
+        self._history = SnapshotHistory(self.design.to_dict())
         self._clip = None
         self._snap_timer = QTimer(self)
         self._snap_timer.setSingleShot(True)
@@ -1360,17 +1359,10 @@ class SystemModeWidget(QWidget):
     # ----- deshacer / rehacer ------------------------------------------
     def _reset_history(self) -> None:
         self._snap_timer.stop()
-        self._undo.clear()
-        self._redo.clear()
-        self._last = self.design.to_dict()
+        self._history.reset(self.design.to_dict())
 
     def _commit_snapshot(self) -> None:
-        state = self.design.to_dict()
-        if state != self._last:
-            self._undo.append(self._last)
-            del self._undo[:-100]
-            self._redo.clear()
-            self._last = state
+        self._history.commit(self.design.to_dict())
 
     def _restore(self, state: dict) -> None:
         fresh = SystemDesign.from_dict(copy.deepcopy(state))
@@ -1385,7 +1377,6 @@ class SystemModeWidget(QWidget):
         # el mismo objeto (es el del proyecto): se cambia su contenido
         self.design.blocks = fresh.blocks
         self.design.links = fresh.links
-        self._last = state
         self.scene.rebuild()
         self._show_props(self._sel_after_restore())
         self._update_empty()
@@ -1397,21 +1388,17 @@ class SystemModeWidget(QWidget):
 
     def undo(self) -> bool:
         self._snap_timer.stop()
-        self._commit_snapshot()           # un cambio pendiente va primero
-        if not self._undo:
-            return False
-        self._redo.append(self._last)
-        self._restore(self._undo.pop())
-        return True
+        state = self._history.undo(self.design.to_dict())
+        if state is not None:
+            self._restore(state)
+        return state is not None
 
     def redo(self) -> bool:
         self._snap_timer.stop()
-        self._commit_snapshot()
-        if not self._redo:
-            return False
-        self._undo.append(self._last)
-        self._restore(self._redo.pop())
-        return True
+        state = self._history.redo(self.design.to_dict())
+        if state is not None:
+            self._restore(state)
+        return state is not None
 
     # ----- copiar / cortar / pegar -------------------------------------
     def copy_selection(self) -> int:

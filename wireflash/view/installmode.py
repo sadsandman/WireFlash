@@ -56,6 +56,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ..model.history import SnapshotHistory
 from ..model.harness import AWG_SIZES, WIRE_COLOR_CODES
 from ..model.install import (
     panel_presets,
@@ -174,9 +175,8 @@ class InstallModeWidget(QWidget):
         self.find_part = None          # callable(library, pn) -> Part | None
         self.list_terminals = None     # callable() -> [TerminalPart]
         self._clip: dict | None = None  # portapapeles interno de la plancha
-        self._undo: dict[int, list] = {}
-        self._redo: dict[int, list] = {}
-        self._last: dict | None = None
+        # un historial por plancha (se conserva al cambiar de plancha)
+        self._histories: dict[int, SnapshotHistory] = {}
         self._loading = False
         self._snap_timer = QTimer(self)
         self._snap_timer.setSingleShot(True)
@@ -788,8 +788,7 @@ class InstallModeWidget(QWidget):
     def set_project(self, project) -> None:
         """Fija el proyecto (al abrir/nuevo). Reinicia historiales."""
         self.project = project
-        self._undo.clear()
-        self._redo.clear()
+        self._histories.clear()
         self._reload_panels(0)
 
     def refresh_sources(self) -> None:
@@ -869,7 +868,8 @@ class InstallModeWidget(QWidget):
         self.scene.panel = panel if panel is not None else Panel()
         self.scene.current_step = None
         self.scene.rebuild()
-        self._last = panel.to_dict() if panel else None
+        if panel is not None:
+            self._history().rebase(panel.to_dict())
         self.config_tree.refresh()
         self.refresh_steps()
         self.refresh_sources()
@@ -2020,26 +2020,19 @@ class InstallModeWidget(QWidget):
     # ===============================================================
     #  Deshacer / rehacer (por plancha)
     # ===============================================================
-    def _key(self) -> int:
-        return id(self.panel)
+    def _history(self) -> SnapshotHistory:
+        return self._histories.setdefault(id(self.panel), SnapshotHistory())
 
     def _schedule_snapshot(self) -> None:
         self._snap_timer.start(300)
 
     def _commit_snapshot(self) -> None:
-        if self.panel is None:
-            return
-        state = self.panel.to_dict()
-        if self._last is not None and state != self._last:
-            self._undo.setdefault(self._key(), []).append(self._last)
-            del self._undo[self._key()][:-100]
-            self._redo[self._key()] = []
-        self._last = state
+        if self.panel is not None:
+            self._history().commit(self.panel.to_dict())
 
     def _restore(self, state: dict) -> None:
         fresh = Panel.from_dict(copy.deepcopy(state))
         self.panel.__dict__.update(fresh.__dict__)
-        self._last = state
         self.config_tree.refresh()
         self.scene.rebuild()          # informa la selección restaurada
         self.refresh_steps(keep_row=True)
@@ -2047,24 +2040,21 @@ class InstallModeWidget(QWidget):
 
     def undo(self) -> bool:
         self._snap_timer.stop()
-        self._commit_snapshot()
-        stack = self._undo.get(self._key(), [])
-        if self.panel is None or not stack:
+        if self.panel is None:
             return False
-        self._redo.setdefault(self._key(), []).append(self.panel.to_dict())
-        self._restore(stack.pop())
-        return True
+        state = self._history().undo(self.panel.to_dict())
+        if state is not None:
+            self._restore(state)
+        return state is not None
 
     def redo(self) -> bool:
-        # un cambio pendiente invalida el rehacer (se confirma primero)
         self._snap_timer.stop()
-        self._commit_snapshot()
-        stack = self._redo.get(self._key(), [])
-        if self.panel is None or not stack:
+        if self.panel is None:
             return False
-        self._undo.setdefault(self._key(), []).append(self.panel.to_dict())
-        self._restore(stack.pop())
-        return True
+        state = self._history().redo(self.panel.to_dict())
+        if state is not None:
+            self._restore(state)
+        return state is not None
 
 
 class _PageStack(QStackedWidget):

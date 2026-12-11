@@ -65,7 +65,7 @@ from ..view.dialogs import (
     ProjectInfoDialog,
     TextNoteDialog,
 )
-from ..model.templates import FrameTemplate
+from ..view.templates import FrameTemplate
 from ..model.library import (
     BUILTIN_PANEL_DEVICES,
     LEGACY_LIBRARY_NAMES,
@@ -96,6 +96,8 @@ from ..model import (
     PROJECT_EXT, Splice, TextNote, Wire)
 from ..model.harness import WIRE_COLOR_CODES
 from ..model.configs import all_items, display_name
+from ..model.history import SnapshotHistory
+from .modes import Mode, ModeWidget
 from ..model.revisions import current as revision_current
 from ..model.revisions import title_fields as revision_fields
 from ..view.revisionsdialog import RevisionsDialog
@@ -342,9 +344,7 @@ class MainWindow(QMainWindow):
         self._clipboard: dict | None = None   # copiar/pegar de nodos
 
         # historial deshacer/rehacer (snapshots del ensamblaje activo)
-        self._undo: list[dict] = []
-        self._redo: list[dict] = []
-        self._last_snapshot: dict = self.harness.to_dict()
+        self._history = SnapshotHistory(self.harness.to_dict())
         self._restoring = False
         self._snap_timer = QTimer(self)
         self._snap_timer.setSingleShot(True)
@@ -472,21 +472,12 @@ class MainWindow(QMainWindow):
             self._snap_timer.start(350)
 
     def _commit_snapshot(self) -> None:
-        if self._restoring:
-            return
-        state = self.harness.to_dict()
-        if state != self._last_snapshot:
-            self._undo.append(self._last_snapshot)
-            if len(self._undo) > 100:
-                self._undo.pop(0)
-            self._last_snapshot = state
-            self._redo.clear()
+        if not self._restoring:
+            self._history.commit(self.harness.to_dict())
 
     def _reset_history(self) -> None:
         self._snap_timer.stop()
-        self._undo.clear()
-        self._redo.clear()
-        self._last_snapshot = self.harness.to_dict()
+        self._history.reset(self.harness.to_dict())
 
     def _restore_state(self, state: dict) -> None:
         self._restoring = True
@@ -500,43 +491,48 @@ class MainWindow(QMainWindow):
             self._restoring = False
         self.refresh_reports()
 
+    def _mode(self) -> Mode:
+        return Mode(self._center.currentIndex())
+
+    def _mode_widget(self) -> ModeWidget | None:
+        """El widget del modo actual si tiene documento propio (Instalación
+        o Sistema); None en Diagrama, Armado y Crimpado."""
+        mode = self._mode()
+        if mode is Mode.INSTALL:
+            return self.install_widget
+        if mode is Mode.SYSTEM:
+            return self.system_widget
+        return None
+
     def _in_system_mode(self) -> bool:
-        return self._center.currentIndex() == 4
+        return self._mode() is Mode.SYSTEM
 
     def undo(self) -> None:
-        if self._in_system_mode():
-            if not self.system_widget.undo():
-                self.statusBar().showMessage(self.tr("Nothing to undo"), 2000)
-            return
-        if self._in_install_mode():
-            if not self.install_widget.undo():
+        w = self._mode_widget()
+        if w is not None:
+            if not w.undo():
                 self.statusBar().showMessage(self.tr("Nothing to undo"), 2000)
             return
         self._snap_timer.stop()
-        self._commit_snapshot()        # captura cualquier cambio pendiente
-        if not self._undo:
+        state = self._history.undo(self.harness.to_dict())
+        if state is None:
             self.statusBar().showMessage(self.tr("Nothing to undo"), 2000)
             return
-        self._redo.append(self._last_snapshot)
-        self._last_snapshot = self._undo.pop()
-        self._restore_state(self._last_snapshot)
+        self._restore_state(state)
         self.statusBar().showMessage(self.tr("Undone"), 1500)
 
     def redo(self) -> None:
-        if self._in_system_mode():
-            if not self.system_widget.redo():
+        w = self._mode_widget()
+        if w is not None:
+            if not w.redo():
                 self.statusBar().showMessage(self.tr("Nothing to redo"), 2000)
             return
-        if self._in_install_mode():
-            if not self.install_widget.redo():
-                self.statusBar().showMessage(self.tr("Nothing to redo"), 2000)
-            return
-        if not self._redo:
+        self._snap_timer.stop()
+        state = self._history.redo(self.harness.to_dict())
+        if state is None:
             self.statusBar().showMessage(self.tr("Nothing to redo"), 2000)
             return
-        self._undo.append(self._last_snapshot)
-        self._last_snapshot = self._redo.pop()
-        self._restore_state(self._last_snapshot)
+        self._restore_state(state)
         self.statusBar().showMessage(self.tr("Redone"), 1500)
 
     # ----- docks ------------------------------------------------------
@@ -1073,14 +1069,14 @@ class MainWindow(QMainWindow):
         self.act_mode_diagram.setShortcut("F6")
         self.act_mode_diagram.setToolTip(
             self.tr("Diagram mode: full layout of the assembly (F6)"))
-        self.act_mode_diagram.triggered.connect(lambda: self.set_mode(0))
+        self.act_mode_diagram.triggered.connect(lambda: self.set_mode(Mode.DIAGRAM))
         self.act_mode_build = QAction(icons.build_icon(),
                                       self.tr("Build"), self)
         self.act_mode_build.setCheckable(True)
         self.act_mode_build.setShortcut("F7")
         self.act_mode_build.setToolTip(
             self.tr("Build mode: one fabrication sheet per cable (F7)"))
-        self.act_mode_build.triggered.connect(lambda: self.set_mode(1))
+        self.act_mode_build.triggered.connect(lambda: self.set_mode(Mode.BUILD))
         self.act_mode_crimp = QAction(icons.crimp_icon(),
                                       self.tr("Crimping"), self)
         self.act_mode_crimp.setCheckable(True)
@@ -1088,7 +1084,7 @@ class MainWindow(QMainWindow):
         self.act_mode_crimp.setToolTip(
             self.tr("Crimping view: one sheet per jumper, with connector and "
                     "terminal images (F8)"))
-        self.act_mode_crimp.triggered.connect(lambda: self.set_mode(2))
+        self.act_mode_crimp.triggered.connect(lambda: self.set_mode(Mode.CRIMP))
         self.act_mode_install = QAction(icons.install_icon(),
                                         self.tr("Installation"), self)
         self.act_mode_install.setCheckable(True)
@@ -1096,7 +1092,7 @@ class MainWindow(QMainWindow):
         self.act_mode_install.setToolTip(
             self.tr("Installation mode: devices on the mounting plate of "
                     "an enclosure, wiring by steps (F5)"))
-        self.act_mode_install.triggered.connect(lambda: self.set_mode(3))
+        self.act_mode_install.triggered.connect(lambda: self.set_mode(Mode.INSTALL))
         self.act_mode_system = QAction(icons.system_icon(),
                                        self.tr("System"), self)
         self.act_mode_system.setCheckable(True)
@@ -1106,7 +1102,7 @@ class MainWindow(QMainWindow):
             self.tr("System mode: enclosures, field devices and the cables "
                     "between them; start here and go down to each panel and "
                     "each cable (F4)"))
-        self.act_mode_system.triggered.connect(lambda: self.set_mode(4))
+        self.act_mode_system.triggered.connect(lambda: self.set_mode(Mode.SYSTEM))
         # de arriba hacia abajo: esquema del sistema → plancha de cada caja
         # → ensamblaje de cada cable (diagrama, armado, crimpado)
         for a in (self.act_mode_system, self.act_mode_install,
@@ -2665,12 +2661,12 @@ class MainWindow(QMainWindow):
 
     # ----- reportes ---------------------------------------------------
     def set_mode(self, index: int) -> None:
-        """Cambia entre Diagrama (0), Armado (1), Crimpado (2) e
-        Instalación (3). Armado y Crimpado se regeneran del diagrama al
+        """Cambia entre Diagrama, Armado, Crimpado, Instalación y Sistema. Armado y Crimpado se regeneran del diagrama al
         entrar (misma fuente de verdad); Instalación es un documento propio
         del proyecto que jala cables/conectores de los ensamblajes."""
-        prev = self._center.currentIndex()
-        if prev == 4 and index != 4:
+        index = Mode(index)
+        prev = self._mode()
+        if prev is Mode.SYSTEM and index is not Mode.SYSTEM:
             # al bajar del esquema se genera / actualiza el resto
             self._sync_from_system()
         self._center.setCurrentIndex(index)
@@ -2679,37 +2675,38 @@ class MainWindow(QMainWindow):
          self.act_mode_system)[index].setChecked(True)
         self._toggle_diagram_docks(index, prev)
         self._apply_mode_ui(index)
-        if index == 1:
+        if index is Mode.BUILD:
             self.build_widget.set_harness(self.harness)
-        elif index == 2:
+        elif index is Mode.CRIMP:
             self.crimp_widget.set_harness(self.harness)
-        elif index == 3:
+        elif index is Mode.INSTALL:
             self._sync_install_project()
             self.install_widget._update_empty_state()
             self.install_widget.refresh_sources()
             self._push_drc_marks()
             self.install_widget.view.setFocus()
-        elif index == 4:
+        elif index is Mode.SYSTEM:
             self._sync_system_project()
             self.system_widget.refresh()
             self.system_widget.view.setFocus()
 
     # ----- selector visual de la librería ---------------------------
-    _MODE_KIND = {0: "connector", 3: "panel", 4: "connector"}
+    _MODE_KIND = {Mode.DIAGRAM: "connector", Mode.INSTALL: "panel",
+                  Mode.SYSTEM: "connector"}
 
     def _place_from_library(self, spec: str) -> None:
         """Doble clic en el selector: la pieza va al centro de la vista del
         modo actual (igual que arrastrarla ahí)."""
-        mode = self._center.currentIndex()
-        if mode == 4:
+        mode = self._mode()
+        if mode is Mode.SYSTEM:
             v = self.system_widget.view
             self.system_widget._on_drop(
                 spec, v.mapToScene(v.viewport().rect().center()))
-        elif mode == 3:
+        elif mode is Mode.INSTALL:
             v = self.install_widget.view
             self.install_widget._on_drop(
                 spec, v.mapToScene(v.viewport().rect().center()))
-        elif mode == 0:
+        elif mode is Mode.DIAGRAM:
             self.drop_component(
                 spec, self.view.mapToScene(
                     self.view.viewport().rect().center()))
@@ -2738,9 +2735,8 @@ class MainWindow(QMainWindow):
         """Colocar muestra las herramientas del modo en que se está."""
         menu = self._place_menu
         menu.clear()
-        mode = self._center.currentIndex()
-        if mode in (3, 4):
-            w = self.install_widget if mode == 3 else self.system_widget
+        w = self._mode_widget()
+        if w is not None:
             for a in w.tool_actions():
                 if a is None:
                     menu.addSeparator()
@@ -2753,18 +2749,18 @@ class MainWindow(QMainWindow):
         menu.addAction(self._lib_dock.toggleViewAction())
 
     _MODE_HINTS = {
-        0: QT_TRANSLATE_NOOP(
+        Mode.DIAGRAM: QT_TRANSLATE_NOOP(
             "MainWindow", "Drag connectors and cables onto the sheet · click "
             "one pin and then another to make a wire · Del deletes · wheel = "
             "zoom"),
-        1: QT_TRANSLATE_NOOP(
+        Mode.BUILD: QT_TRANSLATE_NOOP(
             "MainWindow", "One fabrication sheet per cable of the assembly"),
-        2: QT_TRANSLATE_NOOP(
+        Mode.CRIMP: QT_TRANSLATE_NOOP(
             "MainWindow", "One sheet per jumper, with connector and terminal"),
-        3: QT_TRANSLATE_NOOP(
+        Mode.INSTALL: QT_TRANSLATE_NOOP(
             "MainWindow", "Drag panel devices from the library onto the "
             "plate · W = wire, J = jumper, R = rotate"),
-        4: QT_TRANSLATE_NOOP(
+        Mode.SYSTEM: QT_TRANSLATE_NOOP(
             "MainWindow", "Drag from a port to make a cable · drop pieces "
             "from the library on blocks or ports · double click: enclosure → "
             "panel, cable → assembly"),
@@ -2773,7 +2769,7 @@ class MainWindow(QMainWindow):
     def _apply_mode_ui(self, index: int) -> None:
         """Lo que cambia con el modo: tipo del selector, acciones que solo
         valen en el Diagrama y la ayuda de la barra de estado."""
-        diagram = index == 0
+        diagram = index == Mode.DIAGRAM
         for a in (getattr(self, "_diagram_place_actions", [])
                   + getattr(self, "_diagram_edit_actions", [])):
             a.setEnabled(diagram)
@@ -2836,12 +2832,13 @@ class MainWindow(QMainWindow):
                              getattr(self, "_reports_dock", None),
                              getattr(self, "_preview_dock", None),
                              getattr(self, "_project_dock", None)) if d]
-        own = (3, 4)          # modos con sus propios paneles
+        own = Mode(index).has_own_panels
+        was_own = Mode(prev).has_own_panels
         tb = getattr(self, "_diagram_tb", None)
         if tb is not None:
             # la barra de dibujo solo en el Diagrama
-            tb.setVisible(index == 0)
-        if index in own and prev not in own:
+            tb.setVisible(index == Mode.DIAGRAM)
+        if own and not was_own:
             # isHidden y no isVisible: al arrancar la ventana aún no se
             # muestra y todos contarían como ocultos
             self._docks_before_install = {d: not d.isHidden() for d in docks}
@@ -2849,7 +2846,7 @@ class MainWindow(QMainWindow):
                 # quitarlos (no solo ocultarlos): un grupo de pestañas oculto
                 # deja su barra de pestañas vacía
                 self.removeDockWidget(d)
-        elif prev in own and index not in own:
+        elif was_own and not own:
             saved = getattr(self, "_docks_before_install", {})
             if saved:
                 self.addDockWidget(Qt.LeftDockWidgetArea, self._project_dock)
@@ -2867,7 +2864,7 @@ class MainWindow(QMainWindow):
             self.install_widget.set_project(self.project)
 
     def _in_install_mode(self) -> bool:
-        return self._center.currentIndex() == 3
+        return self._mode() is Mode.INSTALL
 
     def _sync_system_project(self) -> None:
         if self.system_widget.project is not self.project:
@@ -2925,7 +2922,7 @@ class MainWindow(QMainWindow):
         if panel is None:
             return
         self._sync_install_project()
-        self.set_mode(3)
+        self.set_mode(Mode.INSTALL)
         iw = self.install_widget
         iw._reload_panels(self.project.panels.index(panel))
         iw.refresh_sources()
@@ -2949,13 +2946,13 @@ class MainWindow(QMainWindow):
             self.harness = h
             self._reload_scene()
         self._refresh_assembly_list()
-        self.set_mode(0)
+        self.set_mode(Mode.DIAGRAM)
         self.statusBar().showMessage(
             self.tr("Assembly of cable {0}: {1}").format(
                 link.ref, design.describe(link)), 7000)
 
     def delete_selection(self) -> None:
-        if self._center.currentIndex() == 4:
+        if self._in_system_mode():
             self.system_widget.delete_selected()
             return
         if self._in_install_mode():
@@ -2969,9 +2966,9 @@ class MainWindow(QMainWindow):
             self.scene.delete_selected()
 
     def refresh_reports(self):
-        if self._center.currentIndex() == 1:
+        if self._mode() is Mode.BUILD:
             self.build_widget.set_harness(self.harness)
-        elif self._center.currentIndex() == 2:
+        elif self._mode() is Mode.CRIMP:
             self.crimp_widget.set_harness(self.harness)
         self._fill_bom(self.bom_table, reports.bill_of_materials(self.harness))
         self._fill(self.cut_table,
@@ -3049,7 +3046,7 @@ class MainWindow(QMainWindow):
         pero con ensamblajes ya dibujados (de antes) abre en el diagrama."""
         legacy = self.project.system.is_empty() and any(
             a.connectors or a.cables for a in self.project.assemblies)
-        self.set_mode(0 if legacy else 4)
+        self.set_mode(Mode.DIAGRAM if legacy else Mode.SYSTEM)
 
     def open_file(self):
         flt = (self.tr("Project") + f" ({'*' + PROJECT_EXT});;"
@@ -3291,10 +3288,9 @@ class MainWindow(QMainWindow):
 
     # ----- copiar / cortar / pegar (nodos) ---------------------------
     def copy_selection(self) -> bool:
-        if self._in_system_mode():
-            return bool(self.system_widget.copy_selection())
-        if self._in_install_mode():
-            return bool(self.install_widget.copy_selection())
+        w = self._mode_widget()
+        if w is not None:
+            return bool(w.copy_selection())
         nodes: list[tuple] = []
         node_ids: set[str] = set()
         for it in self.scene.selectedItems():
@@ -3318,11 +3314,9 @@ class MainWindow(QMainWindow):
         return True
 
     def cut_selection(self) -> None:
-        if self._in_system_mode():
-            self.system_widget.cut_selection()
-            return
-        if self._in_install_mode():
-            self.install_widget.cut_selection()
+        w = self._mode_widget()
+        if w is not None:
+            w.cut_selection()
             return
         if self.copy_selection():
             self.scene.delete_selected()
@@ -3337,11 +3331,9 @@ class MainWindow(QMainWindow):
         return self.view.mapToScene(vp.rect().center())
 
     def paste_clipboard(self) -> None:
-        if self._in_system_mode():
-            self.system_widget.paste()
-            return
-        if self._in_install_mode():
-            self.install_widget.paste()
+        w = self._mode_widget()
+        if w is not None:
+            w.paste()
             return
         cb = self._clipboard
         if not cb or not cb.get("nodes"):
@@ -3617,7 +3609,7 @@ class MainWindow(QMainWindow):
     def _drc_navigate(self, issue) -> None:
         ids = {tid for _, tid in issue.targets}
         if issue.scope_kind == "system":
-            self.set_mode(4)
+            self.set_mode(Mode.SYSTEM)
             sw = self.system_widget
             sw.scene.clearSelection()
             for i in ids:
@@ -3631,7 +3623,7 @@ class MainWindow(QMainWindow):
                         if p.name == issue.scope), -1)
             if idx < 0:
                 return
-            self.set_mode(3)
+            self.set_mode(Mode.INSTALL)
             iw = self.install_widget
             if iw.panel_combo.currentIndex() != idx:
                 iw.panel_combo.setCurrentIndex(idx)
@@ -3658,7 +3650,7 @@ class MainWindow(QMainWindow):
                     if h.name == issue.scope), -1)
         if idx < 0:
             return
-        self.set_mode(0)
+        self.set_mode(Mode.DIAGRAM)
         if idx != self._active:
             self._switch_assembly(idx)
             self._refresh_assembly_list()

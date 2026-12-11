@@ -11,7 +11,7 @@ from .items import (
     WireItem)
 from ..model.library import CablePart, Part, TerminalPart
 from ..model import Endpoint, Harness, Splice, Wire
-from ..model.templates import FrameTemplate, page_size_mm
+from .templates import FrameTemplate, page_size_mm
 
 # escala del lienzo: 96 ppp -> 1 mm = 3.7795 unidades de escena
 PX_PER_MM = 96.0 / 25.4

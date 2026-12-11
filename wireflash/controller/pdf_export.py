@@ -38,7 +38,7 @@ from ..view import crimpsheet
 from ..view import items
 from ..view.installdraw import fmt_length, paint_panel, panel_bounds
 from ..view.scene import HarnessScene
-from ..model.templates import PAGE_SIZES, FrameTemplate
+from ..view.templates import PAGE_SIZES, FrameTemplate
 from ..model.configs import display_name
 from ..model.revisions import title_fields as revision_fields
 
@@ -404,7 +404,7 @@ def export_svg(assemblies, path: str, fields_base: dict, *,
     varias páginas: si sale más de una hoja, se numeran
     ``nombre-01.svg``, ``nombre-02.svg``… Devuelve las rutas escritas."""
     from PySide6.QtSvg import QSvgGenerator
-    from ..model.templates import page_size_mm
+    from ..view.templates import page_size_mm
 
     template = template or FrameTemplate.generic(fields_base.get("logo", ""))
     dpi = _DESIGN_DPI      # 1:1 con las unidades de la escena (nítido y vectorial)
@@ -1098,7 +1098,7 @@ def export_install_svg(panels, path: str, fields_base: dict, *,
     rutas escritas. QSvgGenerator no escribe recortes: en vez de ampliar un
     paso se dibuja la plancha completa con su zona marcada en rojo."""
     from PySide6.QtSvg import QSvgGenerator
-    from ..model.templates import page_size_mm
+    from ..view.templates import page_size_mm
 
     template = template or FrameTemplate.generic(fields_base.get("logo", ""))
     dpi = _DESIGN_DPI

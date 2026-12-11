@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from . import reports, templates
+from . import reports
 from .harness import (
     ASSEMBLY_EXT,
     ASSEMBLY_FIELDS,
@@ -28,5 +28,5 @@ __all__ = [
     "PROJECT_EXT", "WIRE_COLORS",
     "Cable", "CablePart", "ComponentLibrary", "Connector", "Endpoint",
     "Harness", "Note", "Part", "Pin", "Project", "Splice", "TerminalPart",
-    "TextNote", "Wire", "reports", "templates",
+    "TextNote", "Wire", "reports",
 ]
