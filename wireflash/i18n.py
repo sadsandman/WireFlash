@@ -120,6 +120,9 @@ _INSTALLSCENE_LABELS = (
                       "connector) and then the port at the other end · Esc "
                       "cancels"),
     QT_TRANSLATE_NOOP("SystemScene", "Click on a port"),
+    QT_TRANSLATE_NOOP("SystemScene", "Now click the other end: a port, a "
+                      "block (it gets a new port) or empty space (cable end "
+                      "in the air) · Esc cancels"),
     QT_TRANSLATE_NOOP("presets", "Junction box 160×160 mm"),
     QT_TRANSLATE_NOOP("presets", "Junction box 250×200 mm"),
     QT_TRANSLATE_NOOP("presets", "Junction box 300×250 mm"),

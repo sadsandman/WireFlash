@@ -17,6 +17,7 @@ from .harness import Endpoint, Harness, Wire, _filter, _new_id
 BLOCK_ENCLOSURE = "enclosure"     # caja NEMA / tablero (tiene plancha)
 BLOCK_DEVICE = "device"           # equipo de campo (motor, sensor, otro…)
 BLOCK_INLINE = "inline"           # unión en línea: par de conectores pareja
+BLOCK_FREE = "free"               # extremo de cable al aire (su conector)
 
 PORT_GLAND = "gland"              # prensaestopas: el cable entra a la caja
 PORT_BULKHEAD = "bulkhead"        # conector pasamuros en la pared de la caja
@@ -223,8 +224,8 @@ class SystemDesign:
                       and (ln.b_block, ln.b_port) != (block.id, pid)]
 
     def next_ref(self, kind: str) -> str:
-        prefix = {BLOCK_ENCLOSURE: "CAJA-",
-                  BLOCK_INLINE: "UL-"}.get(kind, "EQ-")
+        prefix = {BLOCK_ENCLOSURE: "CAJA-", BLOCK_INLINE: "UL-",
+                  BLOCK_FREE: "X-"}.get(kind, "EQ-")
         used = {b.ref for b in self.blocks}
         n = 1
         while f"{prefix}{n}" in used:
@@ -355,6 +356,8 @@ def _end_ref(design: SystemDesign, ln: SystemLink, side: str) -> str:
         return side.upper()
     if b is not None and b.kind == BLOCK_INLINE:
         return f"{b.ref}-{p.name}"
+    if b is not None and b.kind == BLOCK_FREE:
+        return b.ref
     other_b, other_p = design.endpoint(ln, "b" if side == "a" else "a")
     if (side == "b" and other_p is not None and other_p.name == p.name
             and other_p.kind != PORT_GLAND):
@@ -532,6 +535,32 @@ def suggest_mate(part_number: str, find_mates: Callable | None) -> str:
     (``find_mates(pn) -> [pn…]``)."""
     m = find_mates(part_number) if (find_mates and part_number) else []
     return m[0] if m else ""
+
+
+def nearest_side(block: SystemBlock, x: float, y: float) -> str:
+    """Lado del bloque más cercano al punto (para un puerto nuevo)."""
+    d = {"left": abs(x - block.x), "right": abs(block.x + block.w - x),
+         "top": abs(y - block.y), "bottom": abs(block.y + block.h - y)}
+    return min(d, key=d.get)
+
+
+def free_end_block(design: SystemDesign, x: float, y: float,
+                   toward: tuple[float, float], name: str = "") -> SystemBlock:
+    """Extremo de cable al aire en (x, y): un bloque chico con un puerto de
+    conector (el auxiliar) mirando hacia el otro extremo del cable."""
+    w, h = 120.0, 60.0
+    dx, dy = toward[0] - x, toward[1] - y
+    if abs(dx) >= abs(dy):
+        side = "left" if dx < 0 else "right"
+    else:
+        side = "top" if dy < 0 else "bottom"
+    bx = {"left": x, "right": x - w}.get(side, x - w / 2)
+    by = {"top": y, "bottom": y - h}.get(side, y - h / 2)
+    snap = lambda v: round(v / GRID) * GRID          # noqa: E731
+    b = SystemBlock(design.next_ref(BLOCK_FREE), BLOCK_FREE, name=name,
+                    x=snap(bx), y=snap(by), w=w, h=h)
+    b.add_port(PORT_CONNECTOR, "", side, name="P1")
+    return design.add_block(b)
 
 
 def link_side_in_panel(design: SystemDesign, ln: SystemLink,

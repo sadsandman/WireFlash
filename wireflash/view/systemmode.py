@@ -47,13 +47,17 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ..model.library import BUILTIN_PANEL_DEVICES
 from ..model.install import PANEL_PRESETS, panel_preset, wire_color_hex
 from .connface import draw_face, draw_gland, face_of, face_pixmap
 from ..model.system import (
     BLOCK_DEVICE,
     BLOCK_ENCLOSURE,
     BLOCK_INLINE,
+    BLOCK_FREE,
+    free_end_block,
     GLAND_TYPES,
+    nearest_side,
     gland_family,
     gland_range,
     GRID,
@@ -158,9 +162,12 @@ class BlockItem(QGraphicsItem):
         inline = b.kind == BLOCK_INLINE
         p.setPen(QPen(QColor("#00b0ff") if self.isSelected()
                       else QColor("#37474f"), 2.5 if self.isSelected() else 1.6))
+        free = b.kind == BLOCK_FREE
         p.setBrush(QColor("#cfd8dc") if enc else (
-            QColor("#bbdefb") if inline else QColor("#fffde7")))
-        p.drawRoundedRect(r, 6 if not inline else 14, 6 if not inline else 14)
+            QColor("#bbdefb") if inline else (
+                QColor("#ffe0b2") if free else QColor("#fffde7"))))
+        rad = 14 if (inline or free) else 6
+        p.drawRoundedRect(r, rad, rad)
         if inline:
             # par de conectores enchufados: dos mitades y la línea de unión
             p.setPen(QPen(QColor("#1565c0"), 1.2, Qt.DashLine))
@@ -396,6 +403,9 @@ class SystemScene(QGraphicsScene):
     open_block = Signal(object)
     open_link = Signal(object)
     link_requested = Signal(object, object, object, object)  # bA, pA, bB, pB
+    # cable soltado sobre un bloque (puerto nuevo) o al aire (extremo libre)
+    link_to_block = Signal(object, object, object, object)   # bA, pA, b, pos
+    link_to_free = Signal(object, object, object)            # bA, pA, pos
     context_requested = Signal(object)
 
     TOOL_SELECT = "select"
@@ -408,6 +418,8 @@ class SystemScene(QGraphicsScene):
         self.tool = self.TOOL_SELECT
         self._items: dict = {}
         self._start = None
+        self._press = None
+        self._dragged = False
         self._rubber = QGraphicsPathItem()
         self._rubber.setZValue(50)
         self._rubber.setPen(QPen(QColor("#00b0ff"), 2, Qt.DashLine))
@@ -479,18 +491,33 @@ class SystemScene(QGraphicsScene):
 
     def port_at(self, pos: QPointF):
         best = None
+        # tolerancia en pantalla: los puertos se pueden agarrar aunque la
+        # vista esté alejada
+        scale = self.views()[0].transform().m11() if self.views() else 1.0
+        hit = max(PORT_HIT, 12.0 / max(scale, 0.05))
         for b in self.design.blocks:
             for p in b.ports:
                 x, y = b.port_pos(p)
                 d = math.hypot(pos.x() - x, pos.y() - y)
-                if d <= PORT_HIT and (best is None or d < best[0]):
+                if d <= hit and (best is None or d < best[0]):
                     best = (d, b, p)
         return (best[1], best[2]) if best else (None, None)
 
+    def block_at(self, pos: QPointF):
+        for b in reversed(self.design.blocks):
+            if QRectF(b.x, b.y, b.w, b.h).contains(pos):
+                return b
+        return None
+
+    def link_at(self, pos: QPointF):
+        for it in self.items(pos):
+            if isinstance(it, LinkItem):
+                return it.obj
+        return None
+
     def set_tool(self, tool: str) -> None:
         self.tool = tool
-        self._start = None
-        self._rubber.setPath(QPainterPath())
+        self._cancel_cable()
         for it in self._items.values():
             if isinstance(it, BlockItem):
                 it.setFlag(QGraphicsItem.ItemIsMovable,
@@ -500,43 +527,87 @@ class SystemScene(QGraphicsScene):
                 "Cable: click a port (gland or connector) and then the port "
                 "at the other end · Esc cancels"))
 
+    # ----- cables: se arrastran desde cualquier puerto ---------------
+    def _cancel_cable(self) -> None:
+        self._start = None
+        self._press = None
+        self._dragged = False
+        self._rubber.setPath(QPainterPath())
+
+    def _finish_cable(self, pos: QPointF) -> None:
+        """Donde se suelta decide: otro puerto → cable; un bloque → puerto
+        nuevo en su lado más cercano; espacio vacío → extremo al aire."""
+        sb, sp = self._start
+        self._cancel_cable()
+        b, p = self.port_at(pos)
+        if p is not None:
+            if p is not sp:
+                self.link_requested.emit(sb, sp, b, p)
+            return
+        blk = self.block_at(pos)
+        if blk is not None:
+            if blk is not sb:
+                self.link_to_block.emit(sb, sp, blk, pos)
+            return
+        self.link_to_free.emit(sb, sp, pos)
+
     def mousePressEvent(self, e):
-        if self.tool == self.TOOL_CABLE:
-            if e.button() == Qt.RightButton:
-                self.set_tool(self.TOOL_CABLE)
-                e.accept()
-                return
-            if e.button() != Qt.LeftButton:
-                return
-            b, p = self.port_at(e.scenePos())
-            if p is None:
-                self.status.emit(QApplication_tr("Click on a port"))
-                return
-            if self._start is None:
-                self._start = (b, p)
-                return
-            sb, sp = self._start
-            self._start = None
-            self._rubber.setPath(QPainterPath())
-            if sp is p:
-                return
-            self.link_requested.emit(sb, sp, b, p)
+        if self._start is not None:
+            if e.button() == Qt.LeftButton:
+                self._finish_cable(e.scenePos())       # segundo clic
+            else:
+                self._cancel_cable()
             e.accept()
             return
+        if e.button() == Qt.LeftButton:
+            b, p = self.port_at(e.scenePos())
+            if p is not None:
+                self._start = (b, p)
+                self._press = e.scenePos()
+                self._dragged = False
+                e.accept()
+                return
+            if self.tool == self.TOOL_CABLE:
+                self.status.emit(QApplication_tr("Click on a port"))
+                e.accept()
+                return
         super().mousePressEvent(e)
 
     def mouseMoveEvent(self, e):
-        if self.tool == self.TOOL_CABLE and self._start is not None:
+        if self._start is not None:
+            if (e.scenePos() - self._press).manhattanLength() > 6:
+                self._dragged = True
             b, p = self._start
             path = QPainterPath(QPointF(*b.port_pos(p)))
             path.lineTo(e.scenePos())
             self._rubber.setPath(path)
+            e.accept()
+            return
+        if not e.buttons() and self.views():
+            # sobre un puerto: cursor de cruz (de ahí sale un cable)
+            vp = self.views()[0].viewport()
+            if self.port_at(e.scenePos())[1] is not None:
+                vp.setCursor(Qt.CrossCursor)
+            else:
+                vp.unsetCursor()
         super().mouseMoveEvent(e)
+
+    def mouseReleaseEvent(self, e):
+        if self._start is not None and e.button() == Qt.LeftButton:
+            if self._dragged:
+                self._finish_cable(e.scenePos())
+            else:
+                self.status.emit(QApplication_tr(
+                    "Now click the other end: a port, a block (it gets a new "
+                    "port) or empty space (cable end in the air) · Esc "
+                    "cancels"))
+            e.accept()
+            return
+        super().mouseReleaseEvent(e)
 
     def keyPressEvent(self, e):
         if e.key() == Qt.Key_Escape and self._start is not None:
-            self._start = None
-            self._rubber.setPath(QPainterPath())
+            self._cancel_cable()
             e.accept()
             return
         super().keyPressEvent(e)
@@ -565,9 +636,32 @@ class SystemView(QGraphicsView):
         self.setBackgroundBrush(QBrush(QColor("#eceff1")))
         self._pan = None
 
+    part_dropped = Signal(str, QPointF)          # pieza de la librería
+
     def wheelEvent(self, e):
         f = 1.15 if e.angleDelta().y() > 0 else 1 / 1.15
         self.scale(f, f)
+
+    def dragEnterEvent(self, e):
+        if e.mimeData().hasFormat("application/x-rh-part"):
+            e.acceptProposedAction()
+        else:
+            super().dragEnterEvent(e)
+
+    def dragMoveEvent(self, e):
+        if e.mimeData().hasFormat("application/x-rh-part"):
+            e.acceptProposedAction()
+        else:
+            super().dragMoveEvent(e)
+
+    def dropEvent(self, e):
+        if e.mimeData().hasFormat("application/x-rh-part"):
+            spec = bytes(e.mimeData().data("application/x-rh-part")).decode()
+            self.part_dropped.emit(
+                spec, self.mapToScene(e.position().toPoint()))
+            e.acceptProposedAction()
+        else:
+            super().dropEvent(e)
 
     def mousePressEvent(self, e):
         if e.button() == Qt.MiddleButton:
@@ -626,11 +720,14 @@ class SystemModeWidget(QWidget):
         self.list_connectors = lambda: []        # [Part]
         self.find_part = lambda pn: None         # conector por PN
         self.find_mates = lambda pn: []          # parejas de un PN
+        self.find_component = lambda spec: None  # pieza arrastrada
+        self._last_cable = ""                    # PN del último cable
         self._loading = False
         self._sel = None
         self.design = SystemDesign()
         self.scene = SystemScene(self.design)
         self.view = SystemView(self.scene)
+        self.view.part_dropped.connect(self._on_drop)
 
         root = QVBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
@@ -647,7 +744,10 @@ class SystemModeWidget(QWidget):
             "(NEMA or IP cabinet, junction box, or just a mounting plate "
             "inside a machine) and the field devices, give them ports "
             "(cable glands, bulkhead or device connectors) and join them "
-            "with cables.<br><br>Connectors start as the auxiliary "
+            "with cables: <b>drag from a port</b> to another port, onto a "
+            "block (it gets a new port) or to empty space (a cable end in "
+            "the air). Connectors and cables can also be dragged from the "
+            "library onto a block, a port or a cable.<br><br>Connectors start as the auxiliary "
             "<b>AUX-CONN</b> so you can sketch everything first; replace "
             "it with the real part (the DRC flags it until you do).<br><br>"
             "The panel of each enclosure and the assembly of each cable "
@@ -655,6 +755,7 @@ class SystemModeWidget(QWidget):
             "here. Double click an enclosure to lay out its panel; double "
             "click a cable to draw its assembly."), self.view)
         self._empty.setWordWrap(True)
+        self._empty.setAttribute(Qt.WA_TransparentForMouseEvents)
         self._empty.setStyleSheet("color:#455a64; background: transparent;")
         self._empty.setFixedWidth(420)
         self._empty.move(30, 30)
@@ -712,7 +813,8 @@ class SystemModeWidget(QWidget):
                           "assembly for each cable, and update the ones that "
                           "changed here (it also runs when you leave this "
                           "mode)"))
-        hint = QLabel("   " + self.tr("Double click: enclosure → panel · "
+        hint = QLabel("   " + self.tr("Drag from a port to make a cable · "
+                                      "double click: enclosure → panel, "
                                       "cable → assembly"))
         hint.setStyleSheet("color: gray")
         tb.addWidget(hint)
@@ -845,6 +947,8 @@ class SystemModeWidget(QWidget):
         sc.open_block.connect(self._open_block)
         sc.open_link.connect(self.open_assembly_requested.emit)
         sc.link_requested.connect(self._create_link)
+        sc.link_to_block.connect(self._link_to_block)
+        sc.link_to_free.connect(self._link_to_free)
         sc.context_requested.connect(self._context_menu)
 
     def _update_empty(self) -> None:
@@ -962,20 +1066,115 @@ class SystemModeWidget(QWidget):
         self.scene.select_object(b.id)
         self._on_changed()
 
-    def _create_link(self, ba, pa, bb, pb) -> None:
+    def _free_gland(self, b, p):
+        """Un prensaestopas lleva un solo cable: si ya tiene uno, la caja
+        recibe otro igual en el mismo lado."""
+        if p.kind == PORT_GLAND and self.design.links_at(b.id, p.id):
+            return b.add_port(PORT_GLAND, p.part_number, p.side), True
+        return p, False
+
+    def _create_link(self, ba, pa, bb, pb):
         part = self._ask_cable()
         if part is False:
-            return
+            return None
+        pa, new_a = self._free_gland(ba, pa)
+        pb, new_b = self._free_gland(bb, pb)
+        if new_a or new_b:
+            self.status.emit(self.tr("That gland already has a cable: a new "
+                                     "one was added to the enclosure"))
         ln = SystemLink(self.design.next_link_ref(), ba.id, pa.id, bb.id,
                         pb.id)
         if part is not None:
             self._set_link_part(ln, part)
+            self._last_cable = part.part_number
         self.design.add_link(ln)
         self.scene.rebuild()
         self.scene.select_object(ln.id)
         self._on_changed()
         self.status.emit(self.tr("Cable {0}: {1}").format(
             ln.ref, self.design.describe(ln)))
+        return ln
+
+    def _link_to_block(self, ba, pa, blk, pos) -> None:
+        """Cable soltado sobre un bloque: puerto nuevo en su lado más
+        cercano (prensaestopas en una caja, conector en un equipo)."""
+        kind = PORT_GLAND if blk.kind == BLOCK_ENCLOSURE else PORT_CONNECTOR
+        port = blk.add_port(kind, "PG13.5" if kind == PORT_GLAND else "",
+                            nearest_side(blk, pos.x(), pos.y()))
+        if self._create_link(ba, pa, blk, port) is None:
+            blk.ports.remove(port)
+            self.scene.refresh_all()
+
+    def _link_to_free(self, ba, pa, pos) -> None:
+        """Cable soltado al aire: termina en un extremo libre con el
+        conector auxiliar, para elegir después su conector real."""
+        blk = free_end_block(self.design, pos.x(), pos.y(),
+                             ba.port_pos(pa), self.tr("Cable end"))
+        self.scene.rebuild()
+        if self._create_link(ba, pa, blk, blk.ports[0]) is None:
+            self.design.remove_block(blk.id)
+            self.scene.rebuild()
+            return
+        self.status.emit(self.tr(
+            "Cable end {0}: choose its connector in the ports table, or "
+            "drop one from the library on it").format(blk.ref))
+
+    # ----- soltar piezas de la librería ------------------------------
+    def _on_drop(self, spec: str, pos) -> None:
+        part = self.find_component(spec)
+        if part is None:
+            return
+        kind = getattr(part, "kind", "")
+        if kind == "cable":
+            ln = self.scene.link_at(pos)
+            if ln is None:
+                self.status.emit(self.tr(
+                    "Drop the cable on a cable of the system (to join two "
+                    "ports, drag from one port to the other)"))
+                return
+            self._set_link_part(ln, part)
+            self._last_cable = part.part_number
+            self.scene.refresh_all()
+            self.scene.select_object(ln.id)
+            self._show_props(ln)
+            self._on_changed()
+            return
+        if kind != "connector":
+            return
+        if getattr(part, "library", "") == BUILTIN_PANEL_DEVICES:
+            self.status.emit(self.tr(
+                "{0} is a panel device: it goes on the plate of an enclosure "
+                "(Installation mode)").format(part.part_number))
+            return
+        pn = part.part_number
+        b, p = self.scene.port_at(pos)
+        if p is None:
+            b = self.scene.block_at(pos)
+            if b is None:
+                # en el vacío: equipo de campo con ese conector
+                b = SystemBlock(self.design.next_ref(BLOCK_DEVICE),
+                                BLOCK_DEVICE, name=self.tr("Device"),
+                                x=_snap(pos.x() - 70), y=_snap(pos.y() - 45),
+                                w=140, h=90)
+                b.add_port(PORT_CONNECTOR, "", "top")
+                self.design.add_block(b)
+                self.scene.rebuild()
+                p = b.ports[0]
+            else:
+                p = b.add_port(
+                    PORT_BULKHEAD if b.kind == BLOCK_ENCLOSURE
+                    else PORT_CONNECTOR, "",
+                    nearest_side(b, pos.x(), pos.y()))
+        elif p.kind == PORT_GLAND:
+            # un conector sobre un prensaestopas lo vuelve pasamuros
+            p.kind = PORT_BULKHEAD
+            p.part_number, p.mate = PLACEHOLDER_PN, ""
+        self._set_port(p, part_number=pn)
+        self.scene.refresh_all()
+        self.scene.select_object(b.id)
+        self._show_props(b)
+        self.status.emit(self.tr("{0}:{1} → {2}").format(b.ref, p.name, pn)
+                         + (f" · ↔ {p.mate}" if p.mate else ""))
 
     def _ask_cable(self):
         """Diálogo para elegir el cable de la librería. None = sin definir,
@@ -987,6 +1186,8 @@ class SystemModeWidget(QWidget):
         cb.addItem(self.tr("(not defined yet)"), None)
         for c in self.list_cables():
             cb.addItem(f"{c.part_number} · {c.type_label()}", c)
+            if c.part_number == self._last_cable:
+                cb.setCurrentIndex(cb.count() - 1)
         f.addRow(self.tr("Cable"), cb)
         bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         bb.accepted.connect(dlg.accept)
@@ -1080,8 +1281,11 @@ class SystemModeWidget(QWidget):
 
     def _load_block(self, b: SystemBlock) -> None:
         enc = b.kind == BLOCK_ENCLOSURE
-        self.b_title.setText("<b>" + (self.tr("Enclosure / panel") if enc
-                                      else self.tr("Field device")) + "</b>")
+        title = (self.tr("Enclosure / panel") if enc
+                 else self.tr("Cable end") if b.kind == BLOCK_FREE
+                 else self.tr("Inline joint") if b.kind == BLOCK_INLINE
+                 else self.tr("Field device"))
+        self.b_title.setText("<b>" + title + "</b>")
         self.b_ref.setText(b.ref)
         self.b_name.setText(b.name)
         self.b_size.clear()

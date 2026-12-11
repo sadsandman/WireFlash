@@ -35,8 +35,19 @@ La aplicación abre en **Sistema** (F4), y del esquema se genera el resto:
 cajas (gabinete NEMA o IP, caja de paso o una plancha dentro de una máquina)
 y equipos de campo unidos por cables que salen por **puertos**
 (prensaestopas PG / métrico / NPT, conector pasamuros o conector del
-equipo, p. ej. Deutsch). Herramienta *Cable* (`C`) de puerto a puerto con el
-cable de la librería.
+equipo, p. ej. Deutsch).
+
+- **Cables**: se arrastran desde cualquier puerto (o clic en el puerto y
+  clic en el otro extremo). Al soltar sobre otro puerto se unen; sobre un
+  bloque, se le agrega un puerto en el lado más cercano; en el vacío, el
+  cable queda **al aire** en un *extremo de cable* (X-1, X-2…) con el
+  conector auxiliar, para elegir su conector después. Un prensaestopas lleva
+  un solo cable: si ya tiene uno, la caja recibe otro igual.
+- **Desde la librería**: un conector soltado sobre un puerto lo cambia (y
+  propone su pareja para el cable); sobre un bloque, le agrega un puerto con
+  ese conector; en el vacío, crea un equipo con él. Un cable soltado sobre
+  un cable del sistema define su tipo.
+- Los bloques se mueven arrastrándolos por el cuerpo.
 
 - **Conector auxiliar `AUX-CONN`** (librería *Genéricos*): todo puerto de
   conector nuevo empieza con él, para bosquejar el sistema sin elegir piezas

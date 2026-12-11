@@ -396,6 +396,7 @@ class MainWindow(QMainWindow):
             lambda pn: self._find_part_for("connector", "", pn))
         self.system_widget.find_mates = (
             lambda pn: mates_of(pn, self.libraries))
+        self.system_widget.find_component = self.find_component
         self.system_widget.changed.connect(self._mark_dirty)
         self.system_widget.changed.connect(self._drc_live_refresh)
         self.system_widget.status.connect(
