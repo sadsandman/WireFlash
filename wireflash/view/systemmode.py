@@ -233,6 +233,14 @@ def port_stub(b: SystemBlock, p) -> float:
             + 12.0)
 
 
+def port_body(b: SystemBlock, p) -> float:
+    """Largo de lo que hay en el puerto (prensaestopas o conectores),
+    medido desde la pared: el cable pasa por detrás de eso."""
+    if b.kind == BLOCK_INLINE:
+        return 0.0
+    return port_stub(b, p) - 12.0
+
+
 def _ahead(c, s, v) -> bool:
     """¿El punto ``c`` queda por delante de ``s`` en la dirección ``v``?"""
     return (c[0] - s[0]) * v[0] + (c[1] - s[1]) * v[1] >= -0.01
@@ -673,12 +681,42 @@ class LinkItem(QGraphicsItem):
         st.setWidth(CABLE_WIDTH + 6)
         return st.createStroke(rounded_path(pts))
 
+    def _behind_ports(self) -> QPainterPath | None:
+        """Zona donde se dibuja el cable: todo menos el prensaestopas o los
+        conectores de cada extremo, que lo tapan (el cable entra por
+        detrás de ellos)."""
+        cut = QPainterPath()
+        half = (CABLE_WIDTH + 8) / 2
+        for side in ("a", "b"):
+            b, port = self.design.endpoint(self.obj, side)
+            if b is None or port is None:
+                continue
+            L = port_body(b, port)
+            if L <= 0:
+                continue
+            x, y = b.port_pos(port)
+            vx, vy = _side_vec(port.side)
+            x0, y0 = x - vx * 2, y - vy * 2
+            x1, y1 = x + vx * L, y + vy * L
+            cut.addRect(QRectF(QPointF(min(x0, x1) - abs(vy) * half,
+                                       min(y0, y1) - abs(vx) * half),
+                               QPointF(max(x0, x1) + abs(vy) * half,
+                                       max(y0, y1) + abs(vx) * half)))
+        if cut.isEmpty():
+            return None
+        area = QPainterPath()
+        area.addRect(self.boundingRect())
+        return area.subtracted(cut)
+
     def paint(self, p, opt, widget=None):
         pts = self._pts()
         if len(pts) < 2:
             return
         p.setRenderHint(QPainter.Antialiasing, True)
         path = rounded_path(pts)
+        clip = self._behind_ports()
+        if clip is not None:
+            p.setClipPath(clip, Qt.IntersectClip)
         if self.isSelected():
             p.setPen(QPen(QColor(0, 176, 255, 150), CABLE_WIDTH + 7,
                           Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
