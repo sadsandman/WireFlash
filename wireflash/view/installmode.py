@@ -100,6 +100,7 @@ class InstallModeWidget(InstallPropsMixin, InstallStepsMixin, QWidget):
         # salidas del gabinete (prensaestopas, conectores de panel) que el
         # esquema del sistema le dio a esta plancha, en su borde
         self.scene.exits_provider = self._panel_exits
+        self.scene.exit_activated.connect(self.pull_exit)
         self.view = InstallView(self.scene)
         self.view.part_dropped.connect(self.on_drop)
         # estado vacío: sin planchas, un botón grande para crear la primera
@@ -665,6 +666,30 @@ class InstallModeWidget(InstallPropsMixin, InstallStepsMixin, QWidget):
         if count > 1:
             self.status.emit(self.tr("{0} × {1} placed").format(
                 count, part.part_number))
+
+    def pull_exit(self, port_id: str) -> None:
+        """Jala a la plancha el cable que el esquema del Sistema hace salir
+        por esa salida del gabinete (prensaestopas o conector de panel)."""
+        design = getattr(self.project, "system", None)
+        if design is None or self.panel is None or not port_id:
+            return
+        block = next((b for b in design.blocks
+                      if b.panel_id == self.panel.id
+                      and any(p.id == port_id for p in b.ports)), None)
+        if block is None:
+            return
+        link_ids = {ln.id for ln in design.links_at(block.id, port_id)}
+        for i in range(self.src_tree.topLevelItemCount()):
+            top = self.src_tree.topLevelItem(i)
+            for j in range(top.childCount()):
+                it = top.child(j)
+                data = it.data(0, ITEM_ROLE)
+                if (data and data[0] == "cable"
+                        and getattr(data[2], "origin", "") in link_ids):
+                    self.src_tree.setCurrentItem(it)
+                    self.pull_selected()
+                    return
+        self.status.emit(self.tr("No assembly cable for this exit yet"))
 
     def pull_selected(self) -> None:
         it = self.src_tree.currentItem()

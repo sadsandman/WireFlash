@@ -110,7 +110,19 @@ class ExitItem(QGraphicsItem):
         tip = f"{exit_.get('name', '')}  {pn}".strip()
         if exit_.get("mate"):
             tip += f"  ↔ {exit_['mate']}"
+        if exit_.get("used"):
+            tip += "\n" + QCoreApplication.translate(
+                "installscene", "Double-click: pull its cable into the panel")
         self.setToolTip(tip)
+
+    def hit(self, pos: QPointF) -> bool:
+        """¿``pos`` cae sobre la salida (prensaestopas y lo que asoma del
+        cable a cada lado de la pared)?"""
+        base, (vx, vy) = self._geom()
+        dx, dy = pos.x() - base.x(), pos.y() - base.y()
+        along = dx * vx + dy * vy            # + hacia afuera de la pared
+        across = abs(dx * vy - dy * vx)
+        return -40.0 <= along <= 60.0 and across <= 18.0
 
     def _geom(self):
         from ..model.install import wall_point
@@ -1043,6 +1055,7 @@ class InstallScene(QGraphicsScene):
     selection_info = Signal(object)    # objeto del modelo seleccionado o None
     status = Signal(str)               # mensajes para la barra de estado
     context_requested = Signal(object)  # QPoint de pantalla (menú contextual)
+    exit_activated = Signal(str)       # id del puerto del Sistema (doble clic)
     landing_changed = Signal(bool)     # aterrizando conductores con clic
 
     TOOL_SELECT = "select"
@@ -1722,6 +1735,17 @@ class InstallScene(QGraphicsScene):
         if self.tool in (self.TOOL_WIRE, self.TOOL_JUMPER):
             self.mousePressEvent(e)
             return
+        # doble clic en una salida usada del gabinete: jalar su cable
+        pos = e.scenePos()
+        on_item = any(it.flags() & it.GraphicsItemFlag.ItemIsSelectable
+                      for it in self.items(pos))
+        if not on_item:
+            for it in self.items():
+                if (isinstance(it, ExitItem) and it.exit.get("used")
+                        and it.hit(pos)):
+                    self.exit_activated.emit(it.exit.get("port", ""))
+                    e.accept()
+                    return
         super().mouseDoubleClickEvent(e)
 
     def keyPressEvent(self, e):
