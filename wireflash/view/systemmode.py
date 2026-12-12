@@ -163,6 +163,11 @@ def _side_vec(side: str) -> tuple[float, float]:
             "top": (0.0, -1.0)}.get(side, (0.0, 1.0))
 
 
+def link_undefined(ln: SystemLink) -> bool:
+    """Cable genérico: la conexión existe pero el cable real no se eligió."""
+    return not (ln.part_number or ln.cable_type or ln.conductor_colors)
+
+
 def cable_color(ln: SystemLink) -> QColor:
     key = ln.part_number or ln.cable_type or (
         f"{len(ln.conductor_colors)}/{ln.gauge}")
@@ -678,8 +683,14 @@ class LinkItem(QGraphicsItem):
             p.setPen(QPen(QColor(0, 176, 255, 150), CABLE_WIDTH + 7,
                           Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
             p.drawPath(path)
-        p.setPen(QPen(cable_color(self.obj), CABLE_WIDTH, Qt.SolidLine,
-                      Qt.FlatCap, Qt.RoundJoin))
+        if link_undefined(self.obj):
+            pen = QPen(QColor(PLACEHOLDER_COLOR), CABLE_WIDTH, Qt.CustomDashLine,
+                       Qt.FlatCap, Qt.RoundJoin)
+            pen.setDashPattern([3.0, 1.6])
+        else:
+            pen = QPen(cable_color(self.obj), CABLE_WIDTH, Qt.SolidLine,
+                       Qt.FlatCap, Qt.RoundJoin)
+        p.setPen(pen)
         p.setBrush(Qt.NoBrush)
         p.drawPath(path)
 
@@ -693,6 +704,9 @@ class LinkItem(QGraphicsItem):
         inner = list(range(1, len(pts) - 2)) or list(range(len(pts) - 1))
         segs = sorted(inner, key=lambda i: -math.dist(pts[i], pts[i + 1]))
         text = self.obj.label()
+        if link_undefined(self.obj):
+            text = QApplication_tr("Cable {0} · not defined").format(
+                self.obj.ref)
         if self.obj.length_mm > 0:
             text += f"\n{self.obj.length_mm / 1000:.2f} m"
         f = QFont()
@@ -1415,8 +1429,10 @@ class SystemModeWidget(QWidget):
         v.addWidget(self.l_title)
         f = QFormLayout()
         self.l_ref = QLineEdit()
-        self.l_part = QComboBox()
-        self.l_part.setEditable(True)
+        self.l_part = QPushButton()
+        self.l_part.setToolTip(self.tr("Choose the cable from the libraries "
+                                       "(also with right click on the cable)"))
+        self.l_part.clicked.connect(lambda: self.assign_cable())
         self.l_len = QDoubleSpinBox()
         self.l_len.setRange(0, 100000)
         self.l_len.setDecimals(2)
@@ -1443,7 +1459,6 @@ class SystemModeWidget(QWidget):
         v.addWidget(self.l_open)
         v.addStretch(1)
         self.l_ref.editingFinished.connect(self._apply_link)
-        self.l_part.activated.connect(self._apply_link)
         self.l_len.editingFinished.connect(self._apply_link)
         self.l_od.editingFinished.connect(self._apply_link)
         self.props.addWidget(lw)
@@ -1741,9 +1756,8 @@ class SystemModeWidget(QWidget):
         if pair is not None:
             self._plug_inside(*pair)
             return None
-        part = self._ask_cable()
-        if part is False:
-            return None
+        # sale con el cable sin definir (como el conector auxiliar): el real
+        # se asigna después con clic derecho → Asignar cable
         pa, new_a = self._free_gland(ba, pa)
         pb, new_b = self._free_gland(bb, pb)
         # a un extremo de cable le llega otro cable: es una unión en línea
@@ -1763,9 +1777,6 @@ class SystemModeWidget(QWidget):
                                      "one was added to the enclosure"))
         ln = SystemLink(self.design.next_link_ref(), ba.id, pa.id, bb.id,
                         pb.id)
-        if part is not None:
-            self._set_link_part(ln, part)
-            self._last_cable = part.part_number
         self.design.add_link(ln)
         self.scene.rebuild()
         self.scene.select_object(ln.id)
@@ -1915,26 +1926,56 @@ class SystemModeWidget(QWidget):
         self._on_changed()
         self.status.emit(self.tr("{0}: {1}").format(b.ref, enc.label()))
 
-    def _ask_cable(self):
-        """Diálogo para elegir el cable de la librería. None = sin definir,
+    def _ask_cable(self, current: str = "", title: str = ""):
+        """Selector visual del cable de la librería. None = sin definir,
         False = cancelado."""
-        dlg = QDialog(self)
-        dlg.setWindowTitle(self.tr("Cable between ports"))
-        f = QFormLayout(dlg)
-        cb = QComboBox()
-        cb.addItem(self.tr("(not defined yet)"), None)
-        for c in self.list_cables():
-            cb.addItem(f"{c.part_number} · {c.type_label()}", c)
-            if c.part_number == self._last_cable:
-                cb.setCurrentIndex(cb.count() - 1)
-        f.addRow(self.tr("Cable"), cb)
-        bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
-        bb.accepted.connect(dlg.accept)
-        bb.rejected.connect(dlg.reject)
-        f.addRow(bb)
+        from .cablepicker import CablePickerDialog
+        dlg = CablePickerDialog(self.list_cables(),
+                                current or self._last_cable, self, title)
         if dlg.exec() != QDialog.Accepted:
             return False
-        return cb.currentData()
+        return dlg.choice()
+
+    def selected_links(self) -> list:
+        return [o for o in self.scene.selected_objects()
+                if isinstance(o, SystemLink)]
+
+    def assign_cable(self, links=None) -> None:
+        """Asigna un cable de la librería (o lo deja sin definir) a los
+        cables seleccionados."""
+        links = list(links) if links is not None else self.selected_links()
+        if not links:
+            return
+        title = (self.tr("Assign cable to {0}").format(links[0].ref)
+                 if len(links) == 1 else
+                 self.tr("Assign cable to {0} cables").format(len(links)))
+        part = self._ask_cable(links[0].part_number, title)
+        if part is False:
+            return
+        for ln in links:
+            if part is None:
+                self._clear_link_part(ln)
+            else:
+                self._set_link_part(ln, part)
+        if part is not None:
+            self._last_cable = part.part_number
+        self.scene.refresh_all()
+        if len(links) == 1:
+            self._show_props(links[0])
+        self._on_changed()
+        self.status.emit(
+            self.tr("{0}: cable {1}").format(
+                ", ".join(ln.ref for ln in links), part.part_number)
+            if part is not None else
+            self.tr("{0}: cable not defined yet").format(
+                ", ".join(ln.ref for ln in links)))
+
+    @staticmethod
+    def _clear_link_part(ln: SystemLink) -> None:
+        ln.part_number = ln.library = ln.cable_type = ""
+        ln.gauge = "22"
+        ln.conductor_colors = []
+        ln.od_mm = 0.0
 
     @staticmethod
     def _set_link_part(ln: SystemLink, part) -> None:
@@ -1982,7 +2023,11 @@ class SystemModeWidget(QWidget):
             if b.kind == BLOCK_ENCLOSURE:
                 m.addAction(self.tr("Open panel ▸"), self.open_selected)
             m.addAction(self.tr("Add port"), self.add_port_to_selection)
-        elif len(objs) == 1 and isinstance(objs[0], SystemLink):
+        links = [o for o in objs if isinstance(o, SystemLink)]
+        if links:
+            m.addAction(self.tr("Assign cable…"),
+                        lambda: self.assign_cable(links))
+        if len(objs) == 1 and isinstance(objs[0], SystemLink):
             m.addAction(self.tr("Open cable assembly ▸"), self.open_selected)
         if objs:
             m.addSeparator()
@@ -2386,14 +2431,10 @@ class SystemModeWidget(QWidget):
     def _load_link(self, ln: SystemLink) -> None:
         self.l_title.setText(f"<b>{ln.ref}</b><br>{self.design.describe(ln)}")
         self.l_ref.setText(ln.ref)
-        self.l_part.clear()
-        self.l_part.addItem(self.tr("(not defined yet)"), None)
-        for c in self.list_cables():
-            self.l_part.addItem(f"{c.part_number} · {c.type_label()}", c)
-        i = next((k for k in range(1, self.l_part.count())
-                  if self.l_part.itemData(k).part_number == ln.part_number),
-                 0)
-        self.l_part.setCurrentIndex(i)
+        self.l_part.setText(
+            (f"{ln.part_number} · {ln.cable_type}" if ln.cable_type
+             else ln.part_number) + " …" if ln.part_number
+            else self.tr("Not defined yet — assign…"))
         self.l_len.setValue(ln.length_mm / 1000.0)
         self.l_od.setValue(getattr(ln, "od_mm", 0.0))
         if ln.assembly:
@@ -2410,9 +2451,6 @@ class SystemModeWidget(QWidget):
         if self._loading or not isinstance(ln, SystemLink):
             return
         ln.ref = self.l_ref.text().strip() or ln.ref
-        part = self.l_part.currentData()
-        if part is not None:
-            self._set_link_part(ln, part)
         ln.length_mm = self.l_len.value() * 1000.0
         ln.od_mm = self.l_od.value()
         self.scene.refresh_all()
