@@ -319,7 +319,7 @@ class ConnectorItem(_NodeMixin, QGraphicsObject):
         nunca menor que BOX_WIDTH. Se cachea (el item se recrea al editar)."""
         if self._w is None:
             c = self.connector
-            line2 = " · ".join(x for x in (c.sku, c.part_number) if x)
+            line2 = c.part_number or ""
             w = _header_width(c.ref, line2)
             if self._horizontal():
                 # arriba/abajo: ancho mínimo por columna para que quepa el número
@@ -521,7 +521,7 @@ class CableItem(_NodeMixin, QGraphicsObject):
         los codigos de conductor, nunca menor que BOX_WIDTH."""
         if self._w is None:
             cab = self.cable
-            line2 = " · ".join(x for x in (cab.sku, cab.part_number) if x)
+            line2 = cab.part_number or ""
             w = _header_width(f"⎓ {cab.ref}", line2,
                               _fmt_len(cab.length_mm), cab.type_label())
             for code in cab.conductor_colors:
@@ -717,7 +717,8 @@ class NoteItem(_NodeMixin, QGraphicsObject):
         builtin = {k for k, _ in ASSEMBLY_FIELDS}
         keys = ["item"]
         keys += [k for k, _ in ASSEMBLY_FIELDS if k in sel]
-        keys += [k for k in sel if k not in builtin and k != "item"]
+        keys += [k for k in sel if k not in builtin
+                 and k not in ("item", "sku")]
         return [(k, self._label(k)) for k in keys]
 
     def _rows(self):
@@ -992,7 +993,7 @@ def _paint_header(p, base, ref, part_number, sku, subtitle="", subtitle2="",
         p.setPen(sub_col)
         p.drawText(QRectF(6, 1, width - 12, 15),
                    Qt.AlignVCenter | Qt.AlignRight, subtitle)
-    line2 = " · ".join(x for x in (sku, part_number) if x)
+    line2 = part_number or ""            # (el SKU no se muestra por ahora)
     p.setPen(line2_col)
     p.drawText(QRectF(6, 14, width - 12, 14),
                Qt.AlignVCenter | Qt.AlignLeft, line2)

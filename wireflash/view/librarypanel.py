@@ -272,8 +272,6 @@ def details(comp, kind: str) -> str:
     meta = []
     if getattr(comp, "manufacturer", ""):
         meta.append(comp.manufacturer)
-    if getattr(comp, "sku", ""):
-        meta.append(f"SKU {comp.sku}")
     if kind == "cable":
         meta.append(f"{comp.conductor_count}H {comp.gauge} AWG")
         if comp.od_mm:
@@ -482,7 +480,7 @@ class LibraryPanel(QWidget):
             it.setToolTip(details(comp, kind))
             it.setTextAlignment(Qt.AlignHCenter | Qt.AlignTop)
             it.setData(Qt.UserRole + 4, " ".join(
-                str(x) for x in (comp.part_number, getattr(comp, "sku", ""),
+                str(x) for x in (comp.part_number,
                                  getattr(comp, "manufacturer", ""),
                                  getattr(comp, "description", ""),
                                  comp.category,

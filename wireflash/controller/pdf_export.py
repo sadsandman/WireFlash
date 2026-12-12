@@ -61,13 +61,12 @@ def _bom_html(rows) -> str:
         body.append(
             "<tr>"
             f"<td>{html.escape(r.category)}</td>"
-            f"<td>{html.escape(r.sku)}</td>"
             f"<td>{ind}{html.escape(r.item)}</td>"
             f"<td>{html.escape(r.description)}</td>"
             f"<td align='right'>{qty}</td>"
             f"<td>{html.escape(r.unit)}</td>"
             "</tr>")
-    head = ("<tr><th>" + _tr("Category") + "</th><th>SKU</th><th>"
+    head = ("<tr><th>" + _tr("Category") + "</th><th>"
             + _tr("Item") + "</th><th>" + _tr("Description") + "</th><th>"
             + _tr("Qty") + "</th><th>" + _tr("Unit") + "</th></tr>")
     return ("<table border='1' cellspacing='0' cellpadding='4' width='100%'>"

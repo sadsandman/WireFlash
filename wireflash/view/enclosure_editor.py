@@ -150,7 +150,8 @@ class EnclosureEditorDialog(QDialog):
         self.manu = QLineEdit(c.manufacturer if c else "")
         form.addRow(self.tr("Manufacturer"), self.manu)
         self.sku = QLineEdit(c.sku if c else "")
-        form.addRow(self.tr("SKU"), self.sku)
+        # el SKU no se muestra por ahora: se conserva el que tenía
+        self.sku.hide()
         self.cat = QLineEdit(c.category if c else "Gabinetes")
         self.cat.setPlaceholderText(
             self.tr('Use "/" for subcategories: Molex/MicroFit'))

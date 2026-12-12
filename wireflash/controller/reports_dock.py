@@ -246,7 +246,7 @@ class ReportsDockMixin:
         table.resizeRowsToContents()
 
     def _fill_bom(self, table, rows):
-        headers = [QCoreApplication.translate("MainWindow", "Category"), "SKU", QCoreApplication.translate("MainWindow", "Item"),
+        headers = [QCoreApplication.translate("MainWindow", "Category"), QCoreApplication.translate("MainWindow", "Item"),
                    QCoreApplication.translate("MainWindow", "Description"), QCoreApplication.translate("MainWindow", "Qty"), QCoreApplication.translate("MainWindow", "Unit")]
         table.setColumnCount(len(headers))
         table.setHorizontalHeaderLabels(headers)
@@ -254,7 +254,7 @@ class ReportsDockMixin:
         sub_fg = QBrush(QColor("#78909c"))
         sub_bg = QBrush(QColor(255, 255, 255, 8))
         for i, r in enumerate(rows):
-            data = [r.category, r.sku, r.item, r.description, str(r.qty), r.unit]
+            data = [r.category, r.item, r.description, str(r.qty), r.unit]
             for j, val in enumerate(data):
                 it = QTableWidgetItem(val)
                 if r.level == 1:

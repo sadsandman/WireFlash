@@ -248,8 +248,8 @@ class Splice:
 # columna "Ítem" (conector / terminal indentado / cable) va siempre primero.
 # etiquetas en el idioma fuente (inglés); la vista las traduce al mostrarlas
 # con el contexto "model" (ver items.py / dialogs.py)
+# (el SKU quedó fuera por ahora: el dato se conserva en los archivos)
 ASSEMBLY_FIELDS = [
-    ("sku", "SKU"),
     ("pn", "PN"),
     ("desc", "Description"),
     ("cant", "Qty"),

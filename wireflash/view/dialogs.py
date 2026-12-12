@@ -46,7 +46,6 @@ from . import items, theme
 # (atributo del modelo, etiqueta por defecto). El nombre es renombrable.
 # Las etiquetas se traducen al mostrarse (contexto ComponentEditorDialog).
 _FIELD_DEFS = [
-    ("sku", QT_TRANSLATE_NOOP("ComponentEditorDialog", "SKU")),
     ("manufacturer", QT_TRANSLATE_NOOP("ComponentEditorDialog", "Manufacturer")),
     ("description", QT_TRANSLATE_NOOP("ComponentEditorDialog", "Description")),
 ]
@@ -1803,7 +1802,9 @@ class ComponentEditorDialog(QDialog):
 
     def _collect_fields(self):
         """Devuelve (builtin, params, field_labels) leyendo la tabla de campos."""
-        builtin = {"sku": "", "manufacturer": "", "description": ""}
+        # el SKU no se muestra por ahora: se conserva el que tenía
+        builtin = {"sku": getattr(self.original, "sku", "") or "",
+                   "manufacturer": "", "description": ""}
         params: dict = {}
         field_labels: dict = {}
         defmap = {k: self.tr(lbl) for k, lbl in _FIELD_DEFS}

@@ -47,7 +47,6 @@ def save_language(code: str) -> None:
 # (harness.py, sin dependencia de Qt) y se traducen en la vista con
 # QCoreApplication.translate("model", ...).
 _MODEL_LABELS = (
-    QT_TRANSLATE_NOOP("model", "SKU"),
     QT_TRANSLATE_NOOP("model", "PN"),
     QT_TRANSLATE_NOOP("model", "Description"),
     QT_TRANSLATE_NOOP("model", "Qty"),

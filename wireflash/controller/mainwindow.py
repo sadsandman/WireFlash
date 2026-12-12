@@ -162,7 +162,7 @@ class PartTree(QTreeWidget):
 
     # ----- busqueda ---------------------------------------------------
     def apply_filter(self, text: str) -> None:
-        """Filtra el árbol por tipo / número de parte / SKU / fabricante."""
+        """Filtra el árbol por tipo / número de parte / fabricante."""
         self._filter = text or ""
         needle = self._filter.strip().lower()
         for i in range(self.topLevelItemCount()):
@@ -213,27 +213,24 @@ class PartTree(QTreeWidget):
             # los cables se listan por TIPO (4H 22AWG…) y su número de parte
             label = f"{comp.type_label()} · {comp.part_number}  ({comp.conductor_count}h)"
             tip = ((f"PN: {comp.part_number}")
-                   + (f"\nSKU: {comp.sku}" if comp.sku else "")
                    + f"\n{comp.manufacturer}\n{comp.description}")
-            search = f"{comp.type_label()} {comp.part_number} {comp.sku}"
+            search = f"{comp.type_label()} {comp.part_number}"
         elif kind == "enclosure":
             label = QCoreApplication.translate("presets", comp.label())
             dims = (f"{comp.width:g}×{comp.height:g} mm"
                     if comp.width and comp.height else "")
             tip = "\n".join(x for x in (comp.part_number, dims,
                                          comp.manufacturer) if x)
-            search = f"{comp.part_number} {label} {comp.sku}"
+            search = f"{comp.part_number} {label}"
         elif kind == "terminal":
-            sku = f"[{comp.sku}] " if comp.sku else ""
             orient = "⟷" if comp.orientation == "h" else "↕"
-            label = f"{orient} {sku}{comp.part_number}"
+            label = f"{orient} {comp.part_number}"
             tip = f"{comp.manufacturer}\n{comp.description}"
-            search = f"{comp.part_number} {comp.sku} terminal"
+            search = f"{comp.part_number} terminal"
         else:
-            sku = f"[{comp.sku}] " if comp.sku else ""
-            label = f"{sku}{comp.part_number}  ({comp.pin_count}p)"
+            label = f"{comp.part_number}  ({comp.pin_count}p)"
             tip = f"{comp.manufacturer}\n{comp.description}"
-            search = f"{comp.part_number} {comp.sku}"
+            search = f"{comp.part_number}"
         leaf = QTreeWidgetItem([label])
         leaf.setToolTip(0, tip)
         leaf.setData(0, Qt.UserRole, f"{kind}|{comp.part_number}")

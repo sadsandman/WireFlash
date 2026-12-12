@@ -589,20 +589,20 @@ def crimp_sheets(h: Harness) -> list[CrimpSheet]:
 def bom_to_csv(h: Harness) -> str:
     buf = io.StringIO()
     w = csv.writer(buf)
-    w.writerow([_tr("Category"), "SKU", _tr("Item"), _tr("Description"),
+    w.writerow([_tr("Category"), _tr("Item"), _tr("Description"),
                 _tr("Quantity"), _tr("Unit")])
     for r in bill_of_materials(h):
-        w.writerow([r.category, r.sku, r.item, r.description, r.qty, r.unit])
+        w.writerow([r.category, r.item, r.description, r.qty, r.unit])
     return buf.getvalue()
 
 
 def purchase_bom_to_csv(h: Harness) -> str:
     buf = io.StringIO()
     w = csv.writer(buf)
-    w.writerow([_tr("Category"), "SKU", "PartNumber", _tr("Description"),
+    w.writerow([_tr("Category"), "PartNumber", _tr("Description"),
                 _tr("Quantity"), _tr("Unit")])
     for r in purchase_bom(h):
-        w.writerow([r.category, r.sku, r.item, r.description, r.qty, r.unit])
+        w.writerow([r.category, r.item, r.description, r.qty, r.unit])
     return buf.getvalue()
 
 
