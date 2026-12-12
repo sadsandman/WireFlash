@@ -1406,6 +1406,8 @@ class MainWindow(DocumentActionsMixin, AssemblyActionsMixin,
             self._sync_system_project()
             self.system_widget.refresh()
             self.system_widget.view.setFocus()
+        if getattr(self, "_drc_marks", None):
+            self._push_drc_arrows()
 
     # ----- selector visual de la librería ---------------------------
     _MODE_KIND = {Mode.DIAGRAM: "connector", Mode.INSTALL: "panel",

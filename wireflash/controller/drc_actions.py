@@ -7,7 +7,7 @@ exportación si hay errores. Las reglas están en ``model/drc.py``.
 
 from __future__ import annotations
 
-from PySide6.QtCore import QCoreApplication, QRectF, Qt, QTimer
+from PySide6.QtCore import QCoreApplication, QPointF, QRectF, Qt, QTimer
 from PySide6.QtWidgets import QMessageBox
 from ..view.drcdialog import DrcDialog
 from ..model import drc as drcmod
@@ -84,8 +84,99 @@ class DrcActionsMixin:
                     and i.severity in (drcmod.ERROR, drcmod.WARNING)):
                 marks += [(tuple(k), i.severity) for k in i.pads]
         iw.scene.set_drc_marks(marks)
+        self._push_drc_arrows()
+
+    # ----- flechas del DRC en los lienzos (como los marcadores de KiCad) ---
+    def _drc_points(self, issue) -> list:
+        """[(escena, QPointF)] donde señalar la violación: el puerto, el pin
+        o el borne si se conoce; si no, la pieza."""
+        out = []
+        ids = [(k, t) for k, t in issue.targets]
+        if issue.scope_kind == "system":
+            sw = self.system_widget
+            d = sw.design
+            ports = [t for k, t in ids if k == "port"]
+            for t in ports:
+                bid, _, pid = t.partition(":")
+                b = d.block(bid)
+                p = b.port(pid) if b is not None else None
+                if p is not None:
+                    out.append((sw.scene, QPointF(*b.port_pos(p))))
+            if out:
+                return out
+            from ..view.systemmode import link_path
+            for k, t in ids:
+                if k == "link":
+                    ln = next((x for x in d.links if x.id == t), None)
+                    pts = link_path(d, ln) if ln is not None else []
+                    if len(pts) >= 2:
+                        m = len(pts) // 2
+                        (x0, y0), (x1, y1) = pts[m - 1], pts[m]
+                        out.append((sw.scene, QPointF((x0 + x1) / 2,
+                                                      (y0 + y1) / 2)))
+                elif k == "block":
+                    b = d.block(t)
+                    if b is not None:
+                        out.append((sw.scene, QPointF(b.x + b.w * 0.85,
+                                                      b.y)))
+            return out
+        if issue.scope_kind == "panel":
+            iw = self.install_widget
+            if iw.panel is None or iw.panel.name != issue.scope:
+                return out
+            for did, pin in issue.pads:
+                pos = iw.panel.pad_pos(PadRef(did, pin))
+                if pos is not None:
+                    out.append((iw.scene, QPointF(*pos)))
+            if out:
+                return out
+            for _, t in ids:
+                it = iw.scene.item_for(t)
+                if it is not None:
+                    r = it.sceneBoundingRect()
+                    out.append((iw.scene, QPointF(r.center().x(), r.top())))
+            return out
+        if issue.scope_kind == "assembly" and self.harness is not None \
+                and self.harness.name == issue.scope:
+            want = {t for _, t in ids}
+            for it in self.scene.items():
+                if it.data(0) == "drc-marker":
+                    continue
+                for attr in ("connector", "cable", "splice", "wire"):
+                    obj = getattr(it, attr, None)
+                    if obj is not None and getattr(obj, "id", None) in want:
+                        r = it.sceneBoundingRect()
+                        out.append((self.scene,
+                                    QPointF(r.center().x(), r.top())))
+                        break
+        return out
+
+    def _push_drc_arrows(self) -> None:
+        from ..view.drcmarker import set_markers
+        tr = lambda t: QCoreApplication.translate("drc", t)  # noqa: E731
+        per_scene = {id(sc): (sc, []) for sc in (
+            self.system_widget.scene, self.install_widget.scene, self.scene)}
+        for i in getattr(self, "_drc_marks", []):
+            if i.severity not in (drcmod.ERROR, drcmod.WARNING):
+                continue
+            for sc, pt in self._drc_points(i):
+                per_scene[id(sc)][1].append((pt, i, i.text(tr)))
+        for sc, marks in per_scene.values():
+            set_markers(sc, marks, self._drc_marker_clicked)
+
+    def _drc_marker_clicked(self, issue) -> None:
+        dlg = getattr(self, "_drc_dialog", None)
+        if dlg is None:
+            self.open_drc()
+            dlg = self._drc_dialog
+        dlg.show()
+        dlg.raise_()
+        dlg.select_issue(issue)
 
     def _drc_live_refresh(self) -> None:
+        # las flechas siguen a las piezas (la escena se rehízo)
+        if getattr(self, "_drc_marks", None):
+            QTimer.singleShot(0, self._push_drc_arrows)
         # con el diálogo abierto, los resultados siguen a los cambios
         dlg = getattr(self, "_drc_dialog", None)
         if dlg is not None and dlg.isVisible() and dlg.issues:
@@ -155,12 +246,12 @@ class DrcActionsMixin:
         """Antes de exportar el manual: si el DRC de las planchas tiene
         errores, avisa (como el DRC previo a fabricar en KiCad)."""
         settings = getattr(self.project, "drc_settings", {}) or {}
-        excl = set(settings.get("exclusions", []))
         issues = []
         for p in panels:
             issues += drcmod.check_panel(p, self._find_terminal)
         issues = [i for i in drcmod.apply_settings(issues, settings)
-                  if i.severity == drcmod.ERROR and i.key() not in excl]
+                  if i.severity == drcmod.ERROR
+                  and not drcmod.is_excluded(i, settings)]
         if not issues:
             return True
         first = "\n".join("• " + i.text(lambda t: QCoreApplication.translate(

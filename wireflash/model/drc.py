@@ -70,6 +70,85 @@ RULES = {
 }
 
 
+# tipos de regla agrupados como en la pestaña de severidades de KiCad
+CATEGORIES = (
+    ("system", "System"),
+    ("assembly", "Assemblies"),
+    ("panel", "Panels (installation)"),
+)
+RULE_CATEGORY = {
+    "term-gauge": "assembly", "term-wires": "assembly",
+    "term-compat": "assembly", "term-unknown": "assembly",
+    "term-multi": "assembly",
+    "pad-gauge": "panel", "pad-type": "panel", "stud": "panel",
+    "pad-entries": "panel", "pad-missing": "panel",
+    "jumper-missing": "panel", "jumper-same": "panel",
+    "dev-outside": "panel", "dev-overlap": "panel", "dev-mount": "panel",
+    "no-step": "panel", "cable-free": "panel",
+    "sys-mate-missing": "system", "sys-mate-mismatch": "system",
+    "sys-pins": "system", "sys-port-free": "system", "sys-gender": "system",
+    "sys-gland-range": "system", "placeholder": "system",
+    "sys-asm-orphan": "system",
+}
+
+
+def rule_title(code: str) -> str:
+    return RULES.get(code, ("", code))[1]
+
+
+def normalize_settings(st: dict | None) -> dict:
+    """Ajustes del DRC del proyecto con todas sus claves:
+    ``severities`` {regla: severidad}, ``exclusions`` [clave de violación],
+    ``comments`` {clave: comentario} y ``excluded_rules`` {regla:
+    comentario} (todas las violaciones de ese tipo excluidas)."""
+    st = st if isinstance(st, dict) else {}
+    st.setdefault("severities", {})
+    st.setdefault("exclusions", [])
+    st.setdefault("comments", {})
+    st.setdefault("excluded_rules", {})
+    return st
+
+
+def is_excluded(issue: "Issue", st: dict | None) -> bool:
+    st = st or {}
+    return (issue.key() in set(st.get("exclusions", []) or [])
+            or issue.code in (st.get("excluded_rules", {}) or {}))
+
+
+def exclusion_comment(issue: "Issue", st: dict | None) -> str:
+    st = st or {}
+    if issue.key() in set(st.get("exclusions", []) or []):
+        return (st.get("comments", {}) or {}).get(issue.key(), "")
+    return (st.get("excluded_rules", {}) or {}).get(issue.code, "")
+
+
+def exclude(st: dict, issue: "Issue", comment: str = "") -> None:
+    st = normalize_settings(st)
+    k = issue.key()
+    if k not in st["exclusions"]:
+        st["exclusions"].append(k)
+    if comment.strip():
+        st["comments"][k] = comment.strip()
+    else:
+        st["comments"].pop(k, None)
+
+
+def unexclude(st: dict, issue: "Issue") -> None:
+    st = normalize_settings(st)
+    k = issue.key()
+    if k in st["exclusions"]:
+        st["exclusions"].remove(k)
+    st["comments"].pop(k, None)
+
+
+def exclude_rule(st: dict, code: str, comment: str = "") -> None:
+    normalize_settings(st)["excluded_rules"][code] = comment.strip()
+
+
+def unexclude_rule(st: dict, code: str) -> None:
+    normalize_settings(st)["excluded_rules"].pop(code, None)
+
+
 @dataclass
 class Issue:
     severity: str
@@ -398,10 +477,10 @@ def check_system(design, find_part: TermLookup = None,
                         add(ERROR, "placeholder",
                             "{0}: auxiliary connector {1}; replace it with "
                             "a real part.", f"{b.ref}:{p.name}", pn,
-                            targets=[("block", b.id)])
+                            targets=[("block", b.id), ("port", f"{b.id}:{p.id}")])
             if not design.port_used(b.id, p.id):
                 add(INFO, "sys-port-free", "Port {0}:{1} has no cable.",
-                    b.ref, p.name, targets=[("block", b.id)])
+                    b.ref, p.name, targets=[("block", b.id), ("port", f"{b.id}:{p.id}")])
     for ln in design.links:
         n = len(ln.conductor_colors)
         for side in ("a", "b"):
@@ -419,13 +498,13 @@ def check_system(design, find_part: TermLookup = None,
                         "{0}: cable {1} is {2} mm but {3} clamps {4}–{5} "
                         "mm.", tag, ln.ref, f"{od:g}", p.part_number,
                         f"{rng[0]:g}", f"{rng[1]:g}",
-                        targets=[("link", ln.id)])
+                        targets=[("link", ln.id), ("port", f"{b.id}:{p.id}")])
                 con = part(p.mate) if p.mate else None
                 if con is not None and n and len(con.pins) < n:
                     add(ERROR, "sys-pins",
                         "Cable {0} has {1} conductors but {2} at {3} has {4} "
                         "pins.", ln.ref, n, con.part_number, tag,
-                        len(con.pins), targets=[("link", ln.id)])
+                        len(con.pins), targets=[("link", ln.id), ("port", f"{b.id}:{p.id}")])
                 continue
             if p.part_number and p.mate:
                 ga = getattr(part(p.part_number), "gender", "")
@@ -434,14 +513,14 @@ def check_system(design, find_part: TermLookup = None,
                     add(WARNING, "sys-gender",
                         "{0}: {1} and {2} are both pins or both sockets.",
                         tag, p.part_number, p.mate,
-                        targets=[("link", ln.id)])
+                        targets=[("link", ln.id), ("port", f"{b.id}:{p.id}")])
             if p.part_number and not p.mate:
                 own = mates(p.part_number)
                 if own:
                     add(WARNING, "sys-mate-missing",
                         "{0}: the cable {1} gets {2} itself; its mating "
                         "connector is {3}.", tag, ln.ref, p.part_number,
-                        ", ".join(own), targets=[("link", ln.id)])
+                        ", ".join(own), targets=[("link", ln.id), ("port", f"{b.id}:{p.id}")])
             if p.part_number and p.mate:
                 ma, mm = mates(p.part_number), mates(p.mate)
                 if ma or mm:
@@ -450,13 +529,13 @@ def check_system(design, find_part: TermLookup = None,
                         add(WARNING, "sys-mate-mismatch",
                             "{0}: {1} does not mate with {2}.", tag,
                             p.mate, p.part_number,
-                            targets=[("link", ln.id)])
+                            targets=[("link", ln.id), ("port", f"{b.id}:{p.id}")])
             con = part(cable_connector_pn(p))
             if con is not None and n and len(con.pins) < n:
                 add(ERROR, "sys-pins",
                     "Cable {0} has {1} conductors but {2} at {3} has {4} "
                     "pins.", ln.ref, n, con.part_number, tag, len(con.pins),
-                    targets=[("link", ln.id)])
+                    targets=[("link", ln.id), ("port", f"{b.id}:{p.id}")])
     return out
 
 
@@ -510,5 +589,8 @@ def summary(issues: list[Issue]) -> tuple[int, int, int]:
 
 
 __all__ = ["Issue", "ERROR", "WARNING", "INFO", "IGNORE", "RULES",
+           "CATEGORIES", "RULE_CATEGORY", "normalize_settings",
+           "is_excluded", "exclusion_comment", "exclude", "unexclude",
+           "exclude_rule", "unexclude_rule", "rule_title",
            "check_panel", "check_harness", "check_project", "apply_settings",
            "summary", "awg_value"]

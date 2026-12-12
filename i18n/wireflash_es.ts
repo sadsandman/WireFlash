@@ -1056,179 +1056,271 @@ Crea componentes de tipo «Terminal» y vuelve a intentarlo.</translation>
 <context>
     <name>DrcDialog</name>
     <message>
-        <location filename="../wireflash/view/drcdialog.py" line="70"/>
+        <location filename="../wireflash/view/drcdialog.py" line="74"/>
         <source>Design Rules Checker</source>
         <translation>Verificador de reglas (DRC)</translation>
     </message>
     <message>
+        <location filename="../wireflash/view/drcdialog.py" line="89"/>
+        <source>Group by:</source>
+        <translation>Agrupar por:</translation>
+    </message>
+    <message>
+        <location filename="../wireflash/view/drcdialog.py" line="91"/>
+        <source>Type of violation</source>
+        <translation>Tipo de violación</translation>
+    </message>
+    <message>
         <location filename="../wireflash/view/drcdialog.py" line="92"/>
+        <source>Location</source>
+        <translation>Ubicación</translation>
+    </message>
+    <message>
+        <location filename="../wireflash/view/drcdialog.py" line="105"/>
         <source>Show:</source>
         <translation>Mostrar:</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/drcdialog.py" line="104"/>
+        <location filename="../wireflash/view/drcdialog.py" line="117"/>
         <source>Violations</source>
         <translation>Violaciones</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/drcdialog.py" line="110"/>
+        <location filename="../wireflash/view/drcdialog.py" line="123"/>
         <source>Severity of each rule for this project. Ignored rules are not checked.</source>
         <translation>Severidad de cada regla en este proyecto. Las reglas ignoradas no se verifican.</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/drcdialog.py" line="113"/>
+        <location filename="../wireflash/view/drcdialog.py" line="126"/>
+        <location filename="../wireflash/view/drcdialog.py" line="145"/>
         <source>Rule</source>
         <translation>Regla</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/drcdialog.py" line="114"/>
+        <location filename="../wireflash/view/drcdialog.py" line="127"/>
         <source>Severity</source>
         <translation>Severidad</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/drcdialog.py" line="119"/>
+        <location filename="../wireflash/view/drcdialog.py" line="132"/>
         <source>Restore defaults</source>
         <translation>Restablecer valores por defecto</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/drcdialog.py" line="122"/>
+        <location filename="../wireflash/view/drcdialog.py" line="135"/>
         <source>Rule Severities</source>
         <translation>Severidad de reglas</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/drcdialog.py" line="128"/>
+        <location filename="../wireflash/view/drcdialog.py" line="141"/>
+        <source>Rules set to “Ignore” are not checked. Excluded types are checked but their violations are listed as exclusions, with your comment.</source>
+        <translation>Las reglas en “Ignorar” no se revisan. Los tipos excluidos sí se revisan, pero sus violaciones quedan como exclusiones, con tu comentario.</translation>
+    </message>
+    <message>
+        <location filename="../wireflash/view/drcdialog.py" line="145"/>
+        <source>State</source>
+        <translation>Estado</translation>
+    </message>
+    <message>
+        <location filename="../wireflash/view/drcdialog.py" line="146"/>
+        <source>Comment</source>
+        <translation>Comentario</translation>
+    </message>
+    <message>
+        <location filename="../wireflash/view/drcdialog.py" line="152"/>
+        <location filename="../wireflash/view/drcdialog.py" line="253"/>
+        <source>Check it again</source>
+        <translation>Volver a revisar</translation>
+    </message>
+    <message>
+        <location filename="../wireflash/view/drcdialog.py" line="155"/>
+        <source>Ignored Tests</source>
+        <translation>Pruebas ignoradas</translation>
+    </message>
+    <message>
+        <location filename="../wireflash/view/drcdialog.py" line="161"/>
         <source>Save report…</source>
         <translation>Guardar informe…</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/drcdialog.py" line="130"/>
+        <location filename="../wireflash/view/drcdialog.py" line="163"/>
         <source>Run DRC</source>
         <translation>Ejecutar DRC</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/drcdialog.py" line="133"/>
+        <location filename="../wireflash/view/drcdialog.py" line="166"/>
         <source>Close</source>
         <translation>Cerrar</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/drcdialog.py" line="162"/>
-        <location filename="../wireflash/view/drcdialog.py" line="256"/>
-        <location filename="../wireflash/view/drcdialog.py" line="292"/>
+        <location filename="../wireflash/view/drcdialog.py" line="193"/>
+        <location filename="../wireflash/view/drcdialog.py" line="360"/>
+        <location filename="../wireflash/view/drcdialog.py" line="452"/>
         <source>Error</source>
         <translation>Error</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/drcdialog.py" line="162"/>
-        <location filename="../wireflash/view/drcdialog.py" line="257"/>
-        <location filename="../wireflash/view/drcdialog.py" line="293"/>
+        <location filename="../wireflash/view/drcdialog.py" line="193"/>
+        <location filename="../wireflash/view/drcdialog.py" line="361"/>
+        <location filename="../wireflash/view/drcdialog.py" line="453"/>
         <source>Warning</source>
         <translation>Aviso</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/drcdialog.py" line="163"/>
-        <location filename="../wireflash/view/drcdialog.py" line="258"/>
-        <location filename="../wireflash/view/drcdialog.py" line="294"/>
+        <location filename="../wireflash/view/drcdialog.py" line="194"/>
+        <location filename="../wireflash/view/drcdialog.py" line="362"/>
+        <location filename="../wireflash/view/drcdialog.py" line="454"/>
         <source>Info</source>
         <translation>Información</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/drcdialog.py" line="163"/>
-        <location filename="../wireflash/view/drcdialog.py" line="295"/>
+        <location filename="../wireflash/view/drcdialog.py" line="194"/>
+        <location filename="../wireflash/view/drcdialog.py" line="455"/>
         <source>Ignore</source>
         <translation>Ignorar</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/drcdialog.py" line="218"/>
+        <location filename="../wireflash/view/drcdialog.py" line="236"/>
+        <source>Ignored (not checked)</source>
+        <translation>Ignorada (no se revisa)</translation>
+    </message>
+    <message>
+        <location filename="../wireflash/view/drcdialog.py" line="238"/>
+        <source>Excluded</source>
+        <translation>Excluida</translation>
+    </message>
+    <message>
+        <location filename="../wireflash/view/drcdialog.py" line="256"/>
+        <source>Edit comment…</source>
+        <translation>Editar comentario…</translation>
+    </message>
+    <message>
+        <location filename="../wireflash/view/drcdialog.py" line="312"/>
         <source>Errors ({0})</source>
         <translation>Errores ({0})</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/drcdialog.py" line="219"/>
+        <location filename="../wireflash/view/drcdialog.py" line="313"/>
         <source>Warnings ({0})</source>
         <translation>Avisos ({0})</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/drcdialog.py" line="220"/>
+        <location filename="../wireflash/view/drcdialog.py" line="314"/>
         <source>Info ({0})</source>
         <translation>Información ({0})</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/drcdialog.py" line="221"/>
+        <location filename="../wireflash/view/drcdialog.py" line="315"/>
         <source>Exclusions ({0})</source>
         <translation>Exclusiones ({0})</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/drcdialog.py" line="223"/>
+        <location filename="../wireflash/view/drcdialog.py" line="317"/>
         <source>Press “Run DRC” to check the project.</source>
         <translation>Pulsa «Ejecutar DRC» para verificar el proyecto.</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/drcdialog.py" line="227"/>
+        <location filename="../wireflash/view/drcdialog.py" line="321"/>
         <source>No errors or warnings.</source>
         <translation>Sin errores ni avisos.</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/drcdialog.py" line="230"/>
+        <location filename="../wireflash/view/drcdialog.py" line="324"/>
         <source>{0} errors · {1} warnings</source>
         <translation>{0} errores · {1} avisos</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/drcdialog.py" line="323"/>
+        <location filename="../wireflash/view/drcdialog.py" line="434"/>
+        <source>Edit exclusion comment…</source>
+        <translation>Editar comentario de la exclusión…</translation>
+    </message>
+    <message>
+        <location filename="../wireflash/view/drcdialog.py" line="439"/>
+        <source>Exclude this violation…</source>
+        <translation>Excluir esta violación…</translation>
+    </message>
+    <message>
+        <location filename="../wireflash/view/drcdialog.py" line="442"/>
+        <source>Edit comment of the excluded type…</source>
+        <translation>Editar comentario del tipo excluido…</translation>
+    </message>
+    <message>
+        <location filename="../wireflash/view/drcdialog.py" line="444"/>
+        <source>Check all “{0}” violations again</source>
+        <translation>Volver a revisar todas las violaciones “{0}”</translation>
+    </message>
+    <message>
+        <location filename="../wireflash/view/drcdialog.py" line="447"/>
+        <source>Exclude all “{0}” violations…</source>
+        <translation>Excluir todas las violaciones “{0}”…</translation>
+    </message>
+    <message>
+        <location filename="../wireflash/view/drcdialog.py" line="450"/>
+        <source>Severity of “{0}”</source>
+        <translation>Severidad de “{0}”</translation>
+    </message>
+    <message>
+        <location filename="../wireflash/view/drcdialog.py" line="470"/>
+        <source>Why is it excluded? (optional)</source>
+        <translation>¿Por qué se excluye? (opcional)</translation>
+    </message>
+    <message>
+        <location filename="../wireflash/view/drcdialog.py" line="476"/>
+        <source>Exclude violation</source>
+        <translation>Excluir violación</translation>
+    </message>
+    <message>
+        <location filename="../wireflash/view/drcdialog.py" line="486"/>
+        <source>Exclude all “{0}” violations</source>
+        <translation>Excluir todas las violaciones “{0}”</translation>
+    </message>
+    <message>
+        <location filename="../wireflash/view/drcdialog.py" line="519"/>
         <source>System</source>
         <translation>Sistema</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/drcdialog.py" line="324"/>
+        <location filename="../wireflash/view/drcdialog.py" line="520"/>
         <source>Panel: {0}</source>
         <translation>Plancha: {0}</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/drcdialog.py" line="325"/>
+        <location filename="../wireflash/view/drcdialog.py" line="521"/>
         <source>Assembly: {0}</source>
         <translation>Ensamblaje: {0}</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/drcdialog.py" line="261"/>
+        <location filename="../wireflash/view/drcdialog.py" line="369"/>
         <source>[excluded] </source>
         <translation>[excluida] </translation>
     </message>
     <message>
-        <location filename="../wireflash/view/drcdialog.py" line="285"/>
+        <location filename="../wireflash/view/drcdialog.py" line="436"/>
         <source>Remove exclusion</source>
         <translation>Quitar exclusión</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/drcdialog.py" line="288"/>
-        <source>Exclude this violation</source>
-        <translation>Excluir esta violación</translation>
-    </message>
-    <message>
-        <location filename="../wireflash/view/drcdialog.py" line="296"/>
-        <source>Change severity of “{0}” to {1}</source>
-        <translation>Cambiar la severidad de «{0}» a {1}</translation>
-    </message>
-    <message>
-        <location filename="../wireflash/view/drcdialog.py" line="301"/>
+        <location filename="../wireflash/view/drcdialog.py" line="462"/>
         <source>Copy</source>
         <translation>Copiar</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/drcdialog.py" line="333"/>
+        <location filename="../wireflash/view/drcdialog.py" line="529"/>
         <source>{0} errors · {1} warnings · {2} info · {3} excluded</source>
         <translation>{0} errores · {1} avisos · {2} información · {3} excluidas</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/drcdialog.py" line="341"/>
+        <location filename="../wireflash/view/drcdialog.py" line="541"/>
         <source>End of report</source>
         <translation>Fin del informe</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/drcdialog.py" line="349"/>
+        <location filename="../wireflash/view/drcdialog.py" line="549"/>
         <source>Save DRC report</source>
         <translation>Guardar informe DRC</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/drcdialog.py" line="350"/>
+        <location filename="../wireflash/view/drcdialog.py" line="550"/>
         <source>DRC report (*.rpt);;Text (*.txt)</source>
         <translation>Informe DRC (*.rpt);;Texto (*.txt)</translation>
     </message>
@@ -2925,125 +3017,125 @@ Los bornes se pueden arrastrar. Selecciona varios pines para crear un puente.</t
         <translation>Proyecto</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/assembly_actions.py" line="65"/>
+        <location filename="../wireflash/controller/assembly_actions.py" line="67"/>
         <location filename="../wireflash/controller/mainwindow.py" line="973"/>
         <source>Rename assembly…</source>
         <translation>Renombrar ensamblaje…</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/assembly_actions.py" line="66"/>
+        <location filename="../wireflash/controller/assembly_actions.py" line="68"/>
         <location filename="../wireflash/controller/mainwindow.py" line="975"/>
         <source>Duplicate assembly</source>
         <translation>Duplicar ensamblaje</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/assembly_actions.py" line="67"/>
+        <location filename="../wireflash/controller/assembly_actions.py" line="69"/>
         <source>Save to assembly library…</source>
         <translation>Guardar en librería de ensamblajes…</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/assembly_actions.py" line="69"/>
+        <location filename="../wireflash/controller/assembly_actions.py" line="71"/>
         <source>Remove from project</source>
         <translation>Quitar del proyecto</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/assembly_actions.py" line="82"/>
+        <location filename="../wireflash/controller/assembly_actions.py" line="84"/>
         <location filename="../wireflash/controller/document_actions.py" line="52"/>
         <location filename="../wireflash/controller/document_actions.py" line="166"/>
         <source>Assembly</source>
         <translation>Ensamblaje</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/assembly_actions.py" line="89"/>
+        <location filename="../wireflash/controller/assembly_actions.py" line="91"/>
         <source>Assembly “{0}” added.</source>
         <translation>Ensamblaje «{0}» añadido.</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/assembly_actions.py" line="94"/>
+        <location filename="../wireflash/controller/assembly_actions.py" line="96"/>
         <source>Rename assembly</source>
         <translation>Renombrar ensamblaje</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/assembly_actions.py" line="94"/>
+        <location filename="../wireflash/controller/assembly_actions.py" line="96"/>
         <source>Name:</source>
         <translation>Nombre:</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/assembly_actions.py" line="104"/>
+        <location filename="../wireflash/controller/assembly_actions.py" line="106"/>
         <source>{0} copy</source>
         <translation>{0} copia</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/assembly_actions.py" line="114"/>
+        <location filename="../wireflash/controller/assembly_actions.py" line="116"/>
         <source>Not allowed</source>
         <translation>No se puede</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/assembly_actions.py" line="115"/>
+        <location filename="../wireflash/controller/assembly_actions.py" line="117"/>
         <source>The project must have at least one assembly.</source>
         <translation>El proyecto debe tener al menos un ensamblaje.</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/assembly_actions.py" line="119"/>
+        <location filename="../wireflash/controller/assembly_actions.py" line="121"/>
         <source>Remove assembly</source>
         <translation>Quitar ensamblaje</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/assembly_actions.py" line="120"/>
+        <location filename="../wireflash/controller/assembly_actions.py" line="122"/>
         <source>Remove “{0}” from the project?
 (This does not delete the copy saved in the assembly library.)</source>
         <translation>¿Quitar «{0}» del proyecto?
 (No borra el que esté guardado en la librería de ensamblajes.)</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/assembly_actions.py" line="133"/>
+        <location filename="../wireflash/controller/assembly_actions.py" line="135"/>
         <source>Save to assembly library</source>
         <translation>Guardar en librería de ensamblajes</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/assembly_actions.py" line="134"/>
+        <location filename="../wireflash/controller/assembly_actions.py" line="136"/>
         <source>Name of the assembly in the library:</source>
         <translation>Nombre del ensamblaje en la librería:</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/assembly_actions.py" line="142"/>
+        <location filename="../wireflash/controller/assembly_actions.py" line="144"/>
         <source>Already exists</source>
         <translation>Ya existe</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/assembly_actions.py" line="143"/>
+        <location filename="../wireflash/controller/assembly_actions.py" line="145"/>
         <source>There is already an assembly “{0}” in the library. Replace it?</source>
         <translation>Ya hay un ensamblaje «{0}» en la librería. ¿Reemplazarlo?</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/assembly_actions.py" line="148"/>
+        <location filename="../wireflash/controller/assembly_actions.py" line="150"/>
         <source>Assembly saved to the library: {0}</source>
         <translation>Ensamblaje guardado en la librería: {0}</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/assembly_actions.py" line="155"/>
+        <location filename="../wireflash/controller/assembly_actions.py" line="157"/>
         <source>Empty library</source>
         <translation>Librería vacía</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/assembly_actions.py" line="156"/>
+        <location filename="../wireflash/controller/assembly_actions.py" line="158"/>
         <source>There are no saved assemblies yet.
 Save one with right click ▸ “Save to assembly library”.</source>
         <translation>No hay ensamblajes guardados todavía.
 Guarda uno con clic derecho ▸ «Guardar en librería de ensamblajes».</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/assembly_actions.py" line="161"/>
+        <location filename="../wireflash/controller/assembly_actions.py" line="163"/>
         <source>Add assembly from library</source>
         <translation>Añadir ensamblaje desde librería</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/assembly_actions.py" line="162"/>
+        <location filename="../wireflash/controller/assembly_actions.py" line="164"/>
         <source>Assembly:</source>
         <translation>Ensamblaje:</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/assembly_actions.py" line="169"/>
+        <location filename="../wireflash/controller/assembly_actions.py" line="171"/>
         <location filename="../wireflash/controller/document_actions.py" line="92"/>
         <location filename="../wireflash/controller/document_actions.py" line="145"/>
         <location filename="../wireflash/controller/document_actions.py" line="174"/>
@@ -3060,14 +3152,14 @@ Guarda uno con clic derecho ▸ «Guardar en librería de ensamblajes».</transl
         <translation>Error</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/assembly_actions.py" line="170"/>
+        <location filename="../wireflash/controller/assembly_actions.py" line="172"/>
         <source>Could not load:
 {0}</source>
         <translation>No se pudo cargar:
 {0}</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/assembly_actions.py" line="180"/>
+        <location filename="../wireflash/controller/assembly_actions.py" line="182"/>
         <source>Assembly “{0}” inserted.</source>
         <translation>Ensamblaje «{0}» insertado.</translation>
     </message>
@@ -3867,17 +3959,17 @@ Guarda uno con clic derecho ▸ «Guardar en librería de ensamblajes».</transl
         <translation>Carpeta de la librería (cualquier ubicación)</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1845"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1847"/>
         <source>Only connectors can be replaced</source>
         <translation>Solo se pueden reemplazar conectores</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1848"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1850"/>
         <source>{0} is not in the libraries</source>
         <translation>{0} no está en las librerías</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1851"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1853"/>
         <source>{0} has {1} pins and {2} has {3}: use a connector with the same pins</source>
         <translation>{0} tiene {1} pines y {2} tiene {3}: usa un conector con los mismos pines</translation>
     </message>
@@ -3925,12 +4017,12 @@ Guarda uno con clic derecho ▸ «Guardar en librería de ensamblajes».</transl
         <translation>Paneles</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/assembly_actions.py" line="194"/>
+        <location filename="../wireflash/controller/assembly_actions.py" line="196"/>
         <source>Current revision: {0}</source>
         <translation>Revisión vigente: {0}</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/assembly_actions.py" line="195"/>
+        <location filename="../wireflash/controller/assembly_actions.py" line="197"/>
         <source>No revisions</source>
         <translation>Sin revisiones</translation>
     </message>
@@ -4509,67 +4601,67 @@ Colores disponibles: {2}.</translation>
         <translation>Grupo de corte</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1432"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1434"/>
         <source>Pieces are placed in System, Installation or Diagram</source>
         <translation>Las piezas se colocan en Sistema, Instalación o Diagrama</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1452"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1454"/>
         <source>Drag connectors and cables onto the sheet · click one pin and then another to make a wire · Del deletes · wheel = zoom</source>
         <translation>Arrastra conectores y cables a la hoja · clic en un pin y luego en otro para hacer un hilo · Supr borra · rueda = zoom</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1456"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1458"/>
         <source>One fabrication sheet per cable of the assembly</source>
         <translation>Una hoja de fabricación por cable del ensamblaje</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1458"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1460"/>
         <source>One sheet per jumper, with connector and terminal</source>
         <translation>Una hoja por puente, con conector y terminal</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1460"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1462"/>
         <source>Drag panel devices from the library onto the plate · W = wire, J = jumper, R = rotate</source>
         <translation>Arrastra equipos de tablero desde la librería a la plancha · W = hilo, J = puente, R = girar</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1463"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1465"/>
         <source>Drag from a port to make a cable · drop pieces from the library on blocks or ports · double click: enclosure → panel, cable → assembly</source>
         <translation>Arrastra desde un puerto para hacer un cable · suelta piezas de la librería sobre bloques o puertos · doble clic: caja → plancha, cable → ensamblaje</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1581"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1583"/>
         <source>The system is empty: add enclosures, devices and cables first</source>
         <translation>El sistema está vacío: primero agrega cajas, equipos y cables</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1607"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1609"/>
         <source>Generated / updated from the system: {0}</source>
         <translation>Generado / actualizado desde el sistema: {0}</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1612"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1614"/>
         <source>Panels and assemblies are up to date with the system</source>
         <translation>Las planchas y los ensamblajes están al día con el sistema</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1625"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1627"/>
         <source>Connector crimped on the cable inside the enclosure (empty = loose conductors landed on terminals):</source>
         <translation>Conector crimpado al cable adentro del gabinete (vacío = conductores sueltos aterrizados en bornes):</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1633"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1635"/>
         <source>loose conductors</source>
         <translation>conductores sueltos</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1657"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1659"/>
         <source>Panel of {0}: pull its cables from &apos;From the diagram&apos; (they enter through their gland)</source>
         <translation>Plancha de {0}: jala sus cables desde «Desde el diagrama» (entran por su prensaestopas)</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1678"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1680"/>
         <source>Assembly of cable {0}: {1}</source>
         <translation>Ensamblaje del cable {0}: {1}</translation>
     </message>
@@ -4740,22 +4832,22 @@ Do you want to recover that progress?</source>
 {0}</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1698"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1700"/>
         <source>Quit</source>
         <translation>Salir</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1699"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1701"/>
         <source>There are unsaved changes. Save before quitting?</source>
         <translation>Hay cambios sin guardar. ¿Guardar antes de salir?</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1737"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1739"/>
         <source>Copied: {0} element(s)</source>
         <translation>Copiado: {0} elemento(s)</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1815"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1817"/>
         <source>Pasted: {0} element(s)</source>
         <translation>Pegado: {0} elemento(s)</translation>
     </message>
@@ -4815,27 +4907,27 @@ Do you want to recover that progress?</source>
         <translation>El proyecto aún no tiene una plancha con equipos o cableado. Crea una en el modo Instalación (F6).</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/drc_actions.py" line="171"/>
+        <location filename="../wireflash/controller/drc_actions.py" line="262"/>
         <source>Design Rules Checker</source>
         <translation>Verificador de reglas (DRC)</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/drc_actions.py" line="172"/>
+        <location filename="../wireflash/controller/drc_actions.py" line="263"/>
         <source>The DRC found {0} error(s) in the panels:</source>
         <translation>El DRC encontró {0} error(es) en las planchas:</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/drc_actions.py" line="175"/>
+        <location filename="../wireflash/controller/drc_actions.py" line="266"/>
         <source>Open DRC</source>
         <translation>Abrir DRC</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/drc_actions.py" line="176"/>
+        <location filename="../wireflash/controller/drc_actions.py" line="267"/>
         <source>Export anyway</source>
         <translation>Exportar de todos modos</translation>
     </message>
     <message>
-        <location filename="../wireflash/controller/mainwindow.py" line="1823"/>
+        <location filename="../wireflash/controller/mainwindow.py" line="1825"/>
         <source>{0} is not in the loaded libraries</source>
         <translation>{0} no está en las librerías cargadas</translation>
     </message>
@@ -6350,16 +6442,31 @@ Aquí puedes añadir carpetas EXTERNAS adicionales (cada carpeta es una librerí
     </message>
     <message>
         <location filename="../wireflash/i18n.py" line="231"/>
+        <source>System</source>
+        <translation>Sistema</translation>
+    </message>
+    <message>
+        <location filename="../wireflash/i18n.py" line="232"/>
+        <source>Assemblies</source>
+        <translation>Ensamblajes</translation>
+    </message>
+    <message>
+        <location filename="../wireflash/i18n.py" line="233"/>
+        <source>Panels (installation)</source>
+        <translation>Planchas (instalación)</translation>
+    </message>
+    <message>
+        <location filename="../wireflash/i18n.py" line="234"/>
         <source>Assembly not generated from any system cable</source>
         <translation>Ensamblaje que no sale de ningún cable del sistema</translation>
     </message>
     <message>
-        <location filename="../wireflash/i18n.py" line="232"/>
+        <location filename="../wireflash/i18n.py" line="235"/>
         <source>{0}: auxiliary connector {1}; replace it with a real part.</source>
         <translation>{0}: conector auxiliar {1}; reemplázalo por uno real.</translation>
     </message>
     <message>
-        <location filename="../wireflash/i18n.py" line="234"/>
+        <location filename="../wireflash/i18n.py" line="237"/>
         <source>Assembly {0} does not come from any cable of the system.</source>
         <translation>El ensamblaje {0} no sale de ningún cable del sistema.</translation>
     </message>

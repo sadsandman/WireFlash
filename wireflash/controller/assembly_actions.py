@@ -55,6 +55,8 @@ class AssemblyActionsMixin:
         self._active = index
         self.harness = self.project.assemblies[index]
         self._reload_scene()
+        if getattr(self, "_drc_marks", None):
+            self._push_drc_arrows()
 
     def _assembly_context_menu(self, pos):
         item = self.assembly_list.itemAt(pos)

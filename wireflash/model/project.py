@@ -53,7 +53,8 @@ class Project:
         # planchas / cajas del modo Instalación (ver model/install.py)
         self.panels: list = []
         # DRC: severidades por regla y exclusiones (ver model/drc.py)
-        self.drc_settings: dict = {"severities": {}, "exclusions": []}
+        self.drc_settings: dict = {"severities": {}, "exclusions": [],
+                                   "comments": {}, "excluded_rules": {}}
         # vista de sistema: cajas, equipos y cables entre ellos
         self.system = SystemDesign()
 
@@ -206,8 +207,13 @@ def _load_drc(d: dict) -> dict:
     raw = d.get("drc") if isinstance(d.get("drc"), dict) else {}
     sev = raw.get("severities") if isinstance(raw.get("severities"), dict) else {}
     exc = raw.get("exclusions") if isinstance(raw.get("exclusions"), list) else []
+    com = raw.get("comments") if isinstance(raw.get("comments"), dict) else {}
+    rules = (raw.get("excluded_rules")
+             if isinstance(raw.get("excluded_rules"), dict) else {})
     return {"severities": {str(k): str(v) for k, v in sev.items()},
-            "exclusions": [str(x) for x in exc]}
+            "exclusions": [str(x) for x in exc],
+            "comments": {str(k): str(v) for k, v in com.items()},
+            "excluded_rules": {str(k): str(v) for k, v in rules.items()}}
 
 
 def _load_panels(d: dict) -> list:

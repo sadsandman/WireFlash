@@ -228,6 +228,9 @@ _DRC_LABELS = (
                       "has {4} pins."),
     QT_TRANSLATE_NOOP("drc", "Auxiliary connector not replaced by a real "
                       "part"),
+    QT_TRANSLATE_NOOP("drc", "System"),
+    QT_TRANSLATE_NOOP("drc", "Assemblies"),
+    QT_TRANSLATE_NOOP("drc", "Panels (installation)"),
     QT_TRANSLATE_NOOP("drc", "Assembly not generated from any system cable"),
     QT_TRANSLATE_NOOP("drc", "{0}: auxiliary connector {1}; replace it with "
                       "a real part."),

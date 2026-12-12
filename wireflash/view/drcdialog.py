@@ -1,10 +1,13 @@
 """Diálogo DRC (verificación de reglas), en el estilo de KiCad.
 
 No modal: se deja abierto mientras se corrige. Pestaña de violaciones con
-filtros por severidad, agrupadas por ensamblaje/plancha; clic = ir al
-problema; clic derecho = excluir / cambiar la severidad de la regla. Pestaña
-de severidades por regla (error / aviso / información / ignorar). Las
-exclusiones y severidades se guardan en el proyecto. Informe en texto.
+filtros por severidad, agrupadas por tipo de regla (o por ensamblaje /
+plancha); clic = ir al problema, que en el lienzo lleva una flecha del
+color de su severidad. Clic derecho: excluir esa violación o todas las de
+su tipo, con un comentario, o cambiar la severidad de la regla. Pestañas
+de severidades por regla (error / aviso / información / ignorar) y de
+pruebas ignoradas y tipos excluidos. Todo se guarda en el proyecto.
+Informe en texto.
 """
 
 from __future__ import annotations
@@ -21,6 +24,7 @@ from PySide6.QtWidgets import (
     QFileDialog,
     QHBoxLayout,
     QHeaderView,
+    QInputDialog,
     QLabel,
     QMenu,
     QPushButton,
@@ -81,6 +85,15 @@ class DrcDialog(QDialog):
         # --- violaciones ------------------------------------------------
         vw = QWidget()
         v = QVBoxLayout(vw)
+        top = QHBoxLayout()
+        top.addWidget(QLabel(self.tr("Group by:")))
+        self.group_by = QComboBox()
+        self.group_by.addItem(self.tr("Type of violation"), "type")
+        self.group_by.addItem(self.tr("Location"), "scope")
+        self.group_by.currentIndexChanged.connect(self._populate)
+        top.addWidget(self.group_by)
+        top.addStretch(1)
+        v.addLayout(top)
         self.tree = QTreeWidget()
         self.tree.setHeaderHidden(True)
         self.tree.setContextMenuPolicy(Qt.CustomContextMenu)
@@ -121,6 +134,26 @@ class DrcDialog(QDialog):
         s.addWidget(b_reset, 0, Qt.AlignLeft)
         self.tabs.addTab(sw, self.tr("Rule Severities"))
 
+        # --- pruebas ignoradas y tipos excluidos --------------------------
+        iw = QWidget()
+        iv = QVBoxLayout(iw)
+        iv.addWidget(QLabel(self.tr(
+            "Rules set to “Ignore” are not checked. Excluded types are "
+            "checked but their violations are listed as exclusions, with "
+            "your comment.")))
+        self.ignored = QTreeWidget()
+        self.ignored.setHeaderLabels([self.tr("Rule"), self.tr("State"),
+                                      self.tr("Comment")])
+        self.ignored.setRootIsDecorated(False)
+        self.ignored.header().setSectionResizeMode(0, QHeaderView.Stretch)
+        self.ignored.setContextMenuPolicy(Qt.CustomContextMenu)
+        self.ignored.customContextMenuRequested.connect(self._ignored_menu)
+        iv.addWidget(self.ignored, 1)
+        b_restore = QPushButton(self.tr("Check it again"))
+        b_restore.clicked.connect(self._restore_selected_rule)
+        iv.addWidget(b_restore, 0, Qt.AlignLeft)
+        self.tabs.addTab(iw, self.tr("Ignored Tests"))
+
         # --- botones --------------------------------------------------------
         bottom = QHBoxLayout()
         self.summary = QLabel()
@@ -147,22 +180,39 @@ class DrcDialog(QDialog):
 
     def _settings(self) -> dict:
         if self.project is None:
-            return {"severities": {}, "exclusions": []}
+            self._loose = R.normalize_settings(getattr(self, "_loose", None))
+            return self._loose
         st = getattr(self.project, "drc_settings", None)
         if not isinstance(st, dict):
-            st = {"severities": {}, "exclusions": []}
+            st = {}
             self.project.drc_settings = st
-        st.setdefault("severities", {})
-        st.setdefault("exclusions", [])
-        return st
+        return R.normalize_settings(st)
 
     def _fill_rules(self) -> None:
         sev = self._settings()["severities"]
-        self.rules.setRowCount(len(R.RULES))
         names = [(R.ERROR, self.tr("Error")), (R.WARNING, self.tr("Warning")),
                  (R.INFO, self.tr("Info")), (R.IGNORE, self.tr("Ignore"))]
-        for row, (code, (default, desc)) in enumerate(R.RULES.items()):
-            it = QTableWidgetItem(_tr_drc(desc))
+        rows = []
+        for cat, cat_label in R.CATEGORIES:
+            codes = [c for c in R.RULES if R.RULE_CATEGORY.get(c) == cat]
+            if codes:
+                rows.append((None, cat_label))
+                rows += [(c, "") for c in codes]
+        rows += [(c, "") for c in R.RULES if c not in R.RULE_CATEGORY]
+        self.rules.setRowCount(len(rows))
+        for row, (code, cat_label) in enumerate(rows):
+            if code is None:
+                it = QTableWidgetItem(_tr_drc(cat_label))
+                f = it.font()
+                f.setBold(True)
+                it.setFont(f)
+                it.setFlags(Qt.ItemIsEnabled)
+                self.rules.setItem(row, 0, it)
+                self.rules.setCellWidget(row, 1, None)
+                self.rules.setSpan(row, 0, 1, 2)
+                continue
+            default, desc = R.RULES[code]
+            it = QTableWidgetItem("    " + _tr_drc(desc))
             it.setFlags(Qt.ItemIsEnabled)
             it.setToolTip(code)
             self.rules.setItem(row, 0, it)
@@ -175,7 +225,51 @@ class DrcDialog(QDialog):
                     code, cb.currentData()))
             self.rules.setCellWidget(row, 1, cb)
         self.rules.resizeColumnToContents(1)
+        self._fill_ignored()
 
+    def _fill_ignored(self) -> None:
+        st = self._settings()
+        self.ignored.clear()
+        for code, (default, desc) in R.RULES.items():
+            state = comment = None
+            if st["severities"].get(code) == R.IGNORE:
+                state, comment = self.tr("Ignored (not checked)"), ""
+            elif code in st["excluded_rules"]:
+                state = self.tr("Excluded")
+                comment = st["excluded_rules"][code]
+            if state is None:
+                continue
+            it = QTreeWidgetItem([_tr_drc(desc), state, comment])
+            it.setData(0, _ROLE, code)
+            it.setToolTip(0, code)
+            self.ignored.addTopLevelItem(it)
+
+    def _ignored_menu(self, pos) -> None:
+        it = self.ignored.itemAt(pos)
+        if it is None:
+            return
+        code = it.data(0, _ROLE)
+        m = QMenu(self)
+        m.addAction(self.tr("Check it again"),
+                    lambda: self._restore_rule(code))
+        if code in self._settings()["excluded_rules"]:
+            m.addAction(self.tr("Edit comment…"),
+                        lambda: self._exclude_type(code, edit=True))
+        m.exec(self.ignored.viewport().mapToGlobal(pos))
+
+    def _restore_selected_rule(self) -> None:
+        it = self.ignored.currentItem()
+        if it is not None:
+            self._restore_rule(it.data(0, _ROLE))
+
+    def _restore_rule(self, code: str) -> None:
+        st = self._settings()
+        if st["severities"].get(code) == R.IGNORE:
+            st["severities"].pop(code, None)
+        R.unexclude_rule(st, code)
+        self._fill_rules()
+        self.settings_changed.emit()
+        self._after_exclusion_change(rerun=True)
     def _set_severity(self, code: str, sev: str) -> None:
         st = self._settings()["severities"]
         if sev == R.RULES.get(code, (None,))[0]:
@@ -206,7 +300,7 @@ class DrcDialog(QDialog):
         self.results_changed.emit(self.active_issues())
 
     def excluded(self, issue: R.Issue) -> bool:
-        return issue.key() in set(self._settings()["exclusions"])
+        return R.is_excluded(issue, self._settings())
 
     def active_issues(self) -> list[R.Issue]:
         return [i for i in self.issues if not self.excluded(i)]
@@ -236,6 +330,8 @@ class DrcDialog(QDialog):
         show = {R.ERROR: self.f_err.isChecked(),
                 R.WARNING: self.f_warn.isChecked(),
                 R.INFO: self.f_info.isChecked()}
+        by_type = self.group_by.currentData() != "scope"
+        st = self._settings()
         groups: dict = {}
         for issue in self.issues:
             exc = self.excluded(issue)
@@ -243,31 +339,78 @@ class DrcDialog(QDialog):
                 continue
             if not exc and not show.get(issue.severity, True):
                 continue
-            key = (issue.scope_kind, issue.scope)
+            key = issue.code if by_type else (issue.scope_kind, issue.scope)
             parent = groups.get(key)
             if parent is None:
-                label = self._scope_label(issue)
+                if by_type:
+                    label = _tr_drc(R.rule_title(issue.code))
+                else:
+                    label = self._scope_label(issue)
                 parent = QTreeWidgetItem([label])
                 f = parent.font(0)
                 f.setBold(True)
                 parent.setFont(0, f)
+                parent.setData(0, _ROLE + 1, issue.code if by_type else "")
+                if by_type:
+                    parent.setIcon(0, _dot(_SEV_COLOR.get(
+                        issue.severity, "#9e9e9e")))
+                    parent.setToolTip(0, issue.code)
                 self.tree.addTopLevelItem(parent)
                 groups[key] = parent
             sev_label = {R.ERROR: self.tr("Error"),
                          R.WARNING: self.tr("Warning"),
                          R.INFO: self.tr("Info")}.get(issue.severity, "")
             text = issue.text(_tr_drc)
+            if by_type:
+                text = f"{text}  ·  {self._scope_label(issue)}"
+            else:
+                text = f"{sev_label}: {text}"
             if exc:
                 text = self.tr("[excluded] ") + text
-            it = QTreeWidgetItem([f"{sev_label}: {text}"])
+            it = QTreeWidgetItem([text])
             it.setIcon(0, _dot(_SEV_COLOR["excluded" if exc
                                           else issue.severity]))
-            it.setToolTip(0, _tr_drc(R.RULES.get(issue.code, ("", ""))[1]))
+            it.setToolTip(0, f"{sev_label} · "
+                          + _tr_drc(R.rule_title(issue.code)))
             if exc:
                 it.setForeground(0, QBrush(QColor("#9e9e9e")))
+                comment = R.exclusion_comment(issue, st)
+                if comment:
+                    c = QTreeWidgetItem(["💬 " + comment])
+                    f = c.font(0)
+                    f.setItalic(True)
+                    c.setFont(0, f)
+                    c.setForeground(0, QBrush(QColor("#9e9e9e")))
+                    c.setData(0, _ROLE, issue)
+                    it.addChild(c)
             it.setData(0, _ROLE, issue)
             parent.addChild(it)
+        for parent in groups.values():
+            n = parent.childCount()
+            parent.setText(0, f"{parent.text(0)} ({n})")
         self.tree.expandAll()
+
+    def select_issue(self, issue: R.Issue) -> None:
+        """Marca en la lista la violación (p. ej. al hacer clic en su flecha
+        del lienzo)."""
+        self.tabs.setCurrentIndex(0)
+        if self.excluded(issue) and not self.f_excl.isChecked():
+            self.f_excl.setChecked(True)
+        elif not self.excluded(issue):
+            box = {R.ERROR: self.f_err, R.WARNING: self.f_warn,
+                   R.INFO: self.f_info}.get(issue.severity)
+            if box is not None and not box.isChecked():
+                box.setChecked(True)
+        k = issue.key()
+        for i in range(self.tree.topLevelItemCount()):
+            top = self.tree.topLevelItem(i)
+            for j in range(top.childCount()):
+                it = top.child(j)
+                other = it.data(0, _ROLE)
+                if other is not None and other.key() == k:
+                    self.tree.setCurrentItem(it)
+                    self.tree.scrollToItem(it)
+                    return
 
     # ----- interacción -----------------------------------------------------
     def _on_click(self, it: QTreeWidgetItem, _col: int = 0) -> None:
@@ -277,45 +420,98 @@ class DrcDialog(QDialog):
 
     def _context_menu(self, pos) -> None:
         it = self.tree.itemAt(pos)
-        issue = it.data(0, _ROLE) if it is not None else None
-        if issue is None:
+        if it is None:
             return
+        issue = it.data(0, _ROLE)
+        code = issue.code if issue is not None else it.data(0, _ROLE + 1)
+        if not code:
+            return
+        st = self._settings()
+        rule = _tr_drc(R.rule_title(code))
         m = QMenu(self)
-        if self.excluded(issue):
-            m.addAction(self.tr("Remove exclusion"),
-                        lambda: self._set_excluded(issue, False))
+        if issue is not None:
+            if issue.key() in st["exclusions"]:
+                m.addAction(self.tr("Edit exclusion comment…"),
+                            lambda: self._exclude(issue, edit=True))
+                m.addAction(self.tr("Remove exclusion"),
+                            lambda: self._set_excluded(issue, False))
+            elif code not in st["excluded_rules"]:
+                m.addAction(self.tr("Exclude this violation…"),
+                            lambda: self._exclude(issue))
+        if code in st["excluded_rules"]:
+            m.addAction(self.tr("Edit comment of the excluded type…"),
+                        lambda: self._exclude_type(code, edit=True))
+            m.addAction(self.tr("Check all “{0}” violations again").format(
+                rule), lambda: self._restore_rule(code))
         else:
-            m.addAction(self.tr("Exclude this violation"),
-                        lambda: self._set_excluded(issue, True))
+            m.addAction(self.tr("Exclude all “{0}” violations…").format(rule),
+                        lambda: self._exclude_type(code))
         m.addSeparator()
-        rule = _tr_drc(R.RULES.get(issue.code, ("", issue.code))[1])
+        sub = m.addMenu(self.tr("Severity of “{0}”").format(rule))
+        cur = st["severities"].get(code, R.RULES.get(code, (R.WARNING,))[0])
         for sev, label in ((R.ERROR, self.tr("Error")),
                            (R.WARNING, self.tr("Warning")),
                            (R.INFO, self.tr("Info")),
                            (R.IGNORE, self.tr("Ignore"))):
-            a = m.addAction(self.tr("Change severity of “{0}” to {1}").format(
-                rule, label))
-            a.triggered.connect(lambda _=False, s=sev: self._rule_to(
-                issue.code, s))
-        m.addSeparator()
-        m.addAction(self.tr("Copy"), lambda: QApplication.clipboard().setText(
-            issue.text(_tr_drc)))
+            a = sub.addAction(label)
+            a.setCheckable(True)
+            a.setChecked(sev == cur)
+            a.triggered.connect(lambda _=False, s=sev: self._rule_to(code, s))
+        if issue is not None:
+            m.addSeparator()
+            m.addAction(self.tr("Copy"),
+                        lambda: QApplication.clipboard().setText(
+                            issue.text(_tr_drc)))
         m.exec(self.tree.viewport().mapToGlobal(pos))
+
+    def _ask_comment(self, title: str, current: str = ""):
+        """Comentario de la exclusión (None = cancelado)."""
+        text, ok = QInputDialog.getMultiLineText(
+            self, title, self.tr("Why is it excluded? (optional)"), current)
+        return text if ok else None
+
+    def _exclude(self, issue: R.Issue, edit: bool = False) -> None:
+        st = self._settings()
+        cur = st["comments"].get(issue.key(), "") if edit else ""
+        text = self._ask_comment(self.tr("Exclude violation"), cur)
+        if text is None:
+            return
+        R.exclude(st, issue, text)
+        self.settings_changed.emit()
+        self._after_exclusion_change()
+
+    def _exclude_type(self, code: str, edit: bool = False) -> None:
+        st = self._settings()
+        cur = st["excluded_rules"].get(code, "") if edit else ""
+        text = self._ask_comment(self.tr("Exclude all “{0}” violations")
+                                 .format(_tr_drc(R.rule_title(code))), cur)
+        if text is None:
+            return
+        R.exclude_rule(st, code, text)
+        self.settings_changed.emit()
+        self._fill_ignored()
+        self._after_exclusion_change()
+
+    def _after_exclusion_change(self, rerun: bool = False) -> None:
+        if rerun and self.issues:
+            self.run()
+            return
+        self._populate()
+        self.results_changed.emit(self.active_issues())
 
     def _rule_to(self, code: str, sev: str) -> None:
         self._set_severity(code, sev)
         self._fill_rules()
 
-    def _set_excluded(self, issue: R.Issue, on: bool) -> None:
-        exc = self._settings()["exclusions"]
-        k = issue.key()
-        if on and k not in exc:
-            exc.append(k)
-        elif not on and k in exc:
-            exc.remove(k)
+    def _set_excluded(self, issue: R.Issue, on: bool,
+                      comment: str = "") -> None:
+        st = self._settings()
+        if on:
+            R.exclude(st, issue, comment)
+        else:
+            R.unexclude(st, issue)
         self.settings_changed.emit()
-        self._populate()
-        self.results_changed.emit(self.active_issues())
+        self._after_exclusion_change()
 
     # ----- informe ---------------------------------------------------------
     def _scope_label(self, issue) -> str:
@@ -338,6 +534,10 @@ class DrcDialog(QDialog):
             scope = self._scope_label(issue)
             lines.append(f"[{issue.code}] ({tag}) {scope}")
             lines.append(f"    {issue.text(_tr_drc)}")
+            if self.excluded(issue):
+                comment = R.exclusion_comment(issue, self._settings())
+                if comment:
+                    lines.append(f"    ; {comment}")
         lines += ["", "** " + self.tr("End of report") + " **"]
         return "\n".join(lines)
 
