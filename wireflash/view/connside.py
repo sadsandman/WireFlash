@@ -1000,8 +1000,13 @@ def pair_coupling(a: FaceSpec | None, a_pn: str, b: FaceSpec | None,
     return "butt"
 
 
-def thread_cover(spec: FaceSpec | None, pn: str, ln: float) -> float:
-    """Cuánto del frente del macho tapa la tuerca del hembra."""
+def thread_cover(spec: FaceSpec | None, pn: str, ln: float,
+                 cable: bool = False) -> float:
+    """Cuánto del frente del macho tapa la tuerca del hembra. En un
+    receptáculo de panel, toda la rosca de afuera; en un macho de cable,
+    sólo la rosca corta de su frente."""
+    if cable:
+        return ln * 0.10
     if spec is not None and family(spec, pn) == "ip67" \
             and not spec.coupling:
         return ln * 0.65

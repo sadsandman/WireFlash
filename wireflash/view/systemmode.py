@@ -726,7 +726,10 @@ class BlockItem(QGraphicsItem):
         (mq, mpn, ms), (fq, fpn, fs) = males[0], females[0]
         kind = pair_coupling(ms, mpn, fs, fpn)
         lm, lf = conn_len(mpn), conn_len(fpn)
-        ov = thread_cover(ms, mpn, lm) if kind == "thread" else 0.0
+        # de cable a cable la tuerca del hembra avanza sólo sobre la rosca
+        # del frente del macho (no sobre su cuerpo)
+        ov = thread_cover(ms, mpn, lm, cable=True) if kind == "thread" \
+            else 0.0
         ins = lm * 0.46 if kind == "female-in" else 0.0
         male_in = lf * 0.2 if kind == "male-in" else 0.0
 
@@ -753,8 +756,7 @@ class BlockItem(QGraphicsItem):
             draw_side(p, mf, mv, ms, mpn, False, length=lm)
         else:
             draw_side(p, mf, mv, ms, mpn, False, length=lm)
-            draw_side(p, fstart, fv, fs, fpn, False, length=lf + ov,
-                      cover=ov)
+            draw_side(p, fstart, fv, fs, fpn, False, length=lf)
         return True
 
     def mouseDoubleClickEvent(self, e):
@@ -2164,6 +2166,61 @@ class SystemModeWidget(QWidget):
             return False
         return dlg.choice()
 
+    def ask_connector(self, current: str = "", title: str = "",
+                      mate_with: str = "", empty_label: str = ""):
+        """Selector visual del conector. Devuelve el PN ("" = la opción
+        vacía) o None si se cancela."""
+        from .connpicker import ConnectorPickerDialog
+        dlg = ConnectorPickerDialog(
+            self.list_connectors(), current, self, title,
+            mate_with=mate_with, find_mates=self.find_mates,
+            find_part=self.find_part, empty_label=empty_label)
+        if dlg.exec() != QDialog.Accepted:
+            return None
+        return dlg.choice()
+
+    def _connector_target(self, b: SystemBlock, port):
+        """(campo, actual, con qué se enchufa, título, opción vacía) del
+        conector que se elige en ese puerto."""
+        if port.kind == PORT_GLAND:
+            return ("mate", port.mate, "", self.tr(
+                "Connector of the cable inside the enclosure ({0})").format(
+                    port.name), self.tr("Loose conductors"))
+        if b.kind == BLOCK_INLINE:
+            lns = self.design.links_at(b.id, port.id)
+            ref = lns[0].ref if lns else port.name
+            return ("mate", port.mate, port.part_number,
+                    self.tr("Connector of cable {0} at {1}").format(
+                        ref, b.ref), "")
+        if b.kind == BLOCK_FREE:
+            return ("part_number", port.part_number, "",
+                    self.tr("Connector of {0}").format(b.ref), "")
+        return ("part_number", port.part_number, port.mate,
+                self.tr("Connector {0} of {1}").format(port.name, b.ref), "")
+
+    def change_connector(self, b: SystemBlock, port) -> bool:
+        """Elige con el selector visual el conector de ese puerto (en una
+        unión, el del cable de ese lado: el otro lado lo acompaña)."""
+        field, cur, mate_with, title, empty = self._connector_target(b, port)
+        pn = self.ask_connector(cur, title, mate_with, empty)
+        if pn is None:
+            return False
+        if field == "part_number" and not pn:
+            pn = PLACEHOLDER_PN
+        if pn == cur:
+            return False
+        self._set_port(port, **{field: pn})
+        if self._sel is b:
+            self._loading = True
+            try:
+                self._load_ports(b)
+            finally:
+                self._loading = False
+        self.scene.rebuild()
+        self.scene.select_object(b.id)
+        self.status.emit(self.tr("{0}: {1}").format(b.ref, pn or empty))
+        return True
+
     def rotate_selected(self) -> int:
         blocks = [o for o in self.scene.selected_objects()
                   if isinstance(o, SystemBlock)]
@@ -2266,6 +2323,21 @@ class SystemModeWidget(QWidget):
             if b.kind == BLOCK_ENCLOSURE:
                 m.addAction(self.tr("Open panel ▸"), self.open_selected)
             m.addAction(self.tr("Add port"), self.add_port_to_selection)
+            ports = [q for q in b.ports
+                     if q.kind != PORT_GLAND or b.kind == BLOCK_ENCLOSURE]
+            if ports:
+                m.addSeparator()
+            for q in ports:
+                field, cur, _, title, empty = self._connector_target(b, q)
+                shown = (cur if not is_placeholder(cur) else
+                         self.tr("auxiliary")) if cur else (empty or "—")
+                if b.kind == BLOCK_FREE:
+                    text = self.tr("Change connector ({0})…").format(shown)
+                else:
+                    text = title + f": {shown}…"
+                m.addAction(text, lambda q=q: self.change_connector(b, q))
+            if ports:
+                m.addSeparator()
         if any(isinstance(o, SystemBlock) for o in objs):
             m.addAction(self.tr("Rotate 90°") + "\tR", self.rotate_selected)
         ends = [o for o in objs if isinstance(o, SystemBlock)
@@ -2354,7 +2426,6 @@ class SystemModeWidget(QWidget):
                  (self.tr("Device connector"), PORT_CONNECTOR))
         side_labels = {"left": self.tr("Left"), "right": self.tr("Right"),
                        "top": self.tr("Top"), "bottom": self.tr("Bottom")}
-        conn_parts = self.list_connectors()
         for r, p in enumerate(b.ports):
             name = QLineEdit(p.name)
             name.editingFinished.connect(
@@ -2367,41 +2438,21 @@ class SystemModeWidget(QWidget):
             kc.currentIndexChanged.connect(
                 lambda _=0, p=p, w=kc: self._set_port(p, kind=w.currentData()))
             t.setCellWidget(r, 1, kc)
-            pc = QComboBox()
-            pc.setEditable(True)
             if p.kind == PORT_GLAND:
+                pc = QComboBox()
+                pc.setEditable(True)
                 self._fill_glands(pc)
+                pc.setEditText(p.part_number)
+                pc.activated.connect(
+                    lambda _=0, p=p, w=pc: self._set_port(
+                        p, part_number=w.currentText().strip()))
+                pc.lineEdit().editingFinished.connect(
+                    lambda p=p, w=pc: self._set_port(
+                        p, part_number=self.combo_pn(w)))
             else:
-                self.fill_connectors(
-                    pc, conn_parts,
-                    on_pick=lambda pn, p=p: self._set_port(p, part_number=pn))
-            pc.setEditText(p.part_number)
-            pc.activated.connect(
-                lambda _=0, p=p, w=pc: self._set_port(
-                    p, part_number=w.currentText().strip()))
-            pc.lineEdit().editingFinished.connect(
-                lambda p=p, w=pc: self._set_port(
-                    p, part_number=self.combo_pn(w)))
+                pc = self._connector_button(b, p, "part_number")
             t.setCellWidget(r, 2, pc)
-            mc = QComboBox()
-            mc.setEditable(True)
-            self.fill_connectors(
-                mc, conn_parts,
-                on_pick=lambda pn, p=p: self._set_port(p, mate=pn))
-            mc.setEditText(p.mate)
-            if p.kind == PORT_GLAND:
-                # adentro de la caja: vacío = conductores sueltos
-                mc.lineEdit().setPlaceholderText(self.tr("loose conductors"))
-                mc.setToolTip(self.tr(
-                    "Connector crimped on the cable inside the enclosure "
-                    "(empty = loose conductors landed on terminals)"))
-            mc.activated.connect(
-                lambda _=0, p=p, w=mc: self._set_port(
-                    p, mate=w.currentText().strip()))
-            mc.lineEdit().editingFinished.connect(
-                lambda p=p, w=mc: self._set_port(
-                    p, mate=self.combo_pn(w)))
-            t.setCellWidget(r, 3, mc)
+            t.setCellWidget(r, 3, self._connector_button(b, p, "mate"))
             sc = QComboBox()
             for s in SIDES:
                 sc.addItem(side_labels[s], s)
@@ -2414,6 +2465,49 @@ class SystemModeWidget(QWidget):
         if b.ports and t.currentRow() < 0:
             t.setCurrentCell(0, 0)
         self._update_port_preview()
+
+    def _connector_button(self, b: SystemBlock, p, field: str):
+        """Botón con el dibujo y el PN del conector: abre el selector
+        visual (en vez de una lista desplegable)."""
+        pn = getattr(p, field) or ""
+        btn = QPushButton()
+        btn.setStyleSheet("text-align: left; padding: 2px 6px;")
+        btn.setIconSize(QSize(44, 20))
+        if pn:
+            ph = is_placeholder(pn)
+            btn.setIcon(QIcon(side_pixmap(spec_for(pn), pn, 44, 20,
+                                          placeholder=ph)))
+            btn.setText(self.tr("auxiliary") if ph else pn)
+        else:
+            btn.setText(self.tr("loose conductors") if p.kind == PORT_GLAND
+                        else "—")
+        if b.kind == BLOCK_FREE and field == "mate":
+            btn.setEnabled(False)          # el extremo no tiene equipo
+            btn.setText("")
+            return btn
+        if b.kind == BLOCK_INLINE:
+            # cada lado de la unión se elige por el conector de su cable
+            target = p if field == "mate" else next(
+                (q for q in b.ports if q is not p), p)
+        else:
+            target = p
+        btn.setToolTip(self.tr("Click to choose the connector"))
+
+        def pick(_=False, b=b, target=target, field=field):
+            if b.kind == BLOCK_INLINE or field != "mate" \
+                    or target.kind == PORT_GLAND:
+                self.change_connector(b, target)
+                return
+            # el del cable que llega a un equipo
+            pn = self.ask_connector(
+                target.mate, self.tr("Connector of the cable at {0}:{1}")
+                .format(b.ref, target.name), target.part_number)
+            if pn is not None and pn != target.mate:
+                self._set_port(target, mate=pn)
+                self.scene.rebuild()
+                self.scene.select_object(b.id)
+        btn.clicked.connect(pick)
+        return btn
 
     def _update_port_preview(self) -> None:
         """Dibujo del puerto elegido en la tabla, con el nombre de cada
@@ -2622,7 +2716,18 @@ class SystemModeWidget(QWidget):
         if owner is not None and "side" in kw and straighten_inline(
                 owner, port):
             changed_kind = True          # recarga la tabla con el otro lado
-        if owner is not None and owner.kind == BLOCK_FREE:
+        if owner is not None and owner.kind == BLOCK_INLINE \
+                and len(owner.ports) == 2:
+            # cada lado de la unión: el conector de su cable (mate) es el
+            # que tiene enfrente el otro lado (part_number)
+            other = owner.ports[1] if port is owner.ports[0] \
+                else owner.ports[0]
+            if "mate" in kw:
+                other.part_number = port.mate
+            if "part_number" in kw:
+                other.mate = port.part_number
+            changed_kind = True
+        elif owner is not None and owner.kind == BLOCK_FREE:
             port.mate = ""
         # al cambiar el conector del bloque se propone su pareja
         elif "part_number" in kw and port.kind != PORT_GLAND \

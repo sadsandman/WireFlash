@@ -1,0 +1,233 @@
+"""Elección visual de un conector del modo Sistema (de un puerto, del
+extremo de un cable o de cada lado de una unión en línea): cada conector
+de las librerías dibujado de lado, buscador, filtro por categoría y, si se
+sabe con qué se va a enchufar, los compatibles primero y la vista previa
+de los dos acoplados."""
+
+from __future__ import annotations
+
+from PySide6.QtCore import QSize, Qt
+from PySide6.QtGui import QIcon
+from PySide6.QtWidgets import (QDialog, QDialogButtonBox, QHBoxLayout,
+                               QLabel, QLineEdit, QListView, QListWidget,
+                               QListWidgetItem, QSplitter,
+                               QVBoxLayout, QWidget)
+
+from ..model.system import PLACEHOLDER_PN, is_placeholder
+from .connface import face_of
+from .connside import mated_pixmap, pair_coupling, side_pixmap
+
+ICON_W, ICON_H = 120, 46
+_MATES = "__mates__"
+_EMPTY = "__empty__"
+
+
+class ConnectorPickerDialog(QDialog):
+    """:meth:`choice` devuelve el número de parte elegido ("" si se eligió
+    la opción vacía, p. ej. conductores sueltos)."""
+
+    def __init__(self, parts, current: str = "", parent=None, title: str = "",
+                 mate_with: str = "", find_mates=None, find_part=None,
+                 empty_label: str = ""):
+        super().__init__(parent)
+        self.setWindowTitle(title or self.tr("Choose connector"))
+        self.resize(900, 600)
+        self._parts = [c for c in parts if c.part_number]
+        self._find_part = find_part or (lambda pn: None)
+        self._mate_with = mate_with if mate_with and not is_placeholder(
+            mate_with) else ""
+        self._mates = set(find_mates(self._mate_with)) \
+            if (find_mates and self._mate_with) else set()
+        self._choice = None
+
+        self.search = QLineEdit()
+        self.search.setPlaceholderText(self.tr(
+            "Search by part number, description, maker, category…"))
+        self.search.setClearButtonEnabled(True)
+
+        self.cats = QListWidget()
+        self.cats.setMaximumWidth(220)
+        if self._mates:
+            it = QListWidgetItem(self.tr("Plug into {0}").format(
+                self._mate_with))
+            it.setData(Qt.UserRole, _MATES)
+            f = it.font()
+            f.setBold(True)
+            it.setFont(f)
+            self.cats.addItem(it)
+        all_item = QListWidgetItem(self.tr("All connectors"))
+        all_item.setData(Qt.UserRole, "")
+        self.cats.addItem(all_item)
+        for cat in sorted({c.category or "" for c in self._parts} - {""},
+                          key=str.lower):
+            it = QListWidgetItem(cat)
+            it.setData(Qt.UserRole, cat)
+            self.cats.addItem(it)
+        self.cats.setCurrentRow(0)
+
+        self.grid = QListWidget()
+        self.grid.setViewMode(QListView.IconMode)
+        self.grid.setResizeMode(QListView.Adjust)
+        self.grid.setMovement(QListView.Static)
+        self.grid.setIconSize(QSize(ICON_W, ICON_H))
+        self.grid.setGridSize(QSize(ICON_W + 34, ICON_H + 50))
+        self.grid.setWordWrap(True)
+        self.grid.setSpacing(6)
+        ratio = self.devicePixelRatioF() or 1.0
+        select = None
+        if empty_label:
+            it = QListWidgetItem(empty_label)
+            it.setData(Qt.UserRole, _EMPTY)
+            self.grid.addItem(it)
+            if not current:
+                select = it
+        # el auxiliar primero, después los compatibles con el otro lado
+        order = sorted(range(len(self._parts)), key=lambda i: (
+            not is_placeholder(self._parts[i].part_number),
+            self._parts[i].part_number not in self._mates,
+            self._parts[i].category or "", self._parts[i].part_number))
+        for i in order:
+            c = self._parts[i]
+            pn = c.part_number
+            ph = is_placeholder(pn)
+            icon = QIcon(side_pixmap(face_of(c, pn), pn, ICON_W, ICON_H,
+                                     placeholder=ph, ratio=ratio))
+            label = self.tr("Auxiliary (not defined)") if ph else pn
+            it = QListWidgetItem(icon, label)
+            it.setData(Qt.UserRole, i)
+            it.setToolTip(" · ".join(t for t in (
+                pn, c.description, c.manufacturer, c.category) if t))
+            self.grid.addItem(it)
+            if current and pn == current:
+                select = it
+        if select is None and self.grid.count():
+            select = self.grid.item(0)
+        self.grid.setCurrentItem(select)
+
+        self.preview = QLabel()
+        self.preview.setAlignment(Qt.AlignCenter)
+        self.preview.setFixedHeight(96)
+        self.preview.setStyleSheet("background: #d6d6d6; border-radius: 4px;")
+        self.info = QLabel()
+        self.info.setWordWrap(True)
+        self.info.setMinimumHeight(48)
+        self.info.setTextFormat(Qt.RichText)
+
+        right = QWidget()
+        rv = QVBoxLayout(right)
+        rv.setContentsMargins(0, 0, 0, 0)
+        rv.addWidget(self.grid, 1)
+        rv.addWidget(self.preview)
+        rv.addWidget(self.info)
+        split = QSplitter()
+        split.addWidget(self.cats)
+        split.addWidget(right)
+        split.setStretchFactor(1, 1)
+
+        bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        self.ok = bb.button(QDialogButtonBox.Ok)
+        self.ok.setText(self.tr("Assign"))
+        bb.accepted.connect(self._accept)
+        bb.rejected.connect(self.reject)
+
+        v = QVBoxLayout(self)
+        top = QHBoxLayout()
+        top.addWidget(self.search, 1)
+        v.addLayout(top)
+        v.addWidget(split, 1)
+        v.addWidget(bb)
+
+        self.search.textChanged.connect(self._filter)
+        self.cats.currentRowChanged.connect(self._filter)
+        self.grid.currentItemChanged.connect(self._show_info)
+        self.grid.itemDoubleClicked.connect(lambda _it: self._accept())
+        self._filter()
+        self._show_info(self.grid.currentItem())
+        self.search.setFocus()
+
+    # ----- filtro y detalle -------------------------------------------
+    def _part(self, item):
+        if item is None:
+            return None
+        k = item.data(Qt.UserRole)
+        return None if k == _EMPTY else self._parts[k]
+
+    def _filter(self, *_):
+        words = self.search.text().lower().split()
+        ci = self.cats.currentItem()
+        cat = ci.data(Qt.UserRole) if ci else ""
+        first = None
+        for row in range(self.grid.count()):
+            it = self.grid.item(row)
+            c = self._part(it)
+            if c is None:
+                hide = bool(words) or cat == _MATES
+            else:
+                hay = " ".join((c.part_number, c.description or "",
+                                c.manufacturer or "", c.category or "",
+                                getattr(c, "interface", "") or "")).lower()
+                if cat == _MATES:
+                    wrong = c.part_number not in self._mates
+                else:
+                    wrong = bool(cat) and (c.category or "") != cat
+                hide = wrong or any(w not in hay for w in words)
+            it.setHidden(bool(hide))
+            if not hide and first is None:
+                first = it
+        cur = self.grid.currentItem()
+        if (cur is None or cur.isHidden()) and first is not None:
+            self.grid.setCurrentItem(first)
+        self.ok.setEnabled(first is not None)
+
+    def _show_info(self, item, *_):
+        c = self._part(item)
+        if item is None:
+            self.info.setText("")
+            self.preview.clear()
+            return
+        if c is None:
+            self.info.setText("<b>" + item.text() + "</b>")
+            self.preview.clear()
+            return
+        pn = c.part_number
+        ratio = self.devicePixelRatioF() or 1.0
+        mine = face_of(c, pn)
+        text = f"<b>{pn}</b> · {c.manufacturer or '—'}<br>" \
+               f"{c.description or ''}"
+        other = self._find_part(self._mate_with) if self._mate_with else None
+        if self._mate_with and not is_placeholder(pn):
+            theirs = face_of(other, self._mate_with)
+            kind = pair_coupling(mine, pn, theirs, self._mate_with)
+            recv = "female" if kind == "male-in" else "male"
+            a, a_pn, b, b_pn = mine, pn, theirs, self._mate_with
+            if mine.gender != recv and theirs.gender == recv:
+                a, a_pn, b, b_pn = theirs, self._mate_with, mine, pn
+            self.preview.setPixmap(mated_pixmap(a, a_pn, b, b_pn, w=440,
+                                                h=90, ratio=ratio))
+            if pn in self._mates:
+                text += "<br>" + self.tr("Plugs into {0}.").format(
+                    self._mate_with)
+            else:
+                text += "<br><span style='color:#e65100'>" + self.tr(
+                    "Does not plug into {0}.").format(
+                        self._mate_with) + "</span>"
+        else:
+            self.preview.setPixmap(side_pixmap(
+                mine, pn, 300, 80, placeholder=is_placeholder(pn),
+                ratio=ratio))
+        self.info.setText(text)
+
+    # ----- resultado ---------------------------------------------------
+    def _accept(self):
+        it = self.grid.currentItem()
+        if it is None or it.isHidden():
+            return
+        c = self._part(it)
+        self._choice = "" if c is None else c.part_number
+        self.accept()
+
+    def choice(self):
+        return self._choice
+
+
+__all__ = ["ConnectorPickerDialog", "PLACEHOLDER_PN"]
