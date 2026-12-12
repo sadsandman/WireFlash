@@ -709,12 +709,6 @@ class CableItem(_RouteItem):
         return QRectF(min(xs) - m, min(ys) - m, max(xs) - min(xs) + 2 * m,
                       max(ys) - min(ys) + 2 * m)
 
-    def shape(self) -> QPainterPath:
-        pts = self.panel.cable_path(self.obj)
-        if len(pts) < 2:
-            return QPainterPath()
-        return _stroke_shape(pts, D.CABLE_W + 3)
-
     def mouseDoubleClickEvent(self, e):
         pos = e.scenePos()
         pts = self.panel.cable_path(self.obj)
@@ -737,8 +731,63 @@ class CableItem(_RouteItem):
     def _width(self) -> float:
         return D.CABLE_W
 
-    # arrastrar la chaqueta mueve el cable entero (los bornes quedan)
+    # --- cable que entra por un prensaestopas: queda anclado a la pared y
+    #     lo que se mueve es su punta de adentro (con su conector crimpado)
+    def _inner_index(self):
+        """Índice en ``obj.points`` de la punta de adentro, o None si el
+        cable no entra por la pared."""
+        out = self.panel.outer_side(self.obj)
+        if not out:
+            return None
+        return len(self.obj.points) - 1 if out == "A" else 0
+
+    def editable_range(self) -> tuple[int, int]:
+        i = self._inner_index()
+        if i is None:
+            return super().editable_range()
+        return i, i + 1
+
+    def _move_inner(self, pos) -> int:
+        self.panel.reroute_inner(self.obj, (_snap(pos[0], 1.0),
+                                            _snap(pos[1], 1.0)))
+        return self._inner_index()
+
+    def handle_moved(self, index: int, pos: QPointF):
+        if index != self._inner_index():
+            super().handle_moved(index, pos)
+            return
+        new = self._move_inner((pos.x(), pos.y()))
+        for h in self._handles:
+            if h.index == index:
+                h.index = new
+        self.prepareGeometryChange()
+        self.update()
+        sc = self.scene()
+        if isinstance(sc, InstallScene):
+            sc.route_edited(self)
+
+    def shape(self) -> QPainterPath:
+        path = super().shape()
+        pts = self.panel.cable_path(self.obj)
+        for side in self.obj.crimped:
+            if len(pts) < 2:
+                break
+            (ex, ey), (qx, qy) = ((pts[0], pts[1]) if side == "A"
+                                  else (pts[-1], pts[-2]))
+            n = math.hypot(ex - qx, ey - qy) or 1.0
+            k = self.panel.CRIMP_LEN / n
+            path.addPath(_stroke_shape(
+                [(ex, ey), (ex + (ex - qx) * k, ey + (ey - qy) * k)], 14.0))
+        return path
+
+    # arrastrar la chaqueta mueve el cable entero (los bornes quedan); si
+    # entra por un prensaestopas, mueve su punta de adentro
     def drag_by(self, d: dict, dx: float, dy: float) -> None:
+        i = self._inner_index()
+        if i is not None:
+            x0, y0 = d.setdefault("inner", tuple(self.obj.points[i]))
+            self._move_inner((x0 + dx, y0 + dy))
+            return
         dx, dy = _snap(dx, 1.0), _snap(dy, 1.0)
         done = d.setdefault("done", (0.0, 0.0))
         self.panel.move_cable(self.obj, dx - done[0], dy - done[1])

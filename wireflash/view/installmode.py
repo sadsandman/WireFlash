@@ -592,6 +592,9 @@ class InstallModeWidget(InstallPropsMixin, InstallStepsMixin, QWidget):
         self._sync_wire_defaults()
 
     def _on_scene_changed(self) -> None:
+        # el gabinete pudo cambiar de tamaño: los cables siguen entrando por
+        # su prensaestopas
+        self.sync_crimped()
         self._schedule_snapshot()
         self.refresh_steps(keep_row=True)
         self._update_summary()
@@ -841,8 +844,8 @@ class InstallModeWidget(InstallPropsMixin, InstallStepsMixin, QWidget):
                    for p in b.ports)
 
     def sync_crimped(self, rebuild: bool = True) -> bool:
-        """Pone en la punta de cada cable el conector crimpado que le toca
-        según los prensaestopas del Sistema."""
+        """Ancla a su prensaestopas los cables que entran por él y les pone
+        en la punta el conector crimpado que les toca según el Sistema."""
         from ..model.system import sync_crimped
         if self.project is None or self.panel is None:
             return False
@@ -850,7 +853,9 @@ class InstallModeWidget(InstallPropsMixin, InstallStepsMixin, QWidget):
                                self.project.assemblies, self.panel)
         if changed and rebuild:
             self.scene.rebuild()
-            self._on_scene_changed()
+            self._schedule_snapshot()
+            self._update_summary()
+            self.changed.emit()
         return changed
 
     def _unlinked_connectors(self, h, cable) -> list[str]:

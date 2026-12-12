@@ -1035,6 +1035,51 @@ class Panel:
         t += ENTRY_JACKET_MM
         return (ox, oy), (ox + vx * t, oy + vy * t), (vx, vy)
 
+    def outer_side(self, c: PanelCable) -> str:
+        """Extremo ("A"/"B") del cable que queda afuera del gabinete (entra
+        por un prensaestopas), o "" si los dos están adentro."""
+        for side in ("A", "B"):
+            if self.end_outside(c, side):
+                return side
+        return ""
+
+    def reroute_inner(self, c: PanelCable, end, wall=None,
+                      out_side: str = "") -> bool:
+        """Lleva la punta de adentro de un cable que entra por la pared a
+        ``end``: el tramo de la pared queda recto (o en ``wall`` = (afuera,
+        adentro) si el prensaestopas se movió) y de ahí va en escuadra
+        hasta la punta. Devuelve si pudo."""
+        out_side = out_side or self.outer_side(c)
+        if not out_side or len(c.points) < 2:
+            return False
+        if wall is None:
+            entry = self._wall_entry(c, out_side)
+            if entry is None:
+                return False
+            outside, inside, inward = entry
+        else:
+            outside, inside = wall
+            n = math.dist(outside, inside) or 1.0
+            inward = ((inside[0] - outside[0]) / n,
+                      (inside[1] - outside[1]) / n)
+        x0, y0, x1, y1 = enclosure_frame(self)
+        end = (min(max(end[0], x0 + 2), x1 - 2),
+               min(max(end[1], y0 + 2), y1 - 2))
+        if math.dist(end, inside) < 0.5:
+            pts = [outside, inside]
+        else:
+            ax = (round(1.0 if inward[0] > 0 else -1.0), 0.0) \
+                if abs(inward[0]) > abs(inward[1]) \
+                else (0.0, 1.0 if inward[1] > 0 else -1.0)
+            bends = self.auto_route(inside, end, ax, None, use_ducts=False)
+            mid = clean_bends(outside, [inside] + [tuple(b) for b in bends],
+                              end)
+            pts = [outside] + [tuple(q) for q in mid] + [end]
+        if out_side == "B":
+            pts = list(reversed(pts))
+        c.points = [[round(x, 2), round(y, 2)] for x, y in pts]
+        return True
+
     def patch_stale(self, c: PanelCable) -> bool:
         """El equipo de una toma se movió: la chaqueta quedó desalineada."""
         for side, i in (("A", 0), ("B", -1)):

@@ -9,6 +9,7 @@ genera con los conectores de cada extremo.
 
 from __future__ import annotations
 
+import math
 from dataclasses import asdict, dataclass, field
 from typing import Callable, Optional
 
@@ -1002,12 +1003,34 @@ def link_side_in_panel(design: SystemDesign, ln: SystemLink,
     return ""
 
 
+def _anchor_entry(panel, pc, block, port, side: str) -> bool:
+    """El cable sigue entrando por su prensaestopas aunque el gabinete o la
+    plancha cambien de tamaño: el tramo de la pared se mueve con él y la
+    punta de adentro se queda donde estaba (dentro del gabinete)."""
+    if len(pc.points) < 2:
+        return False
+    inside, outside = entry_points(panel, port,
+                                   frac=port_fraction(block, port))
+    o_i, e_i = (-1, 0) if side == "a" else (0, -1)
+    if math.dist(pc.points[o_i], outside) <= 0.05:
+        return False
+    if len(pc.points) == 2:
+        pts = [inside, outside]
+        pc.points = [[round(x, 2), round(y, 2)]
+                     for x, y in (pts if side == "a" else pts[::-1])]
+        return True
+    return panel.reroute_inner(pc, tuple(pc.points[e_i]),
+                               wall=(tuple(outside), tuple(inside)),
+                               out_side="B" if side == "a" else "A")
+
+
 def sync_crimped(design: SystemDesign | None, assemblies, panel) -> bool:
-    """Pone en la punta de adentro de cada cable de la plancha que entra por
-    un prensaestopas el conector que se le crimpa ahí (el ``mate`` del
-    prensaestopas en el Sistema), o lo quita si ya no lleva. Esa punta no
-    aterriza conductores: si antes se había puesto ese conector como equipo
-    en la plancha, sale. Devuelve si cambió algo."""
+    """Ancla a su prensaestopas los cables de la plancha que entran por uno
+    (aunque cambie el tamaño del gabinete) y pone en su punta de adentro el
+    conector que se le crimpa ahí (el ``mate`` del prensaestopas en el
+    Sistema), o lo quita si ya no lleva. Esa punta no aterriza conductores:
+    si antes se había puesto ese conector como equipo en la plancha, sale.
+    Devuelve si cambió algo."""
     if design is None or panel is None:
         return False
     changed = False
@@ -1022,6 +1045,8 @@ def sync_crimped(design: SystemDesign | None, assemblies, panel) -> bool:
             side = link_side_in_panel(design, ln, panel.id)
             if side:
                 b, port = design.endpoint(ln, side)
+                if port is not None and port.kind == PORT_GLAND:
+                    changed |= _anchor_entry(panel, pc, b, port, side)
                 if port is not None and port.kind == PORT_GLAND \
                         and (port.mate or "").strip():
                     end = "A" if side == "a" else "B"
