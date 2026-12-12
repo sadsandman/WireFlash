@@ -1258,6 +1258,16 @@ class SystemModeWidget(QWidget):
         self.b_preview_text.setAlignment(Qt.AlignCenter)
         v.addWidget(self.b_preview)
         v.addWidget(self.b_preview_text)
+        # prensaestopas elegido: el conector que se le crimpa al cable
+        # adentro de la caja (la columna de la tabla suele quedar oculta)
+        self.b_inner_box = QWidget()
+        ib = QVBoxLayout(self.b_inner_box)
+        ib.setContentsMargins(0, 0, 0, 0)
+        ib.addWidget(QLabel(self.tr(
+            "Connector crimped on the cable inside the enclosure:")))
+        self.b_inner = None
+        self.b_inner_box.hide()
+        v.addWidget(self.b_inner_box)
         self.b_ports.currentCellChanged.connect(
             lambda *_: self._update_port_preview())
         row = QHBoxLayout()
@@ -1965,8 +1975,10 @@ class SystemModeWidget(QWidget):
         if not isinstance(b, SystemBlock) or not (0 <= r < len(b.ports)):
             self.b_preview.clear()
             self.b_preview_text.clear()
+            self.b_inner_box.hide()
             return
         port = b.ports[r]
+        self._show_inner_connector(b, port)
         ratio = self.devicePixelRatioF() or 1.0
         if port.kind == PORT_GLAND:
             pm = gland_pixmap(port.part_number, gland_family(
@@ -1997,6 +2009,55 @@ class SystemModeWidget(QWidget):
             txt = "<br>".join(lines)
         self.b_preview.setPixmap(pm)
         self.b_preview_text.setText(txt)
+
+    def _show_inner_connector(self, b: SystemBlock, port) -> None:
+        """Campo del conector crimpado adentro, solo para un prensaestopas
+        de una caja (se arma de nuevo por puerto: el buscador del combo
+        queda atado a él)."""
+        if self.b_inner is not None:
+            self.b_inner.hide()
+            self.b_inner.deleteLater()
+            self.b_inner = None
+        if port.kind != PORT_GLAND or b.kind != BLOCK_ENCLOSURE:
+            self.b_inner_box.hide()
+            return
+        cb = QComboBox()
+        cb.setEditable(True)
+        self._fill_connectors(
+            cb, self.list_connectors(),
+            on_pick=lambda pn, p=port: self._set_inner(p, pn))
+        cb.setEditText(port.mate)
+        cb.lineEdit().setPlaceholderText(self.tr("loose conductors"))
+        cb.setToolTip(self.tr(
+            "Connector crimped on the cable inside the enclosure "
+            "(empty = loose conductors landed on terminals)"))
+        cb.activated.connect(
+            lambda _=0, p=port, w=cb: self._set_inner(p, w.currentText().strip()))
+        cb.lineEdit().editingFinished.connect(
+            lambda p=port, w=cb: self._set_inner(p, self._combo_pn(w)))
+        self.b_inner = cb
+        self.b_inner_box.layout().addWidget(cb)
+        self.b_inner_box.show()
+
+    def _set_inner(self, port, pn: str) -> None:
+        if self._loading or pn == port.mate:
+            return
+        self._set_port(port, mate=pn)
+        b = getattr(self, "_ports_block", None)
+        if isinstance(b, SystemBlock):
+            r = self.b_ports.currentRow()
+            self._loading = True
+            try:
+                self._load_ports(b)
+            finally:
+                self._loading = False
+            if 0 <= r < self.b_ports.rowCount():
+                self.b_ports.setCurrentCell(r, 0)
+        self.status.emit(
+            self.tr("{0}: the cable gets {1} inside the enclosure").format(
+                port.name, pn) if pn else
+            self.tr("{0}: loose conductors inside the enclosure").format(
+                port.name))
 
     def _fill_connectors(self, combo: QComboBox, parts,
                          on_pick=None) -> None:
