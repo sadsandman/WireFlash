@@ -477,9 +477,12 @@ class LibraryActionsMixin:
             self.open_enclosure_editor(lib)
             return
         dlg = ComponentEditorDialog(self.libraries, self)
-        i = dlg.type_combo.findData("connector" if kind == "panel" else kind)
+        i = dlg.type_combo.findData(
+            "connector" if kind in ("panel", "panel_conn") else kind)
         if i >= 0:
             dlg.type_combo.setCurrentIndex(i)
+        if kind == "panel_conn":
+            dlg.set_goes_on("wall")
         if lib is not None:
             j = dlg.lib_combo.findData(lib)
             if j >= 0:

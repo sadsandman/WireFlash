@@ -132,10 +132,19 @@ class PartTree(QTreeWidget):
             ln.setData(0, _LIBNODE_ROLE, True)
             self.addTopLevelItem(ln)
             if lib.connectors:
-                cg = QTreeWidgetItem([self.tr("Connectors")])
-                ln.addChild(cg)
-                self._fill_group(cg, lib, lib.connectors, "connector")
-                cg.setExpanded(True)
+                # aéreos (de cable) y de panel (pared de la caja), aparte
+                from ..model.compat import is_wall
+                air = [c for c in lib.connectors if not is_wall(c)]
+                wall = [c for c in lib.connectors if is_wall(c)]
+                for label, comps in (
+                        (self.tr("Cable connectors (aerial)"), air),
+                        (self.tr("Panel connectors"), wall)):
+                    if not comps:
+                        continue
+                    cg = QTreeWidgetItem([f"{label}  ({len(comps)})"])
+                    ln.addChild(cg)
+                    self._fill_group(cg, lib, comps, "connector")
+                    cg.setExpanded(True)
             if lib.enclosures:
                 eg = QTreeWidgetItem([self.tr("Enclosures")])
                 ln.addChild(eg)

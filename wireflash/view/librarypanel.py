@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QHBoxLayout,
                                QVBoxLayout, QWidget)
 
 from ..model.harness import color_hex
+from ..model.compat import is_wall
 from ..model.library import BUILTIN_PANEL_DEVICES
 from .connface import draw_face, face_of, face_rect
 from .connside import side_pixmap
@@ -29,7 +30,10 @@ _KIND_ROLE = Qt.UserRole + 5
 
 # tipos que muestra el selector: (clave, texto, atributo de la librería)
 KINDS = (
-    ("connector", QCoreApplication.translate("LibraryPanel", "Connectors")),
+    ("connector", QCoreApplication.translate("LibraryPanel",
+                                             "Cable connectors (aerial)")),
+    ("panel_conn", QCoreApplication.translate("LibraryPanel",
+                                              "Panel connectors")),
     ("cable", QCoreApplication.translate("LibraryPanel", "Cables")),
     ("enclosure", QCoreApplication.translate("LibraryPanel", "Enclosures")),
     ("panel", QCoreApplication.translate("LibraryPanel", "Panel devices")),
@@ -38,8 +42,12 @@ KINDS = (
 
 
 def _parts(lib, kind: str) -> list:
-    if kind == "connector":
-        return [] if lib.name == BUILTIN_PANEL_DEVICES else list(lib.connectors)
+    if kind in ("connector", "panel_conn"):
+        # aéreos (van en un cable) y de panel (en la pared de una caja)
+        if lib.name == BUILTIN_PANEL_DEVICES:
+            return []
+        wall = kind == "panel_conn"
+        return [c for c in lib.connectors if is_wall(c) == wall]
     if kind == "panel":
         # equipos de la plancha: los de su librería y los que traen huella
         return [c for c in lib.connectors
@@ -55,7 +63,12 @@ def _parts(lib, kind: str) -> list:
 
 
 def _drag_kind(kind: str) -> str:
-    return "connector" if kind == "panel" else kind
+    return "connector" if kind in ("panel", "panel_conn") else kind
+
+
+def kind_of_connector(comp) -> str:
+    """En qué tipo del selector está un conector."""
+    return "panel_conn" if is_wall(comp) else "connector"
 
 
 # ------------------------------------------------------------ miniaturas
@@ -212,6 +225,8 @@ def thumbnail(comp, kind: str, size: int = 72, ratio: float = 1.0) -> QPixmap:
     p.setRenderHint(QPainter.Antialiasing, True)
     p.setRenderHint(QPainter.SmoothPixmapTransform, True)
     s = float(size)
+    if kind == "panel_conn":
+        kind = "connector"
     try:
         if kind == "connector":
             photo = _photo(comp)
@@ -269,7 +284,7 @@ def details(comp, kind: str) -> str:
         if comp.ports:
             meta.append(QCoreApplication.translate(
                 "LibraryPanel", "{0} cable exit(s)").format(len(comp.ports)))
-    elif kind in ("connector", "panel"):
+    elif kind in ("connector", "panel", "panel_conn"):
         n = len(getattr(comp, "pins", []) or [])
         if n:
             meta.append(QCoreApplication.translate(
@@ -534,6 +549,14 @@ class LibraryPanel(QWidget):
         self.new_requested.emit(self.current_kind(), self.lib.currentData())
 
     def select_part(self, kind: str, part_number: str) -> None:
+        if kind == "connector":
+            # el de panel está en su propio tipo
+            for lib in self.libraries:
+                c = lib.find_connector(part_number) \
+                    if hasattr(lib, "find_connector") else None
+                if c is not None:
+                    kind = kind_of_connector(c)
+                    break
         self.set_kind(kind)
         for i in range(self.grid.count()):
             it = self.grid.item(i)
@@ -544,4 +567,4 @@ class LibraryPanel(QWidget):
 
 
 __all__ = ["LibraryPanel", "thumbnail", "caption", "details", "KINDS",
-           "MIME"]
+           "MIME", "kind_of_connector"]

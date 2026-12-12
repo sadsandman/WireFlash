@@ -1157,6 +1157,12 @@ class ComponentEditorDialog(QDialog):
             lambda t: self.fp_editor.set_pins(self._parse_list(t)))
         self.lib_combo.currentIndexChanged.connect(
             lambda _i: self.fp_editor.set_image_base_dir(self._image_base_dir()))
+        # «Va en» y el montaje de la pestaña Física son el mismo dato
+        self._sync_goes_on()
+        self.goes_on.currentIndexChanged.connect(self._goes_on_changed)
+        self.fp_editor.mount_combo.currentIndexChanged.connect(
+            self._sync_goes_on)
+        self.pn.textChanged.connect(self._sync_goes_on)
         self.tabs.currentChanged.connect(self._on_tab_changed)
         lay.addWidget(self.tabs)
 
@@ -1395,6 +1401,14 @@ class ComponentEditorDialog(QDialog):
         w = QWidget()
         v = QVBoxLayout(w)
         f = QFormLayout()
+        self.goes_on = QComboBox()
+        self.goes_on.addItem(self.tr("A cable (aerial connector)"), "cable")
+        self.goes_on.addItem(self.tr("The wall of an enclosure (panel "
+                                     "connector)"), "wall")
+        self.goes_on.setToolTip(self.tr(
+            "Panel connectors go only on the wall of an enclosure; aerial "
+            "ones only on cables. A field device can take either."))
+        f.addRow(self.tr("Goes on"), self.goes_on)
         f.addRow(self.face_label, self.face_w)
         f.addRow(self.iface_label, self.iface_w)
         v.addLayout(f)
@@ -1448,6 +1462,31 @@ class ComponentEditorDialog(QDialog):
         v.addStretch(1)
         self.mating_w = w
         self._refresh_auto_face()
+
+    def set_goes_on(self, value: str) -> None:
+        """"wall" = conector de panel; "cable" = aéreo."""
+        self.goes_on.setCurrentIndex(max(0, self.goes_on.findData(value)))
+
+    def _goes_on_changed(self, *_) -> None:
+        mc = self.fp_editor.mount_combo
+        want = self.goes_on.currentData()
+        cur = mc.currentData() or ""
+        if want == "wall" and cur != "wall":
+            mc.setCurrentIndex(max(0, mc.findData("wall")))
+        elif want == "cable" and cur == "wall":
+            mc.setCurrentIndex(max(0, mc.findData("")))
+
+    def _sync_goes_on(self, *_) -> None:
+        pnl = self.pn.text().strip().upper().startswith("PNL-")
+        wall = pnl or self.fp_editor.mount_combo.currentData() == "wall"
+        self.goes_on.blockSignals(True)
+        self.goes_on.setCurrentIndex(self.goes_on.findData(
+            "wall" if wall else "cable"))
+        self.goes_on.blockSignals(False)
+        self.goes_on.setEnabled(not pnl)
+        if pnl:
+            self.goes_on.setToolTip(self.tr(
+                "Its part number starts with PNL-: it is a panel connector."))
 
     def _refresh_auto_face(self, *_) -> None:
         """Muestra en «(auto)» lo que se deduce del número de parte."""
