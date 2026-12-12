@@ -100,12 +100,20 @@ class DiagramPropsMixin:
                     result.append(conn.terminal)
         return sorted(result)
 
-    def _connector_terminal_options(self, part_number: str) -> list[str]:
-        """Terminales compatibles para este conector (definidos en su entrada de librería).
-        Si no tiene lista propia, devuelve todos los terminales de la librería."""
+    def _connector_terminal_options(self, part_number: str,
+                                    pin: str | None = None) -> list[str]:
+        """Terminales compatibles para este conector (definidos en su entrada
+        de librería), o los del grupo de contactos de ese pin. Si no tiene
+        lista propia, devuelve todos los terminales de la librería."""
         for lib in self.libraries:
             part = lib.find_connector(part_number)
-            if part and getattr(part, "compatible_terminals", []):
+            if part is None:
+                continue
+            if pin is not None and hasattr(part, "terminals_for_pin"):
+                own = part.terminals_for_pin(pin)
+                if own:
+                    return own
+            if getattr(part, "compatible_terminals", []):
                 return list(part.compatible_terminals)
         return self._terminal_options()
 
@@ -121,11 +129,13 @@ class DiagramPropsMixin:
                     desc[conn.terminal] = conn.terminal_desc
         return desc
 
-    def _terminal_choices(self, part_number: str) -> list[tuple[str, str]]:
-        """Terminales válidos para este conector como (PN, etiqueta legible)."""
+    def _terminal_choices(self, part_number: str,
+                          pin: str | None = None) -> list[tuple[str, str]]:
+        """Terminales válidos para este conector (o para ese pin) como (PN,
+        etiqueta legible)."""
         desc = self._terminal_descs()
         out: list[tuple[str, str]] = []
-        for pn in self._connector_terminal_options(part_number):
+        for pn in self._connector_terminal_options(part_number, pin):
             d = desc.get(pn, "")
             out.append((pn, f"{pn} — {d}" if d else pn))
         return out
@@ -227,7 +237,6 @@ class DiagramPropsMixin:
 
         self.props_layout.addWidget(QLabel(
             QCoreApplication.translate("MainWindow", "<b>Pins</b>  (signal · terminal):")))
-        term_choices = self._terminal_choices(c.part_number)
         inherit_lbl = (QCoreApplication.translate("MainWindow", "(inherits: {0})").format(c.terminal)
                        if c.terminal
                        else QCoreApplication.translate("MainWindow", "(inherits — connector without terminal)"))
@@ -244,7 +253,8 @@ class DiagramPropsMixin:
             term_combo = QComboBox()
             term_combo.addItem(inherit_lbl, "")     # vacío = hereda del conector
             term_combo.addItem(QCoreApplication.translate("MainWindow", "No terminal"), "-")  # explícitamente sin terminal
-            for pn, label in term_choices:
+            for pn, label in self._terminal_choices(c.part_number,
+                                                    pin.number):
                 term_combo.addItem(label, pn)
             cur = pin.terminal.strip()
             idx = term_combo.findData(cur)

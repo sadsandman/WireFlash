@@ -33,6 +33,14 @@ RULE_TYPES = (RULE_SAME, RULE_ACCEPTS)
 
 INTERFACES_FILE = "interfaces.json"
 
+# cómo quedan enchufados un macho y su hembra (para dibujarlos acoplados)
+COUPLING_THREAD = "thread"        # la tuerca del hembra cubre la rosca del macho
+COUPLING_FEMALE_IN = "female-in"  # el hembra entra en la boca del macho (DT)
+COUPLING_MALE_IN = "male-in"      # el macho entra en el hembra (CEE)
+COUPLING_BUTT = "butt"            # frente a frente, sin solaparse
+COUPLINGS = (COUPLING_THREAD, COUPLING_FEMALE_IN, COUPLING_MALE_IN,
+             COUPLING_BUTT)
+
 
 @dataclass
 class InterfaceRule:

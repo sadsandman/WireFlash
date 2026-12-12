@@ -34,6 +34,7 @@ class FaceSpec:
     # cuerpo real (mm) si el componente lo trae: largo y alto de lado
     body_len: float = 0.0
     body_h: float = 0.0
+    coupling: str = ""        # acople elegido en la librería (vacío = auto)
 
 
 def _family(pn: str) -> str:
@@ -81,7 +82,8 @@ def face_of(part=None, part_number: str = "") -> FaceSpec:
                     getattr(part, "category", "") or "",
                     getattr(part, "manufacturer", "") or "",
                     getattr(part, "description", "") or "",
-                    body[0] if body else 0.0, body[2] if body else 0.0)
+                    body[0] if body else 0.0, body[2] if body else 0.0,
+                    getattr(part, "coupling", "") or "")
 
 
 # ---------------------------------------------------------------- dibujo

@@ -428,20 +428,38 @@ def check_harness(harness, find_terminal: TermLookup = None,
             continue
         t = TermSpec.from_part(part)
         tg = [("connector", conn.id)] + [("hwire", w.id) for w, _ in lst]
+        cpart = find_connector(conn) if find_connector else None
+        if cpart is not None and hasattr(cpart, "terminals_for_pin"):
+            compat = [c for c in cpart.terminals_for_pin(pin.number) if c]
+        else:
+            compat = [c for c in (getattr(cpart, "compatible_terminals",
+                                          None) or []) if c]
         for w, gauge in lst:
             if awg_in_range(gauge, t.range) is False:
-                add(ERROR, "term-gauge",
-                    "{0}: {1} AWG wire with terminal {2} for {3} AWG ({4}).",
-                    harness.endpoint_label(w.b if w.a.node == cid else w.a)
-                    + " → " + label, gauge, pn,
-                    fmt_awg_range(t.awg_from, t.awg_to), label, targets=tg)
+                where = harness.endpoint_label(
+                    w.b if w.a.node == cid else w.a) + " → " + label
+                rng = fmt_awg_range(t.awg_from, t.awg_to)
+                # un contacto intercambiable de esa cavidad que sí sirve
+                alt = ""
+                for c in compat:
+                    other = find_terminal(c) if c != pn else None
+                    if other is not None and awg_in_range(
+                            gauge, TermSpec.from_part(other).range):
+                        alt = c
+                        break
+                if alt:
+                    add(ERROR, "term-gauge",
+                        "{0}: {1} AWG wire with terminal {2} for {3} AWG "
+                        "({4}); {5} is interchangeable there and fits.",
+                        where, gauge, pn, rng, label, alt, targets=tg)
+                else:
+                    add(ERROR, "term-gauge",
+                        "{0}: {1} AWG wire with terminal {2} for {3} AWG "
+                        "({4}).", where, gauge, pn, rng, label, targets=tg)
         if len(lst) > t.wires:
             add(ERROR, "term-wires",
                 "{0}: {1} wires in terminal {2}, which admits {3}.",
                 label, len(lst), pn, t.wires, targets=tg)
-        cpart = find_connector(conn) if find_connector else None
-        compat = [c for c in (getattr(cpart, "compatible_terminals", None)
-                              or []) if c]
         if compat and pn not in compat:
             add(WARNING, "term-compat",
                 "{0}: terminal {1} is not in the compatible list of {2}.",

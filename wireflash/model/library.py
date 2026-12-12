@@ -322,6 +322,14 @@ class Part:
     # interfaz normalizada (M12-A-4, DT-4, XLR-3…): se enchufa con los de la
     # misma interfaz y género opuesto (ver model/compat.py)
     interface: str = ""
+    # cómo quedan enchufados con su pareja (ver COUPLINGS); vacío = según la
+    # familia (M12 roscado, DT a presión…)
+    coupling: str = ""
+    # contactos por grupo de pines: [{"pins": [...], "terminals": [...],
+    # "default": PN}]; pins vacío = el resto de los pines. Los de un grupo
+    # son intercambiables (p. ej. para distintos calibres). Vacío = un solo
+    # grupo (compatible_terminals + terminal) para todos los pines
+    contact_groups: list = field(default_factory=list)
     pins: list[str] = field(default_factory=list)
     params: dict = field(default_factory=dict)  # parámetros personalizados (clave->valor)
     field_labels: dict = field(default_factory=dict)  # etiquetas renombradas de campos fijos
@@ -350,6 +358,52 @@ class Part:
     def pin_count(self) -> int:
         return len(self.pins)
 
+    # ----- contactos por pin --------------------------------------------
+    def groups(self) -> list[dict]:
+        """Grupos de contactos normalizados (al menos el de todos los
+        pines si el conector tiene terminales)."""
+        out = []
+        for g in self.contact_groups or []:
+            if not isinstance(g, dict):
+                continue
+            terms = [str(t) for t in g.get("terminals", []) if str(t).strip()]
+            out.append({"pins": [str(x) for x in g.get("pins", [])],
+                        "terminals": terms,
+                        "default": str(g.get("default", "") or "")})
+        if out:
+            return out
+        terms = list(self.compatible_terminals)
+        if self.terminal and self.terminal not in terms:
+            terms.append(self.terminal)
+        return [{"pins": [], "terminals": terms, "default": self.terminal}] \
+            if terms else []
+
+    def group_for_pin(self, pin: str) -> dict | None:
+        rest = None
+        for g in self.groups():
+            if str(pin) in g["pins"]:
+                return g
+            if not g["pins"] and rest is None:
+                rest = g
+        return rest
+
+    def terminals_for_pin(self, pin: str) -> list[str]:
+        g = self.group_for_pin(pin)
+        return list(g["terminals"]) if g else []
+
+    def default_terminal_for_pin(self, pin: str) -> str:
+        g = self.group_for_pin(pin)
+        return g["default"] if g else ""
+
+    def pin_terminal_overrides(self) -> dict[str, str]:
+        """Pines cuyo contacto por defecto no es el del conector."""
+        out = {}
+        for n in self.pins:
+            d = self.default_terminal_for_pin(n)
+            if d and d != self.terminal:
+                out[str(n)] = d
+        return out
+
     def image_abs(self) -> str:
         base = os.path.dirname(self.source_path) if self.source_path else ""
         return resolve_image(self.image, base)
@@ -360,7 +414,9 @@ class Part:
             manufacturer=self.manufacturer, description=self.description,
             color=self.color, image=self.image, library=self.library, x=x, y=y,
             terminal=self.terminal, terminal_desc=self.terminal_desc,
-            pins=[Pin(number=n) for n in self.pins],
+            pins=[Pin(number=n,
+                      terminal=self.pin_terminal_overrides().get(str(n), ""))
+                  for n in self.pins],
             params=dict(self.params),
         )
 
@@ -377,7 +433,9 @@ class Part:
             d["compatible_terminals"] = list(self.compatible_terminals)
         if self.mating:
             d["mating"] = list(self.mating)
-        for k in ("gender", "shape", "coding", "interface"):
+        if self.contact_groups:
+            d["contact_groups"] = [dict(g) for g in self.contact_groups]
+        for k in ("gender", "shape", "coding", "interface", "coupling"):
             if getattr(self, k):
                 d[k] = getattr(self, k)
         if self.params:
@@ -405,6 +463,9 @@ class Part:
             gender=d.get("gender", ""), shape=d.get("shape", ""),
             coding=d.get("coding", ""),
             interface=str(d.get("interface", "") or "").strip(),
+            coupling=str(d.get("coupling", "") or ""),
+            contact_groups=[dict(g) for g in d.get("contact_groups", [])
+                            if isinstance(g, dict)],
             pins=list(d.get("pins", [])),
             params=dict(d.get("params", {})),
             field_labels=dict(d.get("field_labels", {})),

@@ -966,17 +966,54 @@ def draw_side(p: QPainter, front: QPointF, d: tuple[float, float],
     return L
 
 
+def coupling_of(spec: FaceSpec | None, pn: str) -> str:
+    """Acople del conector: el elegido en la librería o, si no, el de su
+    familia (M12 / IP67 roscados, Deutsch y CEE a presión)."""
+    if spec is None:
+        return ""
+    if spec.coupling:
+        return spec.coupling
+    fam = family(spec, pn)
+    if fam in ("m12", "ip67"):
+        return "thread"
+    if fam == "deutsch":
+        return "female-in"
+    if fam == "cee":
+        return "male-in"
+    return "butt"
+
+
+def pair_coupling(a: FaceSpec | None, a_pn: str, b: FaceSpec | None,
+                  b_pn: str) -> str:
+    """Acople de un par: si uno lo tiene elegido manda ése; si no, el de
+    la familia cuando los dos son de la misma."""
+    if a is None or b is None:
+        return "butt"
+    for spec in (a, b):
+        if spec.coupling:
+            return spec.coupling
+    ca, cb = coupling_of(a, a_pn), coupling_of(b, b_pn)
+    if ca == "thread" and cb == "thread":
+        return "thread"
+    if ca == cb and family(a, a_pn) == family(b, b_pn):
+        return ca
+    return "butt"
+
+
+def thread_cover(spec: FaceSpec | None, pn: str, ln: float) -> float:
+    """Cuánto del frente del macho tapa la tuerca del hembra."""
+    if spec is not None and family(spec, pn) == "ip67" \
+            and not spec.coupling:
+        return ln * 0.65
+    return ln * HEX_AT
+
+
 def engage(spec: FaceSpec | None, pn: str, ld: float) -> float:
     """Cuánto del frente del conector del equipo queda tapado por la
     tuerca de acople del de cable una vez enroscados (camisa y rosca)."""
-    if spec is None:
+    if coupling_of(spec, pn) != "thread":
         return 0.0
-    fam = family(spec, pn)
-    if fam == "m12":
-        return ld * HEX_AT
-    if fam == "ip67":
-        return ld * 0.65
-    return 0.0
+    return thread_cover(spec, pn, ld)
 
 
 def insertion(dev_spec, dev_pn: str, ld: float, cab_spec, cab_pn: str,
@@ -986,12 +1023,11 @@ def insertion(dev_spec, dev_pn: str, ld: float, cab_spec, cab_pn: str,
     base)."""
     if dev_spec is None or cab_spec is None:
         return 0.0
-    fam = family(dev_spec, dev_pn)
-    if fam != family(cab_spec, cab_pn):
-        return 0.0
-    if fam == "deutsch" and dev_spec.gender == MALE:
+    kind = pair_coupling(dev_spec, dev_pn, cab_spec, cab_pn)
+    if kind == "female-in" and dev_spec.gender == MALE \
+            and cab_spec.gender != MALE:
         return ld * 0.46
-    if fam == "cee" and cab_spec.gender == MALE:
+    if kind == "male-in" and cab_spec.gender == MALE:
         return lc * 0.2
     return 0.0
 
@@ -1013,7 +1049,8 @@ def draw_mated(p: QPainter, front: QPointF, d: tuple[float, float],
     vx, vy = d
     real = used and cab_pn and not (dev_ph or cab_ph)
     ov = engage(dev_spec, dev_pn, ld) if real else 0.0
-    if ov > 0 and family(cab_spec, cab_pn) not in ("m12", "ip67"):
+    if ov > 0 and pair_coupling(dev_spec, dev_pn, cab_spec,
+                                cab_pn) != "thread":
         ov = 0.0
     ins = insertion(dev_spec, dev_pn, ld, cab_spec, cab_pn, lc) \
         if real and not ov else 0.0

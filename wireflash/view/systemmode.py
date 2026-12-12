@@ -709,8 +709,8 @@ class BlockItem(QGraphicsItem):
         """Par macho/hembra enchufado como de verdad: en los roscados la
         tuerca del hembra avanza sobre la rosca del macho; en los a
         presión el de alojamientos entra en la boca del de pines."""
-        from .connside import FEMALE as F, MALE as M, engage, family, \
-            insertion
+        from .connside import FEMALE as F, MALE as M, pair_coupling, \
+            thread_cover
         b = self.obj
         if len(b.ports) != 2:
             return False
@@ -723,12 +723,11 @@ class BlockItem(QGraphicsItem):
         if len(males) != 1 or len(females) != 1:
             return False
         (mq, mpn, ms), (fq, fpn, fs) = males[0], females[0]
-        if family(ms, mpn) != family(fs, fpn):
-            return False
+        kind = pair_coupling(ms, mpn, fs, fpn)
         lm, lf = conn_len(mpn), conn_len(fpn)
-        ov = engage(ms, mpn, lm) if family(ms, mpn) in ("m12", "ip67") \
-            else 0.0
-        ins = 0.0 if ov else insertion(ms, mpn, lm, fs, fpn, lf)
+        ov = thread_cover(ms, mpn, lm) if kind == "thread" else 0.0
+        ins = lm * 0.46 if kind == "female-in" else 0.0
+        male_in = lf * 0.2 if kind == "male-in" else 0.0
 
         def at(port):
             x, y = b.port_pos(port)
@@ -738,6 +737,13 @@ class BlockItem(QGraphicsItem):
 
         mf, mv = at(mq)
         ff, fv = at(fq)
+        if male_in:
+            # el macho entra en el hembra: primero el macho, encima el hembra
+            mstart = QPointF(mf.x() - mv[0] * male_in,
+                             mf.y() - mv[1] * male_in)
+            draw_side(p, mstart, mv, ms, mpn, False, length=lm, text="")
+            draw_side(p, ff, fv, fs, fpn, False, length=lf)
+            return True
         # el frente del hembra avanza hacia el lado del macho
         shift = ov or ins
         fstart = QPointF(ff.x() - fv[0] * shift, ff.y() - fv[1] * shift)

@@ -185,6 +185,7 @@ _DRC_LABELS = (
     QT_TRANSLATE_NOOP("drc", "{0} wire(s)/cable(s)/jumper(s) are not in any step of the manual."),
     QT_TRANSLATE_NOOP("drc", "Cable {0}: {1} conductor(s) not landed on the plate."),
     QT_TRANSLATE_NOOP("drc", "{0}: {1} AWG wire with terminal {2} for {3} AWG ({4})."),
+    QT_TRANSLATE_NOOP("drc", "{0}: {1} AWG wire with terminal {2} for {3} AWG ({4}); {5} is interchangeable there and fits."),
     QT_TRANSLATE_NOOP("drc", "{0}: {1} AWG wire, terminal {2} admits {3} AWG."),
     QT_TRANSLATE_NOOP("drc", "{0}: terminal {1} ({2}) does not accept {3}."),
     QT_TRANSLATE_NOOP("drc", "{0}: terminal {1} is for {2} but the stud of {3} is {4}."),

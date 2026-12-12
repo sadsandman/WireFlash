@@ -932,49 +932,13 @@ class ComponentEditorDialog(QDialog):
             self.tr('e.g. "1 2 3 4"  or a number like "8"'))
         self.pins_label = QLabel(self.tr("Pins"))
         form.addRow(self.pins_label, self.pins)
-        # Terminales: SOLO se asocian desde la librería de terminales (no se
-        # escribe texto libre). Lista de compatibles + un terminal por defecto
-        # elegido entre esos compatibles.
-        compat = getattr(component, "compatible_terminals", []) if isinstance(component, Part) else []
-        self._compat: list[str] = list(compat)
-        cur_term = getattr(component, "terminal", "") if isinstance(component, Part) else ""
-        # un terminal por defecto preexistente se considera compatible
-        if cur_term and cur_term not in self._compat:
-            self._compat.append(cur_term)
-        self._initial_term = cur_term
-        self._term_desc = self._collect_terminal_descs()
-        compat_box = QVBoxLayout(); compat_box.setContentsMargins(0, 0, 0, 0)
-        self.compat_view = QListWidget()
-        self.compat_view.setMaximumHeight(96)
-        compat_box.addWidget(self.compat_view)
-        cbtn_row = QHBoxLayout()
-        add_btn = QPushButton(self.tr("Add from library…"))
-        add_btn.clicked.connect(self._pick_terminals)
-        del_btn = QPushButton(self.tr("Remove"))
-        del_btn.clicked.connect(self._remove_terminal)
-        cbtn_row.addWidget(add_btn); cbtn_row.addWidget(del_btn); cbtn_row.addStretch(1)
-        compat_box.addLayout(cbtn_row)
-        self.compat_terms_w = _wrap(compat_box)
-        self.compat_terms_label = QLabel(self.tr("Compatible terminals"))
-        form.addRow(self.compat_terms_label, self.compat_terms_w)
-        # terminal por defecto del conector: combo restringido a los compatibles
-        self.def_term = QComboBox()
-        self.def_term.setToolTip(
-            self.tr("Default terminal for all pins. It can only be chosen "
-                    "among the compatible terminals\n(add them above from the "
-                    "terminal library)."))
-        self.def_term_label = QLabel(self.tr("Default terminal"))
-        form.addRow(self.def_term_label, self.def_term)
-        self._refresh_compat_view()
-        self._refresh_default_term()
-
         # conectores pareja: los que se enchufan a éste (en ambos sentidos)
         self._mating: list[str] = list(
             getattr(component, "mating", []) if isinstance(component, Part)
             else [])
         mate_box = QVBoxLayout(); mate_box.setContentsMargins(0, 0, 0, 0)
         self.mate_view = QListWidget()
-        self.mate_view.setMaximumHeight(72)
+        self.mate_view.setMaximumHeight(56)
         self.mate_view.setToolTip(self.tr(
             "Connectors that plug into this one (e.g. DT04-4P ↔ DT06-4S, a "
             "CEE plug ↔ its socket). It is enough to declare it on one of "
@@ -994,7 +958,6 @@ class ComponentEditorDialog(QDialog):
             "their interface is different. The usual ones come from the "
             "interface and the gender. It is enough to declare it on one of "
             "the two."))
-        form.addRow(self.mate_label, self.mate_w)
         self._refresh_mate_view()
 
         # cara del conector: macho / hembra, forma y codificación (con esto
@@ -1023,7 +986,6 @@ class ComponentEditorDialog(QDialog):
         face_row.addWidget(self.coding)
         self.face_w = _wrap(face_row)
         self.face_label = QLabel(self.tr("Face"))
-        form.addRow(self.face_label, self.face_w)
 
         # interfaz: con ella y el género se sabe con qué se enchufa
         if_row = QVBoxLayout(); if_row.setContentsMargins(0, 0, 0, 0)
@@ -1064,10 +1026,13 @@ class ComponentEditorDialog(QDialog):
         if_row.addWidget(self.compat_info)
         self.iface_w = _wrap(if_row)
         self.iface_label = QLabel(self.tr("Interface"))
-        form.addRow(self.iface_label, self.iface_w)
+        self._build_mating_tab(component)
         self.iface.editTextChanged.connect(self._refresh_compat_info)
         self.gender.currentIndexChanged.connect(self._refresh_compat_info)
+        self.shape.currentIndexChanged.connect(self._refresh_preview)
         self.pn.textChanged.connect(self._refresh_compat_info)
+        self.pn.textChanged.connect(self._refresh_auto_face)
+        self.pins.textChanged.connect(self._refresh_preview)
 
         # --- campos de cable ---
         self.ctype = QLineEdit(getattr(component, "cable_type", "")
@@ -1177,6 +1142,9 @@ class ComponentEditorDialog(QDialog):
         glay.addWidget(hint)
         glay.addStretch(1)
         self.tabs.addTab(general, self.tr("General"))
+        self.mating_tab = self.tabs.addTab(self.mating_w, self.tr("Mating"))
+        self.contacts_tab = self.tabs.addTab(
+            self._build_contacts_tab(component), self.tr("Contacts"))
 
         # --- huella física para el modo Instalación ---
         self.fp_editor = FootprintEditorWidget()
@@ -1206,11 +1174,6 @@ class ComponentEditorDialog(QDialog):
         is_term = kind == "terminal"
         self.color_row_w.setVisible(is_conn); self.color_label.setVisible(is_conn)
         self.pins.setVisible(is_conn); self.pins_label.setVisible(is_conn)
-        self.compat_terms_w.setVisible(is_conn); self.compat_terms_label.setVisible(is_conn)
-        self.def_term.setVisible(is_conn); self.def_term_label.setVisible(is_conn)
-        self.mate_w.setVisible(is_conn); self.mate_label.setVisible(is_conn)
-        self.face_w.setVisible(is_conn); self.face_label.setVisible(is_conn)
-        self.iface_w.setVisible(is_conn); self.iface_label.setVisible(is_conn)
         self.od.setVisible(is_cable); self.od_label.setVisible(is_cable)
         self.shield.setVisible(is_cable); self.shield_label.setVisible(is_cable)
         self.twist.setVisible(is_cable); self.twist_label.setVisible(is_cable)
@@ -1223,6 +1186,8 @@ class ComponentEditorDialog(QDialog):
         self.orient.setVisible(is_term); self.orient_label.setVisible(is_term)
         self.elec_box.setVisible(is_term)
         self.tabs.setTabVisible(self.fp_tab, is_conn)
+        self.tabs.setTabVisible(self.mating_tab, is_conn)
+        self.tabs.setTabVisible(self.contacts_tab, is_conn)
         # la tabla de campos (SKU/Fabricante/Descripción + personalizados) aplica
         # a todos los tipos, así que siempre visible.
         # al crear un terminal nuevo, sugiere su categoría propia
@@ -1342,9 +1307,22 @@ class ComponentEditorDialog(QDialog):
                 self.tr("It cannot be deduced from this part number: choose "
                         "an existing interface or type a new one."))
 
+    def _auto_face(self):
+        from .connface import face_of
+        return face_of(None, self.pn.text().strip())
+
     def _draft_part(self) -> Part:
         return Part(self.pn.text().strip() or "?",
-                    gender=self.gender.currentData() or "",
+                    gender=self.gender.currentData()
+                    or self._auto_face().gender or "",
+                    shape=self.shape.currentData() or "",
+                    coding=self.coding.text().strip(),
+                    color=self.color.text().strip() or "#37474f",
+                    pins=self._parse_list(self.pins.text()),
+                    coupling=self.coupling.currentData() or ""
+                    if hasattr(self, "coupling") else "",
+                    body=dict(getattr(self.original, "body", {}) or {})
+                    if isinstance(self.original, Part) else {},
                     interface=self.iface.currentText().strip(),
                     mating=list(self._mating),
                     footprint=dict(getattr(self.original, "footprint", {})
@@ -1352,32 +1330,357 @@ class ComponentEditorDialog(QDialog):
                     else {})
 
     def _refresh_compat_info(self, *_) -> None:
-        if not hasattr(self, "compat_info"):
+        if not hasattr(self, "compat_info") or not hasattr(self, "mates_list"):
             return
         from ..model.compat import Compatibility
         me = self._draft_part()
-        if not me.interface:
+        prev = self.mates_list.currentItem()
+        prev = prev.data(Qt.UserRole) if prev is not None else ""
+        self.mates_list.clear()
+        own = self.pn.text().strip()
+        found: list[tuple[str, str]] = []
+        if me.interface and me.gender:
+            comp = Compatibility.from_libraries(self.libraries)
+            for lib in self.libraries:
+                for c in getattr(lib, "connectors", []):
+                    if c.part_number != own and comp.compatible(me, c) \
+                            and c.part_number not in {f for f, _ in found}:
+                        found.append((c.part_number, self.tr("interface")))
+        for pn in self._mating:
+            if pn not in {f for f, _ in found}:
+                found.append((pn, self.tr("extra")))
+        for pn, why in found:
+            part = self._find_connector(pn)
+            desc = getattr(part, "description", "") if part else ""
+            it = QListWidgetItem(f"{pn}  ·  {why}" + (f"  —  {desc}"
+                                                       if desc else ""))
+            it.setData(Qt.UserRole, pn)
+            self.mates_list.addItem(it)
+        if not me.interface and not self._mating:
             self.compat_info.setText(self.tr(
                 "No interface: it only plugs into the extra mating "
                 "connectors."))
-            return
-        if not me.gender:
+        elif not me.gender:
             self.compat_info.setText(self.tr(
                 "Choose the gender (face) to find what it plugs into."))
-            return
-        comp = Compatibility.from_libraries(self.libraries)
-        own = self.pn.text().strip()
-        found = sorted({c.part_number for lib in self.libraries
-                        for c in getattr(lib, "connectors", [])
-                        if c.part_number != own and comp.compatible(me, c)})
-        if not found:
+        elif not found:
             self.compat_info.setText(self.tr(
                 "Plugs into: nothing in the libraries yet"))
+        else:
+            more = len(found) - 8
+            text = ", ".join(pn for pn, _ in found[:8]) + (
+                self.tr(" and {0} more").format(more) if more > 0 else "")
+            self.compat_info.setText(self.tr("Plugs into: {0}").format(text))
+        # con la lista a la vista, el resumen sólo hace falta si está vacía
+        self.compat_info.setVisible(not found)
+        self.mates_list.setVisible(bool(found))
+        row = next((i for i in range(self.mates_list.count())
+                    if self.mates_list.item(i).data(Qt.UserRole) == prev), 0)
+        if self.mates_list.count():
+            self.mates_list.setCurrentRow(row)
+        self._refresh_preview()
+
+    def _find_connector(self, pn: str):
+        for lib in self.libraries:
+            c = lib.find_connector(pn) if hasattr(lib, "find_connector") \
+                else None
+            if c is not None:
+                return c
+        return None
+
+    # ----- pestaña Acople ------------------------------------------------
+    def _build_mating_tab(self, component) -> None:
+        from ..model.compat import (COUPLING_BUTT, COUPLING_FEMALE_IN,
+                                    COUPLING_MALE_IN, COUPLING_THREAD)
+        w = QWidget()
+        v = QVBoxLayout(w)
+        f = QFormLayout()
+        f.addRow(self.face_label, self.face_w)
+        f.addRow(self.iface_label, self.iface_w)
+        v.addLayout(f)
+        v.addWidget(QLabel(self.tr(
+            "<b>Plugs into</b> (same interface and opposite gender, plus "
+            "the extra ones). Pick one to see them mated:")))
+        self.mates_list = QListWidget()
+        self.mates_list.setMinimumHeight(70)
+        self.mates_list.setMaximumHeight(130)
+        self.mates_list.currentItemChanged.connect(
+            lambda *_: self._refresh_preview())
+        v.addWidget(self.mates_list)
+        g = QFormLayout()
+        self.coupling = QComboBox()
+        self.coupling.addItem(self.tr("Automatic (by family)"), "")
+        self.coupling.addItem(self.tr("Threaded: the female's nut covers "
+                                      "the male's thread (M8, M12, 7/8\")"),
+                              COUPLING_THREAD)
+        self.coupling.addItem(self.tr("Push-in: the female goes into the "
+                                      "male's mouth (Deutsch DT, AT)"),
+                              COUPLING_FEMALE_IN)
+        self.coupling.addItem(self.tr("Push-in: the male goes into the "
+                                      "female (CEE plug into socket)"),
+                              COUPLING_MALE_IN)
+        self.coupling.addItem(self.tr("Face to face, without overlapping"),
+                              COUPLING_BUTT)
+        cur = getattr(component, "coupling", "") \
+            if isinstance(component, Part) else ""
+        self.coupling.setCurrentIndex(max(0, self.coupling.findData(cur)))
+        self.coupling.setToolTip(self.tr(
+            "How this connector and its mate look plugged together in the "
+            "System and Installation drawings. It is enough to set it on "
+            "one of the two."))
+        self.coupling.currentIndexChanged.connect(self._refresh_preview)
+        g.addRow(self.tr("Coupling"), self.coupling)
+        v.addLayout(g)
+        self.preview = QLabel()
+        self.preview.setAlignment(Qt.AlignCenter)
+        self.preview.setMinimumHeight(110)
+        self.preview.setStyleSheet(
+            "background: #d6d6d6; border-radius: 4px;")
+        v.addWidget(self.preview)
+        self.preview_note = QLabel()
+        self.preview_note.setWordWrap(True)
+        self.preview_note.setStyleSheet("color: palette(mid);")
+        v.addWidget(self.preview_note)
+        box = QGroupBox(self.tr("Extra mating (special cases)"))
+        bl = QVBoxLayout(box)
+        bl.addWidget(self.mate_w)
+        v.addWidget(box)
+        v.addStretch(1)
+        self.mating_w = w
+        self._refresh_auto_face()
+
+    def _refresh_auto_face(self, *_) -> None:
+        """Muestra en «(auto)» lo que se deduce del número de parte."""
+        spec = self._auto_face()
+        names = {"male": self.tr("male"), "female": self.tr("female"),
+                 "circular": self.tr("circular"),
+                 "rect": self.tr("rectangular")}
+        g = names.get(spec.gender, "")
+        self.gender.setItemText(0, self.tr("(auto: {0})").format(g) if g
+                                else self.tr("(auto)"))
+        sh = names.get(spec.shape, "")
+        self.shape.setItemText(0, self.tr("(auto: {0})").format(sh) if sh
+                               else self.tr("(auto)"))
+        self._refresh_preview()
+
+    def _refresh_preview(self, *_) -> None:
+        if not hasattr(self, "preview") or not hasattr(self, "mates_list"):
             return
-        more = len(found) - 8
-        text = ", ".join(found[:8]) + (
-            self.tr(" and {0} more").format(more) if more > 0 else "")
-        self.compat_info.setText(self.tr("Plugs into: {0}").format(text))
+        from .connface import face_of
+        from .connside import coupling_of, mated_pixmap, pair_coupling
+        me = self._draft_part()
+        me_pn = me.part_number
+        mine = face_of(me, me_pn)
+        names = {"thread": self.tr("threaded"),
+                 "female-in": self.tr("the female goes into the male"),
+                 "male-in": self.tr("the male goes into the female"),
+                 "butt": self.tr("face to face")}
+        it = self.mates_list.currentItem()
+        other_pn = it.data(Qt.UserRole) if it is not None else ""
+        other = self._find_connector(other_pn) if other_pn else None
+        ratio = self.devicePixelRatioF() or 1.0
+        if other is None:
+            pm = mated_pixmap(mine, me_pn, None, "", w=420, h=100,
+                              ratio=ratio)
+            self.preview.setPixmap(pm)
+            self.preview_note.setText(self.tr(
+                "Alone: {0}. Add a mate to see them plugged together.")
+                .format(names.get(coupling_of(mine, me_pn), "")))
+            return
+        theirs = face_of(other, other_pn)
+        kind = pair_coupling(mine, me_pn, theirs, other_pn)
+        # el que recibe va a la izquierda (macho; en «macho entra» el hembra)
+        a, a_pn, b, b_pn = mine, me_pn, theirs, other_pn
+        recv = "female" if kind == "male-in" else "male"
+        if mine.gender != recv and theirs.gender == recv:
+            a, a_pn, b, b_pn = theirs, other_pn, mine, me_pn
+        pm = mated_pixmap(a, a_pn, b, b_pn, w=420, h=100, ratio=ratio)
+        self.preview.setPixmap(pm)
+        note = self.tr("{0} with {1}: {2}.").format(
+            me_pn, other_pn, names.get(kind, kind))
+        if mine.gender and mine.gender == theirs.gender \
+                and mine.gender != "hermaphrodite":
+            note += " " + self.tr("Both have the same gender: check the "
+                                  "face.")
+        self.preview_note.setText(note)
+
+    # ----- pestaña Contactos ---------------------------------------------
+    def _build_contacts_tab(self, component) -> QWidget:
+        self._term_desc = self._collect_terminal_descs()
+        self._term_parts = {t.part_number: t for lib in self.libraries
+                            for t in getattr(lib, "terminals", [])
+                            if t.part_number}
+        w = QWidget()
+        v = QVBoxLayout(w)
+        info = QLabel(self.tr(
+            "Crimp contacts (or terminals) each pin takes. In a group the "
+            "contacts are interchangeable, e.g. one per wire gauge: the "
+            "default goes in the diagram, and the DRC warns if the wire "
+            "does not fit and suggests another one of the group that does. "
+            "Leave the pins empty for “all the others”; use several groups "
+            "when some cavities take a different size."))
+        info.setWordWrap(True)
+        v.addWidget(info)
+        self.groups_table = QTableWidget(0, 3)
+        self.groups_table.setHorizontalHeaderLabels(
+            [self.tr("Pins"), self.tr("Interchangeable contacts"),
+             self.tr("Default")])
+        hh = self.groups_table.horizontalHeader()
+        hh.setSectionResizeMode(0, QHeaderView.ResizeToContents)
+        hh.setSectionResizeMode(1, QHeaderView.Stretch)
+        hh.setSectionResizeMode(2, QHeaderView.Stretch)
+        self.groups_table.verticalHeader().setVisible(False)
+        self.groups_table.setSelectionBehavior(QAbstractItemView.SelectRows)
+        self.groups_table.setWordWrap(True)
+        self.groups_table.cellDoubleClicked.connect(
+            lambda r, c: self._pick_group_terminals(r) if c == 1 else None)
+        v.addWidget(self.groups_table, 1)
+        row = QHBoxLayout()
+        b_add = QPushButton(self.tr("+ Group"))
+        b_add.clicked.connect(lambda: self._add_group_row())
+        b_pick = QPushButton(self.tr("Choose contacts…"))
+        b_pick.clicked.connect(
+            lambda: self._pick_group_terminals(self.groups_table.currentRow()))
+        b_del = QPushButton(self.tr("Remove group"))
+        b_del.clicked.connect(self._remove_group_row)
+        for b in (b_add, b_pick, b_del):
+            row.addWidget(b)
+        row.addStretch(1)
+        v.addLayout(row)
+        groups = component.groups() if isinstance(component, Part) else []
+        for gr in groups or [{"pins": [], "terminals": [], "default": ""}]:
+            self._add_group_row(gr)
+        return w
+
+    def _pins_text(self, pins: list[str]) -> str:
+        return " ".join(pins) if pins else self.tr("all the others")
+
+    def _parse_group_pins(self, text: str) -> list[str]:
+        t = text.strip()
+        if not t or t == self.tr("all the others"):
+            return []
+        out: list[str] = []
+        for tok in t.replace(",", " ").split():
+            a, sep, b = tok.partition("-")
+            if sep and a.isdigit() and b.isdigit() and int(a) <= int(b):
+                out += [str(i) for i in range(int(a), int(b) + 1)]
+            else:
+                out.append(tok)
+        return out
+
+    def _terminal_label(self, pn: str) -> str:
+        t = self._term_parts.get(pn) if hasattr(self, "_term_parts") else None
+        d = self._term_desc.get(pn)
+        if d is None and t is None:
+            return self.tr("{0}  (not in library)").format(pn)
+        rng = ""
+        if t is not None and (t.awg_from or t.awg_to):
+            lo, hi = t.awg_from or t.awg_to, t.awg_to or t.awg_from
+            rng = f"{lo} AWG" if lo == hi else f"{lo}–{hi} AWG"
+        base = f"{pn} — {d}" if d else pn
+        return f"{base}  [{rng}]" if rng else base
+
+    def _add_group_row(self, gr: dict | None = None) -> None:
+        gr = gr or {"pins": [], "terminals": [], "default": ""}
+        t = self.groups_table
+        r = t.rowCount()
+        t.insertRow(r)
+        if r > 0 and not gr.get("pins") and gr is not None \
+                and not gr.get("terminals"):
+            gr = dict(gr, pins=[])
+        pins_it = QTableWidgetItem(self._pins_text(list(gr.get("pins", []))))
+        pins_it.setToolTip(self.tr("e.g. 1 2  ·  1-3  ·  empty = all the "
+                                   "others"))
+        t.setItem(r, 0, pins_it)
+        terms = list(gr.get("terminals", []))
+        it = QTableWidgetItem()
+        it.setFlags(Qt.ItemIsEnabled | Qt.ItemIsSelectable)
+        it.setData(Qt.UserRole, terms)
+        it.setToolTip(self.tr("Double-click to choose the contacts"))
+        t.setItem(r, 1, it)
+        combo = QComboBox()
+        t.setCellWidget(r, 2, combo)
+        self._fill_group_row(r, gr.get("default", ""))
+
+    def _fill_group_row(self, r: int, default: str = None) -> None:
+        t = self.groups_table
+        terms = t.item(r, 1).data(Qt.UserRole) or []
+        t.item(r, 1).setText("\n".join(self._terminal_label(x)
+                                        for x in terms)
+                             or self.tr("(none: double-click to choose)"))
+        combo = t.cellWidget(r, 2)
+        if default is None:
+            default = combo.currentData() or ""
+        combo.clear()
+        combo.addItem(self.tr("(none)"), "")
+        for x in terms:
+            combo.addItem(x, x)
+        i = combo.findData(default)
+        if terms and (i < 0 or not default):
+            i = 1                 # el primero de la lista, si no hay otro
+        combo.setCurrentIndex(max(0, i))
+        t.resizeRowToContents(r)
+
+    def _pick_group_terminals(self, r: int) -> None:
+        t = self.groups_table
+        if r < 0 or r >= t.rowCount():
+            return
+        cur = list(t.item(r, 1).data(Qt.UserRole) or [])
+        choices = [(pn, self._terminal_label(pn))
+                   for pn in sorted(set(self._term_desc)
+                                    | set(self._term_parts))]
+        known = {pn for pn, _ in choices}
+        choices += [(pn, self._terminal_label(pn)) for pn in cur
+                    if pn not in known]
+        if not choices:
+            QMessageBox.information(
+                self, self.tr("No terminals"),
+                self.tr("There are no terminals in the loaded libraries.\n"
+                        "Create components of type “Terminal” and try again."))
+            return
+        dlg = TerminalPickerDialog(
+            choices, set(cur), self,
+            title=self.tr("Interchangeable contacts"),
+            hint=self.tr("Check every contact that fits these pins."))
+        if dlg.exec():
+            t.item(r, 1).setData(Qt.UserRole, dlg.selected())
+            self._fill_group_row(r)
+
+    def _remove_group_row(self) -> None:
+        r = self.groups_table.currentRow()
+        if r >= 0:
+            self.groups_table.removeRow(r)
+
+    def _collect_groups(self) -> list[dict]:
+        t = self.groups_table
+        out = []
+        for r in range(t.rowCount()):
+            pins = self._parse_group_pins(t.item(r, 0).text())
+            terms = list(t.item(r, 1).data(Qt.UserRole) or [])
+            default = t.cellWidget(r, 2).currentData() or ""
+            if not terms and not default:
+                continue
+            out.append({"pins": pins, "terminals": terms, "default": default})
+        return out
+
+    def _check_groups(self, groups: list[dict], pins: list[str]) -> str:
+        seen: dict[str, int] = {}
+        rest = 0
+        for i, g in enumerate(groups):
+            if not g["pins"]:
+                rest += 1
+            for n in g["pins"]:
+                if n not in pins:
+                    return self.tr("Pin {0} of group {1} does not exist in "
+                                   "the connector.").format(n, i + 1)
+                if n in seen:
+                    return self.tr("Pin {0} is in groups {1} and {2}: each "
+                                   "pin goes in one group.").format(
+                                       n, seen[n] + 1, i + 1)
+                seen[n] = i
+        if rest > 1:
+            return self.tr("Only one group can be “all the others”.")
+        return ""
 
     def _edit_rules(self) -> None:
         lib = self.lib_combo.currentData()
@@ -1433,64 +1736,6 @@ class ComponentEditorDialog(QDialog):
                 if t.part_number and t.part_number not in desc:
                     desc[t.part_number] = t.description
         return desc
-
-    def _terminal_label(self, pn: str) -> str:
-        d = self._term_desc.get(pn)
-        if d is None:
-            return self.tr("{0}  (not in library)").format(pn)
-        return f"{pn} — {d}" if d else pn
-
-    def _terminal_choices(self) -> list[tuple[str, str]]:
-        return [(pn, self._terminal_label(pn))
-                for pn in sorted(self._term_desc)]
-
-    def _refresh_compat_view(self):
-        self.compat_view.clear()
-        for pn in self._compat:
-            it = QListWidgetItem(self._terminal_label(pn))
-            it.setData(Qt.UserRole, pn)
-            self.compat_view.addItem(it)
-
-    def _refresh_default_term(self):
-        """Rellena el combo del terminal por defecto con los compatibles,
-        conservando la selección actual si sigue siendo válida."""
-        prev = (self.def_term.currentData() if self.def_term.count()
-                else self._initial_term)
-        self.def_term.blockSignals(True)
-        self.def_term.clear()
-        self.def_term.addItem(self.tr("(none)"), "")
-        for pn in self._compat:
-            self.def_term.addItem(self._terminal_label(pn), pn)
-        idx = self.def_term.findData(prev or "")
-        self.def_term.setCurrentIndex(idx if idx >= 0 else 0)
-        self.def_term.blockSignals(False)
-
-    def _pick_terminals(self):
-        choices = self._terminal_choices()
-        # incluye PNs ya elegidos aunque no estén en la librería (legacy)
-        known = {pn for pn, _ in choices}
-        for pn in self._compat:
-            if pn not in known:
-                choices.append((pn, self._terminal_label(pn)))
-        if not choices:
-            QMessageBox.information(
-                self, self.tr("No terminals"),
-                self.tr("There are no terminals in the loaded libraries.\n"
-                        "Create components of type “Terminal” and try again."))
-            return
-        dlg = TerminalPickerDialog(choices, set(self._compat), self)
-        if dlg.exec():
-            self._compat = dlg.selected()
-            self._refresh_compat_view()
-            self._refresh_default_term()
-
-    def _remove_terminal(self):
-        for it in self.compat_view.selectedItems():
-            pn = it.data(Qt.UserRole)
-            if pn in self._compat:
-                self._compat.remove(pn)
-        self._refresh_compat_view()
-        self._refresh_default_term()
 
     def _parse_list(self, text: str) -> list[str]:
         raw = text.replace(",", " ").split()
@@ -1563,8 +1808,22 @@ class ComponentEditorDialog(QDialog):
                 QMessageBox.warning(self, self.tr("Missing data"),
                                     self.tr("Enter at least one pin."))
                 return
-            compat = list(self._compat)
-            def_term = (self.def_term.currentData() or "").strip()
+            groups = self._collect_groups()
+            err = self._check_groups(groups, pins)
+            if err:
+                QMessageBox.warning(self, self.tr("Contacts"), err)
+                self.tabs.setCurrentIndex(self.contacts_tab)
+                return
+            if len(groups) == 1 and not groups[0]["pins"]:
+                compat, def_term = groups[0]["terminals"], groups[0]["default"]
+                groups = []
+            else:
+                compat = []
+                for g in groups:
+                    compat += [t for t in g["terminals"] if t not in compat]
+                rest = next((g for g in groups if not g["pins"]), None)
+                def_term = (rest or (groups[0] if groups else
+                                     {"default": ""}))["default"]
             # huella: su imagen frontal también se copia dentro de la librería
             footprint = self.fp_editor.footprint()
             if footprint.get("image"):
@@ -1578,6 +1837,8 @@ class ComponentEditorDialog(QDialog):
                         shape=self.shape.currentData() or "",
                         coding=self.coding.text().strip(),
                         interface=self.iface.currentText().strip(),
+                        coupling=self.coupling.currentData() or "",
+                        contact_groups=groups,
                         pins=pins, params=params, field_labels=field_labels,
                         footprint=footprint,
                         body=dict(getattr(self.original, "body", {}) or {}),

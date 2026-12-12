@@ -71,6 +71,12 @@ def apply_part(inst, part) -> None:
         # auxiliar no: tiene tantos pines como conductores le llegan.
         if not is_placeholder(inst.part_number):
             inst.resync_pins(list(part.pins))
+            # pines con otro contacto que el del conector (grupos)
+            over = part.pin_terminal_overrides() \
+                if hasattr(part, "pin_terminal_overrides") else {}
+            for pin in inst.pins:
+                if not pin.terminal.strip() and str(pin.number) in over:
+                    pin.terminal = over[str(pin.number)]
     elif part.kind == "cable":
         inst.cable_type = part.cable_type
         inst.gauge = part.gauge
