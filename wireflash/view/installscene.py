@@ -770,18 +770,31 @@ class CableItem(_RouteItem):
             sc.selection_info.emit(self.obj)
             sc.changed.emit()
 
-    # puntas de los conductores: se arrastran hasta un borne
+    # puntas de los conductores: se arrastran hasta un borne. Las sueltas
+    # se pueden tomar siempre (aunque el cable no esté seleccionado); las
+    # aterrizadas, solo con el cable seleccionado (si no, taparían bornes)
+    def itemChange(self, change, value):
+        if change == QGraphicsItem.ItemSceneHasChanged and value is not None:
+            self._rebuild_handles()
+        elif change == QGraphicsItem.ItemVisibleHasChanged:
+            for t in getattr(self, "_tips", []):
+                t.place()
+        return super().itemChange(change, value)
+
     def _rebuild_handles(self):
         super()._rebuild_handles()
-        sc = self.scene()
         for t in getattr(self, "_tips", []):
-            if sc is not None and t.scene() is sc:
-                sc.removeItem(t)
+            if t.scene() is not None:
+                t.scene().removeItem(t)
         self._tips = []
-        if not self.isSelected() or sc is None:
+        sc = self.scene()
+        if sc is None:
             return
+        sel = self.isSelected()
         for i in range(len(self.obj.conductor_colors)):
             for side in ("A", "B"):
+                if not sel and not self.panel.free_tail(self.obj, i, side):
+                    continue
                 t = TipHandle(self, i, side)
                 sc.addItem(t)
                 self._tips.append(t)
@@ -829,7 +842,7 @@ class TipHandle(QGraphicsItem):
 
     def place(self):
         pos = self.owner.tip_pos(self.idx, self.side)
-        self.setVisible(pos is not None)
+        self.setVisible(pos is not None and self.owner.isVisible())
         if pos is not None and not self._drag:
             self.setPos(*pos)
 
@@ -838,6 +851,8 @@ class TipHandle(QGraphicsItem):
         return QRectF(-r, -r, 2 * r, 2 * r)
 
     def paint(self, p, opt, widget=None):
+        if not (self.owner.isSelected() or self._drag):
+            return          # cable sin seleccionar: la punta ya la dibuja él
         p.setRenderHint(QPainter.Antialiasing, True)
         code = self.owner.obj.conductor_colors[self.idx]
         landed = self.owner.obj.end(self.idx, self.side) is not None
@@ -851,6 +866,7 @@ class TipHandle(QGraphicsItem):
 
     def mousePressEvent(self, e):
         self._drag = True
+        self.update()
         e.accept()
 
     def mouseMoveEvent(self, e):
@@ -878,6 +894,15 @@ class TipHandle(QGraphicsItem):
         if not isinstance(sc, InstallScene):
             return
         sc._rubber.setPath(QPainterPath())
+        owner = self.owner
+        if not owner.isSelected():
+            # se tomó la punta sin seleccionar el cable: queda seleccionado
+            # (después de aterrizar, que reconstruye las puntas)
+            def select_owner():
+                if owner.scene() is sc:
+                    sc.clearSelection()
+                    owner.setSelected(True)
+            QTimer.singleShot(0, select_owner)
         pad = sc.pad_at(e.scenePos())
         c = self.owner.obj
         if pad is not None:
