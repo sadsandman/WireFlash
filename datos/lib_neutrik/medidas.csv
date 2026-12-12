@@ -1,0 +1,13 @@
+numero_de_parte,tipo,fabricante,descripcion,largo_cuerpo_mm,ancho_cuerpo_mm,alto_cuerpo_mm,datasheet,foto,plano,modelo_3d,fuente,estado
+NC3MXX,connector,Neutrik,XLR 3 polos macho de cable (XX),,,,,,,,,Por verificar
+NC3FXX,connector,Neutrik,XLR 3 polos hembra de cable (XX),,,,,,,,,Por verificar
+NC3MD-LX,connector,Neutrik,XLR 3 polos macho de chasis (D-L),,,,,,,,,Por verificar
+NC3FD-LX,connector,Neutrik,XLR 3 polos hembra de chasis (D-L),,,,,,,,,Por verificar
+NC5MXX,connector,Neutrik,XLR 5 polos macho de cable (XX),,,,,,,,,Por verificar
+NC5FXX,connector,Neutrik,XLR 5 polos hembra de cable (XX),,,,,,,,,Por verificar
+NC5MD-LX,connector,Neutrik,XLR 5 polos macho de chasis (D-L),,,,,,,,,Por verificar
+NC5FD-LX,connector,Neutrik,XLR 5 polos hembra de chasis (D-L),,,,,,,,,Por verificar
+NAC3FCA,connector,Neutrik,"powerCON conector de cable, entrada (azul)",,,,,,,,,Por verificar
+NAC3MPA-1,connector,Neutrik,"powerCON base de chasis, entrada (azul)",,,,,,,,,Por verificar
+NAC3FCB,connector,Neutrik,"powerCON conector de cable, salida (gris)",,,,,,,,,Por verificar
+NAC3MPB-1,connector,Neutrik,"powerCON base de chasis, salida (gris)",,,,,,,,,Por verificar

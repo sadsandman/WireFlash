@@ -1,0 +1,4 @@
+numero_de_parte,tipo,fabricante,descripcion,largo_cuerpo_mm,ancho_cuerpo_mm,alto_cuerpo_mm,datasheet,foto,plano,modelo_3d,fuente,estado
+RING-M6,connector,Generic,Terminal de anillo M6,,,,,,,,,Por verificar
+SPLICE,connector,Generic,Empalme / splice,,,,,,,,,Por verificar
+AUX-CONN,connector,Generic,Conector auxiliar: reemplázalo por uno real (el DRC lo marca),,,,,,,,,Por verificar

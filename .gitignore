@@ -12,3 +12,11 @@ __pycache__/
 
 # Datos de usuario generados al ejecutar (en dev se versiona librerias/ de ejemplo)
 /ensamblajes/
+
+# Documentación de los componentes (PDF, fotos, planos, 3D): pesada y del
+# fabricante; se guarda la estructura y las planillas de medidas
+/datos/*/datasheets/*
+/datos/*/fotos/*
+/datos/*/planos/*
+/datos/*/modelos_3d/*
+!/datos/*/*/.gitkeep

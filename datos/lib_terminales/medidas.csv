@@ -1,0 +1,62 @@
+numero_de_parte,tipo,fabricante,descripcion,largo_cuerpo_mm,ancho_cuerpo_mm,alto_cuerpo_mm,datasheet,foto,plano,modelo_3d,fuente,estado
+Molex 0039000038,terminal,Molex,"Terminal hembra crimpado Mini-Fit, AWG18-24",,,,,,,,,Por verificar
+TE 165004,terminal,TE Connectivity,"Terminal de ojal (ring) M5, AWG16-22",,,,,,,,,Por verificar
+TE 160878,terminal,TE Connectivity,"Terminal de horquilla (spade) #6, AWG16-22",,,,,,,,,Por verificar
+Deutsch 0462-201-16141,terminal,Deutsch,"Contacto socket tamaño 16, AWG16-20 (DT, HD)",,,,,,,,,Por verificar
+FER-22,terminal,,Puntera aislada 0.34 mm² (AWG 22),,,,,,,,,Por verificar
+FER-20,terminal,,Puntera aislada 0.5 mm² (AWG 20),,,,,,,,,Por verificar
+FER-18,terminal,,Puntera aislada 0.75 mm² (AWG 18),,,,,,,,,Por verificar
+FER-16,terminal,,Puntera aislada 1.5 mm² (AWG 16),,,,,,,,,Por verificar
+FER-14,terminal,,Puntera aislada 2.5 mm² (AWG 14),,,,,,,,,Por verificar
+FER-12,terminal,,Puntera aislada 4 mm² (AWG 12),,,,,,,,,Por verificar
+FER-10,terminal,,Puntera aislada 6 mm² (AWG 10),,,,,,,,,Por verificar
+FER-8,terminal,,Puntera aislada 10 mm² (AWG 8),,,,,,,,,Por verificar
+FER2-20,terminal,,Puntera doble 2×0.5 mm² (2 hilos AWG 20),,,,,,,,,Por verificar
+FER2-18,terminal,,Puntera doble 2×0.75 mm² (2 hilos AWG 18),,,,,,,,,Por verificar
+FER2-16,terminal,,Puntera doble 2×1.5 mm² (2 hilos AWG 16),,,,,,,,,Por verificar
+FER2-14,terminal,,Puntera doble 2×2.5 mm² (2 hilos AWG 14),,,,,,,,,Por verificar
+FER3-20,terminal,,Puntera triple 3×0.5 mm² (3 hilos AWG 20),,,,,,,,,Por verificar
+FER3-18,terminal,,Puntera triple 3×0.75 mm² (3 hilos AWG 18),,,,,,,,,Por verificar
+RING-M3-22-16,terminal,,"Terminal de ojo M3, AWG 22–16 (rojo)",,,,,,,,,Por verificar
+RING-M4-22-16,terminal,,"Terminal de ojo M4, AWG 22–16 (rojo)",,,,,,,,,Por verificar
+RING-M5-22-16,terminal,,"Terminal de ojo M5, AWG 22–16 (rojo)",,,,,,,,,Por verificar
+FORK-M3-22-16,terminal,,"Terminal de horquilla M3, AWG 22–16 (rojo)",,,,,,,,,Por verificar
+FORK-M4-22-16,terminal,,"Terminal de horquilla M4, AWG 22–16 (rojo)",,,,,,,,,Por verificar
+FORK-M5-22-16,terminal,,"Terminal de horquilla M5, AWG 22–16 (rojo)",,,,,,,,,Por verificar
+PIN-22-16,terminal,,"Terminal pin aislado, AWG 22–16 (rojo)",,,,,,,,,Por verificar
+FAST-6.3-22-16,terminal,,"Faston hembra 6.3 mm, AWG 22–16 (rojo)",,,,,,,,,Por verificar
+RING-M3-16-14,terminal,,"Terminal de ojo M3, AWG 16–14 (azul)",,,,,,,,,Por verificar
+RING-M4-16-14,terminal,,"Terminal de ojo M4, AWG 16–14 (azul)",,,,,,,,,Por verificar
+RING-M5-16-14,terminal,,"Terminal de ojo M5, AWG 16–14 (azul)",,,,,,,,,Por verificar
+RING-M6-16-14,terminal,,"Terminal de ojo M6, AWG 16–14 (azul)",,,,,,,,,Por verificar
+FORK-M3-16-14,terminal,,"Terminal de horquilla M3, AWG 16–14 (azul)",,,,,,,,,Por verificar
+FORK-M4-16-14,terminal,,"Terminal de horquilla M4, AWG 16–14 (azul)",,,,,,,,,Por verificar
+FORK-M5-16-14,terminal,,"Terminal de horquilla M5, AWG 16–14 (azul)",,,,,,,,,Por verificar
+PIN-16-14,terminal,,"Terminal pin aislado, AWG 16–14 (azul)",,,,,,,,,Por verificar
+FAST-6.3-16-14,terminal,,"Faston hembra 6.3 mm, AWG 16–14 (azul)",,,,,,,,,Por verificar
+RING-M3-12-10,terminal,,"Terminal de ojo M3, AWG 12–10 (amarillo)",,,,,,,,,Por verificar
+RING-M4-12-10,terminal,,"Terminal de ojo M4, AWG 12–10 (amarillo)",,,,,,,,,Por verificar
+RING-M5-12-10,terminal,,"Terminal de ojo M5, AWG 12–10 (amarillo)",,,,,,,,,Por verificar
+RING-M6-12-10,terminal,,"Terminal de ojo M6, AWG 12–10 (amarillo)",,,,,,,,,Por verificar
+FORK-M3-12-10,terminal,,"Terminal de horquilla M3, AWG 12–10 (amarillo)",,,,,,,,,Por verificar
+FORK-M4-12-10,terminal,,"Terminal de horquilla M4, AWG 12–10 (amarillo)",,,,,,,,,Por verificar
+FORK-M5-12-10,terminal,,"Terminal de horquilla M5, AWG 12–10 (amarillo)",,,,,,,,,Por verificar
+PIN-12-10,terminal,,"Terminal pin aislado, AWG 12–10 (amarillo)",,,,,,,,,Por verificar
+FAST-6.3-12-10,terminal,,"Faston hembra 6.3 mm, AWG 12–10 (amarillo)",,,,,,,,,Por verificar
+0460-202-16141,terminal,TE / Deutsch,"Contacto pin tamaño 16, níquel (DT, HD)",,,,,,,,,Por verificar
+0460-202-20141,terminal,TE / Deutsch,"Contacto pin tamaño 20, níquel (DTM)",,,,,,,,,Por verificar
+0462-201-20141,terminal,TE / Deutsch,"Contacto socket tamaño 20, níquel (DTM)",,,,,,,,,Por verificar
+0460-204-12141,terminal,TE / Deutsch,"Contacto pin tamaño 12, níquel (DTP)",,,,,,,,,Por verificar
+0462-203-12141,terminal,TE / Deutsch,"Contacto socket tamaño 12, níquel (DTP)",,,,,,,,,Por verificar
+AT60-202-16141,terminal,Amphenol Sine Systems,Contacto pin tamaño 16 (AT),,,,,,,,,Por verificar
+AT62-201-16141,terminal,Amphenol Sine Systems,Contacto socket tamaño 16 (AT),,,,,,,,,Por verificar
+43030-0001,terminal,Molex,"Micro-Fit 3.0 terminal hembra, estañado",,,,,,,,,Por verificar
+43031-0001,terminal,Molex,"Micro-Fit 3.0 terminal macho, estañado",,,,,,,,,Por verificar
+08-50-0114,terminal,Molex,"KK 254 terminal hembra (2759), estañado",,,,,,,,,Por verificar
+SXH-001T-P0.6,terminal,JST,Contacto XH,,,,,,,,,Por verificar
+SPH-002T-P0.5S,terminal,JST,Contacto PH,,,,,,,,,Por verificar
+SEH-001T-P0.6,terminal,JST,Contacto EH,,,,,,,,,Por verificar
+SVH-21T-P1.1,terminal,JST,Contacto VH,,,,,,,,,Por verificar
+SZH-002T-P0.5,terminal,JST,Contacto ZH,,,,,,,,,Por verificar
+SSH-003T-P0.2,terminal,JST,Contacto SH,,,,,,,,,Por verificar
+SSHL-002T-P0.2,terminal,JST,Contacto GH,,,,,,,,,Por verificar
