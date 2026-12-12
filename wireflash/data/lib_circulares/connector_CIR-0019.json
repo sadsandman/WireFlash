@@ -12,6 +12,7 @@
   ],
   "gender": "male",
   "shape": "circular",
+  "interface": "7/8-4",
   "params": {
     "Estado": "Por verificar",
     "Confianza PN": "genérico"

@@ -12,6 +12,7 @@
   ],
   "gender": "female",
   "shape": "circular",
+  "interface": "powerCON B",
   "params": {
     "Estado": "Por verificar",
     "Confianza PN": "media"

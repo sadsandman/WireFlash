@@ -319,6 +319,9 @@ class Part:
     gender: str = ""
     shape: str = ""
     coding: str = ""
+    # interfaz normalizada (M12-A-4, DT-4, XLR-3…): se enchufa con los de la
+    # misma interfaz y género opuesto (ver model/compat.py)
+    interface: str = ""
     pins: list[str] = field(default_factory=list)
     params: dict = field(default_factory=dict)  # parámetros personalizados (clave->valor)
     field_labels: dict = field(default_factory=dict)  # etiquetas renombradas de campos fijos
@@ -374,7 +377,7 @@ class Part:
             d["compatible_terminals"] = list(self.compatible_terminals)
         if self.mating:
             d["mating"] = list(self.mating)
-        for k in ("gender", "shape", "coding"):
+        for k in ("gender", "shape", "coding", "interface"):
             if getattr(self, k):
                 d[k] = getattr(self, k)
         if self.params:
@@ -401,6 +404,7 @@ class Part:
             mating=[str(x) for x in d.get("mating", []) if str(x).strip()],
             gender=d.get("gender", ""), shape=d.get("shape", ""),
             coding=d.get("coding", ""),
+            interface=str(d.get("interface", "") or "").strip(),
             pins=list(d.get("pins", [])),
             params=dict(d.get("params", {})),
             field_labels=dict(d.get("field_labels", {})),
@@ -410,11 +414,16 @@ class Part:
 
 
 def mates_of(part_number: str, libraries) -> list[str]:
-    """Parejas de un conector en todas las librerías, en ambos sentidos:
-    las que declara él y las de los conectores que lo declaran a él."""
+    """Parejas de un conector en todas las librerías: primero las
+    declaradas a mano (en ambos sentidos), después las de su misma interfaz
+    y género opuesto (o las que permite la tabla de interfaces), los de
+    cable antes que los de panel."""
+    from .compat import Compatibility, is_wall
     out: list[str] = []
     if not part_number:
         return out
+    libraries = list(libraries)
+    me = None
     for lib in libraries:
         for p in getattr(lib, "connectors", []):
             if p.part_number == part_number:
@@ -423,12 +432,28 @@ def mates_of(part_number: str, libraries) -> list[str]:
                 cand = [p.part_number]
             else:
                 continue
+            if p.part_number == part_number and me is None:
+                me = p
             for pn in cand:
                 # sin género (Powerpole): puede declararse pareja de sí mismo
                 if pn and pn not in out and (
                         pn != part_number or p.part_number == part_number):
                     out.append(pn)
-    return out
+    if me is None:
+        me = next((p for lib in libraries
+                   for p in getattr(lib, "connectors", [])
+                   if p.part_number == part_number), None)
+    by_pn = {p.part_number: p for lib in libraries
+             for p in getattr(lib, "connectors", [])}
+    if me is not None and me.interface:
+        comp = Compatibility.from_libraries(libraries)
+        for p in by_pn.values():
+            if p.part_number not in out and comp.compatible(me, p):
+                out.append(p.part_number)
+    # las de cable antes que las de panel (la primera es la que se sugiere)
+    order = {pn: i for i, pn in enumerate(out)}
+    return sorted(out, key=lambda pn: (
+        pn in by_pn and is_wall(by_pn[pn]), order[pn]))
 
 
 @dataclass
@@ -729,6 +754,8 @@ class ComponentLibrary:
         self.cables: list[CablePart] = []
         self.terminals: list[TerminalPart] = []
         self.enclosures: list[EnclosurePart] = []
+        # tabla de interfaces de la librería (excepciones de compatibilidad)
+        self.interface_rules: list = []
 
     # ----- acceso -----------------------------------------------------
     def __len__(self) -> int:
@@ -815,12 +842,14 @@ class ComponentLibrary:
                 except (KeyError, TypeError):
                     continue
                 lib.enclosures.append(comp)
-            elif d.get("kind") == "library":
+            elif d.get("kind") in ("library", "interfaces"):
                 continue
             else:
                 comp = Part.from_dict(d, path)
                 lib.connectors.append(comp)
             comp.library = lib.name      # nickname de origen (para resolver imágenes)
+        from .compat import load_rules
+        lib.interface_rules = load_rules(directory)
         return lib
 
     @classmethod

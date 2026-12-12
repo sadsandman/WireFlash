@@ -12,6 +12,7 @@
   ],
   "gender": "male",
   "shape": "rect",
+  "interface": "Han E-25",
   "params": {
     "Estado": "Por verificar",
     "Confianza PN": "media"

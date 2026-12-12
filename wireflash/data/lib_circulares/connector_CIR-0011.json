@@ -13,6 +13,7 @@
   "gender": "male",
   "shape": "circular",
   "coding": "B",
+  "interface": "M12-B-5",
   "params": {
     "Estado": "Por verificar",
     "Confianza PN": "genérico"

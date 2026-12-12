@@ -12,6 +12,7 @@
   ],
   "gender": "male",
   "shape": "rect",
+  "interface": "D-Sub HD15",
   "params": {
     "Estado": "Por verificar",
     "Confianza PN": "genérico"

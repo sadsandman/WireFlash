@@ -16,6 +16,7 @@
   ],
   "gender": "male",
   "shape": "circular",
+  "interface": "HD-5-16",
   "params": {
     "Estado": "Por verificar",
     "Confianza PN": "media"

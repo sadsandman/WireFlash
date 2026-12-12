@@ -9,6 +9,7 @@
   "image": "",
   "gender": "male",
   "shape": "rect",
+  "interface": "VH-10",
   "params": {
     "Estado": "Por verificar",
     "Confianza PN": "alta"

@@ -14,6 +14,7 @@
   "gender": "male",
   "shape": "circular",
   "coding": "6h",
+  "interface": "CEE-16A-3P-6h",
   "params": {
     "Estado": "Por verificar",
     "Confianza PN": "genérico"

@@ -9,6 +9,7 @@
   "image": "",
   "gender": "female",
   "shape": "rect",
+  "interface": "D-Sub DA15",
   "params": {
     "Estado": "Por verificar",
     "Confianza PN": "genérico"

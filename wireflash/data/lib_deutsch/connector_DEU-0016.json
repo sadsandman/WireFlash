@@ -13,6 +13,7 @@
   ],
   "gender": "female",
   "shape": "rect",
+  "interface": "DTM-3",
   "params": {
     "Estado": "Por verificar",
     "Confianza PN": "alta"

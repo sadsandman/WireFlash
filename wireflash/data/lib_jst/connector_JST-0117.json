@@ -16,6 +16,7 @@
   ],
   "gender": "female",
   "shape": "rect",
+  "interface": "GH-12",
   "params": {
     "Estado": "Por verificar",
     "Confianza PN": "alta"

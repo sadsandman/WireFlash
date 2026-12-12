@@ -988,7 +988,12 @@ class ComponentEditorDialog(QDialog):
         mrow.addWidget(madd); mrow.addWidget(mdel); mrow.addStretch(1)
         mate_box.addLayout(mrow)
         self.mate_w = _wrap(mate_box)
-        self.mate_label = QLabel(self.tr("Mating connectors"))
+        self.mate_label = QLabel(self.tr("Extra mating"))
+        self.mate_view.setToolTip(self.tr(
+            "Special cases only: connectors that plug into this one although "
+            "their interface is different. The usual ones come from the "
+            "interface and the gender. It is enough to declare it on one of "
+            "the two."))
         form.addRow(self.mate_label, self.mate_w)
         self._refresh_mate_view()
 
@@ -999,6 +1004,7 @@ class ComponentEditorDialog(QDialog):
         self.gender.addItem(self.tr("(auto)"), "")
         self.gender.addItem(self.tr("Male (pins)"), "male")
         self.gender.addItem(self.tr("Female (sockets)"), "female")
+        self.gender.addItem(self.tr("Hermaphrodite"), "hermaphrodite")
         self.shape = QComboBox()
         self.shape.addItem(self.tr("(auto)"), "")
         self.shape.addItem(self.tr("Circular"), "circular")
@@ -1018,6 +1024,50 @@ class ComponentEditorDialog(QDialog):
         self.face_w = _wrap(face_row)
         self.face_label = QLabel(self.tr("Face"))
         form.addRow(self.face_label, self.face_w)
+
+        # interfaz: con ella y el género se sabe con qué se enchufa
+        if_row = QVBoxLayout(); if_row.setContentsMargins(0, 0, 0, 0)
+        if_top = QHBoxLayout(); if_top.setContentsMargins(0, 0, 0, 0)
+        self.iface = QComboBox()
+        self.iface.setEditable(True)
+        self.iface.setInsertPolicy(QComboBox.NoInsert)
+        known = sorted({c.interface for lib in libraries
+                        for c in getattr(lib, "connectors", [])
+                        if c.interface}, key=str.lower)
+        self.iface.addItem("")
+        self.iface.addItems(known)
+        self.iface.setEditText(getattr(component, "interface", "")
+                               if isinstance(component, Part) else "")
+        self.iface.lineEdit().setPlaceholderText(
+            self.tr("e.g. M12-A-4, DT-4, XLR-3"))
+        self.iface.setToolTip(self.tr(
+            "Normalised mating face. Connectors with the same interface and "
+            "opposite gender plug together, from any library or maker "
+            "(panel and cable ones alike)."))
+        guess = QPushButton(self.tr("From part number"))
+        guess.setToolTip(self.tr("Suggest the interface from the part "
+                                 "number (M8/M12, 7/8\", Deutsch, AT, CEE, "
+                                 "D-Sub…)"))
+        guess.clicked.connect(self._guess_interface)
+        rules = QPushButton(self.tr("Interface table…"))
+        rules.setToolTip(self.tr("Exceptions: interfaces that are "
+                                 "equivalent, or a female that accepts the "
+                                 "male of another interface"))
+        rules.clicked.connect(self._edit_rules)
+        if_top.addWidget(self.iface, 1)
+        if_top.addWidget(guess)
+        if_top.addWidget(rules)
+        if_row.addLayout(if_top)
+        self.compat_info = QLabel()
+        self.compat_info.setWordWrap(True)
+        self.compat_info.setStyleSheet("color: palette(mid);")
+        if_row.addWidget(self.compat_info)
+        self.iface_w = _wrap(if_row)
+        self.iface_label = QLabel(self.tr("Interface"))
+        form.addRow(self.iface_label, self.iface_w)
+        self.iface.editTextChanged.connect(self._refresh_compat_info)
+        self.gender.currentIndexChanged.connect(self._refresh_compat_info)
+        self.pn.textChanged.connect(self._refresh_compat_info)
 
         # --- campos de cable ---
         self.ctype = QLineEdit(getattr(component, "cable_type", "")
@@ -1147,6 +1197,7 @@ class ComponentEditorDialog(QDialog):
         bb.rejected.connect(self.reject)
         lay.addWidget(bb)
         self._update_visibility()
+        self._refresh_compat_info()
 
     def _update_visibility(self):
         kind = self.type_combo.currentData()
@@ -1159,6 +1210,7 @@ class ComponentEditorDialog(QDialog):
         self.def_term.setVisible(is_conn); self.def_term_label.setVisible(is_conn)
         self.mate_w.setVisible(is_conn); self.mate_label.setVisible(is_conn)
         self.face_w.setVisible(is_conn); self.face_label.setVisible(is_conn)
+        self.iface_w.setVisible(is_conn); self.iface_label.setVisible(is_conn)
         self.od.setVisible(is_cable); self.od_label.setVisible(is_cable)
         self.shield.setVisible(is_cable); self.shield_label.setVisible(is_cable)
         self.twist.setVisible(is_cable); self.twist_label.setVisible(is_cable)
@@ -1278,6 +1330,61 @@ class ComponentEditorDialog(QDialog):
         if idx == self.fp_tab:
             self.resize(max(self.width(), 680), max(self.height(), 620))
 
+    # ----- interfaz y compatibilidad -----------------------------------
+    def _guess_interface(self) -> None:
+        from ..model.compat import interface_from_pn
+        name = interface_from_pn(self.pn.text())
+        if name:
+            self.iface.setEditText(name)
+        else:
+            QMessageBox.information(
+                self, self.tr("Interface"),
+                self.tr("It cannot be deduced from this part number: choose "
+                        "an existing interface or type a new one."))
+
+    def _draft_part(self) -> Part:
+        return Part(self.pn.text().strip() or "?",
+                    gender=self.gender.currentData() or "",
+                    interface=self.iface.currentText().strip(),
+                    mating=list(self._mating),
+                    footprint=dict(getattr(self.original, "footprint", {})
+                                   or {}) if isinstance(self.original, Part)
+                    else {})
+
+    def _refresh_compat_info(self, *_) -> None:
+        if not hasattr(self, "compat_info"):
+            return
+        from ..model.compat import Compatibility
+        me = self._draft_part()
+        if not me.interface:
+            self.compat_info.setText(self.tr(
+                "No interface: it only plugs into the extra mating "
+                "connectors."))
+            return
+        if not me.gender:
+            self.compat_info.setText(self.tr(
+                "Choose the gender (face) to find what it plugs into."))
+            return
+        comp = Compatibility.from_libraries(self.libraries)
+        own = self.pn.text().strip()
+        found = sorted({c.part_number for lib in self.libraries
+                        for c in getattr(lib, "connectors", [])
+                        if c.part_number != own and comp.compatible(me, c)})
+        if not found:
+            self.compat_info.setText(self.tr(
+                "Plugs into: nothing in the libraries yet"))
+            return
+        more = len(found) - 8
+        text = ", ".join(found[:8]) + (
+            self.tr(" and {0} more").format(more) if more > 0 else "")
+        self.compat_info.setText(self.tr("Plugs into: {0}").format(text))
+
+    def _edit_rules(self) -> None:
+        lib = self.lib_combo.currentData()
+        dlg = InterfaceRulesDialog(self.libraries, lib, self)
+        if dlg.exec() == QDialog.Accepted:
+            self._refresh_compat_info()
+
     # ----- conectores pareja ------------------------------------------
     def _connector_choices(self) -> list[tuple[str, str]]:
         own = self.pn.text().strip()
@@ -1309,6 +1416,7 @@ class ComponentEditorDialog(QDialog):
         if dlg.exec() == QDialog.Accepted:
             self._mating = dlg.selected()
             self._refresh_mate_view()
+            self._refresh_compat_info()
 
     def _remove_mate(self) -> None:
         it = self.mate_view.currentItem()
@@ -1469,8 +1577,11 @@ class ComponentEditorDialog(QDialog):
                         gender=self.gender.currentData() or "",
                         shape=self.shape.currentData() or "",
                         coding=self.coding.text().strip(),
+                        interface=self.iface.currentText().strip(),
                         pins=pins, params=params, field_labels=field_labels,
-                        footprint=footprint, **common)
+                        footprint=footprint,
+                        body=dict(getattr(self.original, "body", {}) or {}),
+                        **common)
         elif kind == "terminal":
             common["category"] = self.cat.text().strip() or "Terminales"
             ttype = self.term_type.currentData() or TERM_BARE
@@ -1507,6 +1618,160 @@ class ComponentEditorDialog(QDialog):
             lib.add_cable(comp)
         self.saved_library = lib
         self.saved_component = comp
+        self.accept()
+
+
+class InterfaceRulesDialog(QDialog):
+    """Tabla de interfaces de una librería: las excepciones a «misma
+    interfaz y género opuesto» (interfaces equivalentes, o una hembra que
+    recibe el macho de otra interfaz)."""
+
+    COLS = 4
+
+    def __init__(self, libraries, library=None, parent=None) -> None:
+        super().__init__(parent)
+        from ..model.compat import RULE_ACCEPTS, RULE_SAME
+        self.setWindowTitle(self.tr("Interface table"))
+        self.resize(760, 460)
+        self.libraries = list(libraries)
+        self._types = ((self.tr("is equivalent to"), RULE_SAME),
+                       (self.tr("female accepts the male of"), RULE_ACCEPTS))
+        self.known = sorted({c.interface for lib in self.libraries
+                             for c in getattr(lib, "connectors", [])
+                             if c.interface}, key=str.lower)
+        v = QVBoxLayout(self)
+        help_ = QLabel(self.tr(
+            "Connectors with the same interface and opposite gender always "
+            "plug together. Here go only the exceptions: two interfaces "
+            "that are equivalent (e.g. two makers' series that intermate), "
+            "or a female that also accepts the male of another interface "
+            "(e.g. a 5-pole female that takes a 4-pole male)."))
+        help_.setWordWrap(True)
+        v.addWidget(help_)
+        top = QHBoxLayout()
+        top.addWidget(QLabel(self.tr("Library")))
+        self.lib_combo = QComboBox()
+        for lib in self.libraries:
+            self.lib_combo.addItem(lib.name, lib)
+        if library is not None:
+            i = self.lib_combo.findData(library)
+            if i >= 0:
+                self.lib_combo.setCurrentIndex(i)
+        top.addWidget(self.lib_combo, 1)
+        v.addLayout(top)
+        self.table = QTableWidget(0, self.COLS)
+        self.table.setHorizontalHeaderLabels(
+            [self.tr("Interface"), self.tr("Relation"), self.tr("Interface"),
+             self.tr("Note")])
+        self.table.horizontalHeader().setSectionResizeMode(
+            3, QHeaderView.Stretch)
+        self.table.verticalHeader().setVisible(False)
+        v.addWidget(self.table, 1)
+        self.ro = QLabel()
+        self.ro.setWordWrap(True)
+        v.addWidget(self.ro)
+        row = QHBoxLayout()
+        self.add_btn = QPushButton(self.tr("Add rule"))
+        self.add_btn.clicked.connect(lambda: self._add_row())
+        self.del_btn = QPushButton(self.tr("Remove"))
+        self.del_btn.clicked.connect(self._remove_row)
+        row.addWidget(self.add_btn)
+        row.addWidget(self.del_btn)
+        row.addStretch(1)
+        v.addLayout(row)
+        bb = QDialogButtonBox(QDialogButtonBox.Save | QDialogButtonBox.Cancel)
+        self.save_btn = bb.button(QDialogButtonBox.Save)
+        bb.accepted.connect(self._save)
+        bb.rejected.connect(self.reject)
+        v.addWidget(bb)
+        self.lib_combo.currentIndexChanged.connect(self._load)
+        self._load()
+
+    def library(self):
+        return self.lib_combo.currentData()
+
+    def _writable(self, lib) -> bool:
+        d = getattr(lib, "directory", "")
+        target = os.path.join(d, "interfaces.json")
+        if os.path.exists(target):
+            return os.access(target, os.W_OK)
+        return bool(d) and os.path.isdir(d) and os.access(d, os.W_OK)
+
+    def _iface_combo(self, text: str) -> QComboBox:
+        cb = QComboBox()
+        cb.setEditable(True)
+        cb.addItem("")
+        cb.addItems(self.known)
+        cb.setEditText(text)
+        return cb
+
+    def _add_row(self, rule=None) -> None:
+        from ..model.compat import RULE_SAME
+        r = self.table.rowCount()
+        self.table.insertRow(r)
+        self.table.setCellWidget(r, 0, self._iface_combo(
+            rule.a if rule else ""))
+        t = QComboBox()
+        for label, val in self._types:
+            t.addItem(label, val)
+        t.setCurrentIndex(max(0, t.findData(rule.type if rule
+                                            else RULE_SAME)))
+        self.table.setCellWidget(r, 1, t)
+        self.table.setCellWidget(r, 2, self._iface_combo(
+            rule.b if rule else ""))
+        self.table.setItem(r, 3, QTableWidgetItem(rule.note if rule else ""))
+
+    def _remove_row(self) -> None:
+        r = self.table.currentRow()
+        if r >= 0:
+            self.table.removeRow(r)
+
+    def _load(self, *_) -> None:
+        lib = self.library()
+        self.table.setRowCount(0)
+        for rule in getattr(lib, "interface_rules", []) or []:
+            self._add_row(rule)
+        for col, w in ((0, 170), (1, 220), (2, 170)):
+            self.table.setColumnWidth(col, w)
+        self.table.horizontalHeader().setSectionResizeMode(
+            3, QHeaderView.Stretch)
+        ok = self._writable(lib)
+        for w in (self.table, self.add_btn, self.del_btn, self.save_btn):
+            w.setEnabled(ok)
+        others = [f"{r.a} → {r.b} ({lib2.name})" for lib2 in self.libraries
+                  if lib2 is not lib
+                  for r in getattr(lib2, "interface_rules", []) or []]
+        text = "" if ok else self.tr(
+            "This library is read-only: choose one of your libraries to add "
+            "rules.") + " "
+        if others:
+            text += self.tr("Rules of the other libraries (also applied): "
+                            "{0}").format("; ".join(others))
+        self.ro.setText(text)
+
+    def rules(self) -> list:
+        from ..model.compat import InterfaceRule
+        out = []
+        for r in range(self.table.rowCount()):
+            a = self.table.cellWidget(r, 0).currentText().strip()
+            b = self.table.cellWidget(r, 2).currentText().strip()
+            t = self.table.cellWidget(r, 1).currentData()
+            it = self.table.item(r, 3)
+            if a and b:
+                out.append(InterfaceRule(a, b, t,
+                                         it.text().strip() if it else ""))
+        return out
+
+    def _save(self) -> None:
+        from ..model.compat import save_rules
+        lib = self.library()
+        rules = self.rules()
+        try:
+            save_rules(lib.directory, rules)
+        except OSError as e:
+            QMessageBox.warning(self, self.tr("Interface table"), str(e))
+            return
+        lib.interface_rules = rules
         self.accept()
 
 

@@ -9,6 +9,7 @@
   "image": "",
   "gender": "male",
   "shape": "rect",
+  "interface": "Superseal 1.5-6",
   "params": {
     "Estado": "Por verificar",
     "Confianza PN": "media"

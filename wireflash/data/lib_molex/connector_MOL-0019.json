@@ -17,6 +17,7 @@
   ],
   "gender": "female",
   "shape": "rect",
+  "interface": "Micro-Fit 3.0-2",
   "params": {
     "Estado": "Por verificar",
     "Confianza PN": "alta"

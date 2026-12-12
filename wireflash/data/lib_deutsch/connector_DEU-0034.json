@@ -13,6 +13,7 @@
   ],
   "gender": "female",
   "shape": "circular",
+  "interface": "HD-6-12",
   "params": {
     "Estado": "Por verificar",
     "Confianza PN": "media"

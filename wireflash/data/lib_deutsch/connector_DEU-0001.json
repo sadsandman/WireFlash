@@ -16,6 +16,7 @@
   ],
   "gender": "male",
   "shape": "rect",
+  "interface": "DT-2",
   "params": {
     "Estado": "Por verificar",
     "Confianza PN": "alta"

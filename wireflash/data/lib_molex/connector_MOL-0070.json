@@ -16,6 +16,7 @@
   ],
   "gender": "female",
   "shape": "rect",
+  "interface": "KK 254-4",
   "params": {
     "Estado": "Por verificar",
     "Confianza PN": "alta"

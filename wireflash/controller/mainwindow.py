@@ -280,6 +280,7 @@ class PartTree(QTreeWidget):
         menu = QMenu(self)
         a_new = menu.addAction(self.tr("New component here…"))
         a_enc = menu.addAction(self.tr("New enclosure here…"))
+        a_if = menu.addAction(self.tr("Interface table…"))
         menu.addSeparator()
         a_del = menu.addAction(self.tr("Delete library…"))
         act = menu.exec(self.viewport().mapToGlobal(pos))
@@ -287,6 +288,9 @@ class PartTree(QTreeWidget):
             win.open_component_editor()
         elif act == a_enc:
             win.open_enclosure_editor(lib)
+        elif act == a_if:
+            from ..view.dialogs import InterfaceRulesDialog
+            InterfaceRulesDialog(win.libraries, lib, win).exec()
         elif act == a_del:
             win.delete_library(lib)
 

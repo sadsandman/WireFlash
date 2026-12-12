@@ -9,6 +9,7 @@
   "image": "",
   "gender": "male",
   "shape": "rect",
+  "interface": "XH-7",
   "params": {
     "Estado": "Por verificar",
     "Confianza PN": "alta"

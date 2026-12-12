@@ -16,6 +16,7 @@
   ],
   "gender": "female",
   "shape": "rect",
+  "interface": "ZH-6",
   "params": {
     "Estado": "Por verificar",
     "Confianza PN": "alta"

@@ -11,6 +11,7 @@
   "gender": "male",
   "shape": "rect",
   "coding": "",
+  "interface": "USB IP67-4",
   "params": {
     "Estado": "Por verificar",
     "Confianza PN": "genérico"

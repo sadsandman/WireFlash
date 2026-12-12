@@ -9,6 +9,7 @@
   "image": "",
   "gender": "male",
   "shape": "rect",
+  "interface": "KK 254-6",
   "params": {
     "Estado": "Por verificar",
     "Confianza PN": "media"

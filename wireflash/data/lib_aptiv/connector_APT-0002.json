@@ -9,6 +9,7 @@
   "image": "",
   "gender": "female",
   "shape": "rect",
+  "interface": "Weather Pack-2",
   "params": {
     "Estado": "Por verificar",
     "Confianza PN": "media"

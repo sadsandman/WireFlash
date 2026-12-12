@@ -9,6 +9,7 @@
   "image": "",
   "gender": "female",
   "shape": "rect",
+  "interface": "D-Sub DC37",
   "params": {
     "Estado": "Por verificar",
     "Confianza PN": "genérico"

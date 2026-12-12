@@ -13,6 +13,7 @@
   "gender": "female",
   "shape": "circular",
   "coding": "6h",
+  "interface": "CEE-32A-5P-6h",
   "params": {
     "Estado": "Por verificar",
     "Confianza PN": "genérico"

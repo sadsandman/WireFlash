@@ -9,6 +9,7 @@
   "image": "",
   "gender": "male",
   "shape": "rect",
+  "interface": "Micro-Fit 3.0-18",
   "params": {
     "Estado": "Por verificar",
     "Confianza PN": "media"

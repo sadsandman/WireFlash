@@ -13,6 +13,7 @@
   ],
   "gender": "male",
   "shape": "rect",
+  "interface": "Micro-Fit 3.0-16",
   "params": {
     "Estado": "Por verificar",
     "Confianza PN": "media"

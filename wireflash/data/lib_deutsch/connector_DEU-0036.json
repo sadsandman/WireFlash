@@ -13,6 +13,7 @@
   ],
   "gender": "female",
   "shape": "circular",
+  "interface": "HD-9-1939",
   "params": {
     "Estado": "Por verificar",
     "Confianza PN": "media"

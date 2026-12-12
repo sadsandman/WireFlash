@@ -16,6 +16,7 @@
   ],
   "gender": "male",
   "shape": "rect",
+  "interface": "AT-8A",
   "params": {
     "Estado": "Por verificar",
     "Confianza PN": "alta"

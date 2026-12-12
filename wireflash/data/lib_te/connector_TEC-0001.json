@@ -12,6 +12,7 @@
   ],
   "gender": "female",
   "shape": "rect",
+  "interface": "Superseal 1.5-2",
   "params": {
     "Estado": "Por verificar",
     "Confianza PN": "alta"

@@ -9,6 +9,7 @@
   "image": "",
   "gender": "male",
   "shape": "circular",
+  "interface": "XLR-5",
   "params": {
     "Estado": "Por verificar",
     "Confianza PN": "alta"

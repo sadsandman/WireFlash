@@ -13,6 +13,7 @@
   ],
   "gender": "female",
   "shape": "rect",
+  "interface": "DT-12A",
   "params": {
     "Estado": "Por verificar",
     "Confianza PN": "alta"

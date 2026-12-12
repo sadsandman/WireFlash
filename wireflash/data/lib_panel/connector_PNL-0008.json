@@ -13,6 +13,7 @@
   "gender": "male",
   "shape": "rect",
   "coding": "",
+  "interface": "DT-8A",
   "params": {
     "Estado": "Por verificar",
     "Confianza PN": "genérico",

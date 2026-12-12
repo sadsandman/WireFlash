@@ -9,6 +9,7 @@
   "image": "",
   "gender": "male",
   "shape": "rect",
+  "interface": "EH-8",
   "params": {
     "Estado": "Por verificar",
     "Confianza PN": "alta"

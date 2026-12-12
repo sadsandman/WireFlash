@@ -16,6 +16,7 @@
   ],
   "gender": "male",
   "shape": "rect",
+  "interface": "DTP-4",
   "params": {
     "Estado": "Por verificar",
     "Confianza PN": "alta"

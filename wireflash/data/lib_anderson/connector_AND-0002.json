@@ -18,5 +18,7 @@
   },
   "pins": [
     "1"
-  ]
+  ],
+  "gender": "hermaphrodite",
+  "interface": "Powerpole-1"
 }

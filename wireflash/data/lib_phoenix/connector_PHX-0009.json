@@ -12,6 +12,7 @@
   ],
   "gender": "female",
   "shape": "rect",
+  "interface": "COMBICON MSTB 5,08-6",
   "params": {
     "Estado": "Por verificar",
     "Confianza PN": "media"

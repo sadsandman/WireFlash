@@ -11,6 +11,7 @@
   "gender": "male",
   "shape": "rect",
   "coding": "",
+  "interface": "RJ45 IP67-8",
   "params": {
     "Estado": "Por verificar",
     "Confianza PN": "genérico"

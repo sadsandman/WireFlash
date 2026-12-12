@@ -10,6 +10,7 @@
   "gender": "female",
   "shape": "circular",
   "coding": "X",
+  "interface": "M12-X-8",
   "params": {
     "Estado": "Por verificar",
     "Confianza PN": "genérico"

@@ -9,6 +9,7 @@
   "image": "",
   "gender": "female",
   "shape": "rect",
+  "interface": "Han E-7",
   "params": {
     "Estado": "Por verificar",
     "Confianza PN": "media"
