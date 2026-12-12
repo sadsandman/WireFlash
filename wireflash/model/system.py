@@ -1079,6 +1079,50 @@ def join_free_ends(design: SystemDesign, a: SystemBlock, b: SystemBlock,
     return a, ok
 
 
+# giro horario de 90°: lado nuevo y si la posición a lo largo del lado se
+# invierte
+_CW = {"top": ("right", False), "right": ("bottom", True),
+       "bottom": ("left", False), "left": ("top", True)}
+
+
+def rotate_block(design: SystemDesign, b: SystemBlock) -> None:
+    """Gira el bloque 90° en sentido horario sobre su centro: sus puertos
+    cambian de lado y, en una caja, los equipos de adentro giran con ella."""
+    cx, cy = b.x + b.w / 2, b.y + b.h / 2
+    inside = [o for o in design.blocks
+              if o is not b and enclosure_of(design, o) is b] \
+        if b.kind == BLOCK_ENCLOSURE else []
+    new_side = {}
+    for p in b.ports:
+        side, flip = _CW.get(p.side, ("bottom", False))
+        new_side[p.id] = (side, flip)
+        if p.pos is not None and p.pos >= 0:
+            p.pos = 1.0 - p.pos if flip else p.pos
+    # los automáticos de un mismo lado se reparten en su orden: donde la
+    # posición se invierte, se invierte el orden (en los mismos lugares)
+    groups: dict = {}
+    for i, p in enumerate(b.ports):
+        if p.pos is None or p.pos < 0:
+            groups.setdefault(p.side, []).append(i)
+    ports = list(b.ports)
+    for side, idx in groups.items():
+        if _CW.get(side, ("", False))[1] and len(idx) > 1:
+            chosen = [ports[i] for i in idx][::-1]
+            for i, p in zip(idx, chosen):
+                ports[i] = p
+    for p in ports:
+        p.side = new_side[p.id][0]
+    b.ports = ports
+    b.w, b.h = b.h, b.w
+    b.x = round((cx - b.w / 2) / GRID) * GRID
+    b.y = round((cy - b.h / 2) / GRID) * GRID
+    for o in inside:
+        ox, oy = o.x + o.w / 2 - cx, o.y + o.h / 2 - cy
+        nx, ny = cx - oy, cy + ox
+        o.x = round((nx - o.w / 2) / GRID) * GRID
+        o.y = round((ny - o.h / 2) / GRID) * GRID
+
+
 def normalize_free_ends(design: SystemDesign,
                         find_mates: Callable | None = None) -> int:
     """Extremos de cable con dos cables (de proyectos anteriores): se

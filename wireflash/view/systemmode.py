@@ -73,6 +73,7 @@ from ..model.system import (
     apply_enclosure,
     free_to_joint,
     join_free_ends,
+    rotate_block,
     normalize_free_ends,
     free_end_block,
     GLAND_TYPES,
@@ -410,6 +411,27 @@ class BlockItem(QGraphicsItem):
                 sc.block_moved()
         return super().itemChange(change, value)
 
+    def mousePressEvent(self, e):
+        self._press_at = (self.obj.x, self.obj.y)
+        super().mousePressEvent(e)
+
+    def mouseReleaseEvent(self, e):
+        super().mouseReleaseEvent(e)
+        b = self.obj
+        sc = self.scene()
+        moved = getattr(self, "_press_at", None) not in (None, (b.x, b.y))
+        self._press_at = None
+        if b.kind != BLOCK_FREE or not isinstance(sc, SystemScene) \
+                or e.button() != Qt.LeftButton or not moved:
+            return
+        # soltado encima de otro extremo de cable: se enchufan
+        r = QRectF(b.x, b.y, b.w, b.h)
+        for o in self.design.blocks:
+            if o is not b and o.kind == BLOCK_FREE and \
+                    r.intersects(QRectF(o.x, o.y, o.w, o.h)):
+                sc.ends_dropped.emit(b, o)
+                return
+
     def _find(self):
         return getattr(self.scene(), "find_part", None) or (lambda pn: None)
 
@@ -488,7 +510,17 @@ class BlockItem(QGraphicsItem):
             f.setPixelSize(13)
             p.setFont(f)
             p.setPen(ink)
-            p.drawText(r, Qt.AlignCenter, b.name or b.ref)
+            if b.h > b.w:
+                # girado: el texto a lo largo, como el bloque
+                p.save()
+                p.translate(r.center())
+                p.rotate(-90)
+                p.drawText(QRectF(-r.height() / 2, -r.width() / 2,
+                                  r.height(), r.width()), Qt.AlignCenter,
+                           b.name or b.ref)
+                p.restore()
+            else:
+                p.drawText(r, Qt.AlignCenter, b.name or b.ref)
             if b.name:
                 self._outer_label(p, b.ref, "", sides)
             return
@@ -890,6 +922,8 @@ class SystemScene(QGraphicsScene):
     # cable soltado sobre un bloque (puerto nuevo) o al aire (extremo libre)
     link_to_block = Signal(object, object, object, object)   # bA, pA, b, pos
     link_to_free = Signal(object, object, object)            # bA, pA, pos
+    # extremo de cable arrastrado sobre otro extremo: se enchufan
+    ends_dropped = Signal(object, object)                    # bA, bB
     context_requested = Signal(object)
 
     TOOL_SELECT = "select"
@@ -1333,6 +1367,11 @@ class SystemModeWidget(QWidget):
             self.tr("Add a port to the selected block: cable gland, "
                     "bulkhead connector or device connector"),
             icon=icons.port_icon())
+        self.act_rotate = self._act(
+            tb, self.tr("Rotate"), self.rotate_selected,
+            self.tr("Rotate the selected blocks 90° (R): enclosures, "
+                    "devices, cable ends and inline joints, with their "
+                    "ports"), "R", icons.rotate_icon())
         self.act_delete = self._act(tb, self.tr("Delete"),
                                     self.delete_selected,
                                     self.tr("Delete selection"),
@@ -1530,6 +1569,8 @@ class SystemModeWidget(QWidget):
         sc.link_requested.connect(self._create_link)
         sc.link_to_block.connect(self._link_to_block)
         sc.link_to_free.connect(self._link_to_free)
+        sc.ends_dropped.connect(
+            lambda a, b: QTimer.singleShot(0, lambda: self.join_ends(a, b)))
         sc.context_requested.connect(self._context_menu)
 
     def _update_empty(self) -> None:
@@ -1790,14 +1831,13 @@ class SystemModeWidget(QWidget):
             "{2}:{3}").format(gland.name, gland.mate or "?", dev.ref,
                               port.name))
 
-    def _create_link(self, ba, pa, bb, pb):
+    def _create_link(self, ba, pa, bb, pb, join: bool = True):
         pair = self._inside_pair(ba, pa, bb, pb)
         if pair is not None:
             self._plug_inside(*pair)
             return None
-        if (ba is not bb and ba.kind == BLOCK_FREE and bb.kind == BLOCK_FREE
-                and self.design.links_at(ba.id)
-                and self.design.links_at(bb.id)):
+        if (join and ba is not bb and ba.kind == BLOCK_FREE
+                and bb.kind == BLOCK_FREE):
             # de un extremo de cable a otro: se enchufan sus conectores
             self.join_ends(ba, bb)
             return None
@@ -1891,7 +1931,7 @@ class SystemModeWidget(QWidget):
         blk = free_end_block(self.design, pos.x(), pos.y(),
                              ba.port_pos(pa), self.tr("Cable end"))
         self.scene.rebuild()
-        if self._create_link(ba, pa, blk, blk.ports[0]) is None:
+        if self._create_link(ba, pa, blk, blk.ports[0], join=False) is None:
             self.design.remove_block(blk.id)
             self.scene.rebuild()
             return
@@ -2008,6 +2048,21 @@ class SystemModeWidget(QWidget):
             return False
         return dlg.choice()
 
+    def rotate_selected(self) -> int:
+        blocks = [o for o in self.scene.selected_objects()
+                  if isinstance(o, SystemBlock)]
+        for b in blocks:
+            rotate_block(self.design, b)
+        if blocks:
+            ids = [b.id for b in blocks]
+            self.scene.rebuild()
+            for i in ids:
+                it = self.scene.item_for(i)
+                if it is not None:
+                    it.setSelected(True)
+            self._on_changed()
+        return len(blocks)
+
     def selected_links(self) -> list:
         return [o for o in self.scene.selected_objects()
                 if isinstance(o, SystemLink)]
@@ -2095,6 +2150,8 @@ class SystemModeWidget(QWidget):
             if b.kind == BLOCK_ENCLOSURE:
                 m.addAction(self.tr("Open panel ▸"), self.open_selected)
             m.addAction(self.tr("Add port"), self.add_port_to_selection)
+        if any(isinstance(o, SystemBlock) for o in objs):
+            m.addAction(self.tr("Rotate 90°") + "\tR", self.rotate_selected)
         ends = [o for o in objs if isinstance(o, SystemBlock)
                 and o.kind == BLOCK_FREE]
         if len(objs) == 2 and len(ends) == 2:
