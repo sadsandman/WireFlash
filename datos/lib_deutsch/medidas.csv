@@ -1,12 +1,12 @@
 numero_de_parte,tipo,fabricante,descripcion,largo_cuerpo_mm,ancho_cuerpo_mm,alto_cuerpo_mm,datasheet,foto,plano,modelo_3d,fuente,estado
-DT04-2P,connector,TE / Deutsch,"DT receptáculo 2 vías (pines, contactos tamaño 16)",,,,,,,,,Por verificar
-DT06-2S,connector,TE / Deutsch,"DT plug 2 vías (sockets, contactos tamaño 16)",,,,,,,,,Por verificar
-DT04-3P,connector,TE / Deutsch,"DT receptáculo 3 vías (pines, contactos tamaño 16)",,,,,,,,,Por verificar
-DT06-3S,connector,TE / Deutsch,"DT plug 3 vías (sockets, contactos tamaño 16)",,,,,,,,,Por verificar
+DT04-2P,connector,TE / Deutsch,"DT receptáculo 2 vías (pines, contactos tamaño 16)",43.38,17.15,17.02,DT04-2P.pdf,,,,"TE customer drawing DT04-2P-XXXX rev B3, figura 1 (sin tapa)",Verificado
+DT06-2S,connector,TE / Deutsch,"DT plug 2 vías (sockets, contactos tamaño 16)",28.40,15.01,15.77,DT06-2S.pdf,,,,"TE customer drawing DT06-2S-XXXX rev B, figura 1 (sin tapa)",Verificado
+DT04-3P,connector,TE / Deutsch,"DT receptáculo 3 vías (pines, contactos tamaño 16)",43.28,21.14,24.71,DT04-3P.pdf,,,,"TE customer drawing DT04-3P-XXXX rev D2, figura 1 (sin tapa)",Verificado
+DT06-3S,connector,TE / Deutsch,"DT plug 3 vías (sockets, contactos tamaño 16)",28.40,18.37,23.73,DT06-3S.pdf,,,,"TE customer drawing DT06-3S-XXXX rev B1, figura 1 (sin tapa)",Verificado
 DT04-4P,connector,TE / Deutsch,"DT receptáculo 4 vías (pines, contactos tamaño 16)",,,,,,,,,Por verificar
-DT06-4S,connector,TE / Deutsch,"DT plug 4 vías (sockets, contactos tamaño 16)",,,,,,,,,Por verificar
+DT06-4S,connector,TE / Deutsch,"DT plug 4 vías (sockets, contactos tamaño 16)",30.94,18.19,18.39,DT06-4S.pdf,,,,TE customer drawing DT06-4S rev B1: vistas lateral y frontal,Verificado
 DT04-6P,connector,TE / Deutsch,"DT receptáculo 6 vías (pines, contactos tamaño 16)",,,,,,,,,Por verificar
-DT06-6S,connector,TE / Deutsch,"DT plug 6 vías (sockets, contactos tamaño 16)",,,,,,,,,Por verificar
+DT06-6S,connector,TE / Deutsch,"DT plug 6 vías (sockets, contactos tamaño 16)",30.94,18.19,22.89,DT06-6S.pdf,,,,"TE customer drawing DT06-6S-XXXX rev A, figura 1 (sin tapa)",Verificado
 DT04-08PA,connector,TE / Deutsch,"DT receptáculo 8 vías (pines, contactos tamaño 16)",,,,,,,,,Por verificar
 DT06-08SA,connector,TE / Deutsch,"DT plug 8 vías (sockets, contactos tamaño 16)",,,,,,,,,Por verificar
 DT04-12PA,connector,TE / Deutsch,"DT receptáculo 12 vías (pines, contactos tamaño 16)",,,,,,,,,Por verificar
