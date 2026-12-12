@@ -230,6 +230,12 @@ _DRC_LABELS = (
     QT_TRANSLATE_NOOP("drc", "Auxiliary connector not replaced by a real "
                       "part"),
     QT_TRANSLATE_NOOP("drc", "System"),
+    QT_TRANSLATE_NOOP("drc", "Cable connector on an enclosure wall, or panel "
+                      "connector on a cable"),
+    QT_TRANSLATE_NOOP("drc", "{0}: {1} is a cable connector; the enclosure "
+                      "wall takes a panel one."),
+    QT_TRANSLATE_NOOP("drc", "{0}: {1} is a panel connector; it does not go "
+                      "on a cable."),
     QT_TRANSLATE_NOOP("drc", "Assemblies"),
     QT_TRANSLATE_NOOP("drc", "Panels (installation)"),
     QT_TRANSLATE_NOOP("drc", "Assembly not generated from any system cable"),

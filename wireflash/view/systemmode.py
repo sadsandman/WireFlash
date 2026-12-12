@@ -64,6 +64,7 @@ from .connside import (CABLE, DEVICE, PLACEHOLDER_LEN, draw_gland_side,
                        draw_mated,
                        draw_side, gland_dims, gland_pixmap, mated_pixmap,
                        side_length, side_pixmap)
+from ..model.compat import PLACE_PANEL, fits_place, is_wall
 from ..model.system import (
     BLOCK_DEVICE,
     BLOCK_ENCLOSURE,
@@ -76,6 +77,7 @@ from ..model.system import (
     attach_free_end,
     rotate_block,
     normalize_free_ends,
+    connector_place,
     straighten_inline,
     free_end_block,
     GLAND_TYPES,
@@ -2089,7 +2091,7 @@ class SystemModeWidget(QWidget):
                 "(Installation mode)").format(part.part_number))
             return
         pn = part.part_number
-        loose = False
+        loose = added = False
         b, p = self.scene.port_at(pos)
         if p is None:
             b = self.scene.block_at(pos)
@@ -2112,11 +2114,32 @@ class SystemModeWidget(QWidget):
                     PORT_BULKHEAD if b.kind == BLOCK_ENCLOSURE
                     else PORT_CONNECTOR, "",
                     nearest_side(b, pos.x(), pos.y()))
+                added = True
         elif p.kind == PORT_GLAND:
+            if not is_wall(part):
+                self.status.emit(self.tr(
+                    "{0} is a cable connector: the wall of an enclosure "
+                    "takes a panel one").format(pn))
+                return
             # un conector sobre un prensaestopas lo vuelve pasamuros
             p.kind = PORT_BULKHEAD
             p.part_number, p.mate = PLACEHOLDER_PN, ""
-        self._set_port(p, part_number=pn)
+        # en una unión se cambia el del cable de ese lado
+        field = "mate" if b.kind == BLOCK_INLINE else "part_number"
+        place = connector_place(b, p, field)
+        if not fits_place(part, place):
+            if loose:
+                self.design.remove_block(b.id)
+            elif added:
+                self.design.remove_port(b, p.id)
+            self.scene.rebuild()
+            self.status.emit(self.tr(
+                "{0} is a cable connector: the wall of an enclosure takes a "
+                "panel one").format(pn) if place == PLACE_PANEL else self.tr(
+                "{0} is a panel connector: it goes on the wall of an "
+                "enclosure or on a device, not on a cable").format(pn))
+            return
+        self._set_port(p, **{field: pn})
         self.scene.refresh_all()
         self.scene.select_object(b.id)
         self._show_props(b)
@@ -2167,14 +2190,16 @@ class SystemModeWidget(QWidget):
         return dlg.choice()
 
     def ask_connector(self, current: str = "", title: str = "",
-                      mate_with: str = "", empty_label: str = ""):
-        """Selector visual del conector. Devuelve el PN ("" = la opción
-        vacía) o None si se cancela."""
+                      mate_with: str = "", empty_label: str = "",
+                      place: str = "any"):
+        """Selector visual del conector (sólo los que van en ``place``:
+        panel, cable o cualquiera). Devuelve el PN ("" = la opción vacía)
+        o None si se cancela."""
         from .connpicker import ConnectorPickerDialog
         dlg = ConnectorPickerDialog(
             self.list_connectors(), current, self, title,
             mate_with=mate_with, find_mates=self.find_mates,
-            find_part=self.find_part, empty_label=empty_label)
+            find_part=self.find_part, empty_label=empty_label, place=place)
         if dlg.exec() != QDialog.Accepted:
             return None
         return dlg.choice()
@@ -2202,7 +2227,8 @@ class SystemModeWidget(QWidget):
         """Elige con el selector visual el conector de ese puerto (en una
         unión, el del cable de ese lado: el otro lado lo acompaña)."""
         field, cur, mate_with, title, empty = self._connector_target(b, port)
-        pn = self.ask_connector(cur, title, mate_with, empty)
+        pn = self.ask_connector(cur, title, mate_with, empty,
+                                connector_place(b, port, field))
         if pn is None:
             return False
         if field == "part_number" and not pn:
@@ -2501,7 +2527,8 @@ class SystemModeWidget(QWidget):
             # el del cable que llega a un equipo
             pn = self.ask_connector(
                 target.mate, self.tr("Connector of the cable at {0}:{1}")
-                .format(b.ref, target.name), target.part_number)
+                .format(b.ref, target.name), target.part_number,
+                place="cable")
             if pn is not None and pn != target.mate:
                 self._set_port(target, mate=pn)
                 self.scene.rebuild()

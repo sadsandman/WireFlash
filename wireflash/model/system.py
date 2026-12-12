@@ -1047,6 +1047,18 @@ def rename_from_panel(design: SystemDesign, panel) -> Optional[SystemBlock]:
     return b
 
 
+def connector_place(b: SystemBlock, port: SystemPort, field: str) -> str:
+    """Qué conector va en ese lugar: ``part_number`` de una caja = de
+    panel; el del cable (``mate``), el de un extremo o los de una unión =
+    de cable; el propio de un equipo de campo = cualquiera."""
+    from .compat import PLACE_ANY, PLACE_CABLE, PLACE_PANEL
+    if field == "mate" or b.kind in (BLOCK_FREE, BLOCK_INLINE):
+        return PLACE_CABLE
+    if b.kind == BLOCK_ENCLOSURE:
+        return PLACE_PANEL
+    return PLACE_ANY
+
+
 def attach_free_end(design: SystemDesign, free: SystemBlock,
                     block: SystemBlock, port: SystemPort):
     """El extremo al aire de un cable se lleva a un puerto (típico: al

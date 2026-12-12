@@ -13,12 +13,15 @@ from PySide6.QtWidgets import (QDialog, QDialogButtonBox, QHBoxLayout,
                                QListWidgetItem, QSplitter,
                                QVBoxLayout, QWidget)
 
+from ..model.compat import PLACE_ANY, PLACE_CABLE, PLACE_PANEL, is_wall
 from ..model.system import PLACEHOLDER_PN, is_placeholder
 from .connface import face_of
 from .connside import mated_pixmap, pair_coupling, side_pixmap
 
 ICON_W, ICON_H = 120, 46
 _MATES = "__mates__"
+_PANEL = "@panel"
+_CABLE = "@cable"
 _EMPTY = "__empty__"
 
 
@@ -28,11 +31,15 @@ class ConnectorPickerDialog(QDialog):
 
     def __init__(self, parts, current: str = "", parent=None, title: str = "",
                  mate_with: str = "", find_mates=None, find_part=None,
-                 empty_label: str = ""):
+                 empty_label: str = "", place: str = PLACE_ANY):
         super().__init__(parent)
         self.setWindowTitle(title or self.tr("Choose connector"))
         self.resize(900, 600)
-        self._parts = [c for c in parts if c.part_number]
+        self._place = place
+        # sólo los que van en ese lugar (el auxiliar va en cualquiera)
+        self._parts = [c for c in parts if c.part_number and (
+            is_placeholder(c.part_number) or place == PLACE_ANY
+            or is_wall(c) == (place == PLACE_PANEL))]
         self._find_part = find_part or (lambda pn: None)
         self._mate_with = mate_with if mate_with and not is_placeholder(
             mate_with) else ""
@@ -55,15 +62,43 @@ class ConnectorPickerDialog(QDialog):
             f.setBold(True)
             it.setFont(f)
             self.cats.addItem(it)
-        all_item = QListWidgetItem(self.tr("All connectors"))
-        all_item.setData(Qt.UserRole, "")
-        self.cats.addItem(all_item)
-        for cat in sorted({c.category or "" for c in self._parts} - {""},
-                          key=str.lower):
-            it = QListWidgetItem(cat)
-            it.setData(Qt.UserRole, cat)
+        groups = []
+        if place in (PLACE_ANY, PLACE_PANEL):
+            groups.append((_PANEL, self.tr("Panel connectors"), True))
+        if place in (PLACE_ANY, PLACE_CABLE):
+            groups.append((_CABLE, self.tr("Cable connectors"), False))
+        if place == PLACE_ANY:
+            all_item = QListWidgetItem(self.tr("All connectors"))
+            all_item.setData(Qt.UserRole, "")
+            self.cats.addItem(all_item)
+        for key, label, wall in groups:
+            it = QListWidgetItem(label)
+            it.setData(Qt.UserRole, key)
+            f = it.font()
+            f.setBold(True)
+            it.setFont(f)
             self.cats.addItem(it)
+            cats = {c.category or "" for c in self._parts
+                    if not is_placeholder(c.part_number)
+                    and is_wall(c) == wall} - {""}
+            for cat in sorted(cats, key=str.lower):
+                it = QListWidgetItem("    " + cat)
+                it.setData(Qt.UserRole, f"{key}|{cat}")
+                self.cats.addItem(it)
         self.cats.setCurrentRow(0)
+        self.hint = QLabel({
+            PLACE_PANEL: self.tr(
+                "Only panel connectors: they go on the wall of the "
+                "enclosure. To use another one, create it in a library with "
+                "mounting “Enclosure wall” (Physical tab)."),
+            PLACE_CABLE: self.tr(
+                "Only cable connectors: the panel ones go on the wall of an "
+                "enclosure."),
+        }.get(place, self.tr(
+            "A device takes a panel connector (receptacle on its body) or a "
+            "cable one (on a pigtail).")))
+        self.hint.setWordWrap(True)
+        self.hint.setStyleSheet("color: palette(mid);")
 
         self.grid = QListWidget()
         self.grid.setViewMode(QListView.IconMode)
@@ -85,6 +120,7 @@ class ConnectorPickerDialog(QDialog):
         order = sorted(range(len(self._parts)), key=lambda i: (
             not is_placeholder(self._parts[i].part_number),
             self._parts[i].part_number not in self._mates,
+            not is_wall(self._parts[i]),
             self._parts[i].category or "", self._parts[i].part_number))
         for i in order:
             c = self._parts[i]
@@ -93,6 +129,9 @@ class ConnectorPickerDialog(QDialog):
             icon = QIcon(side_pixmap(face_of(c, pn), pn, ICON_W, ICON_H,
                                      placeholder=ph, ratio=ratio))
             label = self.tr("Auxiliary (not defined)") if ph else pn
+            if not ph and place == PLACE_ANY:
+                label += "\n" + (self.tr("panel") if is_wall(c)
+                                  else self.tr("cable"))
             it = QListWidgetItem(icon, label)
             it.setData(Qt.UserRole, i)
             it.setToolTip(" · ".join(t for t in (
@@ -134,6 +173,7 @@ class ConnectorPickerDialog(QDialog):
         top = QHBoxLayout()
         top.addWidget(self.search, 1)
         v.addLayout(top)
+        v.addWidget(self.hint)
         v.addWidget(split, 1)
         v.addWidget(bb)
 
@@ -166,10 +206,18 @@ class ConnectorPickerDialog(QDialog):
                 hay = " ".join((c.part_number, c.description or "",
                                 c.manufacturer or "", c.category or "",
                                 getattr(c, "interface", "") or "")).lower()
+                wall = is_wall(c)
+                ph = is_placeholder(c.part_number)
                 if cat == _MATES:
                     wrong = c.part_number not in self._mates
+                elif cat in (_PANEL, _CABLE):
+                    wrong = not ph and wall != (cat == _PANEL)
+                elif cat:
+                    grp, _, name = cat.partition("|")
+                    wrong = ph or wall != (grp == _PANEL) \
+                        or (c.category or "") != name
                 else:
-                    wrong = bool(cat) and (c.category or "") != cat
+                    wrong = False
                 hide = wrong or any(w not in hay for w in words)
             it.setHidden(bool(hide))
             if not hide and first is None:
@@ -230,4 +278,4 @@ class ConnectorPickerDialog(QDialog):
         return self._choice
 
 
-__all__ = ["ConnectorPickerDialog", "PLACEHOLDER_PN"]
+__all__ = ["ConnectorPickerDialog", "PLACEHOLDER_PN", "PLACE_CABLE"]

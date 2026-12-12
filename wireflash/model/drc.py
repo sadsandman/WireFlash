@@ -26,7 +26,9 @@ from .terminals import (
     fmt_awg_range,
     stud_value,
 )
-from .system import cable_connector_pn, gland_range, is_placeholder, PORT_GLAND
+from .compat import PLACE_PANEL, fits_place
+from .system import (PORT_GLAND, cable_connector_pn, connector_place,
+                     gland_range, is_placeholder)
 
 ERROR = "error"
 WARNING = "warning"
@@ -64,6 +66,8 @@ RULES = {
     "sys-gender": (WARNING, "Same gender at both sides of a system port"),
     "sys-gland-range": (WARNING, "Cable outside the clamping range of its "
                                  "gland"),
+    "sys-place": (WARNING, "Cable connector on an enclosure wall, or panel "
+                           "connector on a cable"),
     "placeholder": (ERROR, "Auxiliary connector not replaced by a real "
                            "part"),
     "sys-asm-orphan": (INFO, "Assembly not generated from any system cable"),
@@ -88,6 +92,7 @@ RULE_CATEGORY = {
     "sys-mate-missing": "system", "sys-mate-mismatch": "system",
     "sys-pins": "system", "sys-port-free": "system", "sys-gender": "system",
     "sys-gland-range": "system", "placeholder": "system",
+    "sys-place": "system",
     "sys-asm-orphan": "system",
 }
 
@@ -496,6 +501,26 @@ def check_system(design, find_part: TermLookup = None,
                             "{0}: auxiliary connector {1}; replace it with "
                             "a real part.", f"{b.ref}:{p.name}", pn,
                             targets=[("block", b.id), ("port", f"{b.id}:{p.id}")])
+            # conector de cable en la pared de una caja, o de panel en un
+            # cable
+            for which in ("part_number", "mate"):
+                if p.kind == PORT_GLAND and which == "part_number":
+                    continue
+                pn = getattr(p, which)
+                pt = part(pn) if pn and not is_placeholder(pn) else None
+                place = connector_place(b, p, which)
+                if pt is None or fits_place(pt, place):
+                    continue
+                tg = [("block", b.id), ("port", f"{b.id}:{p.id}")]
+                if place == PLACE_PANEL:
+                    add(WARNING, "sys-place",
+                        "{0}: {1} is a cable connector; the enclosure wall "
+                        "takes a panel one.", f"{b.ref}:{p.name}", pn,
+                        targets=tg)
+                else:
+                    add(WARNING, "sys-place",
+                        "{0}: {1} is a panel connector; it does not go on "
+                        "a cable.", f"{b.ref}:{p.name}", pn, targets=tg)
             if not design.port_used(b.id, p.id):
                 add(INFO, "sys-port-free", "Port {0}:{1} has no cable.",
                     b.ref, p.name, targets=[("block", b.id), ("port", f"{b.id}:{p.id}")])

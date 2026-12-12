@@ -158,6 +158,20 @@ def is_wall(part) -> bool:
             .startswith("PNL-"))
 
 
+# dónde va un conector: en la pared de una caja (de panel), en un cable
+# (aéreo) o en un equipo de campo (cualquiera de los dos)
+PLACE_PANEL = "panel"
+PLACE_CABLE = "cable"
+PLACE_ANY = "any"
+
+
+def fits_place(part, place: str) -> bool:
+    """Si el conector sirve para ese lugar."""
+    if part is None or place == PLACE_ANY:
+        return True
+    return is_wall(part) == (place == PLACE_PANEL)
+
+
 # ----- interfaz deducida del número de parte ---------------------------
 _RULES_PN = [
     # M8 / M12 de cable o de panel: M12-A-4P, PNL-M12-A-4S
