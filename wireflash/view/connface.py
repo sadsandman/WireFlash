@@ -31,6 +31,9 @@ class FaceSpec:
     category: str = ""        # categoría de la librería (Han E, XLR…)
     maker: str = ""
     description: str = ""
+    # cuerpo real (mm) si el componente lo trae: largo y alto de lado
+    body_len: float = 0.0
+    body_h: float = 0.0
 
 
 def _family(pn: str) -> str:
@@ -73,10 +76,12 @@ def face_of(part=None, part_number: str = "") -> FaceSpec:
         ways = int(m.group(1)) if m else 4
     if fam == "cee" and not coding:
         coding = "6h"
+    body = part.body_mm() if hasattr(part, "body_mm") else None
     return FaceSpec(shape, gender, ways, coding, color, fam,
                     getattr(part, "category", "") or "",
                     getattr(part, "manufacturer", "") or "",
-                    getattr(part, "description", "") or "")
+                    getattr(part, "description", "") or "",
+                    body[0] if body else 0.0, body[2] if body else 0.0)
 
 
 # ---------------------------------------------------------------- dibujo

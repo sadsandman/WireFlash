@@ -23,5 +23,11 @@
   "pins": [
     "1",
     "2"
-  ]
+  ],
+  "body": {
+    "length": 43.38,
+    "width": 17.15,
+    "height": 17.02,
+    "source": "TE customer drawing DT04-2P-XXXX rev B3, figura 1 (sin tapa)"
+  }
 }

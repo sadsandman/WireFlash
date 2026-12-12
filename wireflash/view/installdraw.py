@@ -652,10 +652,11 @@ def paint_plug(p: QPainter, end, prev, boot: QColor) -> None:
 
 
 def crimp_size(pn: str) -> tuple[float, float]:
-    """(largo, ancho) en mm del conector crimpado al cable: las medidas del
-    cuerpo de su componente en la librería (huella: ancho = largo del
-    cuerpo, alto = ancho) o, si no las tiene, las de su dibujo de lado,
-    que ya están en mm."""
+    """(largo, alto) en mm del conector crimpado al cable, que se dibuja de
+    lado: el cuerpo real del plano si el componente lo trae (largo y alto
+    con la traba, como en el modo Sistema), si no su huella en la librería
+    (ancho = largo del cuerpo, alto = ancho) o, si tampoco, las de su
+    dibujo de lado, que ya están en mm."""
     from ..model.system import is_placeholder
     from .connside import CABLE, dims
     from .systemmode import _lookup, spec_for
@@ -663,6 +664,9 @@ def crimp_size(pn: str) -> tuple[float, float]:
         part = _lookup["find"](pn) if pn else None
     except Exception:
         part = None
+    body = part.body_mm() if hasattr(part, "body_mm") else None
+    if body:
+        return body[0], body[2]
     fp = getattr(part, "footprint", None) or {}
     try:
         w, h = float(fp.get("width") or 0), float(fp.get("height") or 0)

@@ -148,6 +148,11 @@ def short_label(spec: FaceSpec, pn: str) -> str:
     return pn if len(pn) <= 9 else pn[:8] + "…"
 
 
+# familias que del lado del equipo se dibujan solo con lo que sobresale
+PANEL_FAMILIES = ("ip67", "m12", "cee", "han", "xlr", "powercon", "dsub",
+                  "mstb", "housing")
+
+
 def dims(spec: FaceSpec | None, pn: str, role: str = CABLE,
          placeholder: bool = False) -> tuple[float, float]:
     """(largo, alto) del dibujo, en unidades de escena (~1 mm)."""
@@ -156,6 +161,11 @@ def dims(spec: FaceSpec | None, pn: str, role: str = CABLE,
     fam = family(spec, pn)
     n = max(1, spec.ways)
     dev = role == DEVICE
+    # medidas del plano: el conector entero. En los de panel, del lado del
+    # equipo solo se ve lo que sobresale, y eso no lo da el cuerpo
+    if spec.body_len > 0 and spec.body_h > 0 and (
+            not dev or fam not in PANEL_FAMILIES):
+        return spec.body_len, spec.body_h
     if fam == "deutsch":
         h = 12.0 + min(10.0, 1.4 * n) if n > 2 else 13.0
         return (30.0 if spec.gender != FEMALE else 26.0), h

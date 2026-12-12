@@ -325,10 +325,23 @@ class Part:
     # huella física para el modo Instalación (ancho/alto mm, imagen frontal,
     # posición de bornes); vacía = huella genérica
     footprint: dict = field(default_factory=dict)
+    # medidas reales del cuerpo según el plano del fabricante, en mm:
+    # length (frente a la parte de atrás), width y height (vista de frente)
+    # y source (plano y revisión); vacío = se dibuja con medidas típicas
+    body: dict = field(default_factory=dict)
     source_path: str = ""                       # archivo del que proviene (para reescribir)
     library: str = ""                           # nickname de la librería (se asigna al cargar)
 
     kind = "connector"
+
+    def body_mm(self) -> tuple[float, float, float] | None:
+        """(largo, ancho, alto) reales del cuerpo, o None si no se conocen."""
+        try:
+            v = tuple(float(self.body.get(k) or 0)
+                      for k in ("length", "width", "height"))
+        except (TypeError, ValueError, AttributeError):
+            return None
+        return v if all(x > 0 for x in v) else None
 
     @property
     def pin_count(self) -> int:
@@ -370,6 +383,8 @@ class Part:
             d["field_labels"] = dict(self.field_labels)
         if self.footprint:
             d["footprint"] = dict(self.footprint)
+        if self.body:
+            d["body"] = dict(self.body)
         return d
 
     @classmethod
@@ -389,7 +404,8 @@ class Part:
             pins=list(d.get("pins", [])),
             params=dict(d.get("params", {})),
             field_labels=dict(d.get("field_labels", {})),
-            footprint=dict(d.get("footprint") or {}), source_path=source_path,
+            footprint=dict(d.get("footprint") or {}),
+            body=dict(d.get("body") or {}), source_path=source_path,
         )
 
 

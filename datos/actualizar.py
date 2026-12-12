@@ -4,7 +4,9 @@ Recorre las librerías de fábrica (wireflash/data/) y las propias
 (librerias/). Por cada componente deja una carpeta
 datos/<librería>/<número de parte>/ con un PENDIENTE.md que dice qué
 archivos y qué medidas faltan según su tipo, y por cada librería la
-planilla medidas.csv. Lo ya escrito en las planillas se conserva; los
+planilla medidas.csv. Las medidas de cuerpo de las filas en estado
+"Verificado" se copian al componente en la librería (clave "body"), que es
+lo que usa el programa para dibujarlo a escala. Lo ya escrito en las planillas se conserva; los
 archivos que se dejen en cada carpeta se detectan solos.
 
 Uso, desde la carpeta de WireFlash:
@@ -133,6 +135,54 @@ def librerias():
     for d in sorted(glob.glob(os.path.join(RAIZ, "librerias", "*"))):
         if os.path.isdir(d):
             yield os.path.basename(d), d
+
+
+def _num(v) -> float:
+    try:
+        return float(str(v).replace(",", "."))
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def exportar_cuerpos(carpeta: str, filas: list) -> int:
+    """Copia a cada JSON de la librería el cuerpo de las filas verificadas
+    (y lo quita si la fila dejó de estarlo). Devuelve cuántos cambió."""
+    cuerpos = {}
+    for f in filas:
+        if f.get("tipo") not in ("conector", "conector_panel"):
+            continue
+        v = [_num(f.get(c)) for c in ("largo_cuerpo_mm", "ancho_cuerpo_mm",
+                                      "alto_cuerpo_mm")]
+        if (f.get("estado") or "").strip().lower() == "verificado" \
+                and all(x > 0 for x in v):
+            cuerpos[f["numero_de_parte"]] = {
+                "length": v[0], "width": v[1], "height": v[2],
+                "source": (f.get("fuente") or "").strip()}
+        else:
+            cuerpos[f["numero_de_parte"]] = None
+    cambios = 0
+    for ruta in sorted(glob.glob(os.path.join(carpeta, "*.json"))):
+        try:
+            with open(ruta, encoding="utf-8") as fh:
+                j = json.load(fh)
+        except (OSError, ValueError):
+            continue
+        if not isinstance(j, dict) or j.get("kind") != "connector":
+            continue
+        pn = j.get("part_number")
+        if pn not in cuerpos:
+            continue
+        nuevo = cuerpos[pn]
+        if nuevo == j.get("body") or (nuevo is None and "body" not in j):
+            continue
+        if nuevo is None:
+            j.pop("body")
+        else:
+            j["body"] = nuevo
+        with open(ruta, "w", encoding="utf-8") as fh:
+            fh.write(json.dumps(j, indent=2, ensure_ascii=False) + "\n")
+        cambios += 1
+    return cambios
 
 
 def partes(lib, carpeta):
@@ -276,6 +326,9 @@ def actualizar(nombre, carpeta):
         w = csv.DictWriter(fh, columnas, extrasaction="ignore")
         w.writeheader()
         w.writerows(filas)
+    exportados = exportar_cuerpos(carpeta, filas)
+    if exportados:
+        print(f"  {exportados} componentes con el cuerpo actualizado")
     return len(filas), completos
 
 
