@@ -1208,7 +1208,7 @@ class Panel:
                                box_a=self._device_box(w.a),
                                box_b=self._device_box(w.b))
 
-    def _jacket_end(self, c: PanelCable, side: str):
+    def jacket_end(self, c: PanelCable, side: str):
         """Extremo de la chaqueta y su dirección unitaria (hacia afuera)."""
         pts = self.cable_path(c)
         if len(pts) < 2:
@@ -1221,7 +1221,7 @@ class Panel:
     def _fan_rank(self, c: PanelCable, idx: int, side: str):
         """Puesto del conductor en el abanico: se ordenan por la posición
         de su borne a lo ancho de la chaqueta, para que no se crucen."""
-        je = self._jacket_end(c, side)
+        je = self.jacket_end(c, side)
         k = len(c.conductor_colors)
         if je is None:
             return idx, k
@@ -1240,7 +1240,7 @@ class Panel:
                    side: str) -> Optional[tuple[float, float]]:
         """Punto donde el conductor sale de la chaqueta: los conductores se
         abren en abanico, separados en perpendicular al último tramo."""
-        je = self._jacket_end(c, side)
+        je = self.jacket_end(c, side)
         if je is None:
             return None
         end, (vx, vy) = je
@@ -1271,7 +1271,7 @@ class Panel:
         pasa por encima) y al final se separa hacia su lugar del abanico."""
         if c.twist < 2 or c.plugged(side) or self.end_outside(c, side):
             return []
-        je = self._jacket_end(c, side)
+        je = self.jacket_end(c, side)
         if je is None:
             return []
         (ex, ey), (vx, vy) = je
@@ -1318,7 +1318,7 @@ class Panel:
         dest = self.pad_pos(pr) if pr is not None else None
         if start is None or dest is None:
             return []
-        _, (vx, vy) = self._jacket_end(c, side)
+        _, (vx, vy) = self.jacket_end(c, side)
         d0 = ((0.0, 1.0 if vy > 0 else -1.0) if abs(vy) >= abs(vx)
               else (1.0 if vx > 0 else -1.0, 0.0))
         # tramos de cruce escalonados para que no se encimen: el que va más
@@ -1341,7 +1341,7 @@ class Panel:
         """El extremo de la chaqueta quedó afuera del gabinete (el cable que
         entra por un prensaestopas sigue hacia el equipo de campo): ahí los
         conductores no se abren ni se aterrizan."""
-        je = self._jacket_end(c, side)
+        je = self.jacket_end(c, side)
         if je is None:
             return False
         (x, y), _ = je
@@ -1355,7 +1355,7 @@ class Panel:
         if (c.end(idx, side) is not None or c.plugged(side)
                 or self.end_outside(c, side)):
             return []
-        je = self._jacket_end(c, side)
+        je = self.jacket_end(c, side)
         start = self.fan_start(c, idx, side)
         if je is None or start is None:
             return []
@@ -1598,6 +1598,39 @@ def device_from_part(part, ref: str, x: float = 0.0,
                        x=x, y=y, pins=[str(p) for p in part.pins],
                        footprint=Footprint.from_dict(
                            getattr(part, "footprint", None)))
+
+
+def face_cable(panel: "Panel", dev: PanelDevice, end, v,
+               gap: float = 60.0) -> None:
+    """Coloca un conector crimpado al cable justo delante del extremo de la
+    chaqueta (``end``, dirección ``v`` hacia donde sigue), con sus bornes
+    mirando al cable. Si no tiene huella propia, los bornes van en una sola
+    fila en el borde que da al cable. Queda dentro de la plancha."""
+    fp = dev.footprint
+    if not fp.pads and dev.pins:
+        # paso de 8 mm y 10 mm a los lados; alto suficiente para que cada
+        # hilo salga por el borde de los bornes y no por un costado
+        n = len(dev.pins)
+        w = (n - 1) * 8.0 + 20.0
+        h = max(30.0, round(w * 0.45))
+        fp.width, fp.height = w, h
+        fp.pads = {str(p): [10.0 + i * 8.0, h - 4.0]
+                   for i, p in enumerate(dev.pins)}
+    vx, vy = v
+    # el borde de abajo de la huella (rotación 0) mira hacia el cable
+    if abs(vx) > abs(vy):
+        dev.rotation = 90 if vx > 0 else 270
+    else:
+        dev.rotation = 0 if vy < 0 else 180
+    w, h = dev.size()
+    half = (w if abs(vx) > abs(vy) else h) / 2
+    cx = end[0] + vx * (gap + half)
+    cy = end[1] + vy * (gap + half)
+    x, y = cx - w / 2, cy - h / 2
+    m = 5.0
+    x = min(max(x, m), max(m, panel.width - w - m))
+    y = min(max(y, m), max(m, panel.height - h - m))
+    dev.x, dev.y = round(x), round(y)
 
 
 def apply_part_to_device(part, dev: PanelDevice) -> None:

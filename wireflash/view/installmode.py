@@ -59,6 +59,7 @@ from ..model.install import (
     apply_part_to_device,
     cable_from_part,
     device_from_part,
+    face_cable,
     panel_preset,
     pull_cable,
     sync_cable_ends,
@@ -800,15 +801,14 @@ class InstallModeWidget(InstallPropsMixin, InstallStepsMixin, QWidget):
                               description=con.description,
                               pins=[str(p.number) for p in con.pins])
         dev.link_ref = con.ref
-        w, hh = dev.size()
         near = self._cable_tip_for(h, con)
         if near is not None:
-            # el conector crimpado al cable: junto a donde entra su cable
-            (tx, ty), (vx, vy) = near
-            gap = 20.0 + max(w, hh) / 2
-            center = QPointF(tx + vx * gap, ty + vy * gap)
-        dev.x, dev.y = round(center.x() - w / 2), round(center.y() - hh / 2)
-        if near is None:
+            # el conector crimpado al cable: delante de donde entra su cable
+            face_cable(self.panel, dev, *near)
+        else:
+            w, hh = dev.size()
+            dev.x = round(center.x() - w / 2)
+            dev.y = round(center.y() - hh / 2)
             dev.y = self.scene.rail_snap_y(dev, dev.x, dev.y)
         self.scene.add_device(dev)
         # los cables ya jalados aterrizan en él según el diagrama
@@ -826,8 +826,8 @@ class InstallModeWidget(InstallPropsMixin, InstallStepsMixin, QWidget):
         self._on_scene_changed()
 
     def _cable_tip_for(self, h, con):
-        """Punta suelta de un conductor de un cable jalado que en el
-        diagrama va a ``con``, y hacia dónde apunta; None si no hay."""
+        """Extremo de la chaqueta de un cable jalado cuyos conductores en el
+        diagrama van a ``con``, y hacia dónde sigue; None si no hay."""
         for pc in self.panel.cables:
             if pc.assembly != h.name:
                 continue
@@ -836,12 +836,11 @@ class InstallModeWidget(InstallPropsMixin, InstallStepsMixin, QWidget):
                     ep = h.counterpart(pc.source_id, f"{i}:{cside}")
                     if ep is None or ep.kind != "conn" or ep.node != con.id:
                         continue
-                    tail = self.panel.free_tail(pc, i, side)
-                    if len(tail) < 2:
+                    if pc.plugged(side) or self.panel.end_outside(pc, side):
                         continue
-                    (ax, ay), (bx, by) = tail[0], tail[-1]
-                    n = max(1e-6, ((bx - ax) ** 2 + (by - ay) ** 2) ** 0.5)
-                    return (bx, by), ((bx - ax) / n, (by - ay) / n)
+                    je = self.panel.jacket_end(pc, side)
+                    if je is not None:
+                        return je
         return None
 
     def _unlinked_connectors(self, h, cable) -> list[str]:
