@@ -1394,6 +1394,7 @@ class MainWindow(DocumentActionsMixin, AssemblyActionsMixin,
         elif index is Mode.INSTALL:
             self._sync_install_project()
             self.install_widget.update_empty_state()
+            self.install_widget.sync_crimped()
             self.install_widget.refresh_sources()
             self._push_drc_marks()
             self.install_widget.view.setFocus()

@@ -635,11 +635,15 @@ class PanelCable:
     # latiguillo: extremo enchufado en una toma ("A"|"B" ->
     # {"device": id, "socket": nombre}); sus conductores van pin a pin
     plugs: dict = field(default_factory=dict)
+    # conector crimpado en un extremo ("A"|"B" -> número de parte): el que
+    # se le pone al cable adentro del prensaestopas; sus conductores van
+    # dentro del conector y no se abren en la plancha
+    crimped: dict = field(default_factory=dict)
     step: str = ""
     id: str = field(default_factory=new_id)
 
     def plugged(self, side: str) -> bool:
-        return side in self.plugs
+        return side in self.plugs or side in self.crimped
 
     def end(self, idx: int, side: str) -> Optional[PadRef]:
         return self.ends.get(f"{idx}:{side}")
@@ -1336,6 +1340,7 @@ class Panel:
                                shift=sgn * rel * 2.5)
 
     FREE_TAIL = 16.0     # largo (mm) de un conductor suelto fuera de la chaqueta
+    CRIMP_LEN = 34.0     # largo (mm) del conector crimpado en la punta
 
     def end_outside(self, c: PanelCable, side: str) -> bool:
         """El extremo de la chaqueta quedó afuera del gabinete (el cable que
@@ -1598,39 +1603,6 @@ def device_from_part(part, ref: str, x: float = 0.0,
                        x=x, y=y, pins=[str(p) for p in part.pins],
                        footprint=Footprint.from_dict(
                            getattr(part, "footprint", None)))
-
-
-def face_cable(panel: "Panel", dev: PanelDevice, end, v,
-               gap: float = 60.0) -> None:
-    """Coloca un conector crimpado al cable justo delante del extremo de la
-    chaqueta (``end``, dirección ``v`` hacia donde sigue), con sus bornes
-    mirando al cable. Si no tiene huella propia, los bornes van en una sola
-    fila en el borde que da al cable. Queda dentro de la plancha."""
-    fp = dev.footprint
-    if not fp.pads and dev.pins:
-        # paso de 8 mm y 10 mm a los lados; alto suficiente para que cada
-        # hilo salga por el borde de los bornes y no por un costado
-        n = len(dev.pins)
-        w = (n - 1) * 8.0 + 20.0
-        h = max(30.0, round(w * 0.45))
-        fp.width, fp.height = w, h
-        fp.pads = {str(p): [10.0 + i * 8.0, h - 4.0]
-                   for i, p in enumerate(dev.pins)}
-    vx, vy = v
-    # el borde de abajo de la huella (rotación 0) mira hacia el cable
-    if abs(vx) > abs(vy):
-        dev.rotation = 90 if vx > 0 else 270
-    else:
-        dev.rotation = 0 if vy < 0 else 180
-    w, h = dev.size()
-    half = (w if abs(vx) > abs(vy) else h) / 2
-    cx = end[0] + vx * (gap + half)
-    cy = end[1] + vy * (gap + half)
-    x, y = cx - w / 2, cy - h / 2
-    m = 5.0
-    x = min(max(x, m), max(m, panel.width - w - m))
-    y = min(max(y, m), max(m, panel.height - h - m))
-    dev.x, dev.y = round(x), round(y)
 
 
 def apply_part_to_device(part, dev: PanelDevice) -> None:

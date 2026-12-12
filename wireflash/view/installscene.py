@@ -692,6 +692,15 @@ class CableItem(_RouteItem):
             for side in ("A", "B"):
                 pts += self.panel.breakout_path(self.obj, i, side)
                 pts += self.panel.free_tail(self.obj, i, side)
+        path = self.panel.cable_path(self.obj)
+        for side in self.obj.crimped:
+            if len(path) < 2:
+                break
+            (ex, ey), (qx, qy) = ((path[0], path[1]) if side == "A"
+                                  else (path[-1], path[-2]))
+            d = math.hypot(ex - qx, ey - qy) or 1.0
+            k = self.panel.CRIMP_LEN / d
+            pts.append((ex + (ex - qx) * k, ey + (ey - qy) * k))
         if not pts:
             return QRectF()
         xs = [x for x, _ in pts]

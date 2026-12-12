@@ -59,7 +59,6 @@ from ..model.install import (
     apply_part_to_device,
     cable_from_part,
     device_from_part,
-    face_cable,
     panel_preset,
     pull_cable,
     sync_cable_ends,
@@ -436,9 +435,10 @@ class InstallModeWidget(InstallPropsMixin, InstallStepsMixin, QWidget):
                 it.setIcon(0, icons.build_icon())
                 top.addChild(it)
             for con in h.connectors:
-                linked = self.panel and any(
+                linked = self.panel and (any(
                     d.link_ref == con.ref or d.ref == con.ref
                     for d in self.panel.devices)
+                    or self._crimped_on_cable(con))
                 mark = "✓ " if linked else ""
                 it = QTreeWidgetItem(
                     [f"{mark}{con.ref}  ·  {con.part_number or con.description}"])
@@ -495,6 +495,8 @@ class InstallModeWidget(InstallPropsMixin, InstallStepsMixin, QWidget):
         self.panel = panel
         self.scene.panel = panel if panel is not None else Panel()
         self.scene.current_step = None
+        if self.sync_crimped(rebuild=False):
+            self.changed.emit()
         self.scene.rebuild()
         if panel is not None:
             self._history().rebase(panel.to_dict())
@@ -716,6 +718,7 @@ class InstallModeWidget(InstallPropsMixin, InstallStepsMixin, QWidget):
                 return
             pc = pull_cable(self.panel, h, obj, (center.x(), center.y()))
             port = self._enter_through_port(pc, h)
+            self.sync_crimped(rebuild=False)
             if self.scene.current_step is not None and self.panel.steps:
                 pc.step = self.panel.steps[self.scene.current_step].id
             self.scene.add_cable(pc)
@@ -785,6 +788,11 @@ class InstallModeWidget(InstallPropsMixin, InstallStepsMixin, QWidget):
         return f"{port.name} {port.part_number}".strip()
 
     def _place_linked_connector(self, h, con, center) -> None:
+        if self._crimped_on_cable(con):
+            self.status.emit(self.tr(
+                "{0} is crimped on the cable inside the enclosure: it is "
+                "drawn on the end of the cable").format(con.ref))
+            return
         if any(d.link_ref == con.ref or d.ref == con.ref
                for d in self.panel.devices):
             self.status.emit(self.tr("{0} is already on the panel").format(
@@ -801,15 +809,10 @@ class InstallModeWidget(InstallPropsMixin, InstallStepsMixin, QWidget):
                               description=con.description,
                               pins=[str(p.number) for p in con.pins])
         dev.link_ref = con.ref
-        near = self._cable_tip_for(h, con)
-        if near is not None:
-            # el conector crimpado al cable: delante de donde entra su cable
-            face_cable(self.panel, dev, *near)
-        else:
-            w, hh = dev.size()
-            dev.x = round(center.x() - w / 2)
-            dev.y = round(center.y() - hh / 2)
-            dev.y = self.scene.rail_snap_y(dev, dev.x, dev.y)
+        w, hh = dev.size()
+        dev.x = round(center.x() - w / 2)
+        dev.y = round(center.y() - hh / 2)
+        dev.y = self.scene.rail_snap_y(dev, dev.x, dev.y)
         self.scene.add_device(dev)
         # los cables ya jalados aterrizan en él según el diagrama
         landed = 0
@@ -825,23 +828,30 @@ class InstallModeWidget(InstallPropsMixin, InstallStepsMixin, QWidget):
                     con.ref, landed))
         self._on_scene_changed()
 
-    def _cable_tip_for(self, h, con):
-        """Extremo de la chaqueta de un cable jalado cuyos conductores en el
-        diagrama van a ``con``, y hacia dónde sigue; None si no hay."""
-        for pc in self.panel.cables:
-            if pc.assembly != h.name:
-                continue
-            for i in range(len(pc.conductor_colors)):
-                for side, cside in (("A", "L"), ("B", "R")):
-                    ep = h.counterpart(pc.source_id, f"{i}:{cside}")
-                    if ep is None or ep.kind != "conn" or ep.node != con.id:
-                        continue
-                    if pc.plugged(side) or self.panel.end_outside(pc, side):
-                        continue
-                    je = self.panel.jacket_end(pc, side)
-                    if je is not None:
-                        return je
-        return None
+    def _crimped_on_cable(self, con) -> bool:
+        """El conector del ensamblaje es el que se crimpa al cable adentro
+        de un prensaestopas de esta caja (va en la punta del cable)."""
+        from ..model.system import PORT_GLAND, port_tag
+        design = getattr(self.project, "system", None)
+        if design is None or self.panel is None or not con.origin:
+            return False
+        return any(port_tag(b.id, p.id) == con.origin
+                   and p.kind == PORT_GLAND and (p.mate or "").strip()
+                   for b in design.blocks if b.panel_id == self.panel.id
+                   for p in b.ports)
+
+    def sync_crimped(self, rebuild: bool = True) -> bool:
+        """Pone en la punta de cada cable el conector crimpado que le toca
+        según los prensaestopas del Sistema."""
+        from ..model.system import sync_crimped
+        if self.project is None or self.panel is None:
+            return False
+        changed = sync_crimped(getattr(self.project, "system", None),
+                               self.project.assemblies, self.panel)
+        if changed and rebuild:
+            self.scene.rebuild()
+            self._on_scene_changed()
+        return changed
 
     def _unlinked_connectors(self, h, cable) -> list[str]:
         """Conectores del diagrama unidos al cable que no están en la plancha."""
@@ -1008,9 +1018,8 @@ class InstallModeWidget(InstallPropsMixin, InstallStepsMixin, QWidget):
     def edit_inner_connector(self, port_id: str) -> None:
         """Elige el conector que se le crimpa al cable adentro de la caja en
         ese prensaestopas (lo mismo que en el modo Sistema), regenera el
-        ensamblaje y deja el conector en la plancha con los conductores
-        aterrizados."""
-        from ..model.system import port_tag
+        ensamblaje y lo dibuja en la punta del cable; vacío = conductores
+        sueltos para aterrizar."""
         design = getattr(self.project, "system", None)
         if design is None or self.panel is None or self.pick_connector is None:
             return
@@ -1019,48 +1028,25 @@ class InstallModeWidget(InstallPropsMixin, InstallStepsMixin, QWidget):
                       for p in b.ports if p.id == port_id), None)
         if found is None:
             return
-        block, port = found
+        _, port = found
         pn = self.pick_connector(
             self.tr("{0}: connector crimped on the cable inside").format(
                 port.name), port.mate)
         if pn is None or pn == port.mate:
             return
-        tag = port_tag(block.id, port.id)
-        before = {c.ref for h in self.project.assemblies
-                  for c in h.connectors if c.origin == tag}
         port.mate = pn
         self.system_changed.emit()
         self.sync_requested.emit()
-        if not pn:
-            # sin conector: el que estaba en la plancha se va y los
-            # conductores quedan sueltos
-            gone = [d for d in self.panel.devices if d.link_ref in before]
-            for d in gone:
-                self.panel.remove_device(d.id)
-            if gone:
-                self.scene.rebuild()
-                self._on_scene_changed()
-            self.refresh_sources()
+        self.sync_crimped()
+        self.refresh_sources()
+        if pn:
+            self.status.emit(self.tr(
+                "{0}: {1} crimped on the cable inside the enclosure").format(
+                    port.name, pn))
+        else:
             self.status.emit(self.tr(
                 "{0}: loose conductors inside the enclosure").format(
                     port.name))
-            return
-        for h in self.project.assemblies:
-            con = next((c for c in h.connectors if c.origin == tag), None)
-            if con is None:
-                continue
-            old = [d for d in self.panel.devices if d.link_ref == con.ref
-                   and d.part_number != con.part_number]
-            if old:
-                # cambió el conector: el de antes sale de la plancha
-                for d in old:
-                    self.panel.remove_device(d.id)
-                self.scene.rebuild()
-            center = self.view.mapToScene(
-                self.view.viewport().rect().center())
-            self._place_linked_connector(h, con, center)
-            break
-        self.refresh_sources()
 
     def _ctx_move(self, objs, sid) -> None:
         if sid is None:

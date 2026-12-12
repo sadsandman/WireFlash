@@ -651,6 +651,28 @@ def paint_plug(p: QPainter, end, prev, boot: QColor) -> None:
     p.restore()
 
 
+def paint_crimped(p: QPainter, end, prev, pn: str) -> None:
+    """Conector crimpado en la punta de la chaqueta, dibujado de lado como en
+    el modo Sistema: la parte de atrás contra el cable y el frente hacia
+    donde sigue, a ``Panel.CRIMP_LEN`` mm de largo."""
+    from ..model.system import is_placeholder
+    from .connside import CABLE, dims, draw_side
+    from .systemmode import spec_for
+    vx, vy = end[0] - prev[0], end[1] - prev[1]
+    n = math.hypot(vx, vy) or 1.0
+    vx, vy = vx / n, vy / n
+    spec = spec_for(pn)
+    ph = is_placeholder(pn) or not pn
+    length, _ = dims(spec, pn, CABLE, ph)
+    k = Panel.CRIMP_LEN / max(length, 1.0)
+    p.save()
+    p.translate(QPointF(end[0] + vx * Panel.CRIMP_LEN,
+                        end[1] + vy * Panel.CRIMP_LEN))
+    p.scale(k, k)
+    draw_side(p, QPointF(0, 0), (-vx, -vy), spec, pn, ph, role=CABLE)
+    p.restore()
+
+
 def _paint_ref(p: QPainter, ref: str, bw: float, bh: float,
                ref_mm: float) -> None:
     """Referencia del equipo: horizontal si cabe; si no (borneras de 5–6 mm),
@@ -1069,6 +1091,9 @@ def paint_cable(p: QPainter, panel: Panel, c: PanelCable, *,
     for side in c.plugs:
         end, prev = (pts[0], pts[1]) if side == "A" else (pts[-1], pts[-2])
         paint_plug(p, end, prev, QColor("#455a64"))
+    for side, pn in c.crimped.items():
+        end, prev = (pts[0], pts[1]) if side == "A" else (pts[-1], pts[-2])
+        paint_crimped(p, end, prev, pn)
     if c.shield:
         for side in ("A", "B"):
             if c.plugged(side) or panel.end_outside(c, side):

@@ -1002,6 +1002,48 @@ def link_side_in_panel(design: SystemDesign, ln: SystemLink,
     return ""
 
 
+def sync_crimped(design: SystemDesign | None, assemblies, panel) -> bool:
+    """Pone en la punta de adentro de cada cable de la plancha que entra por
+    un prensaestopas el conector que se le crimpa ahí (el ``mate`` del
+    prensaestopas en el Sistema), o lo quita si ya no lleva. Esa punta no
+    aterriza conductores: si antes se había puesto ese conector como equipo
+    en la plancha, sale. Devuelve si cambió algo."""
+    if design is None or panel is None:
+        return False
+    changed = False
+    by_name = {h.name: h for h in assemblies}
+    for pc in panel.cables:
+        h = by_name.get(pc.assembly)
+        cab = h.cable_by_id(pc.source_id) if h is not None else None
+        ln = design.link(cab.origin) if cab is not None and cab.origin \
+            else None
+        want: dict = {}
+        if ln is not None:
+            side = link_side_in_panel(design, ln, panel.id)
+            if side:
+                b, port = design.endpoint(ln, side)
+                if port is not None and port.kind == PORT_GLAND \
+                        and (port.mate or "").strip():
+                    end = "A" if side == "a" else "B"
+                    want[end] = port.mate.strip()
+                    tag = port_tag(b.id, port.id)
+                    refs = {c.ref for c in h.connectors if c.origin == tag}
+                    gone = [d for d in panel.devices
+                            if d.link_ref and d.link_ref in refs]
+                    for d in gone:
+                        panel.remove_device(d.id)
+                        changed = True
+                    for k in [k for k in pc.ends if k.endswith(":" + end)]:
+                        del pc.ends[k]
+                        changed = True
+                    pc.auto_ends = [k for k in pc.auto_ends
+                                    if not k.endswith(":" + end)]
+        if want != pc.crimped:
+            pc.crimped = want
+            changed = True
+    return changed
+
+
 def port_fraction(block: SystemBlock, port: SystemPort) -> float:
     """Posición del puerto a lo largo de su lado, de 0 a 1 (desde la
     izquierda arriba y abajo, desde arriba en los costados)."""
