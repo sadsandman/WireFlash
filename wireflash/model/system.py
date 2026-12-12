@@ -1012,8 +1012,7 @@ def free_to_joint(design: SystemDesign, b: SystemBlock,
     else:
         y = second.mate or second.part_number or PLACEHOLDER_PN
         second.name, second.mate, second.part_number = "B", y, mate_of(y)
-        if second.side == first.side:
-            second.side = _OPPOSITE[first.side]
+        second.side = _OPPOSITE[first.side]
     b.ports = [first, second]
     return second
 
@@ -1109,9 +1108,8 @@ def join_free_ends(design: SystemDesign, a: SystemBlock, b: SystemBlock,
         return blk.x + blk.w / 2, blk.y + blk.h / 2
 
     sa = _side_towards(cx, cy, *far_end(a, pa))
-    sb = _side_towards(cx, cy, *far_end(b, pb))
-    if sb == sa:
-        sb = _OPPOSITE[sa]
+    # enchufados de frente: el otro siempre en el lado opuesto
+    sb = _OPPOSITE[sa]
     # cada puerto: el conector de su cable (mate) y el que tiene enfrente
     pa.name, pa.mate, pa.part_number, pa.side = "A", ca, cb, sa
     pb.name, pb.mate, pb.part_number, pb.side = "B", cb, ca, sb
@@ -1175,15 +1173,34 @@ def rotate_block(design: SystemDesign, b: SystemBlock) -> None:
         o.y = round((ny - o.h / 2) / GRID) * GRID
 
 
+def straighten_inline(b: SystemBlock, keep: SystemPort | None = None) -> bool:
+    """Los dos conectores de una unión en línea van enfrentados, en lados
+    opuestos. ``keep`` es el que no se mueve (el que se acaba de cambiar).
+    Devuelve si corrigió algo."""
+    if b.kind != BLOCK_INLINE or len(b.ports) != 2:
+        return False
+    first = keep if keep in b.ports else b.ports[0]
+    other = b.ports[1] if first is b.ports[0] else b.ports[0]
+    want = _OPPOSITE.get(first.side)
+    if want is None or other.side == want:
+        return False
+    other.side = want
+    other.pos = first.pos = -1.0
+    return True
+
+
 def normalize_free_ends(design: SystemDesign,
                         find_mates: Callable | None = None) -> int:
     """Extremos de cable con dos cables (de proyectos anteriores): se
-    vuelven uniones en línea. Devuelve cuántos cambió."""
+    vuelven uniones en línea; y las uniones con sus conectores en lados
+    que no se enfrentan se enderezan. Devuelve cuántos cambió."""
     n = 0
     for b in design.blocks:
         if b.kind == BLOCK_FREE and len(
                 {p.id for p in b.ports if design.links_at(b.id, p.id)}) == 2:
             free_to_joint(design, b, find_mates)
+            n += 1
+        elif straighten_inline(b):
             n += 1
     return n
 

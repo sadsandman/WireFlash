@@ -76,6 +76,7 @@ from ..model.system import (
     attach_free_end,
     rotate_block,
     normalize_free_ends,
+    straighten_inline,
     free_end_block,
     GLAND_TYPES,
     nearest_side,
@@ -2618,6 +2619,9 @@ class SystemModeWidget(QWidget):
             port.mate = ""
         # en un extremo al aire no hay equipo: el conector es el del cable
         owner = next((b for b in self.design.blocks if port in b.ports), None)
+        if owner is not None and "side" in kw and straighten_inline(
+                owner, port):
+            changed_kind = True          # recarga la tabla con el otro lado
         if owner is not None and owner.kind == BLOCK_FREE:
             port.mate = ""
         # al cambiar el conector del bloque se propone su pareja
