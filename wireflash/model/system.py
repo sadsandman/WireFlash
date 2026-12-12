@@ -26,6 +26,7 @@ from .configs import all_items, project_base_state
 from .install import (
     apply_part_to_device,
     device_from_part,
+    ENTRY_JACKET_MM,
     Panel,
     panel_preset,
     PanelDevice,
@@ -1049,7 +1050,6 @@ def panel_exits(design: SystemDesign | None, panel_id: str) -> list[dict]:
     return out
 
 
-ENTRY_JACKET_MM = 30.0     # chaqueta que asoma adentro del gabinete
 
 
 def entry_points(panel, port: SystemPort, index: int = 0,

@@ -126,6 +126,8 @@ def wall_point(panel, side: str, frac: float):
 
 WALL_ROTATION = {"bottom": 0, "left": 90, "top": 180, "right": 270}
 
+ENTRY_JACKET_MM = 30.0     # chaqueta que asoma adentro del gabinete
+
 
 BRAID_MM = 5.2          # malla que asoma del corte de la chaqueta
 FOIL_MM = 1.4           # lámina que asoma después de la malla (o 3 mm sola)
@@ -967,13 +969,22 @@ class Panel:
         if not c.plugs or len(c.points) < 2:
             return False
         ends, dirs, boxes = [], [], []
+        outside = [None, None]       # extremo de afuera del prensaestopas
         for side, i in (("A", 0), ("B", -1)):
             pl = c.plugs.get(side)
             d = self.device(pl.get("device", "")) if pl else None
             pos = d.socket_pos(pl.get("socket", "")) if d else None
             if pos is None:
-                ends.append(tuple(c.points[i]))
-                dirs.append(None)
+                entry = self._wall_entry(c, side)
+                if entry is not None:
+                    # entra por la pared: ese tramo queda recto y la ruta
+                    # empieza adentro, saliendo del prensaestopas
+                    outside[len(ends)], inside, inward = entry
+                    ends.append(inside)
+                    dirs.append(inward)
+                else:
+                    ends.append(tuple(c.points[i]))
+                    dirs.append(None)
                 boxes.append(None)
                 continue
             ends.append(pos)
@@ -981,14 +992,44 @@ class Panel:
             pins = d.footprint.sockets.get(pl["socket"], [])
             boxes.append(self._device_box(PadRef(d.id, str(pins[0]))))
         for k in (0, 1):
-            if dirs[k] is not None:
+            if dirs[k] is not None and boxes[k] is not None:
                 dirs[k] = self.socket_exit(*dirs[k], toward=ends[1 - k])
         lane = next((k for k, x in enumerate(self.cables) if x is c), 0)
         bends = self.auto_route(ends[0], ends[1], dirs[0], dirs[1],
                                 lane=lane, box_a=boxes[0], box_b=boxes[1])
         pts = [list(ends[0])] + [list(b) for b in bends] + [list(ends[1])]
+        if outside[0] is not None:
+            pts.insert(0, list(outside[0]))
+        if outside[1] is not None:
+            pts.append(list(outside[1]))
         c.points = [[round(x, 2), round(y, 2)] for x, y in pts]
         return True
+
+    def _wall_entry(self, c: PanelCable, side: str):
+        """Si el extremo ``side`` del cable queda afuera del gabinete (entra
+        por un prensaestopas): (punto de afuera, punto adentro donde termina
+        la chaqueta, dirección hacia adentro). None si no."""
+        if len(c.points) < 2 or not self.end_outside(c, side):
+            return None
+        ox, oy = c.points[0] if side == "A" else c.points[-1]
+        nx, ny = c.points[1] if side == "A" else c.points[-2]
+        n = math.dist((ox, oy), (nx, ny))
+        if n < 1e-6:
+            return None
+        vx, vy = (nx - ox) / n, (ny - oy) / n
+        x0, y0, x1, y1 = enclosure_frame(self)
+        t = 0.0                       # cuánto falta para cruzar la pared
+        for o, v, lo, hi in ((ox, vx, x0, x1), (oy, vy, y0, y1)):
+            if o < lo:
+                if v <= 0:
+                    return None
+                t = max(t, (lo - o) / v)
+            elif o > hi:
+                if v >= 0:
+                    return None
+                t = max(t, (hi - o) / v)
+        t += ENTRY_JACKET_MM
+        return (ox, oy), (ox + vx * t, oy + vy * t), (vx, vy)
 
     def patch_stale(self, c: PanelCable) -> bool:
         """El equipo de una toma se movió: la chaqueta quedó desalineada."""
