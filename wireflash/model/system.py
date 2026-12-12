@@ -334,7 +334,7 @@ class SystemDesign:
 # ===================================================================
 #  Bajar a cada pieza
 # ===================================================================
-def _port_tag(block_id: str, port_id: str) -> str:
+def port_tag(block_id: str, port_id: str) -> str:
     """Origen de un conector del ensamblaje: el puerto del sistema. Los
     cables que llegan al mismo puerto comparten ese conector."""
     return f"port:{block_id}:{port_id}"
@@ -392,7 +392,7 @@ def _link_tags(design: SystemDesign, ln: SystemLink) -> set[str]:
     tags = {f"{ln.id}:a", f"{ln.id}:b"}
     for side in ("a", "b"):
         bid, pid = ln.end(side)
-        tags.add(_port_tag(bid, pid))
+        tags.add(port_tag(bid, pid))
     return tags
 
 
@@ -472,7 +472,7 @@ def _norm_tag(design: SystemDesign, tag: str) -> str:
     ln = design.link(lid)
     if ln is None or side not in ("a", "b"):
         return tag
-    return _port_tag(*ln.end(side))
+    return port_tag(*ln.end(side))
 
 
 def _shares(design: SystemDesign, link_id: str, con_tag: str) -> bool:
@@ -577,7 +577,7 @@ def sync_assembly(design: SystemDesign, ln: SystemLink, h: Harness,
     if cab is None:
         anchor = None
         for side in ("a", "b"):
-            tag = _port_tag(*ln.end(side))
+            tag = port_tag(*ln.end(side))
             con = next((c for c in h.connectors
                         if _norm_tag(design, c.origin) == tag), None)
             if con is not None:
@@ -614,7 +614,7 @@ def sync_assembly(design: SystemDesign, ln: SystemLink, h: Harness,
         x = pos[side]
         b, p = design.endpoint(ln, side)
         bid, pid = ln.end(side)
-        tag = _port_tag(bid, pid)
+        tag = port_tag(bid, pid)
         legacy = f"{ln.id}:{side}"
         con = next((c for c in h.connectors if c.origin == tag), None)
         old = next((c for c in h.connectors if c.origin == legacy), None)

@@ -80,6 +80,7 @@ class InstallModeWidget(InstallPropsMixin, InstallStepsMixin, QWidget):
     edit_part_requested = Signal(str, str)   # (librería, part number)
     drc_requested = Signal()
     system_changed = Signal()   # se agregó algo al esquema del Sistema
+    sync_requested = Signal()   # regenerar ensamblajes desde el Sistema
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -87,6 +88,8 @@ class InstallModeWidget(InstallPropsMixin, InstallStepsMixin, QWidget):
         self.panel: Panel | None = None
         self.find_component = None     # callable(spec) -> Part | None
         self.find_part = None          # callable(library, pn) -> Part | None
+        # callable(título, pn actual) -> pn elegido ("" = sueltos) o None
+        self.pick_connector = None
         self.list_terminals = None     # callable() -> [TerminalPart]
         self._clip: dict | None = None  # portapapeles interno de la plancha
         # un historial por plancha (se conserva al cambiar de plancha)
@@ -915,6 +918,15 @@ class InstallModeWidget(InstallPropsMixin, InstallStepsMixin, QWidget):
             return
         objs = self.scene.selected_objects()
         m = QMenu(self)
+        gland = self._gland_for_menu(objs, screen_pos)
+        if gland is not None:
+            block, port = gland
+            label = self.tr("Connector inside the enclosure…")
+            if port.mate:
+                label = self.tr("Connector inside the enclosure: {0}…").format(
+                    port.mate)
+            m.addAction(label, lambda p=port.id: self.edit_inner_connector(p))
+            m.addSeparator()
         devs = [o for o in objs if isinstance(o, PanelDevice)]
         routable = [o for o in objs
                     if isinstance(o, (PanelWire, PanelCable, PanelJumper))]
@@ -957,6 +969,99 @@ class InstallModeWidget(InstallPropsMixin, InstallStepsMixin, QWidget):
             m.addAction(self.tr("Add DIN rail"), lambda: self.add_rail("din"))
             m.addAction(self.tr("Add duct"), lambda: self.add_rail("duct"))
         m.exec(screen_pos if screen_pos is not None else QCursor.pos())
+
+    def _gland_for_menu(self, objs, screen_pos):
+        """Prensaestopas de esta caja al que apunta el menú: el del cable
+        seleccionado que entra por él, o la salida bajo el cursor."""
+        from ..model.system import PORT_GLAND, link_side_in_panel
+        from .installscene import ExitItem
+        design = getattr(self.project, "system", None)
+        if design is None or self.panel is None:
+            return None
+        found = None
+        cabs = [o for o in objs if isinstance(o, PanelCable)]
+        if len(cabs) == 1:
+            h = next((a for a in self.project.assemblies
+                      if a.name == cabs[0].assembly), None)
+            cab = h.cable_by_id(cabs[0].source_id) if h else None
+            ln = design.link(cab.origin) if cab is not None and cab.origin \
+                else None
+            side = link_side_in_panel(design, ln, self.panel.id) if ln \
+                else ""
+            if side:
+                found = design.endpoint(ln, side)
+        if found is None and screen_pos is not None:
+            pos = self.view.mapToScene(
+                self.view.viewport().mapFromGlobal(screen_pos))
+            for it in self.scene.items(pos):
+                if isinstance(it, ExitItem) and it.hit(pos):
+                    pid = it.exit.get("port", "")
+                    found = next(((b, p) for b in design.blocks
+                                  if b.panel_id == self.panel.id
+                                  for p in b.ports if p.id == pid),
+                                 None)
+                    break
+        if found is None or found[1] is None \
+                or found[1].kind != PORT_GLAND:
+            return None
+        return found
+
+    def edit_inner_connector(self, port_id: str) -> None:
+        """Elige el conector que se le crimpa al cable adentro de la caja en
+        ese prensaestopas (lo mismo que en el modo Sistema), regenera el
+        ensamblaje y deja el conector en la plancha con los conductores
+        aterrizados."""
+        from ..model.system import port_tag
+        design = getattr(self.project, "system", None)
+        if design is None or self.panel is None or self.pick_connector is None:
+            return
+        found = next(((b, p) for b in design.blocks
+                      if b.panel_id == self.panel.id
+                      for p in b.ports if p.id == port_id), None)
+        if found is None:
+            return
+        block, port = found
+        pn = self.pick_connector(
+            self.tr("{0}: connector crimped on the cable inside").format(
+                port.name), port.mate)
+        if pn is None or pn == port.mate:
+            return
+        tag = port_tag(block.id, port.id)
+        before = {c.ref for h in self.project.assemblies
+                  for c in h.connectors if c.origin == tag}
+        port.mate = pn
+        self.system_changed.emit()
+        self.sync_requested.emit()
+        if not pn:
+            # sin conector: el que estaba en la plancha se va y los
+            # conductores quedan sueltos
+            gone = [d for d in self.panel.devices if d.link_ref in before]
+            for d in gone:
+                self.panel.remove_device(d.id)
+            if gone:
+                self.scene.rebuild()
+                self._on_scene_changed()
+            self.refresh_sources()
+            self.status.emit(self.tr(
+                "{0}: loose conductors inside the enclosure").format(
+                    port.name))
+            return
+        for h in self.project.assemblies:
+            con = next((c for c in h.connectors if c.origin == tag), None)
+            if con is None:
+                continue
+            old = [d for d in self.panel.devices if d.link_ref == con.ref
+                   and d.part_number != con.part_number]
+            if old:
+                # cambió el conector: el de antes sale de la plancha
+                for d in old:
+                    self.panel.remove_device(d.id)
+                self.scene.rebuild()
+            center = self.view.mapToScene(
+                self.view.viewport().rect().center())
+            self._place_linked_connector(h, con, center)
+            break
+        self.refresh_sources()
 
     def _ctx_move(self, objs, sid) -> None:
         if sid is None:

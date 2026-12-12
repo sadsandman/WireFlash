@@ -1924,7 +1924,7 @@ class SystemModeWidget(QWidget):
             if p.kind == PORT_GLAND:
                 self._fill_glands(pc)
             else:
-                self._fill_connectors(
+                self.fill_connectors(
                     pc, conn_parts,
                     on_pick=lambda pn, p=p: self._set_port(p, part_number=pn))
             pc.setEditText(p.part_number)
@@ -1933,11 +1933,11 @@ class SystemModeWidget(QWidget):
                     p, part_number=w.currentText().strip()))
             pc.lineEdit().editingFinished.connect(
                 lambda p=p, w=pc: self._set_port(
-                    p, part_number=self._combo_pn(w)))
+                    p, part_number=self.combo_pn(w)))
             t.setCellWidget(r, 2, pc)
             mc = QComboBox()
             mc.setEditable(True)
-            self._fill_connectors(
+            self.fill_connectors(
                 mc, conn_parts,
                 on_pick=lambda pn, p=p: self._set_port(p, mate=pn))
             mc.setEditText(p.mate)
@@ -1952,7 +1952,7 @@ class SystemModeWidget(QWidget):
                     p, mate=w.currentText().strip()))
             mc.lineEdit().editingFinished.connect(
                 lambda p=p, w=mc: self._set_port(
-                    p, mate=self._combo_pn(w)))
+                    p, mate=self.combo_pn(w)))
             t.setCellWidget(r, 3, mc)
             sc = QComboBox()
             for s in SIDES:
@@ -2023,7 +2023,7 @@ class SystemModeWidget(QWidget):
             return
         cb = QComboBox()
         cb.setEditable(True)
-        self._fill_connectors(
+        self.fill_connectors(
             cb, self.list_connectors(),
             on_pick=lambda pn, p=port: self._set_inner(p, pn))
         cb.setEditText(port.mate)
@@ -2034,7 +2034,7 @@ class SystemModeWidget(QWidget):
         cb.activated.connect(
             lambda _=0, p=port, w=cb: self._set_inner(p, w.currentText().strip()))
         cb.lineEdit().editingFinished.connect(
-            lambda p=port, w=cb: self._set_inner(p, self._combo_pn(w)))
+            lambda p=port, w=cb: self._set_inner(p, self.combo_pn(w)))
         self.b_inner = cb
         self.b_inner_box.layout().addWidget(cb)
         self.b_inner_box.show()
@@ -2059,7 +2059,7 @@ class SystemModeWidget(QWidget):
             self.tr("{0}: loose conductors inside the enclosure").format(
                 port.name))
 
-    def _fill_connectors(self, combo: QComboBox, parts,
+    def fill_connectors(self, combo: QComboBox, parts,
                          on_pick=None) -> None:
         """Conectores con su dibujo (visto de lado, como se ve en el
         esquema) y un buscador: al escribir se filtra por número de parte,
@@ -2130,7 +2130,7 @@ class SystemModeWidget(QWidget):
         comp.activated[QModelIndex].connect(picked)
 
     @staticmethod
-    def _combo_pn(combo: QComboBox) -> str:
+    def combo_pn(combo: QComboBox) -> str:
         """Número de parte escrito en el combo (si quedó el texto de
         búsqueda del completador, el PN que le corresponde)."""
         t = combo.currentText().strip()

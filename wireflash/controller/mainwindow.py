@@ -379,6 +379,8 @@ class MainWindow(DocumentActionsMixin, AssemblyActionsMixin,
         self.install_widget.changed.connect(self._mark_dirty)
         self.install_widget.system_changed.connect(
             lambda: self.system_widget.scene.rebuild())
+        self.install_widget.sync_requested.connect(self._sync_from_system)
+        self.install_widget.pick_connector = self._pick_connector
         self.install_widget.changed.connect(self._drc_live_refresh)
         self.install_widget.status.connect(
             lambda m: self.statusBar().showMessage(m, 6000))
@@ -1605,6 +1607,33 @@ class MainWindow(DocumentActionsMixin, AssemblyActionsMixin,
                 self.tr("Panels and assemblies are up to date with the "
                         "system"), 6000)
         return touched
+
+    def _pick_connector(self, title: str, current: str):
+        """Elige un conector de las librerías (con el buscador del modo
+        Sistema). Devuelve el PN, "" para ninguno o None si se cancela."""
+        from PySide6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox,
+                                       QLabel, QVBoxLayout)
+        dlg = QDialog(self)
+        dlg.setWindowTitle(title)
+        v = QVBoxLayout(dlg)
+        v.addWidget(QLabel(self.tr(
+            "Connector crimped on the cable inside the enclosure (empty = "
+            "loose conductors landed on terminals):")))
+        cb = QComboBox()
+        cb.setEditable(True)
+        cb.setMinimumWidth(380)
+        self.system_widget.fill_connectors(
+            cb, self.system_widget.list_connectors())
+        cb.setEditText(current)
+        cb.lineEdit().setPlaceholderText(self.tr("loose conductors"))
+        v.addWidget(cb)
+        bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        bb.accepted.connect(dlg.accept)
+        bb.rejected.connect(dlg.reject)
+        v.addWidget(bb)
+        if dlg.exec() != QDialog.Accepted:
+            return None
+        return self.system_widget.combo_pn(cb)
 
     def _open_system_panel(self, block) -> None:
         """Caja del sistema → su plancha en el modo Instalación (se genera
