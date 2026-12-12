@@ -763,8 +763,14 @@ def _sync_project(project, find_connector, find_cable) -> list[str]:
             project.panels.append(panel)
             b.panel_id = panel.id
             touched.append(panel.name)
-        elif not pre or panel.enclosure == pre[0]:
-            continue
+        else:
+            # la caja se renombró en el Sistema: su plancha también
+            label = f"{b.ref} {b.name}".strip()
+            if panel.name not in (label, b.name.strip()):
+                panel.name = label
+                touched.append(panel.name)
+            if not pre or panel.enclosure == pre[0]:
+                continue
         if pre:
             panel.enclosure = pre[0]
             panel.width, panel.height = pre[2], pre[3]
@@ -1025,6 +1031,52 @@ def _side_towards(cx: float, cy: float, x: float, y: float) -> str:
     if abs(dx) >= abs(dy):
         return "right" if dx > 0 else "left"
     return "bottom" if dy > 0 else "top"
+
+
+def rename_from_panel(design: SystemDesign, panel) -> Optional[SystemBlock]:
+    """La plancha se renombró en Instalación: su caja del Sistema toma el
+    nombre (sin repetir la referencia, que ya se muestra aparte)."""
+    b = design.block_for_panel(panel.id) if panel is not None else None
+    if b is None:
+        return None
+    name = panel.name.strip()
+    if name.startswith(b.ref + " "):
+        name = name[len(b.ref) + 1:].strip()
+    elif name == b.ref:
+        name = ""
+    b.name = name
+    return b
+
+
+def attach_free_end(design: SystemDesign, free: SystemBlock,
+                    block: SystemBlock, port: SystemPort):
+    """El extremo al aire de un cable se lleva a un puerto (típico: al
+    prensaestopas de una caja): el cable termina ahí y el extremo
+    desaparece. Si el extremo tenía conector, en un prensaestopas queda
+    como el conector del cable adentro de la caja. Devuelve el cable o
+    None si no se puede."""
+    if free.kind != BLOCK_FREE or block is free or block.kind == BLOCK_FREE:
+        return None
+    end = _cable_end_port(design, free)
+    if end is None:
+        return None
+    links = design.links_at(free.id, end.id)
+    if len(links) != 1:
+        return None
+    ln = links[0]
+    other = ln.b_block if ln.a_block == free.id else ln.a_block
+    if other == block.id and port.kind != PORT_GLAND:
+        return None                    # el cable volvería a su propio equipo
+    conn = (end.mate or end.part_number or "").strip()
+    if ln.a_block == free.id:
+        ln.a_block, ln.a_port = block.id, port.id
+    else:
+        ln.b_block, ln.b_port = block.id, port.id
+    if port.kind == PORT_GLAND and conn and not is_placeholder(conn) \
+            and not port.mate:
+        port.mate = conn
+    design.blocks = [o for o in design.blocks if o is not free]
+    return ln
 
 
 def join_free_ends(design: SystemDesign, a: SystemBlock, b: SystemBlock,

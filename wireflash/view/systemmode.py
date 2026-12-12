@@ -73,6 +73,7 @@ from ..model.system import (
     apply_enclosure,
     free_to_joint,
     join_free_ends,
+    attach_free_end,
     rotate_block,
     normalize_free_ends,
     free_end_block,
@@ -431,6 +432,25 @@ class BlockItem(QGraphicsItem):
                     r.intersects(QRectF(o.x, o.y, o.w, o.h)):
                 sc.ends_dropped.emit(b, o)
                 return
+        # soltado sobre un puerto (un prensaestopas de una caja, el
+        # conector libre de un equipo): el cable termina ahí
+        near = r.adjusted(-14, -14, 14, 14)
+        best = None
+        for o in self.design.blocks:
+            if o is b or o.kind in (BLOCK_FREE, BLOCK_INLINE):
+                continue
+            for q in o.ports:
+                x, y = o.port_pos(q)
+                if not near.contains(QPointF(x, y)):
+                    continue
+                if q.kind != PORT_GLAND and self.design.port_used(o.id,
+                                                                  q.id):
+                    continue
+                d = (x - r.center().x()) ** 2 + (y - r.center().y()) ** 2
+                if best is None or d < best[0]:
+                    best = (d, o, q)
+        if best is not None:
+            sc.end_on_port.emit(b, best[1], best[2])
 
     def _find(self):
         return getattr(self.scene(), "find_part", None) or (lambda pn: None)
@@ -654,14 +674,16 @@ class BlockItem(QGraphicsItem):
         frente en el centro, sin caja."""
         b = self.obj
         cx, cy = b.w / 2, b.h / 2
-        for port in b.ports:
-            x, y = b.port_pos(port)
-            x, y = x - b.x, y - b.y
-            vx, vy = _side_vec(port.side)
-            front = QPointF(cx, y) if vx else QPointF(x, cy)
-            cpn = cable_pn(port)
-            draw_side(p, front, (vx, vy), self._spec(cpn), cpn,
-                      is_placeholder(cpn) or not cpn, length=conn_len(cpn))
+        if not self._paint_inline_mated(p, cx, cy):
+            for port in b.ports:
+                x, y = b.port_pos(port)
+                x, y = x - b.x, y - b.y
+                vx, vy = _side_vec(port.side)
+                front = QPointF(cx, y) if vx else QPointF(x, cy)
+                cpn = cable_pn(port)
+                draw_side(p, front, (vx, vy), self._spec(cpn), cpn,
+                          is_placeholder(cpn) or not cpn,
+                          length=conn_len(cpn))
         if not b.ports:
             p.setPen(QPen(QColor("#616161"), 1.0, Qt.DashLine))
             p.setBrush(Qt.NoBrush)
@@ -672,8 +694,61 @@ class BlockItem(QGraphicsItem):
             p.drawRoundedRect(QRectF(0, 0, b.w, b.h), 8, 8)
         f = QFont()
         f.setPixelSize(11)
-        _halo_text(p, QRectF(0, cy - 34, b.w, 14), Qt.AlignHCenter,
-                   b.name or b.ref, f, QColor(LABEL_COLOR), QColor(BG_COLOR))
+        vertical = any(q.side in ("top", "bottom") for q in b.ports)
+        if vertical:
+            # conectores de arriba a abajo: el rótulo al costado
+            _halo_text(p, QRectF(cx + 14, cy - 7, 160, 14), Qt.AlignLeft,
+                       b.name or b.ref, f, QColor(LABEL_COLOR),
+                       QColor(BG_COLOR))
+        else:
+            _halo_text(p, QRectF(0, cy - 34, b.w, 14), Qt.AlignHCenter,
+                       b.name or b.ref, f, QColor(LABEL_COLOR),
+                       QColor(BG_COLOR))
+
+    def _paint_inline_mated(self, p, cx: float, cy: float) -> bool:
+        """Par macho/hembra enchufado como de verdad: en los roscados la
+        tuerca del hembra avanza sobre la rosca del macho; en los a
+        presión el de alojamientos entra en la boca del de pines."""
+        from .connside import FEMALE as F, MALE as M, engage, family, \
+            insertion
+        b = self.obj
+        if len(b.ports) != 2:
+            return False
+        specs = [(q, cable_pn(q), self._spec(cable_pn(q))) for q in b.ports]
+        if any(not pn or is_placeholder(pn) or spec is None
+               for _, pn, spec in specs):
+            return False
+        males = [t for t in specs if t[2].gender == M]
+        females = [t for t in specs if t[2].gender == F]
+        if len(males) != 1 or len(females) != 1:
+            return False
+        (mq, mpn, ms), (fq, fpn, fs) = males[0], females[0]
+        if family(ms, mpn) != family(fs, fpn):
+            return False
+        lm, lf = conn_len(mpn), conn_len(fpn)
+        ov = engage(ms, mpn, lm) if family(ms, mpn) in ("m12", "ip67") \
+            else 0.0
+        ins = 0.0 if ov else insertion(ms, mpn, lm, fs, fpn, lf)
+
+        def at(port):
+            x, y = b.port_pos(port)
+            x, y = x - b.x, y - b.y
+            vx, vy = _side_vec(port.side)
+            return (QPointF(cx, y) if vx else QPointF(x, cy)), (vx, vy)
+
+        mf, mv = at(mq)
+        ff, fv = at(fq)
+        # el frente del hembra avanza hacia el lado del macho
+        shift = ov or ins
+        fstart = QPointF(ff.x() - fv[0] * shift, ff.y() - fv[1] * shift)
+        if ins:
+            draw_side(p, fstart, fv, fs, fpn, False, length=lf, text="")
+            draw_side(p, mf, mv, ms, mpn, False, length=lm)
+        else:
+            draw_side(p, mf, mv, ms, mpn, False, length=lm)
+            draw_side(p, fstart, fv, fs, fpn, False, length=lf + ov,
+                      cover=ov)
+        return True
 
     def mouseDoubleClickEvent(self, e):
         sc = self.scene()
@@ -924,6 +999,7 @@ class SystemScene(QGraphicsScene):
     link_to_free = Signal(object, object, object)            # bA, pA, pos
     # extremo de cable arrastrado sobre otro extremo: se enchufan
     ends_dropped = Signal(object, object)                    # bA, bB
+    end_on_port = Signal(object, object, object)       # extremo, bloque, p
     context_requested = Signal(object)
 
     TOOL_SELECT = "select"
@@ -1571,6 +1647,9 @@ class SystemModeWidget(QWidget):
         sc.link_to_free.connect(self._link_to_free)
         sc.ends_dropped.connect(
             lambda a, b: QTimer.singleShot(0, lambda: self.join_ends(a, b)))
+        sc.end_on_port.connect(
+            lambda f, b, p: QTimer.singleShot(
+                0, lambda: self.attach_end(f, b, p)))
         sc.context_requested.connect(self._context_menu)
 
     def _update_empty(self) -> None:
@@ -1841,6 +1920,12 @@ class SystemModeWidget(QWidget):
             # de un extremo de cable a otro: se enchufan sus conectores
             self.join_ends(ba, bb)
             return None
+        # se tira desde el extremo al aire hasta un prensaestopas: el cable
+        # entra por ahí (desde el prensaestopas hasta el extremo, en cambio,
+        # es un cable nuevo que se une en línea)
+        if (join and ba.kind == BLOCK_FREE and pb.kind == PORT_GLAND
+                and bb.kind != BLOCK_FREE and self.design.links_at(ba.id)):
+            return self.attach_end(ba, bb, pb)
         # sale con el cable sin definir (como el conector auxiliar): el real
         # se asigna después con clic derecho → Asignar cable
         pa, new_a = self._free_gland(ba, pa)
@@ -1872,6 +1957,30 @@ class SystemModeWidget(QWidget):
             self.status.emit(self.tr(
                 "Two cables meet there: the cable end is now the inline "
                 "joint {0}").format(", ".join(joined)))
+        return ln
+
+    def attach_end(self, free: SystemBlock, block: SystemBlock, port):
+        """Lleva el extremo al aire de un cable a un puerto (un prensaestopas
+        de una caja, el conector libre de un equipo)."""
+        if free not in self.design.blocks or block not in self.design.blocks:
+            return None
+        port, new = self._free_gland(block, port)
+        ref = free.ref
+        ln = attach_free_end(self.design, free, block, port)
+        if ln is None:
+            if new:
+                self.design.remove_port(block, port.id)
+            self.status.emit(self.tr("{0} can't be taken to {1}:{2}").format(
+                ref, block.ref, port.name))
+            return None
+        self.scene.rebuild()
+        self.scene.select_object(ln.id)
+        self._on_changed()
+        self.status.emit(self.tr("Cable {0} now ends at {1}:{2}").format(
+            ln.ref, block.ref, port.name))
+        if new:
+            self.status.emit(self.tr("That gland already has a cable: a new "
+                                     "one was added to the enclosure"))
         return ln
 
     def join_ends(self, a: SystemBlock, b: SystemBlock):

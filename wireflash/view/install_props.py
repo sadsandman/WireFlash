@@ -435,7 +435,11 @@ class InstallPropsMixin:
         p = self.panel
         if self._loading or p is None:
             return
+        old = p.name
         p.name = self.p_name.text().strip() or p.name
+        if p.name != old and self.project is not None:
+            from ..model.system import rename_from_panel
+            rename_from_panel(self.project.system, p)
         if (p.width, p.height) != (self.p_w.value(), self.p_h.value()):
             pre = panel_preset(p.enclosure)
             if pre and (pre[2], pre[3]) != (self.p_w.value(), self.p_h.value()):
