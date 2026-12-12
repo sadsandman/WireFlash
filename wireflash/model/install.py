@@ -446,6 +446,9 @@ class PanelDevice:
     # puerto del gabinete en el modo Sistema (conector de panel): su parte
     # trasera vive en la plancha y se cablea aquí
     port: str = ""
+    # equipo de adentro de la caja en el modo Sistema (``port_tag`` del
+    # puerto donde se enchufa el conector de adentro de un prensaestopas)
+    sys_port: str = ""
     id: str = field(default_factory=new_id)
 
     def size(self) -> tuple[float, float]:
@@ -1385,7 +1388,6 @@ class Panel:
                                shift=sgn * rel * 2.5)
 
     FREE_TAIL = 16.0     # largo (mm) de un conductor suelto fuera de la chaqueta
-    CRIMP_LEN = 34.0     # largo (mm) del conector crimpado en la punta
 
     def end_outside(self, c: PanelCable, side: str) -> bool:
         """El extremo de la chaqueta quedó afuera del gabinete (el cable que

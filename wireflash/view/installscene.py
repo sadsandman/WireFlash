@@ -699,7 +699,8 @@ class CableItem(_RouteItem):
             (ex, ey), (qx, qy) = ((path[0], path[1]) if side == "A"
                                   else (path[-1], path[-2]))
             d = math.hypot(ex - qx, ey - qy) or 1.0
-            k = self.panel.CRIMP_LEN / d
+            L, hh = D.crimp_size(self.obj.crimped[side])
+            k = (L + hh) / d
             pts.append((ex + (ex - qx) * k, ey + (ey - qy) * k))
         if not pts:
             return QRectF()
@@ -745,6 +746,8 @@ class CableItem(_RouteItem):
         i = self._inner_index()
         if i is None:
             return super().editable_range()
+        if ("A" if i == 0 else "B") in self.obj.plugs:
+            return 0, 0              # enchufado: se mueve con su equipo
         return i, i + 1
 
     def _move_inner(self, pos) -> int:
@@ -774,16 +777,21 @@ class CableItem(_RouteItem):
                 break
             (ex, ey), (qx, qy) = ((pts[0], pts[1]) if side == "A"
                                   else (pts[-1], pts[-2]))
+            if side in self.obj.plugs:
+                continue
             n = math.hypot(ex - qx, ey - qy) or 1.0
-            k = self.panel.CRIMP_LEN / n
+            L, hh = D.crimp_size(self.obj.crimped[side])
+            k = L / n
             path.addPath(_stroke_shape(
-                [(ex, ey), (ex + (ex - qx) * k, ey + (ey - qy) * k)], 14.0))
+                [(ex, ey), (ex + (ex - qx) * k, ey + (ey - qy) * k)], hh))
         return path
 
     # arrastrar la chaqueta mueve el cable entero (los bornes quedan); si
     # entra por un prensaestopas, mueve su punta de adentro
     def drag_by(self, d: dict, dx: float, dy: float) -> None:
         i = self._inner_index()
+        if i is not None and ("A" if i == 0 else "B") in self.obj.plugs:
+            return
         if i is not None:
             x0, y0 = d.setdefault("inner", tuple(self.obj.points[i]))
             self._move_inner((x0 + dx, y0 + dy))
@@ -794,7 +802,11 @@ class CableItem(_RouteItem):
         d["done"] = (dx, dy)
 
     def finish_drag(self) -> None:
-        pass
+        i = self._inner_index()
+        if i is not None:
+            side = "A" if i == 0 else "B"
+            if side in self.obj.crimped and side not in self.obj.plugs:
+                self._plug_crimped(side)
 
     PLUG_SNAP = 9.0      # mm: una punta soltada tan cerca de una toma entra
 
@@ -804,7 +816,13 @@ class CableItem(_RouteItem):
         pos = QPointF(*self.obj.points[index])
         n = len(self.obj.points)
         side = "A" if index == 0 else ("B" if index == n - 1 else "")
-        if not side or self.obj.plugged(side):
+        if not side or side in self.obj.plugs:
+            return
+        if side in self.obj.crimped:
+            # el conector crimpado: entra si su frente queda sobre la toma
+            self._plug_crimped(side)
+            return
+        if self.obj.plugged(side):
             return
         best, bd = None, self.PLUG_SNAP
         for dev, name in self.panel.free_sockets(exclude=self.obj):
@@ -827,6 +845,44 @@ class CableItem(_RouteItem):
                 self.obj.ref, side, dev.ref, name))
             sc.selection_info.emit(self.obj)
             sc.changed.emit()
+
+    CRIMP_SNAP = 25.0    # mm: el frente del conector soltado así de cerca
+
+    def _plug_crimped(self, side: str) -> bool:
+        """Enchufa el conector crimpado de la punta ``side`` en la toma más
+        cercana a su frente (o a la punta de la chaqueta)."""
+        pts = self.panel.cable_path(self.obj)
+        if len(pts) < 2:
+            return False
+        (ex, ey), (qx, qy) = ((pts[0], pts[1]) if side == "A"
+                              else (pts[-1], pts[-2]))
+        n = math.hypot(ex - qx, ey - qy) or 1.0
+        L = D.crimp_size(self.obj.crimped.get(side, ""))[0]
+        fx, fy = ex + (ex - qx) / n * L, ey + (ey - qy) / n * L
+        best, bd = None, self.CRIMP_SNAP
+        for dev, name in self.panel.free_sockets(exclude=self.obj):
+            sp = dev.socket_pos(name)
+            if sp is None:
+                continue
+            d = min(math.hypot(sp[0] - fx, sp[1] - fy),
+                    math.hypot(sp[0] - ex, sp[1] - ey))
+            if d < bd:
+                best, bd = (dev, name), d
+        if best is None:
+            return False
+        dev, name = best
+        self.panel.plug_cable(self.obj, side, dev, name)
+        self._rebuild_handles()
+        self.refresh()
+        sc = self.scene()
+        if isinstance(sc, InstallScene):
+            sc.refresh_object(self.obj)
+            sc.status.emit(_tr("{0}: {1} plugged into {2} {3}").format(
+                self.obj.ref, self.obj.crimped.get(side, ""), dev.ref, name))
+            sc.plug_changed.emit(self.obj)
+            sc.selection_info.emit(self.obj)
+            sc.changed.emit()
+        return True
 
     # puntas de los conductores: se arrastran hasta un borne. Las sueltas
     # se pueden tomar siempre (aunque el cable no esté seleccionado); las
@@ -1139,6 +1195,7 @@ class InstallScene(QGraphicsScene):
     status = Signal(str)               # mensajes para la barra de estado
     context_requested = Signal(object)  # QPoint de pantalla (menú contextual)
     exit_activated = Signal(str)       # id del puerto del Sistema (doble clic)
+    plug_changed = Signal(object)      # cable enchufado/desenchufado a mano
     landing_changed = Signal(bool)     # aterrizando conductores con clic
 
     TOOL_SELECT = "select"

@@ -651,10 +651,34 @@ def paint_plug(p: QPainter, end, prev, boot: QColor) -> None:
     p.restore()
 
 
-def paint_crimped(p: QPainter, end, prev, pn: str) -> None:
-    """Conector crimpado en la punta de la chaqueta, dibujado de lado como en
-    el modo Sistema: la parte de atrás contra el cable y el frente hacia
-    donde sigue, a ``Panel.CRIMP_LEN`` mm de largo."""
+def crimp_size(pn: str) -> tuple[float, float]:
+    """(largo, ancho) en mm del conector crimpado al cable: las medidas del
+    cuerpo de su componente en la librería (huella: ancho = largo del
+    cuerpo, alto = ancho) o, si no las tiene, las de su dibujo de lado,
+    que ya están en mm."""
+    from ..model.system import is_placeholder
+    from .connside import CABLE, dims
+    from .systemmode import _lookup, spec_for
+    try:
+        part = _lookup["find"](pn) if pn else None
+    except Exception:
+        part = None
+    fp = getattr(part, "footprint", None) or {}
+    try:
+        w, h = float(fp.get("width") or 0), float(fp.get("height") or 0)
+    except (TypeError, ValueError, AttributeError):
+        w = h = 0.0
+    if w > 0 and h > 0:
+        return w, h
+    return dims(spec_for(pn), pn, CABLE, is_placeholder(pn) or not pn)
+
+
+def paint_crimped(p: QPainter, end, prev, pn: str,
+                  mated: bool = False) -> None:
+    """Conector crimpado en la punta del cable, dibujado de lado como en el
+    modo Sistema y a escala real. Suelto: la parte de atrás en la punta de
+    la chaqueta y el frente hacia donde sigue. Enchufado: el frente en la
+    toma (``end``) y la parte de atrás hacia el cable."""
     from ..model.system import is_placeholder
     from .connside import CABLE, dims, draw_side
     from .systemmode import spec_for
@@ -663,13 +687,14 @@ def paint_crimped(p: QPainter, end, prev, pn: str) -> None:
     vx, vy = vx / n, vy / n
     spec = spec_for(pn)
     ph = is_placeholder(pn) or not pn
-    length, _ = dims(spec, pn, CABLE, ph)
-    k = Panel.CRIMP_LEN / max(length, 1.0)
+    L0, h0 = dims(spec, pn, CABLE, ph)
+    L, h = crimp_size(pn)
+    front = (end[0], end[1]) if mated else (end[0] + vx * L, end[1] + vy * L)
     p.save()
-    p.translate(QPointF(end[0] + vx * Panel.CRIMP_LEN,
-                        end[1] + vy * Panel.CRIMP_LEN))
-    p.scale(k, k)
-    draw_side(p, QPointF(0, 0), (-vx, -vy), spec, pn, ph, role=CABLE)
+    p.translate(QPointF(*front))
+    p.rotate(math.degrees(math.atan2(vy, vx)) + 180.0)
+    p.scale(L / max(L0, 1.0), h / max(h0, 1.0))
+    draw_side(p, QPointF(0, 0), (1.0, 0.0), spec, pn, ph, role=CABLE)
     p.restore()
 
 
@@ -1067,7 +1092,8 @@ def paint_cable(p: QPainter, panel: Panel, c: PanelCable, *,
         i, j = (0, 1) if side == "A" else (-1, -2)
         (ex, ey), (qx, qy) = jacket[i], jacket[j]
         d = math.hypot(ex - qx, ey - qy) or 1.0
-        k = min(14.0, d * 0.8) / d
+        back = crimp_size(c.crimped[side])[0] if side in c.crimped else 14.0
+        k = min(back, d * 0.8) / d
         jacket[i] = (ex + (qx - ex) * k, ey + (qy - ey) * k)
     path = rounded_path(jacket, 14.0)
     if selected:
@@ -1089,11 +1115,16 @@ def paint_cable(p: QPainter, panel: Panel, c: PanelCable, *,
                   Qt.FlatCap, Qt.RoundJoin))
     p.drawPath(path)
     for side in c.plugs:
+        if side in c.crimped:
+            continue
         end, prev = (pts[0], pts[1]) if side == "A" else (pts[-1], pts[-2])
         paint_plug(p, end, prev, QColor("#455a64"))
     for side, pn in c.crimped.items():
-        end, prev = (pts[0], pts[1]) if side == "A" else (pts[-1], pts[-2])
-        paint_crimped(p, end, prev, pn)
+        seq = pts if side == "A" else pts[::-1]
+        # el tramo que lleva al conector (sin quiebres diminutos)
+        prev = next((q for q in seq[1:] if math.dist(q, seq[0]) > 3.0),
+                    seq[1])
+        paint_crimped(p, seq[0], prev, pn, mated=side in c.plugs)
     if c.shield:
         for side in ("A", "B"):
             if c.plugged(side) or panel.end_outside(c, side):

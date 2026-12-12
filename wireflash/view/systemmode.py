@@ -89,6 +89,8 @@ from ..model.system import (
     SystemBlock,
     SystemDesign,
     SystemLink,
+    enclosure_of,
+    plug_inside,
     suggest_mate,
 )
 
@@ -355,7 +357,8 @@ class BlockItem(QGraphicsItem):
                       | QGraphicsItem.ItemIsMovable
                       | QGraphicsItem.ItemSendsGeometryChanges)
         self.setPos(block.x, block.y)
-        self.setZValue(10)
+        # las cajas por debajo: los equipos de adentro se ven encima
+        self.setZValue(4 if block.kind == BLOCK_ENCLOSURE else 10)
 
     def boundingRect(self) -> QRectF:
         b = self.obj
@@ -370,8 +373,25 @@ class BlockItem(QGraphicsItem):
         if change == QGraphicsItem.ItemPositionChange:
             return QPointF(_snap(value.x()), _snap(value.y()))
         if change == QGraphicsItem.ItemPositionHasChanged:
-            self.obj.x, self.obj.y = self.pos().x(), self.pos().y()
+            b = self.obj
+            dx, dy = self.pos().x() - b.x, self.pos().y() - b.y
             sc = self.scene()
+            if b.kind == BLOCK_ENCLOSURE and (dx or dy) \
+                    and isinstance(sc, SystemScene):
+                # los equipos de adentro se mueven con la caja
+                inside = [o for o in self.design.blocks
+                          if enclosure_of(self.design, o) is b]
+                b.x, b.y = self.pos().x(), self.pos().y()
+                for o in inside:
+                    o.x, o.y = o.x + dx, o.y + dy
+                    it = sc.item_for(o.id)
+                    if it is not None and not it.isSelected():
+                        it.setFlag(QGraphicsItem.ItemSendsGeometryChanges,
+                                   False)
+                        it.setPos(o.x, o.y)
+                        it.setFlag(QGraphicsItem.ItemSendsGeometryChanges,
+                                   True)
+            self.obj.x, self.obj.y = self.pos().x(), self.pos().y()
             if isinstance(sc, SystemScene):
                 sc.block_moved()
         return super().itemChange(change, value)
@@ -530,7 +550,7 @@ class BlockItem(QGraphicsItem):
             draw_side(p, pos, (vx, vy), self._spec(cpn), cpn,
                       is_placeholder(cpn) or not cpn, length=conn_len(cpn))
             return
-        used = bool(self.design.links_at(b.id, port.id))
+        used = self.design.port_used(b.id, port.id)
         # conector del equipo: atrás contra el bloque, el frente afuera
         pn = port.part_number
         ld = conn_len(pn, DEVICE)
@@ -712,6 +732,98 @@ class LinkItem(QGraphicsItem):
             sc.open_link.emit(self.obj)
         e.accept()
 
+class InnerLink:
+    """Conector de adentro de un prensaestopas enchufado en un equipo de
+    adentro de la caja (para seleccionarlo y borrarlo)."""
+
+    def __init__(self, enclosure: SystemBlock, gland):
+        self.enclosure = enclosure
+        self.gland = gland
+        self.id = f"inner:{gland.id}"
+
+
+def inner_path(design: SystemDesign, enc: SystemBlock, gland) -> list:
+    """Tramo de cable adentro de la caja, del prensaestopas al conector del
+    equipo de adentro, en ángulo recto."""
+    tb, tp = design.port_by_tag(gland.inner)
+    if tp is None:
+        return []
+    gx, gy = enc.port_pos(gland)
+    vx, vy = _side_vec(gland.side)
+    s0 = (gx - vx * 14.0, gy - vy * 14.0)
+    px, py = tb.port_pos(tp)
+    ux, uy = _side_vec(tp.side)
+    # llega por debajo de los conectores enchufados (lo tapan): no queda
+    # hueco entre el cable y el de cable, sea cual sea su largo
+    ld = conn_len(tp.part_number, DEVICE)
+    e0 = (px + ux * ld * 0.5, py + uy * ld * 0.5)
+    reach = ld + conn_len(cable_pn(tp)) + 10.0
+    e1 = (px + ux * reach, py + uy * reach)
+    # sale derecho del prensaestopas hacia adentro y dobla una vez
+    mid = [(s0[0], e1[1])] if vx == 0 else [(e1[0], s0[1])]
+    pts = [s0] + mid + [e1, e0]
+    out = [pts[0]]
+    for q in pts[1:]:
+        if math.dist(q, out[-1]) > 0.5:
+            out.append(q)
+    return out
+
+
+class InnerItem(QGraphicsItem):
+    def __init__(self, design: SystemDesign, enc: SystemBlock, gland):
+        super().__init__()
+        self.design = design
+        self.obj = InnerLink(enc, gland)
+        self.setFlags(QGraphicsItem.ItemIsSelectable)
+        self.setZValue(6)
+        self.setToolTip(QApplication_tr(
+            "Connector inside the enclosure plugged into a device inside "
+            "the enclosure · Delete unplugs it"))
+
+    def _pts(self):
+        return inner_path(self.design, self.obj.enclosure, self.obj.gland)
+
+    def refresh(self):
+        self.prepareGeometryChange()
+        self.update()
+
+    def boundingRect(self) -> QRectF:
+        pts = self._pts()
+        if not pts:
+            return QRectF()
+        xs = [x for x, _ in pts]
+        ys = [y for _, y in pts]
+        m = CABLE_WIDTH + 6
+        return QRectF(min(xs) - m, min(ys) - m, max(xs) - min(xs) + 2 * m,
+                      max(ys) - min(ys) + 2 * m)
+
+    def shape(self) -> QPainterPath:
+        pts = self._pts()
+        if len(pts) < 2:
+            return QPainterPath()
+        st = QPainterPathStroker()
+        st.setWidth(CABLE_WIDTH + 6)
+        return st.createStroke(rounded_path(pts, 8.0))
+
+    def paint(self, p, opt, widget=None):
+        pts = self._pts()
+        if len(pts) < 2:
+            return
+        p.setRenderHint(QPainter.Antialiasing, True)
+        path = rounded_path(pts, 8.0)
+        if self.isSelected():
+            p.setPen(QPen(QColor(0, 176, 255, 150), CABLE_WIDTH + 7,
+                          Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+            p.drawPath(path)
+        ln = next(iter(self.design.links_at(self.obj.enclosure.id,
+                                            self.obj.gland.id)), None)
+        col = cable_color(ln) if ln is not None else QColor("#6b6b6b")
+        p.setPen(QPen(col, CABLE_WIDTH, Qt.SolidLine, Qt.FlatCap,
+                      Qt.RoundJoin))
+        p.setBrush(Qt.NoBrush)
+        p.drawPath(path)
+
+
 # ===================================================================
 #  Escena
 # ===================================================================
@@ -763,6 +875,12 @@ class SystemScene(QGraphicsScene):
             it = LinkItem(self.design, ln)
             self._items[ln.id] = it
             self.addItem(it)
+        for b in self.design.blocks:
+            for p in b.ports:
+                if p.inner and self.design.port_by_tag(p.inner)[1]:
+                    it = InnerItem(self.design, b, p)
+                    self._items[it.obj.id] = it
+                    self.addItem(it)
         self.blockSignals(False)
         for k in sel:
             if k in self._items:
@@ -800,7 +918,7 @@ class SystemScene(QGraphicsScene):
 
     def block_moved(self) -> None:
         for it in self._items.values():
-            if isinstance(it, LinkItem):
+            if isinstance(it, (LinkItem, InnerItem)):
                 it.refresh()
         self.changed.emit()
 
@@ -810,7 +928,7 @@ class SystemScene(QGraphicsScene):
                 it.prepareGeometryChange()
                 it.setPos(it.obj.x, it.obj.y)
             it.update()
-            if isinstance(it, LinkItem):
+            if isinstance(it, (LinkItem, InnerItem)):
                 it.refresh()
         self._update_rect()
 
@@ -1592,7 +1710,37 @@ class SystemModeWidget(QWidget):
             return b.add_port(PORT_GLAND, p.part_number, p.side), True
         return p, False
 
+    def _inside_pair(self, ba, pa, bb, pb):
+        """(caja, prensaestopas, equipo, puerto) si uno de los extremos es un
+        prensaestopas de una caja y el otro un puerto de un equipo que está
+        dentro de esa caja; None si no."""
+        for e, g, d, q in ((ba, pa, bb, pb), (bb, pb, ba, pa)):
+            if e.kind == BLOCK_ENCLOSURE and g.kind == PORT_GLAND \
+                    and d.kind == BLOCK_DEVICE \
+                    and enclosure_of(self.design, d) is e:
+                return e, g, d, q
+        return None
+
+    def _plug_inside(self, enc, gland, dev, port) -> None:
+        """Del prensaestopas al equipo de adentro de la caja no va un cable
+        nuevo: el conector crimpado adentro del cable se enchufa en él."""
+        for b, g in self.design.glands_into(dev.id, port.id):
+            if g is not gland:
+                g.inner = ""
+        plug_inside(self.design, gland, dev, port, self.find_mates)
+        self.scene.rebuild()
+        self.scene.select_object(enc.id)
+        self._on_changed()
+        self.status.emit(self.tr(
+            "{0}: the cable gets {1} inside the enclosure, plugged into "
+            "{2}:{3}").format(gland.name, gland.mate or "?", dev.ref,
+                              port.name))
+
     def _create_link(self, ba, pa, bb, pb):
+        pair = self._inside_pair(ba, pa, bb, pb)
+        if pair is not None:
+            self._plug_inside(*pair)
+            return None
         part = self._ask_cable()
         if part is False:
             return None
@@ -1648,6 +1796,9 @@ class SystemModeWidget(QWidget):
         kind = PORT_GLAND if blk.kind == BLOCK_ENCLOSURE else PORT_CONNECTOR
         port = blk.add_port(kind, "PG13.5" if kind == PORT_GLAND else "",
                             nearest_side(blk, pos.x(), pos.y()))
+        if self._inside_pair(ba, pa, blk, port) is not None:
+            self._plug_inside(*self._inside_pair(ba, pa, blk, port))
+            return
         if self._create_link(ba, pa, blk, port) is None:
             blk.ports.remove(port)
             self.scene.refresh_all()
@@ -1803,6 +1954,8 @@ class SystemModeWidget(QWidget):
                 self.design.remove_block(o.id)
             elif isinstance(o, SystemLink):
                 self.design.remove_link(o.id)
+            elif isinstance(o, InnerLink):
+                o.gland.inner = ""
         if objs:
             self.scene.rebuild()
             self._on_changed()

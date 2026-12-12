@@ -275,6 +275,25 @@ class InstallPropsMixin:
                                    "the bends edited by hand)"))
         b_route.clicked.connect(self.reroute_selected)
         v.addWidget(b_route)
+        # punta de adentro de un cable que entra por un prensaestopas (con
+        # su conector crimpado): posición exacta en la plancha
+        self.c_tip_box = QGroupBox(QCoreApplication.translate(
+            "InstallModeWidget", "End inside the enclosure (mm)"))
+        tf = QFormLayout(self.c_tip_box)
+        self.c_tip_x = QDoubleSpinBox()
+        self.c_tip_y = QDoubleSpinBox()
+        for sp in (self.c_tip_x, self.c_tip_y):
+            sp.setRange(-5000.0, 5000.0)
+            sp.setDecimals(1)
+            sp.setSuffix(" mm")
+            sp.setToolTip(QCoreApplication.translate(
+                "InstallModeWidget",
+                "Position of the end of the jacket (where the crimped "
+                "connector starts), from the top left corner of the plate"))
+            sp.editingFinished.connect(self._apply_cable_tip)
+        tf.addRow("X", self.c_tip_x)
+        tf.addRow("Y", self.c_tip_y)
+        v.addWidget(self.c_tip_box)
         # latiguillo: cada extremo enchufado en una toma (RJ45…)
         plug_box = QGroupBox(QCoreApplication.translate("InstallModeWidget", "Patch cord: plug each end into"))
         pf = QFormLayout(plug_box)
@@ -651,6 +670,7 @@ class InstallPropsMixin:
                 c.part_number or "—", D.fmt_length(p.cable_length(c)))
         self.c_info.setText(f"<b>{c.ref}</b> · {c.cable_type}<br>" + origin)
         self.c_reland.setEnabled(bool(c.assembly))
+        self._load_cable_tip(c)
         self.c_land_btn.setChecked(self.scene.is_landing())
         self._refresh_step_combos()
         self.c_step.setCurrentIndex(max(0, self.c_step.findData(c.step)))
@@ -696,6 +716,44 @@ class InstallPropsMixin:
             cb.setEnabled(cb.count() > 1)
             cb.blockSignals(False)
 
+    def _cable_tip_index(self, c):
+        """Índice de la punta de adentro que se puede ubicar a mano (cable
+        que entra por la pared y no está enchufado ahí), o None."""
+        out = self.panel.outer_side(c)
+        if not out or len(c.points) < 2:
+            return None
+        inner = "B" if out == "A" else "A"
+        if inner in c.plugs:
+            return None
+        return 0 if inner == "A" else len(c.points) - 1
+
+    def _load_cable_tip(self, c) -> None:
+        i = self._cable_tip_index(c)
+        self.c_tip_box.setVisible(i is not None)
+        if i is None:
+            return
+        for sp, v in zip((self.c_tip_x, self.c_tip_y), c.points[i]):
+            sp.blockSignals(True)
+            sp.setValue(float(v))
+            sp.blockSignals(False)
+
+    def _apply_cable_tip(self) -> None:
+        c = getattr(self, "_sel", None)
+        if self._loading or not isinstance(c, PanelCable):
+            return
+        i = self._cable_tip_index(c)
+        if i is None:
+            return
+        x, y = self.c_tip_x.value(), self.c_tip_y.value()
+        if [round(x, 2), round(y, 2)] == [round(v, 2) for v in c.points[i]]:
+            return
+        self.panel.reroute_inner(c, (x, y))
+        self.scene.refresh_object(c)
+        self._loading = True
+        self._load_cable_tip(c)
+        self._loading = False
+        self._on_scene_changed()
+
     def _set_plug(self, side: str) -> None:
         c = getattr(self, "_sel", None)
         if not isinstance(c, PanelCable):
@@ -713,6 +771,7 @@ class InstallPropsMixin:
             self.status.emit(QCoreApplication.translate("InstallModeWidget", 
                 "{0} end {1} plugged into {2} {3}: {4} conductors pin to "
                 "pin").format(c.ref, side, dev.ref, data[1], n))
+        self.on_plug_changed(c)
         self.scene.refresh_object(c)
         self._show_props(c)
         self._on_scene_changed()

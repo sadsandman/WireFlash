@@ -399,7 +399,7 @@ def check_system(design, find_part: TermLookup = None,
                             "{0}: auxiliary connector {1}; replace it with "
                             "a real part.", f"{b.ref}:{p.name}", pn,
                             targets=[("block", b.id)])
-            if not design.links_at(b.id, p.id):
+            if not design.port_used(b.id, p.id):
                 add(INFO, "sys-port-free", "Port {0}:{1} has no cable.",
                     b.ref, p.name, targets=[("block", b.id)])
     for ln in design.links:

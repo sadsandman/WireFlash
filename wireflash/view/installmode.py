@@ -46,6 +46,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..model import install_ops
+from ..model.library import BUILTIN_PANEL_DEVICES
 from ..model.history import SnapshotHistory
 from ..model.harness import AWG_SIZES
 from ..model.install import (
@@ -104,6 +105,7 @@ class InstallModeWidget(InstallPropsMixin, InstallStepsMixin, QWidget):
         # esquema del sistema le dio a esta plancha, en su borde
         self.scene.exits_provider = self._panel_exits
         self.scene.exit_activated.connect(self.pull_exit)
+        self.scene.plug_changed.connect(self.on_plug_changed)
         self.view = InstallView(self.scene)
         self.view.part_dropped.connect(self.on_drop)
         # estado vacío: sin planchas, un botón grande para crear la primera
@@ -665,6 +667,12 @@ class InstallModeWidget(InstallPropsMixin, InstallStepsMixin, QWidget):
         for _ in range(count):
             ref = self.panel.next_device_ref(_ref_prefix(part))
             dev = device_from_part(part, ref)
+            if getattr(part, "library", "") != BUILTIN_PANEL_DEVICES \
+                    and not dev.footprint.sockets and dev.pins:
+                # conector de campo puesto en la plancha (receptáculo de un
+                # equipo de adentro): toda su cara es una toma donde se
+                # enchufa el conector crimpado de un cable
+                dev.footprint.sockets = {"J1": list(dev.pins)}
             w, h = dev.size()
             dev.x, dev.y = round(x - w / 2, 2), round(pos.y() - h / 2)
             dev.y = self.scene.rail_snap_y(dev, dev.x, dev.y)
@@ -721,10 +729,13 @@ class InstallModeWidget(InstallPropsMixin, InstallStepsMixin, QWidget):
                 return
             pc = pull_cable(self.panel, h, obj, (center.x(), center.y()))
             port = self._enter_through_port(pc, h)
-            self.sync_crimped(rebuild=False)
             if self.scene.current_step is not None and self.panel.steps:
                 pc.step = self.panel.steps[self.scene.current_step].id
             self.scene.add_cable(pc)
+            if self.sync_crimped(rebuild=False):
+                # su conector va enchufado en un equipo de adentro
+                self.scene.rebuild()
+                self.scene.select_object(pc.id)
             landed = len(pc.ends)
             total = 2 * len(pc.conductor_colors)
             missing = self._unlinked_connectors(h, obj)
@@ -850,13 +861,26 @@ class InstallModeWidget(InstallPropsMixin, InstallStepsMixin, QWidget):
         if self.project is None or self.panel is None:
             return False
         changed = sync_crimped(getattr(self.project, "system", None),
-                               self.project.assemblies, self.panel)
+                               self.project.assemblies, self.panel,
+                               find_part=self.find_part)
         if changed and rebuild:
             self.scene.rebuild()
             self._schedule_snapshot()
             self._update_summary()
             self.changed.emit()
         return changed
+
+    def on_plug_changed(self, pc) -> None:
+        """Se enchufó o desenchufó a mano la punta de un cable: si es el
+        conector de adentro de un prensaestopas, el Sistema lo refleja (el
+        equipo de adentro de la caja se crea si hace falta)."""
+        from ..model.system import inner_from_panel
+        if self.project is None or self.panel is None:
+            return
+        if inner_from_panel(getattr(self.project, "system", None),
+                            self.project.assemblies, self.panel, pc):
+            self.system_changed.emit()
+            self.sync_crimped()
 
     def _unlinked_connectors(self, h, cable) -> list[str]:
         """Conectores del diagrama unidos al cable que no están en la plancha."""
