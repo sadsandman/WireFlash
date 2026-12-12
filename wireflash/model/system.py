@@ -102,7 +102,9 @@ class SystemPort:
     part_number: str = ""        # en el bloque: PG13.5, DT04-4P…
     library: str = ""
     # conector que lleva el CABLE en este puerto (la pareja del de arriba,
-    # p. ej. DT06-4S para un DT04-4P); vacío = el mismo número de parte
+    # p. ej. DT06-4S para un DT04-4P); vacío = el mismo número de parte.
+    # En un prensaestopas es el conector que se le crimpa al cable adentro
+    # de la caja; vacío = conductores sueltos que se aterrizan en bornes
     mate: str = ""
     side: str = "bottom"
     # posición fija a lo largo de su lado (0…1, desde la izquierda o desde
@@ -616,7 +618,7 @@ def sync_assembly(design: SystemDesign, ln: SystemLink, h: Harness,
         legacy = f"{ln.id}:{side}"
         con = next((c for c in h.connectors if c.origin == tag), None)
         old = next((c for c in h.connectors if c.origin == legacy), None)
-        if p is None or p.kind == PORT_GLAND:
+        if p is None or not cable_connector_pn(p) and p.kind == PORT_GLAND:
             for c in (con, old):
                 if c is not None and not any(
                         o is not ln and tag in _link_tags(design, o)
@@ -850,7 +852,10 @@ def sync_panel_connectors(project, find_connector: Callable | None = None
 
 
 def cable_connector_pn(port: SystemPort) -> str:
-    """Número de parte del conector que lleva el cable en ese puerto."""
+    """Número de parte del conector que lleva el cable en ese puerto ("" en
+    un prensaestopas sin conector: conductores sueltos)."""
+    if port.kind == PORT_GLAND:
+        return (port.mate or "").strip()
     return (port.mate or port.part_number or "").strip()
 
 

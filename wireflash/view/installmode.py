@@ -798,9 +798,48 @@ class InstallModeWidget(InstallPropsMixin, InstallStepsMixin, QWidget):
                               pins=[str(p.number) for p in con.pins])
         dev.link_ref = con.ref
         w, hh = dev.size()
+        near = self._cable_tip_for(h, con)
+        if near is not None:
+            # el conector crimpado al cable: junto a donde entra su cable
+            (tx, ty), (vx, vy) = near
+            gap = 20.0 + max(w, hh) / 2
+            center = QPointF(tx + vx * gap, ty + vy * gap)
         dev.x, dev.y = round(center.x() - w / 2), round(center.y() - hh / 2)
-        dev.y = self.scene.rail_snap_y(dev, dev.x, dev.y)
+        if near is None:
+            dev.y = self.scene.rail_snap_y(dev, dev.x, dev.y)
         self.scene.add_device(dev)
+        # los cables ya jalados aterrizan en él según el diagrama
+        landed = 0
+        for pc in self.panel.cables:
+            cab = h.cable_by_id(pc.source_id) if pc.assembly == h.name \
+                else None
+            if cab is not None:
+                landed += sync_cable_ends(self.panel, h, cab, pc)
+                self.scene.refresh_object(pc)
+        if landed:
+            self.status.emit(self.tr(
+                "{0} placed: {1} conductor ends landed on it").format(
+                    con.ref, landed))
+        self._on_scene_changed()
+
+    def _cable_tip_for(self, h, con):
+        """Punta suelta de un conductor de un cable jalado que en el
+        diagrama va a ``con``, y hacia dónde apunta; None si no hay."""
+        for pc in self.panel.cables:
+            if pc.assembly != h.name:
+                continue
+            for i in range(len(pc.conductor_colors)):
+                for side, cside in (("A", "L"), ("B", "R")):
+                    ep = h.counterpart(pc.source_id, f"{i}:{cside}")
+                    if ep is None or ep.kind != "conn" or ep.node != con.id:
+                        continue
+                    tail = self.panel.free_tail(pc, i, side)
+                    if len(tail) < 2:
+                        continue
+                    (ax, ay), (bx, by) = tail[0], tail[-1]
+                    n = max(1e-6, ((bx - ax) ** 2 + (by - ay) ** 2) ** 0.5)
+                    return (bx, by), ((bx - ax) / n, (by - ay) / n)
+        return None
 
     def _unlinked_connectors(self, h, cable) -> list[str]:
         """Conectores del diagrama unidos al cable que no están en la plancha."""

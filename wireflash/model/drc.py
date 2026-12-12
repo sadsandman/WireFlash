@@ -420,6 +420,12 @@ def check_system(design, find_part: TermLookup = None,
                         "mm.", tag, ln.ref, f"{od:g}", p.part_number,
                         f"{rng[0]:g}", f"{rng[1]:g}",
                         targets=[("link", ln.id)])
+                con = part(p.mate) if p.mate else None
+                if con is not None and n and len(con.pins) < n:
+                    add(ERROR, "sys-pins",
+                        "Cable {0} has {1} conductors but {2} at {3} has {4} "
+                        "pins.", ln.ref, n, con.part_number, tag,
+                        len(con.pins), targets=[("link", ln.id)])
                 continue
             if p.part_number and p.mate:
                 ga = getattr(part(p.part_number), "gender", "")

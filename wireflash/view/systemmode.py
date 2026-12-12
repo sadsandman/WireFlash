@@ -1242,7 +1242,9 @@ class SystemModeWidget(QWidget):
         self.b_ports.setToolTip(self.tr(
             "On the block: gland size or connector of the device. Cable "
             "gets: the mating connector crimped on the cable (taken from "
-            "the library, e.g. DT06-4S for a DT04-4P)."))
+            "the library, e.g. DT06-4S for a DT04-4P). On a gland it is the "
+            "connector crimped on the cable inside the enclosure; empty = "
+            "loose conductors landed on terminals."))
         self.b_ports.verticalHeader().setVisible(False)
         self.b_ports.horizontalHeader().setSectionResizeMode(
             2, QHeaderView.Stretch)
@@ -1925,20 +1927,22 @@ class SystemModeWidget(QWidget):
             t.setCellWidget(r, 2, pc)
             mc = QComboBox()
             mc.setEditable(True)
+            self._fill_connectors(
+                mc, conn_parts,
+                on_pick=lambda pn, p=p: self._set_port(p, mate=pn))
+            mc.setEditText(p.mate)
             if p.kind == PORT_GLAND:
-                mc.setEnabled(False)
-                mc.setEditText("—")
-            else:
-                self._fill_connectors(
-                    mc, conn_parts,
-                    on_pick=lambda pn, p=p: self._set_port(p, mate=pn))
-                mc.setEditText(p.mate)
-                mc.activated.connect(
-                    lambda _=0, p=p, w=mc: self._set_port(
-                        p, mate=w.currentText().strip()))
-                mc.lineEdit().editingFinished.connect(
-                    lambda p=p, w=mc: self._set_port(
-                        p, mate=self._combo_pn(w)))
+                # adentro de la caja: vacío = conductores sueltos
+                mc.lineEdit().setPlaceholderText(self.tr("loose conductors"))
+                mc.setToolTip(self.tr(
+                    "Connector crimped on the cable inside the enclosure "
+                    "(empty = loose conductors landed on terminals)"))
+            mc.activated.connect(
+                lambda _=0, p=p, w=mc: self._set_port(
+                    p, mate=w.currentText().strip()))
+            mc.lineEdit().editingFinished.connect(
+                lambda p=p, w=mc: self._set_port(
+                    p, mate=self._combo_pn(w)))
             t.setCellWidget(r, 3, mc)
             sc = QComboBox()
             for s in SIDES:
