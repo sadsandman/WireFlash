@@ -20,3 +20,7 @@ PNL-RJ45-IP67,PNL-RJ45-IP67,conector_panel,Genérico,"RJ45 IP67 pasamuros de pan
 RJ45-IP67-PLUG,RJ45-IP67-PLUG,conector_panel,Genérico,"RJ45 IP67 conector de cable con tapa roscada (Ethernet), genérico",,,,,,,,,,,,Por verificar
 PNL-USB-A-IP67,PNL-USB-A-IP67,conector_panel,Genérico,"USB A IP67 pasamuros de panel, genérico",,,,,,,,,,,,Por verificar
 USB-A-IP67-PLUG,USB-A-IP67-PLUG,conector_panel,Genérico,"USB A IP67 conector de cable con tapa roscada, genérico",,,,,,,,,,,,Por verificar
+PNL-M12-A-4P,PNL-M12-A-4P,conector_panel,Genérico,"M12 codificación A 4 polos macho, receptáculo de panel montaje frontal (sensores/actuadores), genérico",,,,,,,,,,,,Por verificar
+PNL-M12-A-5P,PNL-M12-A-5P,conector_panel,Genérico,"M12 codificación A 5 polos macho, receptáculo de panel montaje frontal (sensores/actuadores), genérico",,,,,,,,,,,,Por verificar
+PNL-M12-A-8P,PNL-M12-A-8P,conector_panel,Genérico,"M12 codificación A 8 polos macho, receptáculo de panel montaje frontal (sensores/actuadores), genérico",,,,,,,,,,,,Por verificar
+PNL-M12-D-4P,PNL-M12-D-4P,conector_panel,Genérico,"M12 codificación D 4 polos macho, receptáculo de panel montaje frontal (Ethernet 100M), genérico",,,,,,,,,,,,Por verificar

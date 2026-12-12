@@ -72,6 +72,7 @@ from ..model.system import (
     adopt_panels,
     apply_enclosure,
     free_to_joint,
+    join_free_ends,
     normalize_free_ends,
     free_end_block,
     GLAND_TYPES,
@@ -1794,6 +1795,12 @@ class SystemModeWidget(QWidget):
         if pair is not None:
             self._plug_inside(*pair)
             return None
+        if (ba is not bb and ba.kind == BLOCK_FREE and bb.kind == BLOCK_FREE
+                and self.design.links_at(ba.id)
+                and self.design.links_at(bb.id)):
+            # de un extremo de cable a otro: se enchufan sus conectores
+            self.join_ends(ba, bb)
+            return None
         # sale con el cable sin definir (como el conector auxiliar): el real
         # se asigna después con clic derecho → Asignar cable
         pa, new_a = self._free_gland(ba, pa)
@@ -1826,6 +1833,32 @@ class SystemModeWidget(QWidget):
                 "Two cables meet there: the cable end is now the inline "
                 "joint {0}").format(", ".join(joined)))
         return ln
+
+    def join_ends(self, a: SystemBlock, b: SystemBlock):
+        """Enchufa entre sí los conectores de dos extremos de cable: quedan
+        como una unión en línea, sin cable nuevo."""
+        ra, rb = a.ref, b.ref
+        joint, ok = join_free_ends(self.design, a, b, self.find_mates)
+        if joint is None:
+            self.status.emit(self.tr(
+                "Only two cable ends with one cable each can be plugged "
+                "together"))
+            return None
+        ca, cb = (p.mate for p in joint.ports)
+        ga, gb = spec_for(ca).gender, spec_for(cb).gender
+        if ok and ga and ga == gb and not (is_placeholder(ca)
+                                           or is_placeholder(cb)):
+            ok = False
+        self.scene.rebuild()
+        self.scene.select_object(joint.id)
+        self._on_changed()
+        msg = self.tr("{0} and {1} plugged together: inline joint {2} "
+                      "({3} ↔ {4})").format(ra, rb, joint.ref, ca, cb)
+        if not ok:
+            msg += " · " + self.tr("warning: {0} and {1} are not a mating "
+                                   "pair").format(ca, cb)
+        self.status.emit(msg)
+        return joint
 
     def _link_to_block(self, ba, pa, blk, pos) -> None:
         """Cable soltado sobre un bloque: puerto nuevo en su lado más
@@ -1864,7 +1897,8 @@ class SystemModeWidget(QWidget):
             return
         self.status.emit(self.tr(
             "Cable end {0}: choose its connector in the ports table, or "
-            "drop one from the library on it").format(blk.ref))
+            "drop one from the library on it; drag from its connector to "
+            "another cable end to plug them together").format(blk.ref))
 
     # ----- soltar piezas de la librería ------------------------------
     def on_drop(self, spec: str, pos) -> None:
@@ -2061,6 +2095,11 @@ class SystemModeWidget(QWidget):
             if b.kind == BLOCK_ENCLOSURE:
                 m.addAction(self.tr("Open panel ▸"), self.open_selected)
             m.addAction(self.tr("Add port"), self.add_port_to_selection)
+        ends = [o for o in objs if isinstance(o, SystemBlock)
+                and o.kind == BLOCK_FREE]
+        if len(objs) == 2 and len(ends) == 2:
+            m.addAction(self.tr("Plug the two cable ends together"),
+                        lambda: self.join_ends(*ends))
         links = [o for o in objs if isinstance(o, SystemLink)]
         if links:
             m.addAction(self.tr("Assign cable…"),

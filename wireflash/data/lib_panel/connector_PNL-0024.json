@@ -1,0 +1,70 @@
+{
+  "kind": "connector",
+  "sku": "PNL-0024",
+  "part_number": "PNL-M12-A-8P",
+  "manufacturer": "Genérico",
+  "description": "M12 codificación A 8 polos macho, receptáculo de panel montaje frontal (sensores/actuadores), genérico",
+  "category": "M12",
+  "color": "#90a4ae",
+  "image": "",
+  "mating": [
+    "M12-A-8S"
+  ],
+  "gender": "male",
+  "shape": "circular",
+  "coding": "A",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "genérico",
+    "Medidas": "aproximadas, por verificar"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8"
+  ],
+  "footprint": {
+    "width": 20.0,
+    "height": 25.0,
+    "mount": "wall",
+    "pads": {
+      "1": [
+        4.8,
+        5.0
+      ],
+      "2": [
+        6.2,
+        5.0
+      ],
+      "3": [
+        7.8,
+        5.0
+      ],
+      "4": [
+        9.2,
+        5.0
+      ],
+      "5": [
+        10.8,
+        5.0
+      ],
+      "6": [
+        12.2,
+        5.0
+      ],
+      "7": [
+        13.8,
+        5.0
+      ],
+      "8": [
+        15.2,
+        5.0
+      ]
+    }
+  }
+}

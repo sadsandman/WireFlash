@@ -1012,6 +1012,73 @@ def free_to_joint(design: SystemDesign, b: SystemBlock,
     return second
 
 
+def _cable_end_port(design: SystemDesign, b: SystemBlock):
+    """Puerto con cable de un extremo libre (o el único que tenga)."""
+    used = [p for p in b.ports if design.links_at(b.id, p.id)]
+    if len(used) > 1:
+        return None
+    return used[0] if used else (b.ports[0] if b.ports else None)
+
+
+def _side_towards(cx: float, cy: float, x: float, y: float) -> str:
+    dx, dy = x - cx, y - cy
+    if abs(dx) >= abs(dy):
+        return "right" if dx > 0 else "left"
+    return "bottom" if dy > 0 else "top"
+
+
+def join_free_ends(design: SystemDesign, a: SystemBlock, b: SystemBlock,
+                   find_mates: Callable | None = None):
+    """Dos extremos de cable cuyos conectores se enchufan entre sí (M12
+    macho con M12 hembra…): quedan como una sola unión en línea, cada
+    cable con su conector, sin cable nuevo entre ellos. Devuelve
+    ``(unión, son_pareja)`` o ``(None, False)`` si no se puede."""
+    if a is b or a.kind != BLOCK_FREE or b.kind != BLOCK_FREE:
+        return None, False
+    pa, pb = _cable_end_port(design, a), _cable_end_port(design, b)
+    if pa is None or pb is None:
+        return None, False
+    ca = pa.mate or pa.part_number or PLACEHOLDER_PN
+    cb = pb.mate or pb.part_number or PLACEHOLDER_PN
+    mates = find_mates(ca) if (find_mates and not is_placeholder(ca)) \
+        else []
+    ok = (is_placeholder(ca) or is_placeholder(cb) or not mates
+          or cb in mates)
+    cx = (a.x + a.w / 2 + b.x + b.w / 2) / 2
+    cy = (a.y + a.h / 2 + b.y + b.h / 2) / 2
+
+    def far_end(blk, port):
+        for ln in design.links_at(blk.id, port.id):
+            side = "b" if (ln.a_block, ln.a_port) == (blk.id, port.id) \
+                else "a"
+            ob, op = design.endpoint(ln, side)
+            if ob is not None and op is not None:
+                return ob.port_pos(op)
+        return blk.x + blk.w / 2, blk.y + blk.h / 2
+
+    sa = _side_towards(cx, cy, *far_end(a, pa))
+    sb = _side_towards(cx, cy, *far_end(b, pb))
+    if sb == sa:
+        sb = _OPPOSITE[sa]
+    # cada puerto: el conector de su cable (mate) y el que tiene enfrente
+    pa.name, pa.mate, pa.part_number, pa.side = "A", ca, cb, sa
+    pb.name, pb.mate, pb.part_number, pb.side = "B", cb, ca, sb
+    for ln in design.links:
+        if (ln.a_block, ln.a_port) == (b.id, pb.id):
+            ln.a_block = a.id
+        if (ln.b_block, ln.b_port) == (b.id, pb.id):
+            ln.b_block = a.id
+    design.blocks = [o for o in design.blocks if o is not b]
+    a.kind = BLOCK_INLINE
+    a.ref = design.next_ref(BLOCK_INLINE)
+    a.name = ""
+    a.w, a.h = 120.0, 60.0
+    a.x = round((cx - a.w / 2) / GRID) * GRID
+    a.y = round((cy - a.h / 2) / GRID) * GRID
+    a.ports = [pa, pb]
+    return a, ok
+
+
 def normalize_free_ends(design: SystemDesign,
                         find_mates: Callable | None = None) -> int:
     """Extremos de cable con dos cables (de proyectos anteriores): se
