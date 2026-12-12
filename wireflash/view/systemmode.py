@@ -1685,19 +1685,19 @@ class SystemModeWidget(QWidget):
                 "(Installation mode)").format(part.part_number))
             return
         pn = part.part_number
+        loose = False
         b, p = self.scene.port_at(pos)
         if p is None:
             b = self.scene.block_at(pos)
             if b is None:
-                # en el vacío: equipo de campo con ese conector
-                b = SystemBlock(self.design.next_ref(BLOCK_DEVICE),
-                                BLOCK_DEVICE, name=self.tr("Device"),
-                                x=_snap(pos.x() - 70), y=_snap(pos.y() - 45),
-                                w=140, h=90)
-                b.add_port(PORT_CONNECTOR, "", "top")
-                self.design.add_block(b)
+                # en el vacío: el conector suelto (extremo de cable), para
+                # jalar desde él el cable hasta donde va
+                b = free_end_block(self.design, pos.x(), pos.y(),
+                                   (pos.x() + 1, pos.y()),
+                                   self.tr("Cable end"))
                 self.scene.rebuild()
                 p = b.ports[0]
+                loose = True
             elif b.kind in (BLOCK_FREE, BLOCK_INLINE) and b.ports:
                 # el extremo o la unión ya tienen sus conectores
                 p = min(b.ports, key=lambda q: (
@@ -1716,6 +1716,11 @@ class SystemModeWidget(QWidget):
         self.scene.refresh_all()
         self.scene.select_object(b.id)
         self._show_props(b)
+        if loose:
+            self.status.emit(self.tr(
+                "Connector {0} ({1}): drag from its port to where the cable "
+                "goes").format(pn, b.ref))
+            return
         self.status.emit(self.tr("{0}:{1} → {2}").format(b.ref, p.name, pn)
                          + (f" · ↔ {p.mate}" if p.mate else ""))
 
