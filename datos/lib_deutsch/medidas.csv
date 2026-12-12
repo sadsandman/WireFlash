@@ -1,37 +1,37 @@
-numero_de_parte,tipo,fabricante,descripcion,largo_cuerpo_mm,ancho_cuerpo_mm,alto_cuerpo_mm,datasheet,foto,plano,modelo_3d,fuente,estado
-DT04-2P,connector,TE / Deutsch,"DT receptáculo 2 vías (pines, contactos tamaño 16)",43.38,17.15,17.02,DT04-2P.pdf,,,,"TE customer drawing DT04-2P-XXXX rev B3, figura 1 (sin tapa)",Verificado
-DT06-2S,connector,TE / Deutsch,"DT plug 2 vías (sockets, contactos tamaño 16)",28.40,15.01,15.77,DT06-2S.pdf,,,,"TE customer drawing DT06-2S-XXXX rev B, figura 1 (sin tapa)",Verificado
-DT04-3P,connector,TE / Deutsch,"DT receptáculo 3 vías (pines, contactos tamaño 16)",43.28,21.14,24.71,DT04-3P.pdf,,,,"TE customer drawing DT04-3P-XXXX rev D2, figura 1 (sin tapa)",Verificado
-DT06-3S,connector,TE / Deutsch,"DT plug 3 vías (sockets, contactos tamaño 16)",28.40,18.37,23.73,DT06-3S.pdf,,,,"TE customer drawing DT06-3S-XXXX rev B1, figura 1 (sin tapa)",Verificado
-DT04-4P,connector,TE / Deutsch,"DT receptáculo 4 vías (pines, contactos tamaño 16)",,,,,,,,,Por verificar
-DT06-4S,connector,TE / Deutsch,"DT plug 4 vías (sockets, contactos tamaño 16)",30.94,18.19,18.39,DT06-4S.pdf,,,,TE customer drawing DT06-4S rev B1: vistas lateral y frontal,Verificado
-DT04-6P,connector,TE / Deutsch,"DT receptáculo 6 vías (pines, contactos tamaño 16)",,,,,,,,,Por verificar
-DT06-6S,connector,TE / Deutsch,"DT plug 6 vías (sockets, contactos tamaño 16)",30.94,18.19,22.89,DT06-6S.pdf,,,,"TE customer drawing DT06-6S-XXXX rev A, figura 1 (sin tapa)",Verificado
-DT04-08PA,connector,TE / Deutsch,"DT receptáculo 8 vías (pines, contactos tamaño 16)",,,,,,,,,Por verificar
-DT06-08SA,connector,TE / Deutsch,"DT plug 8 vías (sockets, contactos tamaño 16)",,,,,,,,,Por verificar
-DT04-12PA,connector,TE / Deutsch,"DT receptáculo 12 vías (pines, contactos tamaño 16)",,,,,,,,,Por verificar
-DT06-12SA,connector,TE / Deutsch,"DT plug 12 vías (sockets, contactos tamaño 16)",,,,,,,,,Por verificar
-DTM04-2P,connector,TE / Deutsch,"DTM receptáculo 2 vías (pines, contactos tamaño 20)",,,,,,,,,Por verificar
-DTM06-2S,connector,TE / Deutsch,"DTM plug 2 vías (sockets, contactos tamaño 20)",,,,,,,,,Por verificar
-DTM04-3P,connector,TE / Deutsch,"DTM receptáculo 3 vías (pines, contactos tamaño 20)",,,,,,,,,Por verificar
-DTM06-3S,connector,TE / Deutsch,"DTM plug 3 vías (sockets, contactos tamaño 20)",,,,,,,,,Por verificar
-DTM04-4P,connector,TE / Deutsch,"DTM receptáculo 4 vías (pines, contactos tamaño 20)",,,,,,,,,Por verificar
-DTM06-4S,connector,TE / Deutsch,"DTM plug 4 vías (sockets, contactos tamaño 20)",,,,,,,,,Por verificar
-DTM04-6P,connector,TE / Deutsch,"DTM receptáculo 6 vías (pines, contactos tamaño 20)",,,,,,,,,Por verificar
-DTM06-6S,connector,TE / Deutsch,"DTM plug 6 vías (sockets, contactos tamaño 20)",,,,,,,,,Por verificar
-DTM04-08PA,connector,TE / Deutsch,"DTM receptáculo 8 vías (pines, contactos tamaño 20)",,,,,,,,,Por verificar
-DTM06-08SA,connector,TE / Deutsch,"DTM plug 8 vías (sockets, contactos tamaño 20)",,,,,,,,,Por verificar
-DTM04-12PA,connector,TE / Deutsch,"DTM receptáculo 12 vías (pines, contactos tamaño 20)",,,,,,,,,Por verificar
-DTM06-12SA,connector,TE / Deutsch,"DTM plug 12 vías (sockets, contactos tamaño 20)",,,,,,,,,Por verificar
-DTP04-2P,connector,TE / Deutsch,"DTP receptáculo 2 vías (pines, contactos tamaño 12)",,,,,,,,,Por verificar
-DTP06-2S,connector,TE / Deutsch,"DTP plug 2 vías (sockets, contactos tamaño 12)",,,,,,,,,Por verificar
-DTP04-4P,connector,TE / Deutsch,"DTP receptáculo 4 vías (pines, contactos tamaño 12)",,,,,,,,,Por verificar
-DTP06-4S,connector,TE / Deutsch,"DTP plug 4 vías (sockets, contactos tamaño 12)",,,,,,,,,Por verificar
-HD10-3-96P,connector,TE / Deutsch,HD10 receptáculo circular 3 vías,,,,,,,,,Por verificar
-HD16-3-96S,connector,TE / Deutsch,HD16 plug circular 3 vías,,,,,,,,,Por verificar
-HD10-5-16P,connector,TE / Deutsch,HD10 receptáculo circular 5 vías,,,,,,,,,Por verificar
-HD16-5-16S,connector,TE / Deutsch,HD16 plug circular 5 vías,,,,,,,,,Por verificar
-HD10-6-12P,connector,TE / Deutsch,HD10 receptáculo circular 6 vías,,,,,,,,,Por verificar
-HD16-6-12S,connector,TE / Deutsch,HD16 plug circular 6 vías,,,,,,,,,Por verificar
-HD10-9-1939P,connector,TE / Deutsch,HD10 receptáculo circular 9 vías (diagnóstico J1939),,,,,,,,,Por verificar
-HD16-9-1939S,connector,TE / Deutsch,HD16 plug circular 9 vías (diagnóstico J1939),,,,,,,,,Por verificar
+numero_de_parte,carpeta,tipo,fabricante,descripcion,largo_cuerpo_mm,ancho_cuerpo_mm,alto_cuerpo_mm,awg_min,awg_max,aislamiento_min_mm,aislamiento_max_mm,contacto,plano,datasheet,foto,modelo,fuente,estado
+DT04-2P,DT04-2P,conector,TE / Deutsch,"DT receptáculo 2 vías (pines, contactos tamaño 16)",43.38,17.15,17.02,,,,,,plano.pdf,,,,"TE customer drawing DT04-2P-XXXX rev B3, figura 1 (sin tapa)",Verificado
+DT06-2S,DT06-2S,conector,TE / Deutsch,"DT plug 2 vías (sockets, contactos tamaño 16)",28.40,15.01,15.77,,,,,,plano.pdf,,,,"TE customer drawing DT06-2S-XXXX rev B, figura 1 (sin tapa)",Verificado
+DT04-3P,DT04-3P,conector,TE / Deutsch,"DT receptáculo 3 vías (pines, contactos tamaño 16)",43.28,21.14,24.71,,,,,,plano.pdf,,,,"TE customer drawing DT04-3P-XXXX rev D2, figura 1 (sin tapa)",Verificado
+DT06-3S,DT06-3S,conector,TE / Deutsch,"DT plug 3 vías (sockets, contactos tamaño 16)",28.40,18.37,23.73,,,,,,plano.pdf,,,,"TE customer drawing DT06-3S-XXXX rev B1, figura 1 (sin tapa)",Verificado
+DT04-4P,DT04-4P,conector,TE / Deutsch,"DT receptáculo 4 vías (pines, contactos tamaño 16)",,,,,,,,,,,,,,Por verificar
+DT06-4S,DT06-4S,conector,TE / Deutsch,"DT plug 4 vías (sockets, contactos tamaño 16)",30.94,18.19,18.39,,,,,,plano.pdf,,,,TE customer drawing DT06-4S rev B1: vistas lateral y frontal,Verificado
+DT04-6P,DT04-6P,conector,TE / Deutsch,"DT receptáculo 6 vías (pines, contactos tamaño 16)",,,,,,,,,,,,,,Por verificar
+DT06-6S,DT06-6S,conector,TE / Deutsch,"DT plug 6 vías (sockets, contactos tamaño 16)",30.94,18.19,22.89,,,,,,plano.pdf,,,,"TE customer drawing DT06-6S-XXXX rev A, figura 1 (sin tapa)",Verificado
+DT04-08PA,DT04-08PA,conector,TE / Deutsch,"DT receptáculo 8 vías (pines, contactos tamaño 16)",,,,,,,,,,,,,,Por verificar
+DT06-08SA,DT06-08SA,conector,TE / Deutsch,"DT plug 8 vías (sockets, contactos tamaño 16)",,,,,,,,,,,,,,Por verificar
+DT04-12PA,DT04-12PA,conector,TE / Deutsch,"DT receptáculo 12 vías (pines, contactos tamaño 16)",,,,,,,,,,,,,,Por verificar
+DT06-12SA,DT06-12SA,conector,TE / Deutsch,"DT plug 12 vías (sockets, contactos tamaño 16)",,,,,,,,,,,,,,Por verificar
+DTM04-2P,DTM04-2P,conector,TE / Deutsch,"DTM receptáculo 2 vías (pines, contactos tamaño 20)",,,,,,,,,,,,,,Por verificar
+DTM06-2S,DTM06-2S,conector,TE / Deutsch,"DTM plug 2 vías (sockets, contactos tamaño 20)",,,,,,,,,,,,,,Por verificar
+DTM04-3P,DTM04-3P,conector,TE / Deutsch,"DTM receptáculo 3 vías (pines, contactos tamaño 20)",,,,,,,,,,,,,,Por verificar
+DTM06-3S,DTM06-3S,conector,TE / Deutsch,"DTM plug 3 vías (sockets, contactos tamaño 20)",,,,,,,,,,,,,,Por verificar
+DTM04-4P,DTM04-4P,conector,TE / Deutsch,"DTM receptáculo 4 vías (pines, contactos tamaño 20)",,,,,,,,,,,,,,Por verificar
+DTM06-4S,DTM06-4S,conector,TE / Deutsch,"DTM plug 4 vías (sockets, contactos tamaño 20)",,,,,,,,,,,,,,Por verificar
+DTM04-6P,DTM04-6P,conector,TE / Deutsch,"DTM receptáculo 6 vías (pines, contactos tamaño 20)",,,,,,,,,,,,,,Por verificar
+DTM06-6S,DTM06-6S,conector,TE / Deutsch,"DTM plug 6 vías (sockets, contactos tamaño 20)",,,,,,,,,,,,,,Por verificar
+DTM04-08PA,DTM04-08PA,conector,TE / Deutsch,"DTM receptáculo 8 vías (pines, contactos tamaño 20)",,,,,,,,,,,,,,Por verificar
+DTM06-08SA,DTM06-08SA,conector,TE / Deutsch,"DTM plug 8 vías (sockets, contactos tamaño 20)",,,,,,,,,,,,,,Por verificar
+DTM04-12PA,DTM04-12PA,conector,TE / Deutsch,"DTM receptáculo 12 vías (pines, contactos tamaño 20)",,,,,,,,,,,,,,Por verificar
+DTM06-12SA,DTM06-12SA,conector,TE / Deutsch,"DTM plug 12 vías (sockets, contactos tamaño 20)",,,,,,,,,,,,,,Por verificar
+DTP04-2P,DTP04-2P,conector,TE / Deutsch,"DTP receptáculo 2 vías (pines, contactos tamaño 12)",,,,,,,,,,,,,,Por verificar
+DTP06-2S,DTP06-2S,conector,TE / Deutsch,"DTP plug 2 vías (sockets, contactos tamaño 12)",,,,,,,,,,,,,,Por verificar
+DTP04-4P,DTP04-4P,conector,TE / Deutsch,"DTP receptáculo 4 vías (pines, contactos tamaño 12)",,,,,,,,,,,,,,Por verificar
+DTP06-4S,DTP06-4S,conector,TE / Deutsch,"DTP plug 4 vías (sockets, contactos tamaño 12)",,,,,,,,,,,,,,Por verificar
+HD10-3-96P,HD10-3-96P,conector,TE / Deutsch,HD10 receptáculo circular 3 vías,,,,,,,,,,,,,,Por verificar
+HD16-3-96S,HD16-3-96S,conector,TE / Deutsch,HD16 plug circular 3 vías,,,,,,,,,,,,,,Por verificar
+HD10-5-16P,HD10-5-16P,conector,TE / Deutsch,HD10 receptáculo circular 5 vías,,,,,,,,,,,,,,Por verificar
+HD16-5-16S,HD16-5-16S,conector,TE / Deutsch,HD16 plug circular 5 vías,,,,,,,,,,,,,,Por verificar
+HD10-6-12P,HD10-6-12P,conector,TE / Deutsch,HD10 receptáculo circular 6 vías,,,,,,,,,,,,,,Por verificar
+HD16-6-12S,HD16-6-12S,conector,TE / Deutsch,HD16 plug circular 6 vías,,,,,,,,,,,,,,Por verificar
+HD10-9-1939P,HD10-9-1939P,conector,TE / Deutsch,HD10 receptáculo circular 9 vías (diagnóstico J1939),,,,,,,,,,,,,,Por verificar
+HD16-9-1939S,HD16-9-1939S,conector,TE / Deutsch,HD16 plug circular 9 vías (diagnóstico J1939),,,,,,,,,,,,,,Por verificar

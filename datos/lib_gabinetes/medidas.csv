@@ -1,33 +1,33 @@
-numero_de_parte,tipo,fabricante,descripcion,largo_cuerpo_mm,ancho_cuerpo_mm,alto_cuerpo_mm,datasheet,foto,plano,modelo_3d,fuente,estado
-floor-1800x600,enclosure,Genérico,Armario de piso 1800×600 mm,,,,,,,,,Por verificar
-floor-2000x1200,enclosure,Genérico,Armario de piso 2000×1200 mm,,,,,,,,,Por verificar
-floor-2000x800,enclosure,Genérico,Armario de piso 2000×800 mm,,,,,,,,,Por verificar
-iec-1000x800,enclosure,Genérico,1000×800 mm,,,,,,,,,Por verificar
-iec-1200x800,enclosure,Genérico,1200×800 mm,,,,,,,,,Por verificar
-iec-300x200,enclosure,Genérico,300×200 mm,,,,,,,,,Por verificar
-iec-400x300,enclosure,Genérico,400×300 mm,,,,,,,,,Por verificar
-iec-500x400,enclosure,Genérico,500×400 mm,,,,,,,,,Por verificar
-iec-600x400,enclosure,Genérico,600×400 mm,,,,,,,,,Por verificar
-iec-600x600,enclosure,Genérico,600×600 mm,,,,,,,,,Por verificar
-iec-800x600,enclosure,Genérico,800×600 mm,,,,,,,,,Por verificar
-jb-160x160,enclosure,Genérico,Junction box 160×160 mm,,,,,,,,,Por verificar
-jb-250x200,enclosure,Genérico,Junction box 250×200 mm,,,,,,,,,Por verificar
-jb-300x250,enclosure,Genérico,Junction box 300×250 mm,,,,,,,,,Por verificar
-nema-10x8,enclosure,Genérico,NEMA 10×8 in,,,,,,,,,Por verificar
-nema-12x10,enclosure,Genérico,NEMA 12×10 in,,,,,,,,,Por verificar
-nema-14x12,enclosure,Genérico,NEMA 14×12 in,,,,,,,,,Por verificar
-nema-16x14,enclosure,Genérico,NEMA 16×14 in,,,,,,,,,Por verificar
-nema-20x16,enclosure,Genérico,NEMA 20×16 in,,,,,,,,,Por verificar
-nema-24x20,enclosure,Genérico,NEMA 24×20 in,,,,,,,,,Por verificar
-nema-30x24,enclosure,Genérico,NEMA 30×24 in,,,,,,,,,Por verificar
-nema-36x30,enclosure,Genérico,NEMA 36×30 in,,,,,,,,,Por verificar
-nema-48x36,enclosure,Genérico,NEMA 48×36 in,,,,,,,,,Por verificar
-nema-60x36,enclosure,Genérico,NEMA 60×36 in,,,,,,,,,Por verificar
-nema-72x36,enclosure,Genérico,NEMA 72×36 in,,,,,,,,,Por verificar
-nema-8x6,enclosure,Genérico,NEMA 8×6 in,,,,,,,,,Por verificar
-pc-200x150,enclosure,Genérico,Policarbonato tapa transparente 200×150 mm,,,,,,,,,Por verificar
-pc-300x200,enclosure,Genérico,Policarbonato tapa transparente 300×200 mm,,,,,,,,,Por verificar
-pc-400x300,enclosure,Genérico,Policarbonato tapa transparente 400×300 mm,,,,,,,,,Por verificar
-ss-400x300,enclosure,Genérico,Acero inoxidable 400×300 mm,,,,,,,,,Por verificar
-ss-600x400,enclosure,Genérico,Acero inoxidable 600×400 mm,,,,,,,,,Por verificar
-ss-800x600,enclosure,Genérico,Acero inoxidable 800×600 mm,,,,,,,,,Por verificar
+numero_de_parte,carpeta,tipo,fabricante,descripcion,ancho_ext_mm,alto_ext_mm,fondo_ext_mm,plancha_ancho_mm,plancha_alto_mm,plano,datasheet,foto,modelo,fuente,estado
+floor-1800x600,floor-1800x600,gabinete,Genérico,Armario de piso 1800×600 mm,,,,,,,,,,,Por verificar
+floor-2000x1200,floor-2000x1200,gabinete,Genérico,Armario de piso 2000×1200 mm,,,,,,,,,,,Por verificar
+floor-2000x800,floor-2000x800,gabinete,Genérico,Armario de piso 2000×800 mm,,,,,,,,,,,Por verificar
+iec-1000x800,iec-1000x800,gabinete,Genérico,1000×800 mm,,,,,,,,,,,Por verificar
+iec-1200x800,iec-1200x800,gabinete,Genérico,1200×800 mm,,,,,,,,,,,Por verificar
+iec-300x200,iec-300x200,gabinete,Genérico,300×200 mm,,,,,,,,,,,Por verificar
+iec-400x300,iec-400x300,gabinete,Genérico,400×300 mm,,,,,,,,,,,Por verificar
+iec-500x400,iec-500x400,gabinete,Genérico,500×400 mm,,,,,,,,,,,Por verificar
+iec-600x400,iec-600x400,gabinete,Genérico,600×400 mm,,,,,,,,,,,Por verificar
+iec-600x600,iec-600x600,gabinete,Genérico,600×600 mm,,,,,,,,,,,Por verificar
+iec-800x600,iec-800x600,gabinete,Genérico,800×600 mm,,,,,,,,,,,Por verificar
+jb-160x160,jb-160x160,gabinete,Genérico,Junction box 160×160 mm,,,,,,,,,,,Por verificar
+jb-250x200,jb-250x200,gabinete,Genérico,Junction box 250×200 mm,,,,,,,,,,,Por verificar
+jb-300x250,jb-300x250,gabinete,Genérico,Junction box 300×250 mm,,,,,,,,,,,Por verificar
+nema-10x8,nema-10x8,gabinete,Genérico,NEMA 10×8 in,,,,,,,,,,,Por verificar
+nema-12x10,nema-12x10,gabinete,Genérico,NEMA 12×10 in,,,,,,,,,,,Por verificar
+nema-14x12,nema-14x12,gabinete,Genérico,NEMA 14×12 in,,,,,,,,,,,Por verificar
+nema-16x14,nema-16x14,gabinete,Genérico,NEMA 16×14 in,,,,,,,,,,,Por verificar
+nema-20x16,nema-20x16,gabinete,Genérico,NEMA 20×16 in,,,,,,,,,,,Por verificar
+nema-24x20,nema-24x20,gabinete,Genérico,NEMA 24×20 in,,,,,,,,,,,Por verificar
+nema-30x24,nema-30x24,gabinete,Genérico,NEMA 30×24 in,,,,,,,,,,,Por verificar
+nema-36x30,nema-36x30,gabinete,Genérico,NEMA 36×30 in,,,,,,,,,,,Por verificar
+nema-48x36,nema-48x36,gabinete,Genérico,NEMA 48×36 in,,,,,,,,,,,Por verificar
+nema-60x36,nema-60x36,gabinete,Genérico,NEMA 60×36 in,,,,,,,,,,,Por verificar
+nema-72x36,nema-72x36,gabinete,Genérico,NEMA 72×36 in,,,,,,,,,,,Por verificar
+nema-8x6,nema-8x6,gabinete,Genérico,NEMA 8×6 in,,,,,,,,,,,Por verificar
+pc-200x150,pc-200x150,gabinete,Genérico,Policarbonato tapa transparente 200×150 mm,,,,,,,,,,,Por verificar
+pc-300x200,pc-300x200,gabinete,Genérico,Policarbonato tapa transparente 300×200 mm,,,,,,,,,,,Por verificar
+pc-400x300,pc-400x300,gabinete,Genérico,Policarbonato tapa transparente 400×300 mm,,,,,,,,,,,Por verificar
+ss-400x300,ss-400x300,gabinete,Genérico,Acero inoxidable 400×300 mm,,,,,,,,,,,Por verificar
+ss-600x400,ss-600x400,gabinete,Genérico,Acero inoxidable 600×400 mm,,,,,,,,,,,Por verificar
+ss-800x600,ss-800x600,gabinete,Genérico,Acero inoxidable 800×600 mm,,,,,,,,,,,Por verificar

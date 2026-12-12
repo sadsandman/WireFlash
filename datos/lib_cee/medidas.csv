@@ -1,29 +1,29 @@
-numero_de_parte,tipo,fabricante,descripcion,largo_cuerpo_mm,ancho_cuerpo_mm,alto_cuerpo_mm,datasheet,foto,plano,modelo_3d,fuente,estado
-CEE-16A-3P-6h-PLUG,connector,Genérico (IEC 60309),CEE clavija 16A 3P 230V 6h (p. ej. Mennekes),,,,,,,,,Por verificar
-CEE-16A-3P-6h-COUPLER,connector,Genérico (IEC 60309),CEE acoplador de cable 16A 3P 230V 6h (p. ej. Mennekes),,,,,,,,,Por verificar
-CEE-16A-3P-6h-SOCKET,connector,Genérico (IEC 60309),CEE base de pared 16A 3P 230V 6h (p. ej. Mennekes),,,,,,,,,Por verificar
-CEE-16A-3P-6h-INLET,connector,Genérico (IEC 60309),CEE entrada de aparato 16A 3P 230V 6h (p. ej. Mennekes),,,,,,,,,Por verificar
-CEE-16A-4P-6h-PLUG,connector,Genérico (IEC 60309),CEE clavija 16A 4P 400V 6h (p. ej. Mennekes),,,,,,,,,Por verificar
-CEE-16A-4P-6h-COUPLER,connector,Genérico (IEC 60309),CEE acoplador de cable 16A 4P 400V 6h (p. ej. Mennekes),,,,,,,,,Por verificar
-CEE-16A-4P-6h-SOCKET,connector,Genérico (IEC 60309),CEE base de pared 16A 4P 400V 6h (p. ej. Mennekes),,,,,,,,,Por verificar
-CEE-16A-4P-6h-INLET,connector,Genérico (IEC 60309),CEE entrada de aparato 16A 4P 400V 6h (p. ej. Mennekes),,,,,,,,,Por verificar
-CEE-16A-5P-6h-PLUG,connector,Genérico (IEC 60309),CEE clavija 16A 5P 400V 6h (p. ej. Mennekes),,,,,,,,,Por verificar
-CEE-16A-5P-6h-COUPLER,connector,Genérico (IEC 60309),CEE acoplador de cable 16A 5P 400V 6h (p. ej. Mennekes),,,,,,,,,Por verificar
-CEE-16A-5P-6h-SOCKET,connector,Genérico (IEC 60309),CEE base de pared 16A 5P 400V 6h (p. ej. Mennekes),,,,,,,,,Por verificar
-CEE-16A-5P-6h-INLET,connector,Genérico (IEC 60309),CEE entrada de aparato 16A 5P 400V 6h (p. ej. Mennekes),,,,,,,,,Por verificar
-CEE-32A-3P-6h-PLUG,connector,Genérico (IEC 60309),CEE clavija 32A 3P 230V 6h (p. ej. Mennekes),,,,,,,,,Por verificar
-CEE-32A-3P-6h-COUPLER,connector,Genérico (IEC 60309),CEE acoplador de cable 32A 3P 230V 6h (p. ej. Mennekes),,,,,,,,,Por verificar
-CEE-32A-3P-6h-SOCKET,connector,Genérico (IEC 60309),CEE base de pared 32A 3P 230V 6h (p. ej. Mennekes),,,,,,,,,Por verificar
-CEE-32A-3P-6h-INLET,connector,Genérico (IEC 60309),CEE entrada de aparato 32A 3P 230V 6h (p. ej. Mennekes),,,,,,,,,Por verificar
-CEE-32A-4P-6h-PLUG,connector,Genérico (IEC 60309),CEE clavija 32A 4P 400V 6h (p. ej. Mennekes),,,,,,,,,Por verificar
-CEE-32A-4P-6h-COUPLER,connector,Genérico (IEC 60309),CEE acoplador de cable 32A 4P 400V 6h (p. ej. Mennekes),,,,,,,,,Por verificar
-CEE-32A-4P-6h-SOCKET,connector,Genérico (IEC 60309),CEE base de pared 32A 4P 400V 6h (p. ej. Mennekes),,,,,,,,,Por verificar
-CEE-32A-4P-6h-INLET,connector,Genérico (IEC 60309),CEE entrada de aparato 32A 4P 400V 6h (p. ej. Mennekes),,,,,,,,,Por verificar
-CEE-32A-5P-6h-PLUG,connector,Genérico (IEC 60309),CEE clavija 32A 5P 400V 6h (p. ej. Mennekes),,,,,,,,,Por verificar
-CEE-32A-5P-6h-COUPLER,connector,Genérico (IEC 60309),CEE acoplador de cable 32A 5P 400V 6h (p. ej. Mennekes),,,,,,,,,Por verificar
-CEE-32A-5P-6h-SOCKET,connector,Genérico (IEC 60309),CEE base de pared 32A 5P 400V 6h (p. ej. Mennekes),,,,,,,,,Por verificar
-CEE-32A-5P-6h-INLET,connector,Genérico (IEC 60309),CEE entrada de aparato 32A 5P 400V 6h (p. ej. Mennekes),,,,,,,,,Por verificar
-CEE-63A-5P-6h-PLUG,connector,Genérico (IEC 60309),CEE clavija 63A 5P 400V 6h (p. ej. Mennekes),,,,,,,,,Por verificar
-CEE-63A-5P-6h-COUPLER,connector,Genérico (IEC 60309),CEE acoplador de cable 63A 5P 400V 6h (p. ej. Mennekes),,,,,,,,,Por verificar
-CEE-63A-5P-6h-SOCKET,connector,Genérico (IEC 60309),CEE base de pared 63A 5P 400V 6h (p. ej. Mennekes),,,,,,,,,Por verificar
-CEE-63A-5P-6h-INLET,connector,Genérico (IEC 60309),CEE entrada de aparato 63A 5P 400V 6h (p. ej. Mennekes),,,,,,,,,Por verificar
+numero_de_parte,carpeta,tipo,fabricante,descripcion,largo_cuerpo_mm,ancho_cuerpo_mm,alto_cuerpo_mm,awg_min,awg_max,aislamiento_min_mm,aislamiento_max_mm,contacto,recorte_panel,fondo_detras_mm,plano,datasheet,foto,modelo,fuente,estado
+CEE-16A-3P-6h-PLUG,CEE-16A-3P-6h-PLUG,conector,Genérico (IEC 60309),CEE clavija 16A 3P 230V 6h (p. ej. Mennekes),,,,,,,,,,,,,,,,Por verificar
+CEE-16A-3P-6h-COUPLER,CEE-16A-3P-6h-COUPLER,conector,Genérico (IEC 60309),CEE acoplador de cable 16A 3P 230V 6h (p. ej. Mennekes),,,,,,,,,,,,,,,,Por verificar
+CEE-16A-3P-6h-SOCKET,CEE-16A-3P-6h-SOCKET,conector_panel,Genérico (IEC 60309),CEE base de pared 16A 3P 230V 6h (p. ej. Mennekes),,,,,,,,,,,,,,,,Por verificar
+CEE-16A-3P-6h-INLET,CEE-16A-3P-6h-INLET,conector_panel,Genérico (IEC 60309),CEE entrada de aparato 16A 3P 230V 6h (p. ej. Mennekes),,,,,,,,,,,,,,,,Por verificar
+CEE-16A-4P-6h-PLUG,CEE-16A-4P-6h-PLUG,conector,Genérico (IEC 60309),CEE clavija 16A 4P 400V 6h (p. ej. Mennekes),,,,,,,,,,,,,,,,Por verificar
+CEE-16A-4P-6h-COUPLER,CEE-16A-4P-6h-COUPLER,conector,Genérico (IEC 60309),CEE acoplador de cable 16A 4P 400V 6h (p. ej. Mennekes),,,,,,,,,,,,,,,,Por verificar
+CEE-16A-4P-6h-SOCKET,CEE-16A-4P-6h-SOCKET,conector_panel,Genérico (IEC 60309),CEE base de pared 16A 4P 400V 6h (p. ej. Mennekes),,,,,,,,,,,,,,,,Por verificar
+CEE-16A-4P-6h-INLET,CEE-16A-4P-6h-INLET,conector_panel,Genérico (IEC 60309),CEE entrada de aparato 16A 4P 400V 6h (p. ej. Mennekes),,,,,,,,,,,,,,,,Por verificar
+CEE-16A-5P-6h-PLUG,CEE-16A-5P-6h-PLUG,conector,Genérico (IEC 60309),CEE clavija 16A 5P 400V 6h (p. ej. Mennekes),,,,,,,,,,,,,,,,Por verificar
+CEE-16A-5P-6h-COUPLER,CEE-16A-5P-6h-COUPLER,conector,Genérico (IEC 60309),CEE acoplador de cable 16A 5P 400V 6h (p. ej. Mennekes),,,,,,,,,,,,,,,,Por verificar
+CEE-16A-5P-6h-SOCKET,CEE-16A-5P-6h-SOCKET,conector_panel,Genérico (IEC 60309),CEE base de pared 16A 5P 400V 6h (p. ej. Mennekes),,,,,,,,,,,,,,,,Por verificar
+CEE-16A-5P-6h-INLET,CEE-16A-5P-6h-INLET,conector_panel,Genérico (IEC 60309),CEE entrada de aparato 16A 5P 400V 6h (p. ej. Mennekes),,,,,,,,,,,,,,,,Por verificar
+CEE-32A-3P-6h-PLUG,CEE-32A-3P-6h-PLUG,conector,Genérico (IEC 60309),CEE clavija 32A 3P 230V 6h (p. ej. Mennekes),,,,,,,,,,,,,,,,Por verificar
+CEE-32A-3P-6h-COUPLER,CEE-32A-3P-6h-COUPLER,conector,Genérico (IEC 60309),CEE acoplador de cable 32A 3P 230V 6h (p. ej. Mennekes),,,,,,,,,,,,,,,,Por verificar
+CEE-32A-3P-6h-SOCKET,CEE-32A-3P-6h-SOCKET,conector_panel,Genérico (IEC 60309),CEE base de pared 32A 3P 230V 6h (p. ej. Mennekes),,,,,,,,,,,,,,,,Por verificar
+CEE-32A-3P-6h-INLET,CEE-32A-3P-6h-INLET,conector_panel,Genérico (IEC 60309),CEE entrada de aparato 32A 3P 230V 6h (p. ej. Mennekes),,,,,,,,,,,,,,,,Por verificar
+CEE-32A-4P-6h-PLUG,CEE-32A-4P-6h-PLUG,conector,Genérico (IEC 60309),CEE clavija 32A 4P 400V 6h (p. ej. Mennekes),,,,,,,,,,,,,,,,Por verificar
+CEE-32A-4P-6h-COUPLER,CEE-32A-4P-6h-COUPLER,conector,Genérico (IEC 60309),CEE acoplador de cable 32A 4P 400V 6h (p. ej. Mennekes),,,,,,,,,,,,,,,,Por verificar
+CEE-32A-4P-6h-SOCKET,CEE-32A-4P-6h-SOCKET,conector_panel,Genérico (IEC 60309),CEE base de pared 32A 4P 400V 6h (p. ej. Mennekes),,,,,,,,,,,,,,,,Por verificar
+CEE-32A-4P-6h-INLET,CEE-32A-4P-6h-INLET,conector_panel,Genérico (IEC 60309),CEE entrada de aparato 32A 4P 400V 6h (p. ej. Mennekes),,,,,,,,,,,,,,,,Por verificar
+CEE-32A-5P-6h-PLUG,CEE-32A-5P-6h-PLUG,conector,Genérico (IEC 60309),CEE clavija 32A 5P 400V 6h (p. ej. Mennekes),,,,,,,,,,,,,,,,Por verificar
+CEE-32A-5P-6h-COUPLER,CEE-32A-5P-6h-COUPLER,conector,Genérico (IEC 60309),CEE acoplador de cable 32A 5P 400V 6h (p. ej. Mennekes),,,,,,,,,,,,,,,,Por verificar
+CEE-32A-5P-6h-SOCKET,CEE-32A-5P-6h-SOCKET,conector_panel,Genérico (IEC 60309),CEE base de pared 32A 5P 400V 6h (p. ej. Mennekes),,,,,,,,,,,,,,,,Por verificar
+CEE-32A-5P-6h-INLET,CEE-32A-5P-6h-INLET,conector_panel,Genérico (IEC 60309),CEE entrada de aparato 32A 5P 400V 6h (p. ej. Mennekes),,,,,,,,,,,,,,,,Por verificar
+CEE-63A-5P-6h-PLUG,CEE-63A-5P-6h-PLUG,conector,Genérico (IEC 60309),CEE clavija 63A 5P 400V 6h (p. ej. Mennekes),,,,,,,,,,,,,,,,Por verificar
+CEE-63A-5P-6h-COUPLER,CEE-63A-5P-6h-COUPLER,conector,Genérico (IEC 60309),CEE acoplador de cable 63A 5P 400V 6h (p. ej. Mennekes),,,,,,,,,,,,,,,,Por verificar
+CEE-63A-5P-6h-SOCKET,CEE-63A-5P-6h-SOCKET,conector_panel,Genérico (IEC 60309),CEE base de pared 63A 5P 400V 6h (p. ej. Mennekes),,,,,,,,,,,,,,,,Por verificar
+CEE-63A-5P-6h-INLET,CEE-63A-5P-6h-INLET,conector_panel,Genérico (IEC 60309),CEE entrada de aparato 63A 5P 400V 6h (p. ej. Mennekes),,,,,,,,,,,,,,,,Por verificar

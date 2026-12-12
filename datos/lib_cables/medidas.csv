@@ -1,16 +1,16 @@
-numero_de_parte,tipo,fabricante,descripcion,largo_cuerpo_mm,ancho_cuerpo_mm,alto_cuerpo_mm,datasheet,foto,plano,modelo_3d,fuente,estado
-Tensility 30-00420,cable,Tensility,Cable multiconductor AWG22 2 hilos apantallado,,,,,,,,,Por verificar
-Tensility 30-00425,cable,Tensility,Cable multiconductor AWG22 4 hilos,,,,,,,,,Por verificar
-Tensility 30-00430,cable,Tensility,Cable multiconductor AWG24 6 hilos,,,,,,,,,Por verificar
-Belden 9841,cable,Belden,"RS-485 1 par trenzado AWG24 120 Ω, lámina + malla",,,,,,,,,Por verificar
-DeviceNet thin,cable,Generic,Bus AWG22 4 hilos + drenaje,,,,,,,,,Por verificar
-Power 2C AWG16,cable,Generic,Cable de potencia AWG16 2 hilos,,,,,,,,,Por verificar
-CAT5E-UTP-4x2xAWG24,cable,Genérico,"Ethernet Cat5e U/UTP 4 pares AWG24, colores T568B, genérico",,,,,,,,,Por verificar
-CAT5E-SFUTP-4x2xAWG24,cable,Genérico,"Ethernet Cat5e SF/UTP apantallado 4 pares AWG24, industrial, colores T568B, genérico",,,,,,,,,Por verificar
-CAT6-UTP-4x2xAWG23,cable,Genérico,"Ethernet Cat6 U/UTP 4 pares AWG23, colores T568B, genérico",,,,,,,,,Por verificar
-Belden 9842,cable,Belden,"RS-485 2 pares trenzados AWG24 120 Ω, lámina + malla 90 %, chaqueta PVC",,,,,,,,,Por verificar
-Belden 8723,cable,Belden,"2 pares trenzados AWG22, lámina por par con drenaje, chaqueta PVC",,,,,,,,,Por verificar
-Belden 9501,cable,Belden,"1 par trenzado AWG24, lámina total con drenaje AWG24, chaqueta PVC",,,,,,,,,Por verificar
-LAPP 0035800,cable,LAPP,"UNITRONIC LiYCY (TP) 2x2x0,25 mm², pares trenzados, malla de cobre, DIN 47100",,,,,,,,,Por verificar
-LAPP 0034304,cable,LAPP,"UNITRONIC LiYCY 4x0,14 mm², malla de cobre, DIN 47100",,,,,,,,,Por verificar
-LAPP 1135304,cable,LAPP,"ÖLFLEX CLASSIC 110 CY 4G1,5 mm², control apantallado con malla, 300/500 V",,,,,,,,,Por verificar
+numero_de_parte,carpeta,tipo,fabricante,descripcion,diametro_exterior_mm,awg,conductores,pantalla,radio_curvatura_mm,plano,datasheet,foto,modelo,fuente,estado
+Tensility 30-00420,Tensility_30-00420,cable,Tensility,Cable multiconductor AWG22 2 hilos apantallado,,,,,,,,,,,Por verificar
+Tensility 30-00425,Tensility_30-00425,cable,Tensility,Cable multiconductor AWG22 4 hilos,,,,,,,,,,,Por verificar
+Tensility 30-00430,Tensility_30-00430,cable,Tensility,Cable multiconductor AWG24 6 hilos,,,,,,,,,,,Por verificar
+Belden 9841,Belden_9841,cable,Belden,"RS-485 1 par trenzado AWG24 120 Ω, lámina + malla",,,,,,,,,,,Por verificar
+DeviceNet thin,DeviceNet_thin,cable,Generic,Bus AWG22 4 hilos + drenaje,,,,,,,,,,,Por verificar
+Power 2C AWG16,Power_2C_AWG16,cable,Generic,Cable de potencia AWG16 2 hilos,,,,,,,,,,,Por verificar
+CAT5E-UTP-4x2xAWG24,CAT5E-UTP-4x2xAWG24,cable,Genérico,"Ethernet Cat5e U/UTP 4 pares AWG24, colores T568B, genérico",,,,,,,,,,,Por verificar
+CAT5E-SFUTP-4x2xAWG24,CAT5E-SFUTP-4x2xAWG24,cable,Genérico,"Ethernet Cat5e SF/UTP apantallado 4 pares AWG24, industrial, colores T568B, genérico",,,,,,,,,,,Por verificar
+CAT6-UTP-4x2xAWG23,CAT6-UTP-4x2xAWG23,cable,Genérico,"Ethernet Cat6 U/UTP 4 pares AWG23, colores T568B, genérico",,,,,,,,,,,Por verificar
+Belden 9842,Belden_9842,cable,Belden,"RS-485 2 pares trenzados AWG24 120 Ω, lámina + malla 90 %, chaqueta PVC",,,,,,,,,,,Por verificar
+Belden 8723,Belden_8723,cable,Belden,"2 pares trenzados AWG22, lámina por par con drenaje, chaqueta PVC",,,,,,,,,,,Por verificar
+Belden 9501,Belden_9501,cable,Belden,"1 par trenzado AWG24, lámina total con drenaje AWG24, chaqueta PVC",,,,,,,,,,,Por verificar
+LAPP 0035800,LAPP_0035800,cable,LAPP,"UNITRONIC LiYCY (TP) 2x2x0,25 mm², pares trenzados, malla de cobre, DIN 47100",,,,,,,,,,,Por verificar
+LAPP 0034304,LAPP_0034304,cable,LAPP,"UNITRONIC LiYCY 4x0,14 mm², malla de cobre, DIN 47100",,,,,,,,,,,Por verificar
+LAPP 1135304,LAPP_1135304,cable,LAPP,"ÖLFLEX CLASSIC 110 CY 4G1,5 mm², control apantallado con malla, 300/500 V",,,,,,,,,,,Por verificar

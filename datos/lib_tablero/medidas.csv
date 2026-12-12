@@ -1,11 +1,11 @@
-numero_de_parte,tipo,fabricante,descripcion,largo_cuerpo_mm,ancho_cuerpo_mm,alto_cuerpo_mm,datasheet,foto,plano,modelo_3d,fuente,estado
-DIN-TB-4,connector,,Bornera DIN simple 4 mm² (genérica),,,,,,,,,Por verificar
-DIN-TB-2L,connector,,Bornera DIN de dos pisos (genérica),,,,,,,,,Por verificar
-DIN-CB-2P,connector,,Interruptor termomagnético 2P (genérico),,,,,,,,,Por verificar
-DIN-PSU-24V,connector,,Fuente de alimentación DIN 24 VDC (genérica),,,,,,,,,Por verificar
-DIN-RLY-1C,connector,,Relé DIN 1 contacto conmutado (genérico),,,,,,,,,Por verificar
-DIN-TB-3L,connector,,Bornera DIN de tres pisos (genérica),,,,,,,,,Por verificar
-DIN-TB-PE,connector,,Bornera de tierra PE (genérica),,,,,,,,,Por verificar
-DIN-TB-SP,connector,,Bornera de resorte / push-in (genérica),,,,,,,,,Por verificar
-GND-BAR-8,connector,,Barra de tierra 8 pernos M4 (genérica),,,,,,,,,Por verificar
-DIN-ETH-SW5,connector,Genérico,"Switch Ethernet no gestionado 5 puertos RJ45, riel DIN, 24 VDC (genérico)",,,,,,,,,Por verificar
+numero_de_parte,carpeta,tipo,fabricante,descripcion,ancho_mm,alto_mm,fondo_mm,paso_bornes_mm,montaje,plano,datasheet,foto,modelo,fuente,estado
+DIN-TB-4,DIN-TB-4,equipo_tablero,,Bornera DIN simple 4 mm² (genérica),,,,,,,,,,,Por verificar
+DIN-TB-2L,DIN-TB-2L,equipo_tablero,,Bornera DIN de dos pisos (genérica),,,,,,,,,,,Por verificar
+DIN-CB-2P,DIN-CB-2P,equipo_tablero,,Interruptor termomagnético 2P (genérico),,,,,,,,,,,Por verificar
+DIN-PSU-24V,DIN-PSU-24V,equipo_tablero,,Fuente de alimentación DIN 24 VDC (genérica),,,,,,,,,,,Por verificar
+DIN-RLY-1C,DIN-RLY-1C,equipo_tablero,,Relé DIN 1 contacto conmutado (genérico),,,,,,,,,,,Por verificar
+DIN-TB-3L,DIN-TB-3L,equipo_tablero,,Bornera DIN de tres pisos (genérica),,,,,,,,,,,Por verificar
+DIN-TB-PE,DIN-TB-PE,equipo_tablero,,Bornera de tierra PE (genérica),,,,,,,,,,,Por verificar
+DIN-TB-SP,DIN-TB-SP,equipo_tablero,,Bornera de resorte / push-in (genérica),,,,,,,,,,,Por verificar
+GND-BAR-8,GND-BAR-8,equipo_tablero,,Barra de tierra 8 pernos M4 (genérica),,,,,,,,,,,Por verificar
+DIN-ETH-SW5,DIN-ETH-SW5,equipo_tablero,Genérico,"Switch Ethernet no gestionado 5 puertos RJ45, riel DIN, 24 VDC (genérico)",,,,,,,,,,,Por verificar

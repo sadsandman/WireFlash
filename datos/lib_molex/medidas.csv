@@ -1,88 +1,88 @@
-numero_de_parte,tipo,fabricante,descripcion,largo_cuerpo_mm,ancho_cuerpo_mm,alto_cuerpo_mm,datasheet,foto,plano,modelo_3d,fuente,estado
-39-01-2020,connector,Molex,Mini-Fit Jr. receptáculo doble fila 2 circuitos (5557),,,,,,,,,Por verificar
-39-01-2040,connector,Molex,Mini-Fit Jr. receptáculo doble fila 4 circuitos (5557),,,,,,,,,Por verificar
-39-01-2060,connector,Molex,Mini-Fit Jr. receptáculo doble fila 6 circuitos (5557),,,,,,,,,Por verificar
-39-01-2080,connector,Molex,Mini-Fit Jr. receptáculo doble fila 8 circuitos (5557),,,,,,,,,Por verificar
-39-01-2100,connector,Molex,Mini-Fit Jr. receptáculo doble fila 10 circuitos (5557),,,,,,,,,Por verificar
-39-01-2120,connector,Molex,Mini-Fit Jr. receptáculo doble fila 12 circuitos (5557),,,,,,,,,Por verificar
-39-01-2140,connector,Molex,Mini-Fit Jr. receptáculo doble fila 14 circuitos (5557),,,,,,,,,Por verificar
-39-01-2160,connector,Molex,Mini-Fit Jr. receptáculo doble fila 16 circuitos (5557),,,,,,,,,Por verificar
-39-01-2180,connector,Molex,Mini-Fit Jr. receptáculo doble fila 18 circuitos (5557),,,,,,,,,Por verificar
-39-01-2200,connector,Molex,Mini-Fit Jr. receptáculo doble fila 20 circuitos (5557),,,,,,,,,Por verificar
-39-01-2240,connector,Molex,Mini-Fit Jr. receptáculo doble fila 24 circuitos (5557),,,,,,,,,Por verificar
-39-28-1023,connector,Molex,Mini-Fit Jr. header vertical doble fila 2 circuitos (5566),,,,,,,,,Por verificar
-39-28-1043,connector,Molex,Mini-Fit Jr. header vertical doble fila 4 circuitos (5566),,,,,,,,,Por verificar
-39-28-1063,connector,Molex,Mini-Fit Jr. header vertical doble fila 6 circuitos (5566),,,,,,,,,Por verificar
-39-28-1083,connector,Molex,Mini-Fit Jr. header vertical doble fila 8 circuitos (5566),,,,,,,,,Por verificar
-39-28-1103,connector,Molex,Mini-Fit Jr. header vertical doble fila 10 circuitos (5566),,,,,,,,,Por verificar
-39-28-1123,connector,Molex,Mini-Fit Jr. header vertical doble fila 12 circuitos (5566),,,,,,,,,Por verificar
-39-28-1243,connector,Molex,Mini-Fit Jr. header vertical doble fila 24 circuitos (5566),,,,,,,,,Por verificar
-43025-0200,connector,Molex,Micro-Fit 3.0 receptáculo doble fila 2 circuitos,,,,,,,,,Por verificar
-43020-0200,connector,Molex,Micro-Fit 3.0 plug doble fila 2 circuitos (cable a cable),,,,,,,,,Por verificar
-43045-0200,connector,Molex,Micro-Fit 3.0 header ángulo recto doble fila 2 circuitos,,,,,,,,,Por verificar
-43025-0400,connector,Molex,Micro-Fit 3.0 receptáculo doble fila 4 circuitos,,,,,,,,,Por verificar
-43020-0400,connector,Molex,Micro-Fit 3.0 plug doble fila 4 circuitos (cable a cable),,,,,,,,,Por verificar
-43045-0400,connector,Molex,Micro-Fit 3.0 header ángulo recto doble fila 4 circuitos,,,,,,,,,Por verificar
-43025-0600,connector,Molex,Micro-Fit 3.0 receptáculo doble fila 6 circuitos,,,,,,,,,Por verificar
-43020-0600,connector,Molex,Micro-Fit 3.0 plug doble fila 6 circuitos (cable a cable),,,,,,,,,Por verificar
-43045-0600,connector,Molex,Micro-Fit 3.0 header ángulo recto doble fila 6 circuitos,,,,,,,,,Por verificar
-43025-0800,connector,Molex,Micro-Fit 3.0 receptáculo doble fila 8 circuitos,,,,,,,,,Por verificar
-43020-0800,connector,Molex,Micro-Fit 3.0 plug doble fila 8 circuitos (cable a cable),,,,,,,,,Por verificar
-43045-0800,connector,Molex,Micro-Fit 3.0 header ángulo recto doble fila 8 circuitos,,,,,,,,,Por verificar
-43025-1000,connector,Molex,Micro-Fit 3.0 receptáculo doble fila 10 circuitos,,,,,,,,,Por verificar
-43020-1000,connector,Molex,Micro-Fit 3.0 plug doble fila 10 circuitos (cable a cable),,,,,,,,,Por verificar
-43045-1000,connector,Molex,Micro-Fit 3.0 header ángulo recto doble fila 10 circuitos,,,,,,,,,Por verificar
-43025-1200,connector,Molex,Micro-Fit 3.0 receptáculo doble fila 12 circuitos,,,,,,,,,Por verificar
-43020-1200,connector,Molex,Micro-Fit 3.0 plug doble fila 12 circuitos (cable a cable),,,,,,,,,Por verificar
-43045-1200,connector,Molex,Micro-Fit 3.0 header ángulo recto doble fila 12 circuitos,,,,,,,,,Por verificar
-43025-1400,connector,Molex,Micro-Fit 3.0 receptáculo doble fila 14 circuitos,,,,,,,,,Por verificar
-43020-1400,connector,Molex,Micro-Fit 3.0 plug doble fila 14 circuitos (cable a cable),,,,,,,,,Por verificar
-43045-1400,connector,Molex,Micro-Fit 3.0 header ángulo recto doble fila 14 circuitos,,,,,,,,,Por verificar
-43025-1600,connector,Molex,Micro-Fit 3.0 receptáculo doble fila 16 circuitos,,,,,,,,,Por verificar
-43020-1600,connector,Molex,Micro-Fit 3.0 plug doble fila 16 circuitos (cable a cable),,,,,,,,,Por verificar
-43045-1600,connector,Molex,Micro-Fit 3.0 header ángulo recto doble fila 16 circuitos,,,,,,,,,Por verificar
-43025-1800,connector,Molex,Micro-Fit 3.0 receptáculo doble fila 18 circuitos,,,,,,,,,Por verificar
-43020-1800,connector,Molex,Micro-Fit 3.0 plug doble fila 18 circuitos (cable a cable),,,,,,,,,Por verificar
-43045-1800,connector,Molex,Micro-Fit 3.0 header ángulo recto doble fila 18 circuitos,,,,,,,,,Por verificar
-43025-2000,connector,Molex,Micro-Fit 3.0 receptáculo doble fila 20 circuitos,,,,,,,,,Por verificar
-43020-2000,connector,Molex,Micro-Fit 3.0 plug doble fila 20 circuitos (cable a cable),,,,,,,,,Por verificar
-43045-2000,connector,Molex,Micro-Fit 3.0 header ángulo recto doble fila 20 circuitos,,,,,,,,,Por verificar
-43025-2200,connector,Molex,Micro-Fit 3.0 receptáculo doble fila 22 circuitos,,,,,,,,,Por verificar
-43020-2200,connector,Molex,Micro-Fit 3.0 plug doble fila 22 circuitos (cable a cable),,,,,,,,,Por verificar
-43045-2200,connector,Molex,Micro-Fit 3.0 header ángulo recto doble fila 22 circuitos,,,,,,,,,Por verificar
-43025-2400,connector,Molex,Micro-Fit 3.0 receptáculo doble fila 24 circuitos,,,,,,,,,Por verificar
-43020-2400,connector,Molex,Micro-Fit 3.0 plug doble fila 24 circuitos (cable a cable),,,,,,,,,Por verificar
-43045-2400,connector,Molex,Micro-Fit 3.0 header ángulo recto doble fila 24 circuitos,,,,,,,,,Por verificar
-43645-0200,connector,Molex,Micro-Fit 3.0 receptáculo una fila 2 circuitos,,,,,,,,,Por verificar
-43645-0300,connector,Molex,Micro-Fit 3.0 receptáculo una fila 3 circuitos,,,,,,,,,Por verificar
-43645-0400,connector,Molex,Micro-Fit 3.0 receptáculo una fila 4 circuitos,,,,,,,,,Por verificar
-43645-0500,connector,Molex,Micro-Fit 3.0 receptáculo una fila 5 circuitos,,,,,,,,,Por verificar
-43645-0600,connector,Molex,Micro-Fit 3.0 receptáculo una fila 6 circuitos,,,,,,,,,Por verificar
-43645-0700,connector,Molex,Micro-Fit 3.0 receptáculo una fila 7 circuitos,,,,,,,,,Por verificar
-43645-0800,connector,Molex,Micro-Fit 3.0 receptáculo una fila 8 circuitos,,,,,,,,,Por verificar
-43645-0900,connector,Molex,Micro-Fit 3.0 receptáculo una fila 9 circuitos,,,,,,,,,Por verificar
-43645-1000,connector,Molex,Micro-Fit 3.0 receptáculo una fila 10 circuitos,,,,,,,,,Por verificar
-43645-1100,connector,Molex,Micro-Fit 3.0 receptáculo una fila 11 circuitos,,,,,,,,,Por verificar
-43645-1200,connector,Molex,Micro-Fit 3.0 receptáculo una fila 12 circuitos,,,,,,,,,Por verificar
-22-01-3027,connector,Molex,KK 254 housing 2 circuitos (2695),,,,,,,,,Por verificar
-22-23-2021,connector,Molex,KK 254 header recto 2 circuitos (6373),,,,,,,,,Por verificar
-22-01-3037,connector,Molex,KK 254 housing 3 circuitos (2695),,,,,,,,,Por verificar
-22-23-2031,connector,Molex,KK 254 header recto 3 circuitos (6373),,,,,,,,,Por verificar
-22-01-3047,connector,Molex,KK 254 housing 4 circuitos (2695),,,,,,,,,Por verificar
-22-23-2041,connector,Molex,KK 254 header recto 4 circuitos (6373),,,,,,,,,Por verificar
-22-01-3057,connector,Molex,KK 254 housing 5 circuitos (2695),,,,,,,,,Por verificar
-22-23-2051,connector,Molex,KK 254 header recto 5 circuitos (6373),,,,,,,,,Por verificar
-22-01-3067,connector,Molex,KK 254 housing 6 circuitos (2695),,,,,,,,,Por verificar
-22-23-2061,connector,Molex,KK 254 header recto 6 circuitos (6373),,,,,,,,,Por verificar
-22-01-3077,connector,Molex,KK 254 housing 7 circuitos (2695),,,,,,,,,Por verificar
-22-23-2071,connector,Molex,KK 254 header recto 7 circuitos (6373),,,,,,,,,Por verificar
-22-01-3087,connector,Molex,KK 254 housing 8 circuitos (2695),,,,,,,,,Por verificar
-22-23-2081,connector,Molex,KK 254 header recto 8 circuitos (6373),,,,,,,,,Por verificar
-22-01-3097,connector,Molex,KK 254 housing 9 circuitos (2695),,,,,,,,,Por verificar
-22-23-2091,connector,Molex,KK 254 header recto 9 circuitos (6373),,,,,,,,,Por verificar
-22-01-3107,connector,Molex,KK 254 housing 10 circuitos (2695),,,,,,,,,Por verificar
-22-23-2101,connector,Molex,KK 254 header recto 10 circuitos (6373),,,,,,,,,Por verificar
-22-01-3117,connector,Molex,KK 254 housing 11 circuitos (2695),,,,,,,,,Por verificar
-22-23-2111,connector,Molex,KK 254 header recto 11 circuitos (6373),,,,,,,,,Por verificar
-22-01-3127,connector,Molex,KK 254 housing 12 circuitos (2695),,,,,,,,,Por verificar
-22-23-2121,connector,Molex,KK 254 header recto 12 circuitos (6373),,,,,,,,,Por verificar
+numero_de_parte,carpeta,tipo,fabricante,descripcion,largo_cuerpo_mm,ancho_cuerpo_mm,alto_cuerpo_mm,awg_min,awg_max,aislamiento_min_mm,aislamiento_max_mm,contacto,plano,datasheet,foto,modelo,fuente,estado
+39-01-2020,39-01-2020,conector,Molex,Mini-Fit Jr. receptáculo doble fila 2 circuitos (5557),,,,,,,,,,,,,,Por verificar
+39-01-2040,39-01-2040,conector,Molex,Mini-Fit Jr. receptáculo doble fila 4 circuitos (5557),,,,,,,,,,,,,,Por verificar
+39-01-2060,39-01-2060,conector,Molex,Mini-Fit Jr. receptáculo doble fila 6 circuitos (5557),,,,,,,,,,,,,,Por verificar
+39-01-2080,39-01-2080,conector,Molex,Mini-Fit Jr. receptáculo doble fila 8 circuitos (5557),,,,,,,,,,,,,,Por verificar
+39-01-2100,39-01-2100,conector,Molex,Mini-Fit Jr. receptáculo doble fila 10 circuitos (5557),,,,,,,,,,,,,,Por verificar
+39-01-2120,39-01-2120,conector,Molex,Mini-Fit Jr. receptáculo doble fila 12 circuitos (5557),,,,,,,,,,,,,,Por verificar
+39-01-2140,39-01-2140,conector,Molex,Mini-Fit Jr. receptáculo doble fila 14 circuitos (5557),,,,,,,,,,,,,,Por verificar
+39-01-2160,39-01-2160,conector,Molex,Mini-Fit Jr. receptáculo doble fila 16 circuitos (5557),,,,,,,,,,,,,,Por verificar
+39-01-2180,39-01-2180,conector,Molex,Mini-Fit Jr. receptáculo doble fila 18 circuitos (5557),,,,,,,,,,,,,,Por verificar
+39-01-2200,39-01-2200,conector,Molex,Mini-Fit Jr. receptáculo doble fila 20 circuitos (5557),,,,,,,,,,,,,,Por verificar
+39-01-2240,39-01-2240,conector,Molex,Mini-Fit Jr. receptáculo doble fila 24 circuitos (5557),,,,,,,,,,,,,,Por verificar
+39-28-1023,39-28-1023,conector,Molex,Mini-Fit Jr. header vertical doble fila 2 circuitos (5566),,,,,,,,,,,,,,Por verificar
+39-28-1043,39-28-1043,conector,Molex,Mini-Fit Jr. header vertical doble fila 4 circuitos (5566),,,,,,,,,,,,,,Por verificar
+39-28-1063,39-28-1063,conector,Molex,Mini-Fit Jr. header vertical doble fila 6 circuitos (5566),,,,,,,,,,,,,,Por verificar
+39-28-1083,39-28-1083,conector,Molex,Mini-Fit Jr. header vertical doble fila 8 circuitos (5566),,,,,,,,,,,,,,Por verificar
+39-28-1103,39-28-1103,conector,Molex,Mini-Fit Jr. header vertical doble fila 10 circuitos (5566),,,,,,,,,,,,,,Por verificar
+39-28-1123,39-28-1123,conector,Molex,Mini-Fit Jr. header vertical doble fila 12 circuitos (5566),,,,,,,,,,,,,,Por verificar
+39-28-1243,39-28-1243,conector,Molex,Mini-Fit Jr. header vertical doble fila 24 circuitos (5566),,,,,,,,,,,,,,Por verificar
+43025-0200,43025-0200,conector,Molex,Micro-Fit 3.0 receptáculo doble fila 2 circuitos,,,,,,,,,,,,,,Por verificar
+43020-0200,43020-0200,conector,Molex,Micro-Fit 3.0 plug doble fila 2 circuitos (cable a cable),,,,,,,,,,,,,,Por verificar
+43045-0200,43045-0200,conector,Molex,Micro-Fit 3.0 header ángulo recto doble fila 2 circuitos,,,,,,,,,,,,,,Por verificar
+43025-0400,43025-0400,conector,Molex,Micro-Fit 3.0 receptáculo doble fila 4 circuitos,,,,,,,,,,,,,,Por verificar
+43020-0400,43020-0400,conector,Molex,Micro-Fit 3.0 plug doble fila 4 circuitos (cable a cable),,,,,,,,,,,,,,Por verificar
+43045-0400,43045-0400,conector,Molex,Micro-Fit 3.0 header ángulo recto doble fila 4 circuitos,,,,,,,,,,,,,,Por verificar
+43025-0600,43025-0600,conector,Molex,Micro-Fit 3.0 receptáculo doble fila 6 circuitos,,,,,,,,,,,,,,Por verificar
+43020-0600,43020-0600,conector,Molex,Micro-Fit 3.0 plug doble fila 6 circuitos (cable a cable),,,,,,,,,,,,,,Por verificar
+43045-0600,43045-0600,conector,Molex,Micro-Fit 3.0 header ángulo recto doble fila 6 circuitos,,,,,,,,,,,,,,Por verificar
+43025-0800,43025-0800,conector,Molex,Micro-Fit 3.0 receptáculo doble fila 8 circuitos,,,,,,,,,,,,,,Por verificar
+43020-0800,43020-0800,conector,Molex,Micro-Fit 3.0 plug doble fila 8 circuitos (cable a cable),,,,,,,,,,,,,,Por verificar
+43045-0800,43045-0800,conector,Molex,Micro-Fit 3.0 header ángulo recto doble fila 8 circuitos,,,,,,,,,,,,,,Por verificar
+43025-1000,43025-1000,conector,Molex,Micro-Fit 3.0 receptáculo doble fila 10 circuitos,,,,,,,,,,,,,,Por verificar
+43020-1000,43020-1000,conector,Molex,Micro-Fit 3.0 plug doble fila 10 circuitos (cable a cable),,,,,,,,,,,,,,Por verificar
+43045-1000,43045-1000,conector,Molex,Micro-Fit 3.0 header ángulo recto doble fila 10 circuitos,,,,,,,,,,,,,,Por verificar
+43025-1200,43025-1200,conector,Molex,Micro-Fit 3.0 receptáculo doble fila 12 circuitos,,,,,,,,,,,,,,Por verificar
+43020-1200,43020-1200,conector,Molex,Micro-Fit 3.0 plug doble fila 12 circuitos (cable a cable),,,,,,,,,,,,,,Por verificar
+43045-1200,43045-1200,conector,Molex,Micro-Fit 3.0 header ángulo recto doble fila 12 circuitos,,,,,,,,,,,,,,Por verificar
+43025-1400,43025-1400,conector,Molex,Micro-Fit 3.0 receptáculo doble fila 14 circuitos,,,,,,,,,,,,,,Por verificar
+43020-1400,43020-1400,conector,Molex,Micro-Fit 3.0 plug doble fila 14 circuitos (cable a cable),,,,,,,,,,,,,,Por verificar
+43045-1400,43045-1400,conector,Molex,Micro-Fit 3.0 header ángulo recto doble fila 14 circuitos,,,,,,,,,,,,,,Por verificar
+43025-1600,43025-1600,conector,Molex,Micro-Fit 3.0 receptáculo doble fila 16 circuitos,,,,,,,,,,,,,,Por verificar
+43020-1600,43020-1600,conector,Molex,Micro-Fit 3.0 plug doble fila 16 circuitos (cable a cable),,,,,,,,,,,,,,Por verificar
+43045-1600,43045-1600,conector,Molex,Micro-Fit 3.0 header ángulo recto doble fila 16 circuitos,,,,,,,,,,,,,,Por verificar
+43025-1800,43025-1800,conector,Molex,Micro-Fit 3.0 receptáculo doble fila 18 circuitos,,,,,,,,,,,,,,Por verificar
+43020-1800,43020-1800,conector,Molex,Micro-Fit 3.0 plug doble fila 18 circuitos (cable a cable),,,,,,,,,,,,,,Por verificar
+43045-1800,43045-1800,conector,Molex,Micro-Fit 3.0 header ángulo recto doble fila 18 circuitos,,,,,,,,,,,,,,Por verificar
+43025-2000,43025-2000,conector,Molex,Micro-Fit 3.0 receptáculo doble fila 20 circuitos,,,,,,,,,,,,,,Por verificar
+43020-2000,43020-2000,conector,Molex,Micro-Fit 3.0 plug doble fila 20 circuitos (cable a cable),,,,,,,,,,,,,,Por verificar
+43045-2000,43045-2000,conector,Molex,Micro-Fit 3.0 header ángulo recto doble fila 20 circuitos,,,,,,,,,,,,,,Por verificar
+43025-2200,43025-2200,conector,Molex,Micro-Fit 3.0 receptáculo doble fila 22 circuitos,,,,,,,,,,,,,,Por verificar
+43020-2200,43020-2200,conector,Molex,Micro-Fit 3.0 plug doble fila 22 circuitos (cable a cable),,,,,,,,,,,,,,Por verificar
+43045-2200,43045-2200,conector,Molex,Micro-Fit 3.0 header ángulo recto doble fila 22 circuitos,,,,,,,,,,,,,,Por verificar
+43025-2400,43025-2400,conector,Molex,Micro-Fit 3.0 receptáculo doble fila 24 circuitos,,,,,,,,,,,,,,Por verificar
+43020-2400,43020-2400,conector,Molex,Micro-Fit 3.0 plug doble fila 24 circuitos (cable a cable),,,,,,,,,,,,,,Por verificar
+43045-2400,43045-2400,conector,Molex,Micro-Fit 3.0 header ángulo recto doble fila 24 circuitos,,,,,,,,,,,,,,Por verificar
+43645-0200,43645-0200,conector,Molex,Micro-Fit 3.0 receptáculo una fila 2 circuitos,,,,,,,,,,,,,,Por verificar
+43645-0300,43645-0300,conector,Molex,Micro-Fit 3.0 receptáculo una fila 3 circuitos,,,,,,,,,,,,,,Por verificar
+43645-0400,43645-0400,conector,Molex,Micro-Fit 3.0 receptáculo una fila 4 circuitos,,,,,,,,,,,,,,Por verificar
+43645-0500,43645-0500,conector,Molex,Micro-Fit 3.0 receptáculo una fila 5 circuitos,,,,,,,,,,,,,,Por verificar
+43645-0600,43645-0600,conector,Molex,Micro-Fit 3.0 receptáculo una fila 6 circuitos,,,,,,,,,,,,,,Por verificar
+43645-0700,43645-0700,conector,Molex,Micro-Fit 3.0 receptáculo una fila 7 circuitos,,,,,,,,,,,,,,Por verificar
+43645-0800,43645-0800,conector,Molex,Micro-Fit 3.0 receptáculo una fila 8 circuitos,,,,,,,,,,,,,,Por verificar
+43645-0900,43645-0900,conector,Molex,Micro-Fit 3.0 receptáculo una fila 9 circuitos,,,,,,,,,,,,,,Por verificar
+43645-1000,43645-1000,conector,Molex,Micro-Fit 3.0 receptáculo una fila 10 circuitos,,,,,,,,,,,,,,Por verificar
+43645-1100,43645-1100,conector,Molex,Micro-Fit 3.0 receptáculo una fila 11 circuitos,,,,,,,,,,,,,,Por verificar
+43645-1200,43645-1200,conector,Molex,Micro-Fit 3.0 receptáculo una fila 12 circuitos,,,,,,,,,,,,,,Por verificar
+22-01-3027,22-01-3027,conector,Molex,KK 254 housing 2 circuitos (2695),,,,,,,,,,,,,,Por verificar
+22-23-2021,22-23-2021,conector,Molex,KK 254 header recto 2 circuitos (6373),,,,,,,,,,,,,,Por verificar
+22-01-3037,22-01-3037,conector,Molex,KK 254 housing 3 circuitos (2695),,,,,,,,,,,,,,Por verificar
+22-23-2031,22-23-2031,conector,Molex,KK 254 header recto 3 circuitos (6373),,,,,,,,,,,,,,Por verificar
+22-01-3047,22-01-3047,conector,Molex,KK 254 housing 4 circuitos (2695),,,,,,,,,,,,,,Por verificar
+22-23-2041,22-23-2041,conector,Molex,KK 254 header recto 4 circuitos (6373),,,,,,,,,,,,,,Por verificar
+22-01-3057,22-01-3057,conector,Molex,KK 254 housing 5 circuitos (2695),,,,,,,,,,,,,,Por verificar
+22-23-2051,22-23-2051,conector,Molex,KK 254 header recto 5 circuitos (6373),,,,,,,,,,,,,,Por verificar
+22-01-3067,22-01-3067,conector,Molex,KK 254 housing 6 circuitos (2695),,,,,,,,,,,,,,Por verificar
+22-23-2061,22-23-2061,conector,Molex,KK 254 header recto 6 circuitos (6373),,,,,,,,,,,,,,Por verificar
+22-01-3077,22-01-3077,conector,Molex,KK 254 housing 7 circuitos (2695),,,,,,,,,,,,,,Por verificar
+22-23-2071,22-23-2071,conector,Molex,KK 254 header recto 7 circuitos (6373),,,,,,,,,,,,,,Por verificar
+22-01-3087,22-01-3087,conector,Molex,KK 254 housing 8 circuitos (2695),,,,,,,,,,,,,,Por verificar
+22-23-2081,22-23-2081,conector,Molex,KK 254 header recto 8 circuitos (6373),,,,,,,,,,,,,,Por verificar
+22-01-3097,22-01-3097,conector,Molex,KK 254 housing 9 circuitos (2695),,,,,,,,,,,,,,Por verificar
+22-23-2091,22-23-2091,conector,Molex,KK 254 header recto 9 circuitos (6373),,,,,,,,,,,,,,Por verificar
+22-01-3107,22-01-3107,conector,Molex,KK 254 housing 10 circuitos (2695),,,,,,,,,,,,,,Por verificar
+22-23-2101,22-23-2101,conector,Molex,KK 254 header recto 10 circuitos (6373),,,,,,,,,,,,,,Por verificar
+22-01-3117,22-01-3117,conector,Molex,KK 254 housing 11 circuitos (2695),,,,,,,,,,,,,,Por verificar
+22-23-2111,22-23-2111,conector,Molex,KK 254 header recto 11 circuitos (6373),,,,,,,,,,,,,,Por verificar
+22-01-3127,22-01-3127,conector,Molex,KK 254 housing 12 circuitos (2695),,,,,,,,,,,,,,Por verificar
+22-23-2121,22-23-2121,conector,Molex,KK 254 header recto 12 circuitos (6373),,,,,,,,,,,,,,Por verificar
