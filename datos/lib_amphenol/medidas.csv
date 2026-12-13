@@ -1,13 +1,13 @@
 numero_de_parte,carpeta,tipo,fabricante,descripcion,largo_cuerpo_mm,ancho_cuerpo_mm,alto_cuerpo_mm,awg_min,awg_max,aislamiento_min_mm,aislamiento_max_mm,contacto,plano,datasheet,foto,modelo,fuente,estado
-AT04-2P,AT04-2P,conector,Amphenol Sine Systems,AT receptáculo 2 vías (pines),,,,,,,,,,,,,,Por verificar
+AT04-2P,AT04-2P,conector,Amphenol Sine Systems,AT receptáculo 2 vías (pines),43.6,17.1,17.0,20,14,2.24,3.68,AT60-202-16141 (16-20 AWG); AT60-215-16141 (14 AWG),plano.pdf | plano2.pdf,datasheet.pdf,foto,modelo.stp,Amphenol Sine drawing AT04-2P-XXX rev A6,Verificado
 AT06-2S,AT06-2S,conector,Amphenol Sine Systems,AT plug 2 vías (sockets),,,,,,,,,,,,,,Por verificar
-AT04-3P,AT04-3P,conector,Amphenol Sine Systems,AT receptáculo 3 vías (pines),,,,,,,,,,,,,,Por verificar
+AT04-3P,AT04-3P,conector,Amphenol Sine Systems,AT receptáculo 3 vías (pines),43.2,21.0,24.4,20,14,2.24,3.68,AT60-202-16141 (16-20 AWG); AT60-215-16141 (14 AWG),,datasheet | datasheet 2.pdf,foto,modelo.stp,Amphenol Sine drawing AT04-3P-XXX rev A5,Verificado
 AT06-3S,AT06-3S,conector,Amphenol Sine Systems,AT plug 3 vías (sockets),,,,,,,,,,,,,,Por verificar
-AT04-4P,AT04-4P,conector,Amphenol Sine Systems,AT receptáculo 4 vías (pines),,,,,,,,,,,,,,Por verificar
+AT04-4P,AT04-4P,conector,Amphenol Sine Systems,AT receptáculo 4 vías (pines),46.2,21.0,19.6,20,14,2.24,3.68,AT60-202-16141 (16-20 AWG); AT60-215-16141 (14 AWG),,datasheet.pdf | datrasheet 2.pdf,foto.jpg,modelo.stp,Amphenol Sine drawing AT04-4P-XXX rev A5,Verificado
 AT06-4S,AT06-4S,conector,Amphenol Sine Systems,AT plug 4 vías (sockets),,,,,,,,,,,,,,Por verificar
-AT04-6P,AT04-6P,conector,Amphenol Sine Systems,AT receptáculo 6 vías (pines),,,,,,,,,,,,,,Por verificar
-AT06-6S,AT06-6S,conector,Amphenol Sine Systems,AT plug 6 vías (sockets),,,,,,,,,,,,,,Por verificar
-AT04-08PA,AT04-08PA,conector,Amphenol Sine Systems,AT receptáculo 8 vías (pines),,,,,,,,,,,,,,Por verificar
-AT06-08SA,AT06-08SA,conector,Amphenol Sine Systems,AT plug 8 vías (sockets),,,,,,,,,,,,,,Por verificar
-AT04-12PA,AT04-12PA,conector,Amphenol Sine Systems,AT receptáculo 12 vías (pines),,,,,,,,,,,,,,Por verificar
+AT04-6P,AT04-6P,conector,Amphenol Sine Systems,AT receptáculo 6 vías (pines),46.2,21.1,24.3,20,14,2.24,3.68,AT60-202-16141 (16-20 AWG); AT60-215-16141 (14 AWG),,AT04-6P.pdf | datasheet.pdf,,AT04-6P.stp,Amphenol Sine drawing AT04-6P-XXX rev A5,Verificado
+AT06-6S,AT06-6S,conector,Amphenol Sine Systems,AT plug 6 vías (sockets),31.2,18.3,23.1,20,14,2.24,3.68,AT62-201-16141 (16-20 AWG); AT62-209-16141 (14 AWG),,datasheet 2.pdf | datasheet.pdf,AT06-6S_SPL.webp,modelo.stp,Amphenol Sine drawing AT06-6S-XXX rev A5,Verificado
+AT04-08PA,AT04-08PA,conector,Amphenol Sine Systems,AT receptáculo 8 vías (pines),45.7,36.5,23.7,20,14,2.24,3.68,AT60-202-16141 (16-20 AWG); AT60-215-16141 (14 AWG),,datasheet 2.pdf | datasheet.pdf,foto.jpg,modelo.stp,Amphenol Sine drawing AT04-08PX-XXX rev A6,Verificado
+AT06-08SA,AT06-08SA,conector,Amphenol Sine Systems,AT plug 8 vías (sockets),31.2,36.8,19.7,20,14,2.24,3.68,AT62-201-16141 (16-20 AWG); AT62-209-16141 (14 AWG),,datasheet 2.pdf | datasheet.pdf,foto.png,modelo.stp,Amphenol Sine drawing AT06-08SX-XXX rev A4,Verificado
+AT04-12PA,AT04-12PA,conector,Amphenol Sine Systems,AT receptáculo 12 vías (pines),,,,,,,,,,AT04-12PA-SS01.pdf | datasheet.pdf,,AT04-12PA-SS01.stp,,Por verificar
 AT06-12SA,AT06-12SA,conector,Amphenol Sine Systems,AT plug 12 vías (sockets),,,,,,,,,,,,,,Por verificar

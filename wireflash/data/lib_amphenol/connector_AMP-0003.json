@@ -22,8 +22,14 @@
     "Confianza PN": "alta"
   },
   "pins": [
-    "1",
-    "2",
-    "3"
-  ]
+    "A",
+    "B",
+    "C"
+  ],
+  "body": {
+    "length": 43.2,
+    "width": 21.0,
+    "height": 24.4,
+    "source": "Amphenol Sine drawing AT04-3P-XXX rev A5"
+  }
 }

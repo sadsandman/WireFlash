@@ -22,9 +22,9 @@
     "Confianza PN": "alta"
   },
   "pins": [
-    "1",
-    "2",
-    "3"
+    "A",
+    "B",
+    "C"
   ],
   "body": {
     "length": 43.28,

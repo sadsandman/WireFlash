@@ -2,7 +2,7 @@
 
 Recorre las librerías de fábrica (wireflash/data/) y las propias
 (librerias/). Por cada componente deja una carpeta
-datos/<librería>/<número de parte>/ con un PENDIENTE.md que dice qué
+datos/<librería>/<número de parte>/ con un <número de parte>.md que dice qué
 archivos y qué medidas faltan según su tipo, y por cada librería la
 planilla medidas.csv. Las medidas de cuerpo de las filas en estado
 "Verificado" se copian al componente en la librería (clave "body"), que es
@@ -18,17 +18,21 @@ import glob
 import json
 import os
 import re
+import shutil
+import subprocess
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.path.dirname(AQUI)
 
-# Archivos que se buscan en la carpeta de cada componente: el nombre empieza
-# así (plano.pdf, plano_hoja2.pdf, foto_lado.jpg…)
+# Archivos que se buscan en la carpeta de cada componente. Si el nombre
+# empieza así (plano_hoja2.pdf, foto_lado.jpg…) manda el nombre; si no, se
+# clasifica por su contenido: cualquier nombre sirve.
 ARCHIVOS = {
     "plano": ("Plano acotado del fabricante (customer drawing)",
               (".pdf", ".dxf", ".png", ".jpg")),
     "datasheet": ("Hoja de datos / catálogo de la serie", (".pdf",)),
-    "foto": ("Foto del producto, fondo claro", (".jpg", ".jpeg", ".png")),
+    "foto": ("Foto del producto, fondo claro",
+             (".jpg", ".jpeg", ".png", ".webp")),
     "modelo": ("Modelo 3D", (".step", ".stp", ".igs", ".iges")),
 }
 
@@ -218,17 +222,80 @@ def partes(lib, carpeta):
     return out
 
 
+def _clase(ruta: str) -> str:
+    """plano, datasheet, foto, modelo o "" según el nombre y el contenido."""
+    nombre = os.path.basename(ruta).lower()
+    with open(ruta, "rb") as fh:
+        ini = fh.read(512)
+    if ini.startswith(b"%PDF"):
+        return "plano" if nombre.startswith("plano") else "datasheet"
+    if b"ISO-10303-21" in ini or nombre.endswith(ARCHIVOS["modelo"][1]):
+        return "modelo"
+    if ini.startswith((b"\xff\xd8", b"\x89PNG")) or ini[8:12] == b"WEBP":
+        return "plano" if nombre.startswith("plano") else "foto"
+    if nombre.endswith(".dxf"):
+        return "plano"
+    return ""
+
+
 def archivos_en(carpeta: str) -> dict:
-    """{clave: nombre de archivo} de lo que ya está en la carpeta."""
+    """{clave: [archivos]} de lo que ya está en la carpeta."""
     out = {}
     if not os.path.isdir(carpeta):
         return out
     for f in sorted(os.listdir(carpeta)):
-        low = f.lower()
-        for clave, (_, exts) in ARCHIVOS.items():
-            if low.startswith(clave) and low.endswith(exts):
-                out.setdefault(clave, f)
+        ruta = os.path.join(carpeta, f)
+        if f.endswith(".md") or not os.path.isfile(ruta):
+            continue
+        clave = _clase(ruta)
+        if clave:
+            out.setdefault(clave, []).append(f)
     return out
+
+
+def _texto(ruta: str) -> str | None:
+    """Texto de un PDF o de un STEP; None si no se puede leer."""
+    if _clase(ruta) == "modelo":
+        with open(ruta, encoding="utf-8", errors="replace") as fh:
+            return " ".join(re.findall(r"\bPRODUCT\s*\(\s*'([^']*)'",
+                                       fh.read()))
+    if not shutil.which("pdftotext"):
+        return None
+    r = subprocess.run(["pdftotext", "-layout", ruta, "-"],
+                       capture_output=True, check=False)
+    return r.stdout.decode("utf-8", "replace")
+
+
+def avisos_archivos(carpeta: str, pn: str) -> list:
+    """Archivos que no nombran este número de parte: pueden ser de otra
+    pieza o de una variante (AT04-12PA-SS01 no es AT04-12PA)."""
+    out = []
+    exacto = re.compile(r"(?<![\w-])" + re.escape(pn) + r"(?![\w-])", re.I)
+    for clave, nombres in archivos_en(carpeta).items():
+        if clave == "foto":
+            continue
+        for f in nombres:
+            ruta = os.path.join(carpeta, f)
+            if not _es_texto(ruta):
+                continue
+            texto = _texto(ruta)
+            if texto is None or exacto.search(texto):
+                continue
+            if not texto.strip():
+                out.append(f"`{f}`: es una imagen sin texto; comprobar a "
+                           f"ojo que es de {pn}")
+                continue
+            otros = re.findall(r"(?<![\w-])" + re.escape(pn)
+                               + r"-[\w-]+", texto, re.I)
+            out.append(f"`{f}`: no nombra {pn}"
+                       + (f", sino {otros[0]}" if otros else ""))
+    return out
+
+
+def _es_texto(ruta: str) -> bool:
+    with open(ruta, "rb") as fh:
+        ini = fh.read(512)
+    return ini.startswith(b"%PDF") or b"ISO-10303-21" in ini
 
 
 # ----- datos a confirmar ------------------------------------------------
@@ -374,24 +441,38 @@ def escribir_confirmar(todas: list) -> None:
         fh.write("\n".join(lineas))
 
 
-def escribir_pendiente(destino: str, fila: dict, tipo: str) -> list:
-    """PENDIENTE.md del componente; devuelve lo que falta (obligatorio)."""
+def escribir_pendiente(destino: str, fila: dict, tipo: str,
+                       respuestas: dict) -> list:
+    """<número de parte>.md del componente; devuelve lo que falta
+    (obligatorio). ``respuestas`` es {dato: texto} de CONFIRMAR.md."""
+    pn = fila["numero_de_parte"]
     tiene = archivos_en(destino)
     faltan = []
-    lineas = [f"# {fila['numero_de_parte']}", "",
+    lineas = [f"# {pn}", "",
+              "Lo genera `actualizar.py`: lo que se escriba aquí se pierde. "
+              "Las medidas y el estado van en `medidas.csv`; las respuestas, "
+              "en `CONFIRMAR.md`.", "",
               f"- Fabricante: {fila.get('fabricante') or '—'}",
               f"- Descripción: {fila.get('descripcion') or '—'}",
               f"- Tipo: {tipo.replace('_', ' ')}", "",
-              "## Archivos (dejarlos en esta carpeta)", ""]
+              "## Archivos (dejarlos en esta carpeta, con cualquier nombre)",
+              ""]
+    avisos = avisos_archivos(destino, pn)
     for clave, (desc, exts) in ARCHIVOS.items():
         obl = clave in OBLIGATORIOS.get(tipo, ())
         ok = clave in tiene
-        if obl and not ok:
+        # el plano suele venir dentro del PDF que el fabricante llama
+        # «datasheet»: con las medidas anotadas, cualquier PDF sirve
+        if obl and not ok and not (clave == "plano"
+                                   and "datasheet" in tiene):
             faltan.append(clave)
         marca = "x" if ok else " "
-        nombre = tiene.get(clave) or f"{clave}{exts[0]}"
+        nombre = "`, `".join(tiene.get(clave) or [f"{clave}{exts[0]}"])
         lineas.append(f"- [{marca}] `{nombre}` — {desc}"
                       + ("" if obl else " (opcional)"))
+    if avisos:
+        lineas += ["", "**Revisar, pueden ser de otra pieza:**", ""]
+        lineas += [f"- {a}" for a in avisos]
     lineas += ["", "## Medidas (en datos/"
                f"{os.path.basename(os.path.dirname(destino))}/medidas.csv)",
                ""]
@@ -407,13 +488,21 @@ def escribir_pendiente(destino: str, fila: dict, tipo: str) -> list:
         lineas += ["", "## Datos a confirmar (responder en datos/"
                    "CONFIRMAR.md)", ""]
         for dato, hoy in a_confirmar(tipo, fila["_json"]):
-            lineas.append(f"- {dato}: {hoy}")
+            r = respuestas.get(dato, "")
+            lineas.append(f"- [{'x' if r else ' '}] {dato}: {hoy}"
+                          + (f" → {r}" if r else ""))
     fuente = (fila.get("fuente") or "").strip()
     lineas += ["", f"Fuente de las medidas: {fuente or '—'}",
                f"Estado: {fila.get('estado') or 'Por verificar'}", ""]
-    with open(os.path.join(destino, "PENDIENTE.md"), "w",
+    with open(os.path.join(destino, f"{fila['carpeta']}.md"), "w",
               encoding="utf-8") as fh:
         fh.write("\n".join(lineas))
+    # antes todos se llamaban igual y se confundían al abrir varios
+    viejo = os.path.join(destino, "PENDIENTE.md")
+    if os.path.exists(viejo):
+        os.remove(viejo)
+    for a in avisos:
+        print(f"  {pn}: {a}")
     return faltan
 
 
@@ -441,7 +530,7 @@ def migrar_carpetas_viejas(base: str) -> None:
             os.rmdir(d)
 
 
-def actualizar(nombre, carpeta):
+def actualizar(nombre, carpeta, respuestas):
     base = os.path.join(AQUI, nombre)
     os.makedirs(base, exist_ok=True)
     migrar_carpetas_viejas(base)
@@ -480,9 +569,11 @@ def actualizar(nombre, carpeta):
         os.makedirs(destino, exist_ok=True)
         tiene = archivos_en(destino)
         for clave in ARCHIVOS:
-            f[clave] = tiene.get(clave, "")
+            f[clave] = " | ".join(tiene.get(clave, []))
         f["estado"] = f.get("estado") or "Por verificar"
-        if not escribir_pendiente(destino, f, f["tipo"]):
+        propias = {d: r for (lib, pn, d), r in respuestas.items()
+                   if (lib, pn) == (nombre, f["numero_de_parte"])}
+        if not escribir_pendiente(destino, f, f["tipo"], propias):
             completos += 1
     with open(planilla, "w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, columnas, extrasaction="ignore")
@@ -506,7 +597,7 @@ def resumen(filas: list) -> None:
     lineas += [f"| **Total** | **{total}** | **{hechos}** | "
                f"**{total - hechos}** |", "",
                "Completo = tiene los archivos y las medidas obligatorias de "
-               "su tipo (ver el PENDIENTE.md de cada componente).", ""]
+               "su tipo (ver el .md de la carpeta de cada componente).", ""]
     with open(os.path.join(AQUI, "AVANCE.md"), "w", encoding="utf-8") as fh:
         fh.write("\n".join(lineas))
 
@@ -514,8 +605,9 @@ def resumen(filas: list) -> None:
 if __name__ == "__main__":
     filas = []
     todas = []
+    respuestas = _respuestas(os.path.join(AQUI, "CONFIRMAR.md"))
     for nombre, carpeta in librerias():
-        n, ok, partes_lib = actualizar(nombre, carpeta)
+        n, ok, partes_lib = actualizar(nombre, carpeta, respuestas)
         filas.append((nombre, n, ok))
         todas.append((nombre, partes_lib))
         print(f"{nombre}: {n} componentes, {ok} completos")

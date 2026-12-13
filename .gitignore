@@ -14,6 +14,6 @@ __pycache__/
 /ensamblajes/
 
 # Documentación de los componentes (planos, hojas de datos, fotos, 3D):
-# documentos del fabricante; se guardan las planillas y los PENDIENTE.md
+# documentos del fabricante; se guardan las planillas y los .md
 /datos/*/*/*
-!/datos/*/*/PENDIENTE.md
+!/datos/*/*/*.md
