@@ -960,11 +960,14 @@ class Panel:
     def socket_exit(self, dev: "PanelDevice", socket: str, toward=None):
         """Hacia dónde sale el plug de la toma. En un conector de pared mira
         al interior de la caja; en un equipo de riel sale de lado, hacia el
-        otro extremo, para no tapar las tomas vecinas."""
+        otro extremo, para no tapar las tomas vecinas. El equipo de
+        adentro de la caja que es sólo su conector, por su frente."""
         pins = dev.footprint.sockets.get(socket, [])
         if not pins:
             return None
-        if dev.footprint.mount != "wall" and toward is not None:
+        face = dev.sys_port and set(map(str, pins)) == set(dev.pins)
+        if dev.footprint.mount != "wall" and not face \
+                and toward is not None:
             pos = dev.socket_pos(socket)
             if pos is not None:
                 return (1.0 if toward[0] >= pos[0] else -1.0, 0.0)

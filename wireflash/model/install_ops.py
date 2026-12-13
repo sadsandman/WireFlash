@@ -142,7 +142,7 @@ def paste_items(panel: Panel, clip: dict,
         d.x += offset
         d.y += offset
         d.ref = panel.next_device_ref(ref_prefix(d.ref))
-        d.link_ref = ""
+        d.link_ref = d.sys_port = ""
         panel.add_device(d)
         new_ids.append(d.id)
     for rd in clip.get("rails", []):

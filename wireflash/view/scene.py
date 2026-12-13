@@ -12,7 +12,7 @@ from .items import (
 from ..model.library import CablePart, Part, TerminalPart
 from ..model import Endpoint, Harness, Splice, Wire
 from .templates import FrameTemplate, page_size_mm
-from .discard import discard
+from .discard import discard, discard_all
 
 # escala del lienzo: 96 ppp -> 1 mm = 3.7795 unidades de escena
 PX_PER_MM = 96.0 / 25.4
@@ -181,7 +181,7 @@ class HarnessScene(QGraphicsScene):
 
     # ----- construccion ----------------------------------------------
     def rebuild(self) -> None:
-        self.clear()
+        discard_all(self)
         self.node_items.clear()
         self._wire_items.clear()
         self._pending = None

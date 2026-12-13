@@ -91,6 +91,8 @@ class InstallModeWidget(InstallPropsMixin, InstallStepsMixin, QWidget):
         self.find_part = None          # callable(library, pn) -> Part | None
         # callable(título, pn actual) -> pn elegido ("" = sueltos) o None
         self.pick_connector = None
+        self.pick_device_connector = None
+        self.find_mates = None       # parejas de un conector
         self.list_terminals = None     # callable() -> [TerminalPart]
         self._clip: dict | None = None  # portapapeles interno de la plancha
         # un historial por plancha (se conserva al cambiar de plancha)
@@ -180,6 +182,11 @@ class InstallModeWidget(InstallPropsMixin, InstallStepsMixin, QWidget):
                                   lambda: self.add_rail("duct"),
                                   self.tr("Add a wiring duct"),
                                   icon=icons.duct_icon())
+        self.act_add_device = self._act(
+            tb, self.tr("Field device"), self.add_field_device,
+            self.tr("Add a device inside this enclosure (also in System): "
+                    "drag the connector of a cable onto it to plug it"),
+            icon=icons.device_icon())
         self.act_rotate = self._act(tb, self.tr("Rotate"),
                                     self.rotate_selected,
                                     self.tr("Rotate selected devices 90° (R)"),
@@ -636,7 +643,89 @@ class InstallModeWidget(InstallPropsMixin, InstallStepsMixin, QWidget):
         self.scene.rotate_selected()
 
     def delete_selected(self) -> None:
+        from ..model.system import drop_inside_device
+        tags = [o.sys_port for o in self.scene.selected_objects()
+                if isinstance(o, PanelDevice) and o.sys_port]
         self.scene.delete_selected()
+        design = getattr(self.project, "system", None)
+        if any([drop_inside_device(design, t) for t in tags]):
+            # el equipo de adentro de la caja sale también del Sistema
+            self.system_changed.emit()
+            self.sync_crimped()
+
+    def _panel_block(self):
+        """Caja del esquema que corresponde a esta plancha."""
+        from ..model.system import BLOCK_ENCLOSURE, adopt_panels
+        design = getattr(self.project, "system", None)
+        if design is None or self.panel is None:
+            return None
+
+        def find():
+            return next((b for b in design.blocks
+                         if b.kind == BLOCK_ENCLOSURE
+                         and b.panel_id == self.panel.id), None)
+        if find() is None:
+            adopt_panels(self.project)
+        return find()
+
+    def add_field_device(self):
+        """Equipo nuevo adentro de la caja, sin conector definido: lo toma
+        del cable que se le enchufe (o se elige con clic derecho)."""
+        from ..model.system import (PLACEHOLDER_PN, PORT_CONNECTOR,
+                                    new_inside_block, port_tag)
+        if self.ensure_panel() is None:
+            return None
+        box = self._panel_block()
+        if box is None:
+            return None
+        blk = new_inside_block(self.project.system, box,
+                               name=self.tr("Device"))
+        port = blk.add_port(PORT_CONNECTOR, PLACEHOLDER_PN, "bottom")
+        self.system_changed.emit()
+        self.sync_crimped()
+        dev = next((d for d in self.panel.devices
+                    if d.sys_port == port_tag(blk.id, port.id)), None)
+        if dev is not None:
+            self.scene.select_object(dev.id)
+        self.status.emit(self.tr(
+            "{0} added inside {1} (also in System): drag the connector of a "
+            "cable onto it to plug it, or right click to choose its "
+            "connector").format(blk.ref, box.ref))
+        return dev
+
+    def _inside_port(self, dev):
+        """Puerto del esquema de un equipo de adentro cuya cara es la de su
+        conector (no un componente con huella propia); None si no."""
+        design = getattr(self.project, "system", None)
+        if design is None or not dev.sys_port:
+            return None
+        part = self.find_part(dev.library, dev.part_number) \
+            if self.find_part is not None and dev.part_number else None
+        if (getattr(part, "footprint", None) or {}).get("pads"):
+            return None
+        return design.port_by_tag(dev.sys_port)[1]
+
+    def edit_device_connector(self, dev) -> None:
+        """Elige con el selector visual el conector del equipo de adentro."""
+        from ..model.system import suggest_mate
+        port = self._inside_port(dev)
+        if port is None or self.pick_device_connector is None:
+            return
+        plugged = any(pl.get("device") == dev.id for c in self.panel.cables
+                      for pl in c.plugs.values())
+        pn = self.pick_device_connector(
+            self.tr("Connector of {0}").format(dev.ref), port.part_number,
+            port.mate if plugged else "")
+        if not pn or pn == port.part_number:
+            return
+        port.part_number = pn
+        if not plugged:
+            port.mate = suggest_mate(pn, self.find_mates)
+        dev.part_number = ""          # se rehace su cara con el nuevo
+        self.system_changed.emit()
+        self.sync_crimped()
+        self.scene.select_object(dev.id)
+        self.status.emit(self.tr("{0}: {1}").format(dev.ref, pn))
 
     def on_drop(self, spec: str, pos: QPointF) -> None:
         if self.find_component is None or self.ensure_panel() is None:
@@ -878,7 +967,8 @@ class InstallModeWidget(InstallPropsMixin, InstallStepsMixin, QWidget):
         if self.project is None or self.panel is None:
             return
         if inner_from_panel(getattr(self.project, "system", None),
-                            self.project.assemblies, self.panel, pc):
+                            self.project.assemblies, self.panel, pc,
+                            self.find_mates):
             self.system_changed.emit()
             self.sync_crimped()
 
@@ -987,6 +1077,9 @@ class InstallModeWidget(InstallPropsMixin, InstallStepsMixin, QWidget):
                         self.straighten_selected)
         if devs or any(isinstance(o, Rail) for o in objs):
             m.addAction(self.tr("Rotate 90°") + "\tR", self.rotate_selected)
+        if len(devs) == 1 and self._inside_port(devs[0]) is not None:
+            m.addAction(self.tr("Choose its connector…"),
+                        lambda: self.edit_device_connector(devs[0]))
         if devs:
             if len(devs) == 1:
                 m.addAction(self.tr("Edit component…"),

@@ -1251,6 +1251,35 @@ def plug_inside(design: SystemDesign, gland: SystemPort, dev: SystemBlock,
     port.mate = gland.mate
 
 
+def new_inside_block(design: SystemDesign, enclosure: SystemBlock,
+                     ref: str = "", name: str = "",
+                     part_number: str = "") -> SystemBlock:
+    """Equipo nuevo dibujado dentro de la caja, debajo de los que ya hay."""
+    w, h = min(140.0, enclosure.w * 0.6), min(90.0, enclosure.h * 0.4)
+    k = len([b for b in design.blocks if enclosure_of(design, b) is enclosure])
+    x = enclosure.x + (enclosure.w - w) / 2
+    y = enclosure.y + enclosure.h * 0.15 + k * (h + 10)
+    y = min(y, enclosure.y + enclosure.h - h - 10)
+    if not ref or ref in {b.ref for b in design.blocks}:
+        ref = design.next_ref(BLOCK_DEVICE)
+    return design.add_block(SystemBlock(
+        ref, BLOCK_DEVICE, name=name or ref, part_number=part_number,
+        x=round(x / GRID) * GRID, y=round(y / GRID) * GRID, w=w, h=h))
+
+
+def drop_inside_device(design: SystemDesign | None, tag: str) -> bool:
+    """Se borró de la plancha el equipo de adentro de ese puerto: sale
+    también del esquema (el bloque entero si era su único conector)."""
+    b, p = design.port_by_tag(tag) if design is not None else (None, None)
+    if p is None:
+        return False
+    if len(b.ports) > 1:
+        design.remove_port(b, p.id)
+    else:
+        design.remove_block(b.id)
+    return True
+
+
 def adopt_inside_device(design: SystemDesign, enclosure: SystemBlock,
                         gland: SystemPort, ref: str, part_number: str,
                         socket: str) -> tuple:
@@ -1262,19 +1291,7 @@ def adopt_inside_device(design: SystemDesign, enclosure: SystemBlock,
                 and b.ref == ref
                 and enclosure_of(design, b) is enclosure), None)
     if blk is None:
-        w, h = min(140.0, enclosure.w * 0.6), min(90.0, enclosure.h * 0.4)
-        k = len([b for b in design.blocks
-                 if enclosure_of(design, b) is enclosure])
-        x = enclosure.x + (enclosure.w - w) / 2
-        y = enclosure.y + enclosure.h * 0.15 + k * (h + 10)
-        y = min(y, enclosure.y + enclosure.h - h - 10)
-        used = {b.ref for b in design.blocks}
-        blk = SystemBlock(ref if ref not in used
-                          else design.next_ref(BLOCK_DEVICE), BLOCK_DEVICE,
-                          name=ref, part_number=part_number,
-                          x=round(x / GRID) * GRID, y=round(y / GRID) * GRID,
-                          w=w, h=h)
-        design.add_block(blk)
+        blk = new_inside_block(design, enclosure, ref, ref, part_number)
     port = next((p for p in blk.ports if p.name == socket), None)
     if port is None:
         port = blk.add_port(PORT_CONNECTOR, part_number or PLACEHOLDER_PN,
@@ -1340,15 +1357,51 @@ def gland_of_cable(design: SystemDesign | None, assemblies, panel, pc):
     return ("A" if side == "a" else "B"), b, port, side, h
 
 
+def _inside_face(dev, part, port: SystemPort, n: int) -> None:
+    """Pines, cara y toma del equipo de adentro: los del conector de la
+    librería o, si no está definido, ``n`` contactos."""
+    if part is not None:
+        apply_part_to_device(part, dev)
+        dev.part_number = part.part_number
+        dev.library = getattr(part, "library", "")
+    else:
+        dev.pins = [str(i + 1) for i in range(n)]
+        dev.footprint.pads = {}
+        dev.footprint.sockets = {}
+    if not dev.footprint.pads and dev.pins:
+        # sin huella propia: la cara del conector, con sus contactos en
+        # fila en el borde que mira al cable
+        dev.footprint.width = max(22.0, (len(dev.pins) - 1) * 5.0 + 14.0)
+        dev.footprint.height = 24.0
+        left = (dev.footprint.width - (len(dev.pins) - 1) * 5.0) / 2
+        dev.footprint.pads = {str(q): [left + i * 5.0, 21.0]
+                              for i, q in enumerate(dev.pins)}
+    if not dev.footprint.sockets.get(port.name):
+        dev.footprint.sockets = dict(dev.footprint.sockets)
+        dev.footprint.sockets[port.name] = list(dev.pins)
+
+
+# giro de la cara sin huella propia para que sus contactos miren a ese lado
+_FACE_ROTATION = {"bottom": 0, "left": 90, "top": 180, "right": 270}
+
+
 def _inside_device(panel, blk: SystemBlock, port: SystemPort, pc, end: str,
-                   find_part: Callable | None):
+                   find_part: Callable | None, enclosure=None):
     """Equipo de la plancha que corresponde al puerto ``port`` del equipo de
-    adentro ``blk``: si no está, se pone delante de la punta del cable, con
-    una toma (con el nombre del puerto) donde se enchufa."""
+    adentro ``blk``: si no está, se pone delante de la punta del cable (o,
+    sin cable, donde está dibujado dentro de ``enclosure``), con una toma
+    (con el nombre del puerto) donde se enchufa."""
     tag = port_tag(blk.id, port.id)
     dev = next((d for d in panel.devices if d.sys_port == tag), None)
+    n = max(1, len(pc.conductor_colors)) if pc is not None else 2
     if dev is not None:
-        return dev, False
+        # le alcanzan los contactos y ya tiene conector (o sigue sin él)
+        enough = pc is None or len(dev.pins) >= n
+        known = dev.part_number and not is_placeholder(dev.part_number)
+        wanted = port.part_number and not is_placeholder(port.part_number)
+        own = dev.footprint.sockets.get(port.name) != dev.pins
+        if enough and (known or not wanted) or known and own:
+            return dev, False
     part = None
     if find_part is not None and port.part_number \
             and not is_placeholder(port.part_number):
@@ -1356,44 +1409,51 @@ def _inside_device(panel, blk: SystemBlock, port: SystemPort, pc, end: str,
             part = find_part(port.library, port.part_number)
         except Exception:
             part = None
+    if dev is not None:
+        # estaba sin definir y ahora se sabe qué conector lleva, o cuántos
+        # conductores le llegan
+        if len(dev.pins) >= n if part is None \
+                else part.part_number == dev.part_number:
+            return dev, False
+        _inside_face(dev, part, port, n)
+        dev.description = dev.description or blk.name
+        return dev, True
     ref = blk.ref if len(blk.ports) == 1 else f"{blk.ref}-{port.name}"
     used = {d.ref for d in panel.devices}
     k = 2
     base = ref
     while ref in used:
         ref, k = f"{base}.{k}", k + 1
-    if part is not None:
-        dev = device_from_part(part, ref)
-    else:
-        n = max(1, len(pc.conductor_colors))
-        dev = PanelDevice(ref=ref, part_number=port.part_number,
-                          library=port.library,
-                          pins=[str(i + 1) for i in range(n)])
+    dev = PanelDevice(ref=ref, part_number=port.part_number,
+                      library=port.library)
+    own = bool((getattr(part, "footprint", None) or {}).get("pads"))
+    _inside_face(dev, part, port, n)
     dev.description = dev.description or blk.name
     dev.sys_port = tag
-    je = panel.jacket_end(pc, end)
+    je = panel.jacket_end(pc, end) if pc is not None else None
     vx, vy = je[1] if je is not None else (0.0, -1.0)
-    if not dev.footprint.pads and dev.pins:
-        # sin huella propia: la cara del conector, con sus contactos en
-        # fila en el borde que mira al cable
-        n = len(dev.pins)
-        w = max(22.0, (n - 1) * 5.0 + 14.0)
-        dev.footprint.width, dev.footprint.height = w, 24.0
-        dev.footprint.pads = {str(q): [7.0 + i * 5.0, 21.0]
-                              for i, q in enumerate(dev.pins)}
-        if abs(vx) > abs(vy):
-            dev.rotation = 90 if vx > 0 else 270
-        else:
-            dev.rotation = 0 if vy < 0 else 180
-    if not dev.footprint.sockets.get(port.name):
-        dev.footprint.sockets = dict(dev.footprint.sockets)
-        dev.footprint.sockets[port.name] = list(dev.pins)
+    if own:
+        pass
+    elif je is None:
+        dev.rotation = _FACE_ROTATION.get(port.side, 0)
+    elif abs(vx) > abs(vy):
+        dev.rotation = 90 if vx > 0 else 270
+    else:
+        dev.rotation = 0 if vy < 0 else 180
     # delante de la punta del cable, hacia adentro de la caja
     w, hh = dev.size()
     if je is not None:
         (ex, ey), _ = je
         gap = 70.0 + (hh if abs(vy) >= abs(vx) else w) / 2
         cx, cy = ex + vx * gap, ey + vy * gap
+    elif enclosure is not None and enclosure.w and enclosure.h:
+        # en la plancha, donde está en el esquema; los puertos de un mismo
+        # equipo, uno al lado del otro
+        same = [p for p in blk.ports if p.kind == PORT_CONNECTOR]
+        k = same.index(port) - (len(same) - 1) / 2 if port in same else 0
+        cx = (blk.x + blk.w / 2 - enclosure.x) / enclosure.w * panel.width \
+            + k * (w + 12.0)
+        cy = (blk.y + blk.h / 2 - enclosure.y) / enclosure.h * panel.height
     else:
         cx, cy = panel.width / 2, panel.height / 2
     # sin redondear: la toma queda en línea con el cable
@@ -1439,7 +1499,7 @@ def sync_crimped(design: SystemDesign | None, assemblies, panel,
                     dev, made = _inside_device(panel, tb, tp, pc, end,
                                                find_part)
                     changed |= made
-                    if pl != {"device": dev.id, "socket": tp.name}:
+                    if made or pl != {"device": dev.id, "socket": tp.name}:
                         panel.plug_cable(pc, end, dev, tp.name)
                         changed = True
                 elif pl is not None:
@@ -1456,9 +1516,28 @@ def sync_crimped(design: SystemDesign | None, assemblies, panel,
         if want != pc.crimped:
             pc.crimped = want
             changed = True
-    # equipos de adentro que el Sistema ya no tiene
+    # los equipos dibujados dentro de la caja están en la plancha aunque
+    # todavía no tengan nada enchufado
+    for b in design.blocks:
+        e = enclosure_of(design, b)
+        if e is None or e.panel_id != panel.id:
+            continue
+        for p in b.ports:
+            if p.kind == PORT_CONNECTOR:
+                changed |= _inside_device(panel, b, p, None, "", find_part,
+                                          e)[1]
+    # equipos de adentro que el Sistema ya no tiene, o que salieron de la
+    # caja sin nada conectado
     for d in list(panel.devices):
-        if d.sys_port and design.port_by_tag(d.sys_port)[1] is None:
+        if not d.sys_port:
+            continue
+        tb, tp = design.port_by_tag(d.sys_port)
+        e = enclosure_of(design, tb)
+        busy = any(pl.get("device") == d.id for pc in panel.cables
+                   for pl in pc.plugs.values()) or any(
+            d.id in (w.a.device, w.b.device) for w in panel.wires)
+        if tp is None or (not busy and (e is None
+                                        or e.panel_id != panel.id)):
             for pc in panel.cables:
                 for e, pl in list(pc.plugs.items()):
                     if pl.get("device") == d.id:
@@ -1469,7 +1548,7 @@ def sync_crimped(design: SystemDesign | None, assemblies, panel,
 
 
 def inner_from_panel(design: SystemDesign | None, assemblies, panel,
-                     pc) -> bool:
+                     pc, find_mates: Callable | None = None) -> bool:
     """En la plancha se enchufó (o desenchufó) la punta de adentro de un
     cable con conector crimpado: el Sistema lo refleja (el prensaestopas
     se enchufa en el equipo de adentro, que se crea si hace falta).
@@ -1495,6 +1574,9 @@ def inner_from_panel(design: SystemDesign | None, assemblies, panel,
             return False
         port.inner = dev.sys_port
         tp.mate = port.mate
+        if is_placeholder(tp.part_number) or not tp.part_number:
+            tp.part_number = suggest_mate(port.mate, find_mates) \
+                or PLACEHOLDER_PN
         return True
     blk, tp = adopt_inside_device(design, b, port, dev.ref, dev.part_number,
                                   pl.get("socket", ""))

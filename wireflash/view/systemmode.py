@@ -59,6 +59,7 @@ from ..model.history import SnapshotHistory
 from ..model.harness import new_id
 from ..model.library import BUILTIN_PANEL_DEVICES, find_enclosure
 from ..model.install import panel_preset, panel_presets
+from .discard import discard_all
 from .connface import FEMALE, MALE, face_of
 from .connside import (CABLE, DEVICE, PLACEHOLDER_LEN, draw_gland_side,
                        draw_mated,
@@ -1055,7 +1056,7 @@ class SystemScene(QGraphicsScene):
         _lookup["cache"] = {}
         sel = {k for k, it in self._items.items() if it.isSelected()}
         self.blockSignals(True)
-        self.clear()
+        discard_all(self)
         self._items = {}
         self._rubber = QGraphicsPathItem()
         self._rubber.setZValue(50)

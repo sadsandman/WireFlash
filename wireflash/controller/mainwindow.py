@@ -397,6 +397,11 @@ class MainWindow(DocumentActionsMixin, AssemblyActionsMixin,
             lambda: self.system_widget.scene.rebuild())
         self.install_widget.sync_requested.connect(self._sync_from_system)
         self.install_widget.pick_connector = self._pick_connector
+        self.install_widget.pick_device_connector = (
+            lambda title, current, mate:
+            self.system_widget.ask_connector(current, title, mate))
+        self.install_widget.find_mates = lambda pn: \
+            self.system_widget.find_mates(pn)
         self.install_widget.changed.connect(self._drc_live_refresh)
         self.install_widget.status.connect(
             lambda m: self.statusBar().showMessage(m, 6000))

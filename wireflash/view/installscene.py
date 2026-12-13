@@ -46,7 +46,7 @@ from ..model.install import (
     Rail,
 )
 from . import installdraw as D
-from .discard import discard
+from .discard import discard, discard_all
 
 GRID = 5.0          # rejilla de la plancha (mm)
 PAD_HIT = 4.5       # radio de captura de un borne (mm)
@@ -1231,7 +1231,7 @@ class InstallScene(QGraphicsScene):
         self._jumper_start = None
         sel = {k for k, it in self._items.items() if it.isSelected()}
         self.blockSignals(True)
-        self.clear()
+        discard_all(self)
         self._items = {}
         self._rubber = QGraphicsPathItem()
         self._rubber.setZValue(60)

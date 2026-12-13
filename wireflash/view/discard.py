@@ -27,4 +27,12 @@ def discard(item) -> None:
     _pending.append(item)
 
 
-__all__ = ["discard"]
+def discard_all(scene) -> None:
+    """Vacía la escena. Igual que ``scene.clear()``, pero sin destruir nada
+    todavía: suele pedirse desde el propio item que se acaba de soltar."""
+    for item in scene.items():
+        if item.parentItem() is None:
+            discard(item)
+
+
+__all__ = ["discard", "discard_all"]
