@@ -22,5 +22,11 @@
     "A",
     "B",
     "C"
-  ]
+  ],
+  "body": {
+    "length": 28.6,
+    "width": 18.4,
+    "height": 23.2,
+    "source": "Amphenol Sine drawing AT06-3S-XXX rev A5; alto con la traba: modelo 3D AT06-3S.stp (19.0 sin la traba en el plano)"
+  }
 }

@@ -23,5 +23,11 @@
     "2",
     "3",
     "4"
-  ]
+  ],
+  "body": {
+    "length": 31.0,
+    "width": 18.2,
+    "height": 18.6,
+    "source": "Amphenol Sine drawing AT06-4S-XXX rev A5"
+  }
 }

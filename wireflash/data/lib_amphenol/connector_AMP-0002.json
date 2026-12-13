@@ -21,5 +21,11 @@
   "pins": [
     "1",
     "2"
-  ]
+  ],
+  "body": {
+    "length": 28.4,
+    "width": 15.1,
+    "height": 15.8,
+    "source": "Amphenol Sine drawing AT06-2S-XXX rev A6"
+  }
 }
