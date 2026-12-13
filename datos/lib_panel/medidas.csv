@@ -1,26 +1,26 @@
-numero_de_parte,carpeta,tipo,fabricante,descripcion,largo_cuerpo_mm,ancho_cuerpo_mm,alto_cuerpo_mm,recorte_panel,fondo_detras_mm,contacto,plano,datasheet,foto,modelo,fuente,estado
-PNL-CEE-16A-3P-6h,PNL-CEE-16A-3P-6h,conector_panel,Genérico,"CEE base de panel empotrable inclinada 16A 3P 230V 6h (p. ej. Mennekes), genérica",,,,,,,,,,,,Por verificar
-PNL-CEE-16A-5P-6h,PNL-CEE-16A-5P-6h,conector_panel,Genérico,"CEE base de panel empotrable inclinada 16A 5P 400V 6h (p. ej. Mennekes), genérica",,,,,,,,,,,,Por verificar
-PNL-CEE-32A-5P-6h,PNL-CEE-32A-5P-6h,conector_panel,Genérico,"CEE base de panel empotrable inclinada 32A 5P 400V 6h (p. ej. Mennekes), genérica",,,,,,,,,,,,Por verificar
-PNL-DT04-2P,PNL-DT04-2P,conector_panel,Genérico,"DT receptáculo 2 vías con brida para panel (pines), genérico",,,,,,,,,,,,Por verificar
-PNL-DT04-3P,PNL-DT04-3P,conector_panel,Genérico,"DT receptáculo 3 vías con brida para panel (pines), genérico",,,,,,,,,,,,Por verificar
-PNL-DT04-4P,PNL-DT04-4P,conector_panel,Genérico,"DT receptáculo 4 vías con brida para panel (pines), genérico",,,,,,,,,,,,Por verificar
-PNL-DT04-6P,PNL-DT04-6P,conector_panel,Genérico,"DT receptáculo 6 vías con brida para panel (pines), genérico",,,,,,,,,,,,Por verificar
-PNL-DT04-08PA,PNL-DT04-08PA,conector_panel,Genérico,"DT receptáculo 8 vías con brida para panel (pines), genérico",,,,,,,,,,,,Por verificar
-PNL-DT04-12PA,PNL-DT04-12PA,conector_panel,Genérico,"DT receptáculo 12 vías con brida para panel (pines), genérico",,,,,,,,,,,,Por verificar
-PNL-M12-A-4S,PNL-M12-A-4S,conector_panel,Genérico,"M12 codificación A 4 polos hembra, receptáculo de panel montaje frontal (sensores/actuadores), genérico",,,,,,,,,,,,Por verificar
-PNL-M12-A-5S,PNL-M12-A-5S,conector_panel,Genérico,"M12 codificación A 5 polos hembra, receptáculo de panel montaje frontal (sensores/actuadores), genérico",,,,,,,,,,,,Por verificar
-PNL-M12-A-8S,PNL-M12-A-8S,conector_panel,Genérico,"M12 codificación A 8 polos hembra, receptáculo de panel montaje frontal (sensores/actuadores), genérico",,,,,,,,,,,,Por verificar
-PNL-M12-D-4S,PNL-M12-D-4S,conector_panel,Genérico,"M12 codificación D 4 polos hembra, receptáculo de panel montaje frontal (Ethernet 100M), genérico",,,,,,,,,,,,Por verificar
-PNL-M12-X-8S,PNL-M12-X-8S,conector_panel,Genérico,"M12 codificación X 8 polos hembra, receptáculo de panel montaje frontal (Ethernet 10G), genérico",,,,,,,,,,,,Por verificar
-PNL-7/8-5P,PNL-7-8-5P,conector_panel,Genérico,"7/8"" mini-change 5 pines macho, receptáculo de panel, genérico",,,,,,,,,,,,Por verificar
-PNL-HAN3A-RJ45,PNL-HAN3A-RJ45,conector_panel,Genérico,"Heavy duty 3A con módulo RJ45, carcasa de panel (Ethernet), genérico",,,,,,,,,,,,Por verificar
-HAN3A-RJ45-CABLE,HAN3A-RJ45-CABLE,conector_panel,Genérico,"Heavy duty 3A con módulo RJ45, capucha de cable (Ethernet), genérico",,,,,,,,,,,,Por verificar
-PNL-RJ45-IP67,PNL-RJ45-IP67,conector_panel,Genérico,"RJ45 IP67 pasamuros de panel (Ethernet), genérico",,,,,,,,,,,,Por verificar
-RJ45-IP67-PLUG,RJ45-IP67-PLUG,conector_panel,Genérico,"RJ45 IP67 conector de cable con tapa roscada (Ethernet), genérico",,,,,,,,,,,,Por verificar
-PNL-USB-A-IP67,PNL-USB-A-IP67,conector_panel,Genérico,"USB A IP67 pasamuros de panel, genérico",,,,,,,,,,,,Por verificar
-USB-A-IP67-PLUG,USB-A-IP67-PLUG,conector_panel,Genérico,"USB A IP67 conector de cable con tapa roscada, genérico",,,,,,,,,,,,Por verificar
-PNL-M12-A-4P,PNL-M12-A-4P,conector_panel,Genérico,"M12 codificación A 4 polos macho, receptáculo de panel montaje frontal (sensores/actuadores), genérico",,,,,,,,,,,,Por verificar
-PNL-M12-A-5P,PNL-M12-A-5P,conector_panel,Genérico,"M12 codificación A 5 polos macho, receptáculo de panel montaje frontal (sensores/actuadores), genérico",,,,,,,,,,,,Por verificar
-PNL-M12-A-8P,PNL-M12-A-8P,conector_panel,Genérico,"M12 codificación A 8 polos macho, receptáculo de panel montaje frontal (sensores/actuadores), genérico",,,,,,,,,,,,Por verificar
-PNL-M12-D-4P,PNL-M12-D-4P,conector_panel,Genérico,"M12 codificación D 4 polos macho, receptáculo de panel montaje frontal (Ethernet 100M), genérico",,,,,,,,,,,,Por verificar
+numero_de_parte,carpeta,tipo,fabricante,descripcion,largo_cuerpo_mm,ancho_cuerpo_mm,alto_cuerpo_mm,recorte_panel,fondo_detras_mm,contacto,awg_min,awg_max,aislamiento_min_mm,aislamiento_max_mm,plano,datasheet,foto,modelo,fuente,estado
+PNL-CEE-16A-3P-6h,PNL-CEE-16A-3P-6h,conector_panel,Genérico,"CEE base de panel empotrable inclinada 16A 3P 230V 6h (p. ej. Mennekes), genérica",,,,,,,,,,,,,,,,Por verificar
+PNL-CEE-16A-5P-6h,PNL-CEE-16A-5P-6h,conector_panel,Genérico,"CEE base de panel empotrable inclinada 16A 5P 400V 6h (p. ej. Mennekes), genérica",,,,,,,,,,,,,,,,Por verificar
+PNL-CEE-32A-5P-6h,PNL-CEE-32A-5P-6h,conector_panel,Genérico,"CEE base de panel empotrable inclinada 32A 5P 400V 6h (p. ej. Mennekes), genérica",,,,,,,,,,,,,,,,Por verificar
+PNL-DT04-2P,PNL-DT04-2P,conector_panel,Genérico,"DT receptáculo 2 vías con brida para panel (pines), genérico",,,,,,,,,,,,,,,,Por verificar
+PNL-DT04-3P,PNL-DT04-3P,conector_panel,Genérico,"DT receptáculo 3 vías con brida para panel (pines), genérico",,,,,,,,,,,,,,,,Por verificar
+PNL-DT04-4P,PNL-DT04-4P,conector_panel,Genérico,"DT receptáculo 4 vías con brida para panel (pines), genérico",,,,,,,,,,,,,,,,Por verificar
+PNL-DT04-6P,PNL-DT04-6P,conector_panel,Genérico,"DT receptáculo 6 vías con brida para panel (pines), genérico",,,,,,,,,,,,,,,,Por verificar
+PNL-DT04-08PA,PNL-DT04-08PA,conector_panel,Genérico,"DT receptáculo 8 vías con brida para panel (pines), genérico",,,,,,,,,,,,,,,,Por verificar
+PNL-DT04-12PA,PNL-DT04-12PA,conector_panel,Genérico,"DT receptáculo 12 vías con brida para panel (pines), genérico",,,,,,,,,,,,,,,,Por verificar
+PNL-M12-A-4S,PNL-M12-A-4S,conector_panel,Genérico,"M12 codificación A 4 polos hembra, receptáculo de panel montaje frontal (sensores/actuadores), genérico",,,,,,,,,,,,,,,,Por verificar
+PNL-M12-A-5S,PNL-M12-A-5S,conector_panel,Genérico,"M12 codificación A 5 polos hembra, receptáculo de panel montaje frontal (sensores/actuadores), genérico",,,,,,,,,,,,,,,,Por verificar
+PNL-M12-A-8S,PNL-M12-A-8S,conector_panel,Genérico,"M12 codificación A 8 polos hembra, receptáculo de panel montaje frontal (sensores/actuadores), genérico",,,,,,,,,,,,,,,,Por verificar
+PNL-M12-D-4S,PNL-M12-D-4S,conector_panel,Genérico,"M12 codificación D 4 polos hembra, receptáculo de panel montaje frontal (Ethernet 100M), genérico",,,,,,,,,,,,,,,,Por verificar
+PNL-M12-X-8S,PNL-M12-X-8S,conector_panel,Genérico,"M12 codificación X 8 polos hembra, receptáculo de panel montaje frontal (Ethernet 10G), genérico",,,,,,,,,,,,,,,,Por verificar
+PNL-7/8-5P,PNL-7-8-5P,conector_panel,Genérico,"7/8"" mini-change 5 pines macho, receptáculo de panel, genérico",,,,,,,,,,,,,,,,Por verificar
+PNL-HAN3A-RJ45,PNL-HAN3A-RJ45,conector_panel,Genérico,"Heavy duty 3A con módulo RJ45, carcasa de panel (Ethernet), genérico",,,,,,,,,,,,,,,,Por verificar
+HAN3A-RJ45-CABLE,HAN3A-RJ45-CABLE,conector,Genérico,"Heavy duty 3A con módulo RJ45, capucha de cable (Ethernet), genérico",,,,,,,,,,,,,,,,Por verificar
+PNL-RJ45-IP67,PNL-RJ45-IP67,conector_panel,Genérico,"RJ45 IP67 pasamuros de panel (Ethernet), genérico",,,,,,,,,,,,,,,,Por verificar
+RJ45-IP67-PLUG,RJ45-IP67-PLUG,conector,Genérico,"RJ45 IP67 conector de cable con tapa roscada (Ethernet), genérico",,,,,,,,,,,,,,,,Por verificar
+PNL-USB-A-IP67,PNL-USB-A-IP67,conector_panel,Genérico,"USB A IP67 pasamuros de panel, genérico",,,,,,,,,,,,,,,,Por verificar
+USB-A-IP67-PLUG,USB-A-IP67-PLUG,conector,Genérico,"USB A IP67 conector de cable con tapa roscada, genérico",,,,,,,,,,,,,,,,Por verificar
+PNL-M12-A-4P,PNL-M12-A-4P,conector_panel,Genérico,"M12 codificación A 4 polos macho, receptáculo de panel montaje frontal (sensores/actuadores), genérico",,,,,,,,,,,,,,,,Por verificar
+PNL-M12-A-5P,PNL-M12-A-5P,conector_panel,Genérico,"M12 codificación A 5 polos macho, receptáculo de panel montaje frontal (sensores/actuadores), genérico",,,,,,,,,,,,,,,,Por verificar
+PNL-M12-A-8P,PNL-M12-A-8P,conector_panel,Genérico,"M12 codificación A 8 polos macho, receptáculo de panel montaje frontal (sensores/actuadores), genérico",,,,,,,,,,,,,,,,Por verificar
+PNL-M12-D-4P,PNL-M12-D-4P,conector_panel,Genérico,"M12 codificación D 4 polos macho, receptáculo de panel montaje frontal (Ethernet 100M), genérico",,,,,,,,,,,,,,,,Por verificar

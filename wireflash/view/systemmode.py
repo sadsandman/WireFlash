@@ -2133,11 +2133,18 @@ class SystemModeWidget(QWidget):
             elif added:
                 self.design.remove_port(b, p.id)
             self.scene.rebuild()
-            self.status.emit(self.tr(
-                "{0} is a cable connector: the wall of an enclosure takes a "
-                "panel one").format(pn) if place == PLACE_PANEL else self.tr(
-                "{0} is a panel connector: it goes on the wall of an "
-                "enclosure or on a device, not on a cable").format(pn))
+            from ..model.compat import MOUNT_SURFACE, mount_class
+            if place == PLACE_PANEL:
+                msg = self.tr("{0} is a cable connector: the wall of an "
+                              "enclosure takes a panel one").format(pn)
+            elif mount_class(part) == MOUNT_SURFACE:
+                msg = self.tr("{0} is a fixed (surface-mounted) connector: "
+                              "it goes on a device, not on a cable").format(pn)
+            else:
+                msg = self.tr("{0} is a panel connector: it goes on the "
+                              "wall of an enclosure or on a device, not on a "
+                              "cable").format(pn)
+            self.status.emit(msg)
             return
         self._set_port(p, **{field: pn})
         self.scene.refresh_all()

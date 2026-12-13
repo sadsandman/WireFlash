@@ -13,10 +13,11 @@
   "interface": "CEE-32A-5P-6h",
   "params": {
     "Estado": "Por verificar",
-    "Confianza PN": "genérico"
+    "Confianza PN": "genérico",
+    "Montaje": "Por verificar: de empotrar (panel) o de superficie"
   },
   "footprint": {
-    "mount": "wall"
+    "mount": "surface"
   },
   "pins": [
     "L1",

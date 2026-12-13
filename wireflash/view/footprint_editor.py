@@ -457,7 +457,9 @@ class FootprintEditorWidget(QWidget):
                            (self.tr("DIN rail"), "din"),
                            (self.tr("Screwed to the plate"), "plate"),
                            (self.tr("Enclosure wall (gland, bulkhead)"),
-                            "wall")):
+                            "wall"),
+                           (self.tr("Surface, own housing (fixed socket)"),
+                            "surface")):
             self.mount_combo.addItem(label, val)
         self.mount_combo.setToolTip(self.tr(
             "How the device is mounted. Only DIN rail devices snap onto a "

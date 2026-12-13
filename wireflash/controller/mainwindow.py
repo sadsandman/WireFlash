@@ -133,12 +133,15 @@ class PartTree(QTreeWidget):
             self.addTopLevelItem(ln)
             if lib.connectors:
                 # aéreos (de cable) y de panel (pared de la caja), aparte
-                from ..model.compat import is_wall
-                air = [c for c in lib.connectors if not is_wall(c)]
-                wall = [c for c in lib.connectors if is_wall(c)]
-                for label, comps in (
-                        (self.tr("Cable connectors (aerial)"), air),
-                        (self.tr("Panel connectors"), wall)):
+                from ..model.compat import (MOUNT_CABLE, MOUNT_PANEL,
+                                            MOUNT_SURFACE, mount_class)
+                for label, mount in (
+                        (self.tr("Cable connectors (aerial)"), MOUNT_CABLE),
+                        (self.tr("Panel connectors"), MOUNT_PANEL),
+                        (self.tr("Surface-mounted connectors (fixed)"),
+                         MOUNT_SURFACE)):
+                    comps = [c for c in lib.connectors
+                             if mount_class(c) == mount]
                     if not comps:
                         continue
                     cg = QTreeWidgetItem([f"{label}  ({len(comps)})"])

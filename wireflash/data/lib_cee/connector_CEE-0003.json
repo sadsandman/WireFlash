@@ -16,7 +16,7 @@
     "Confianza PN": "genérico"
   },
   "footprint": {
-    "mount": "wall"
+    "mount": "surface"
   },
   "pins": [
     "L",

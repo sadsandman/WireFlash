@@ -26,7 +26,7 @@ from .terminals import (
     fmt_awg_range,
     stud_value,
 )
-from .compat import PLACE_PANEL, fits_place
+from .compat import MOUNT_SURFACE, PLACE_PANEL, fits_place, mount_class
 from .system import (PORT_GLAND, cable_connector_pn, connector_place,
                      gland_range, is_placeholder)
 
@@ -517,6 +517,11 @@ def check_system(design, find_part: TermLookup = None,
                         "{0}: {1} is a cable connector; the enclosure wall "
                         "takes a panel one.", f"{b.ref}:{p.name}", pn,
                         targets=tg)
+                elif mount_class(pt) == MOUNT_SURFACE:
+                    add(WARNING, "sys-place",
+                        "{0}: {1} is a fixed (surface-mounted) connector; "
+                        "it does not go on a cable.", f"{b.ref}:{p.name}",
+                        pn, targets=tg)
                 else:
                     add(WARNING, "sys-place",
                         "{0}: {1} is a panel connector; it does not go on "

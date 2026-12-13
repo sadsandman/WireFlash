@@ -235,6 +235,8 @@ _DRC_LABELS = (
                       "wall takes a panel one."),
     QT_TRANSLATE_NOOP("drc", "{0}: {1} is a panel connector; it does not go "
                       "on a cable."),
+    QT_TRANSLATE_NOOP("drc", "{0}: {1} is a fixed (surface-mounted) connector; "
+                      "it does not go on a cable."),
     QT_TRANSLATE_NOOP("drc", "Assemblies"),
     QT_TRANSLATE_NOOP("drc", "Panels (installation)"),
     QT_TRANSLATE_NOOP("drc", "Assembly not generated from any system cable"),

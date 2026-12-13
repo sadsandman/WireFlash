@@ -1404,6 +1404,8 @@ class ComponentEditorDialog(QDialog):
         self.goes_on.addItem(self.tr("A cable (aerial connector)"), "cable")
         self.goes_on.addItem(self.tr("The wall of an enclosure (panel "
                                      "connector)"), "wall")
+        self.goes_on.addItem(self.tr("A surface, with its own housing "
+                                     "(fixed: CEE wall socket…)"), "surface")
         self.goes_on.setToolTip(self.tr(
             "Panel connectors go only on the wall of an enclosure; aerial "
             "ones only on cables. A field device can take either."))
@@ -1463,24 +1465,26 @@ class ComponentEditorDialog(QDialog):
         self._refresh_auto_face()
 
     def set_goes_on(self, value: str) -> None:
-        """"wall" = conector de panel; "cable" = aéreo."""
+        """"wall" = de panel; "surface" = fijo de superficie; "cable" =
+        aéreo."""
         self.goes_on.setCurrentIndex(max(0, self.goes_on.findData(value)))
 
     def _goes_on_changed(self, *_) -> None:
         mc = self.fp_editor.mount_combo
         want = self.goes_on.currentData()
         cur = mc.currentData() or ""
-        if want == "wall" and cur != "wall":
-            mc.setCurrentIndex(max(0, mc.findData("wall")))
-        elif want == "cable" and cur == "wall":
+        if want in ("wall", "surface") and cur != want:
+            mc.setCurrentIndex(max(0, mc.findData(want)))
+        elif want == "cable" and cur in ("wall", "surface"):
             mc.setCurrentIndex(max(0, mc.findData("")))
 
     def _sync_goes_on(self, *_) -> None:
         pnl = self.pn.text().strip().upper().startswith("PNL-")
-        wall = pnl or self.fp_editor.mount_combo.currentData() == "wall"
+        cur = self.fp_editor.mount_combo.currentData() or ""
+        val = "wall" if pnl else (cur if cur in ("wall", "surface")
+                                  else "cable")
         self.goes_on.blockSignals(True)
-        self.goes_on.setCurrentIndex(self.goes_on.findData(
-            "wall" if wall else "cable"))
+        self.goes_on.setCurrentIndex(self.goes_on.findData(val))
         self.goes_on.blockSignals(False)
         self.goes_on.setEnabled(not pnl)
         if pnl:

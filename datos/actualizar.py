@@ -61,6 +61,15 @@ MEDIDAS = {
         ("contacto", "Número de parte del contacto / terminal que usa",
          False),
     ],
+    "conector_fijo": [
+        ("largo_cuerpo_mm", "Fondo total, de la pared al frente", True),
+        ("ancho_cuerpo_mm", "Ancho de la caja", True),
+        ("alto_cuerpo_mm", "Alto de la caja", True),
+        ("fijacion", "Fijación (agujeros y distancia entre ellos)", False),
+        ("entrada_cable", "Entrada del cable (prensaestopas, rosca)", False),
+        ("contacto", "Número de parte del contacto / terminal que usa",
+         False),
+    ],
     "equipo_tablero": [
         ("ancho_mm", "Ancho del equipo", True),
         ("alto_mm", "Alto del equipo", True),
@@ -94,6 +103,7 @@ MEDIDAS = {
 OBLIGATORIOS = {
     "conector": ("plano",),
     "conector_panel": ("plano",),
+    "conector_fijo": ("plano",),
     "equipo_tablero": ("plano",),
     "cable": ("datasheet",),
     "terminal": ("datasheet",),
@@ -116,8 +126,11 @@ def tipo_de(lib: str, j: dict) -> str:
         return "gabinete"
     if lib == "lib_tablero":
         return "equipo_tablero"
-    if lib == "lib_panel" or j.get("mount") == "wall" or \
-            (j.get("footprint") or {}).get("mount") == "wall":
+    mount = j.get("mount") or (j.get("footprint") or {}).get("mount")
+    if mount == "surface":
+        return "conector_fijo"
+    if mount == "wall" or str(j.get("part_number", "")).upper() \
+            .startswith("PNL-"):
         return "conector_panel"
     return "conector"
 
@@ -149,7 +162,8 @@ def exportar_cuerpos(carpeta: str, filas: list) -> int:
     (y lo quita si la fila dejó de estarlo). Devuelve cuántos cambió."""
     cuerpos = {}
     for f in filas:
-        if f.get("tipo") not in ("conector", "conector_panel"):
+        if f.get("tipo") not in ("conector", "conector_panel",
+                                 "conector_fijo"):
             continue
         v = [_num(f.get(c)) for c in ("largo_cuerpo_mm", "ancho_cuerpo_mm",
                                       "alto_cuerpo_mm")]
@@ -200,7 +214,7 @@ def partes(lib, carpeta):
             out.append({"numero_de_parte": pn, "tipo": tipo_de(lib, j),
                         "fabricante": j.get("manufacturer", ""),
                         "descripcion": j.get("description", "")
-                        or j.get("name", "")})
+                        or j.get("name", ""), "_json": j})
     return out
 
 
@@ -215,6 +229,149 @@ def archivos_en(carpeta: str) -> dict:
             if low.startswith(clave) and low.endswith(exts):
                 out.setdefault(clave, f)
     return out
+
+
+# ----- datos a confirmar ------------------------------------------------
+MONTAJE = {"wall": "de panel (pared de la caja)",
+           "surface": "fijo, de superficie (caja propia)",
+           "din": "riel DIN", "plate": "atornillado a la plancha"}
+
+
+def _montaje(j: dict) -> str:
+    m = (j.get("footprint") or {}).get("mount") or j.get("mount") or ""
+    if not m and str(j.get("part_number", "")).upper().startswith("PNL-"):
+        m = "wall"
+    return MONTAJE.get(m, "aéreo (en un cable)")
+
+
+def _lista(v, n=6) -> str:
+    v = [str(x) for x in (v or []) if str(x).strip()]
+    if not v:
+        return "—"
+    return " ".join(v[:n]) + (f" … ({len(v)})" if len(v) > n else "")
+
+
+def a_confirmar(tipo: str, j: dict) -> list:
+    """[(dato, valor de hoy)] de lo que hay que confirmar con el datasheet.
+    Todo lo que no salió de un documento del fabricante se pide."""
+    params = j.get("params") or {}
+    conf = str(params.get("Confianza PN", "") or "").strip()
+    pn = j.get("part_number") or j.get("key") or ""
+    out = []
+    if conf != "alta":
+        out.append(("Número de parte real del fabricante",
+                    f"{pn} (confianza: {conf or 'sin dato'})"))
+    out.append(("Fabricante", j.get("manufacturer") or "—"))
+    out.append(("Descripción", j.get("description") or j.get("name") or "—"))
+    if tipo.startswith("conector"):
+        out += [
+            ("Montaje", _montaje(j)),
+            ("Género", {"male": "macho (pines)", "female": "hembra "
+                        "(alojamientos)", "hermaphrodite": "hermafrodita"}
+             .get(j.get("gender", ""), "sin dato (se deduce del número)")),
+            ("Forma y codificación", " · ".join(x for x in (
+                {"circular": "circular", "rect": "rectangular"}.get(
+                    j.get("shape", ""), ""), j.get("coding", "")) if x)
+             or "sin dato"),
+            ("Interfaz (con qué se enchufa)", j.get("interface") or "—"),
+            ("Pines", _lista(j.get("pins"), 12)),
+            ("Contactos que usa", _lista(
+                j.get("compatible_terminals") or ([j["terminal"]]
+                                                  if j.get("terminal")
+                                                  else []))),
+        ]
+        if params.get("Montaje"):
+            out.append(("Nota de montaje", params["Montaje"]))
+    elif tipo == "cable":
+        out += [
+            ("Conductores y colores", _lista(j.get("conductor_colors"), 12)),
+            ("Calibre (AWG)", str(j.get("gauge") or "—")),
+            ("Diámetro exterior (mm)", str(j.get("od_mm") or "sin dato")),
+            ("Pantalla", j.get("shield") or "sin pantalla / sin dato"),
+            ("Trenzado", {2: "pares", 3: "tríos", 4: "cuádruple"}.get(
+                j.get("twist") or 0, "sin trenzar / sin dato")),
+        ]
+    elif tipo == "terminal":
+        rng = "–".join(x for x in (str(j.get("awg_from") or ""),
+                                    str(j.get("awg_to") or "")) if x)
+        out += [("Tipo", j.get("term_type") or "sin dato"),
+                ("Rango de calibre (AWG)", rng or "sin dato"),
+                ("Largo de pelado (mm)", str(j.get("strip_mm") or "sin dato"))]
+    elif tipo == "equipo_tablero":
+        out += [("Montaje", _montaje(j)),
+                ("Bornes", _lista(j.get("pins"), 12))]
+    return out
+
+
+def _respuestas(ruta: str) -> dict:
+    """Respuestas ya escritas en CONFIRMAR.md: {(lib, pn, dato): texto}."""
+    out = {}
+    if not os.path.exists(ruta):
+        return out
+    lib = pn = ""
+    with open(ruta, encoding="utf-8") as fh:
+        for linea in fh:
+            if linea.startswith("## "):
+                lib = linea[3:].strip().strip("`")
+            elif linea.startswith("### "):
+                pn = linea[4:].strip().strip("`")
+            elif linea.startswith("| ") and pn:
+                celdas = [c.strip() for c in linea.strip().strip("|")
+                          .split("|")]
+                if len(celdas) == 3 and celdas[0] not in ("Dato", "---"):
+                    if celdas[2]:
+                        out[(lib, pn, celdas[0])] = celdas[2]
+    return out
+
+
+def escribir_confirmar(todas: list) -> None:
+    """CONFIRMAR.md: por librería y componente, cada dato que hay que
+    confirmar con el documento del fabricante, con su valor de hoy y una
+    columna para la respuesta (que se conserva al volver a generarlo)."""
+    ruta = os.path.join(AQUI, "CONFIRMAR.md")
+    antes = _respuestas(ruta)
+    lineas = [
+        "# Datos a confirmar", "",
+        "Lo genera `actualizar.py` con los datos de las librerías. Cada "
+        "componente lista lo que **no** salió de un documento del fabricante "
+        "y hay que confirmar o corregir con su datasheet o plano. Las medidas "
+        "del cuerpo van aparte, en `medidas.csv` de cada librería.", "",
+        "Cómo responder: escribir en la columna **Respuesta** `ok` si el "
+        "valor de hoy es correcto, o el valor correcto y de dónde sale "
+        "(p. ej. `TE 1-1418479-1 · datasheet rev C, p. 3`). Lo escrito en "
+        "esa columna se conserva cuando se vuelve a correr el script. Una "
+        "respuesta vacía es «todavía sin confirmar».", "",
+        "El número de parte se pide en todos los que no tienen confianza "
+        "«alta»: los «genérico» son identificadores armados con la norma o "
+        "la serie (p. ej. CEE-63A-5P-6h-SOCKET), no números de un "
+        "fabricante.", ""]
+    resumen = []
+    cuerpo = []
+    for nombre, filas in todas:
+        if not filas:
+            continue
+        pend = 0
+        bloque = [f"## `{nombre}`", ""]
+        for f in filas:
+            j = f.get("_json")
+            if not j:
+                continue
+            pn = f["numero_de_parte"]
+            bloque += [f"### `{pn}`", "", "| Dato | Hoy | Respuesta |",
+                       "|---|---|---|"]
+            for dato, hoy in a_confirmar(f["tipo"], j):
+                r = antes.get((nombre, pn, dato), "")
+                if not r:
+                    pend += 1
+                hoy = str(hoy).replace("|", "/")
+                bloque.append(f"| {dato} | {hoy} | {r} |")
+            bloque.append("")
+        resumen.append(f"| `{nombre}` | {len(filas)} | {pend} |")
+        cuerpo += bloque
+    lineas += ["| Librería | Componentes | Datos sin confirmar |",
+               "|---|---:|---:|"] + resumen + [""] + cuerpo
+    with open(ruta, "w", encoding="utf-8") as fh:
+        fh.write("\n".join(lineas))
 
 
 def escribir_pendiente(destino: str, fila: dict, tipo: str) -> list:
@@ -246,6 +403,11 @@ def escribir_pendiente(destino: str, fila: dict, tipo: str) -> list:
         valor = f": {fila[col]}" if ok else ""
         lineas.append(f"- [{marca}] `{col}`{valor} — {desc}"
                       + ("" if obl else " (opcional)"))
+    if fila.get("_json"):
+        lineas += ["", "## Datos a confirmar (responder en datos/"
+                   "CONFIRMAR.md)", ""]
+        for dato, hoy in a_confirmar(tipo, fila["_json"]):
+            lineas.append(f"- {dato}: {hoy}")
     fuente = (fila.get("fuente") or "").strip()
     lineas += ["", f"Fuente de las medidas: {fuente or '—'}",
                f"Estado: {fila.get('estado') or 'Por verificar'}", ""]
@@ -329,7 +491,7 @@ def actualizar(nombre, carpeta):
     exportados = exportar_cuerpos(carpeta, filas)
     if exportados:
         print(f"  {exportados} componentes con el cuerpo actualizado")
-    return len(filas), completos
+    return len(filas), completos, filas
 
 
 def resumen(filas: list) -> None:
@@ -351,8 +513,12 @@ def resumen(filas: list) -> None:
 
 if __name__ == "__main__":
     filas = []
+    todas = []
     for nombre, carpeta in librerias():
-        n, ok = actualizar(nombre, carpeta)
+        n, ok, partes_lib = actualizar(nombre, carpeta)
         filas.append((nombre, n, ok))
+        todas.append((nombre, partes_lib))
         print(f"{nombre}: {n} componentes, {ok} completos")
     resumen(filas)
+    escribir_confirmar(todas)
+    print("CONFIRMAR.md actualizado")

@@ -165,11 +165,33 @@ PLACE_CABLE = "cable"
 PLACE_ANY = "any"
 
 
+# cómo se monta un conector (dato «mount» de su huella)
+MOUNT_PANEL = "panel"      # en la pared de una caja (pasamuros, de chasis)
+MOUNT_SURFACE = "surface"  # fijo con caja propia (base de pared CEE…)
+MOUNT_CABLE = "cable"      # aéreo, en el extremo de un cable
+
+
+def is_surface(part) -> bool:
+    fp = getattr(part, "footprint", None) or {}
+    return isinstance(fp, dict) and fp.get("mount") == "surface"
+
+
+def mount_class(part) -> str:
+    """panel, surface o cable."""
+    if is_wall(part):
+        return MOUNT_PANEL
+    if is_surface(part):
+        return MOUNT_SURFACE
+    return MOUNT_CABLE
+
+
 def fits_place(part, place: str) -> bool:
-    """Si el conector sirve para ese lugar."""
+    """Si el conector sirve para ese lugar: en la pared de una caja sólo
+    los de panel; en un cable sólo los aéreos; en un equipo, cualquiera."""
     if part is None or place == PLACE_ANY:
         return True
-    return is_wall(part) == (place == PLACE_PANEL)
+    want = MOUNT_PANEL if place == PLACE_PANEL else MOUNT_CABLE
+    return mount_class(part) == want
 
 
 # ----- interfaz deducida del número de parte ---------------------------
