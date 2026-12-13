@@ -241,11 +241,12 @@ def _clase(ruta: str) -> str:
 def archivos_en(carpeta: str) -> dict:
     """{clave: [archivos]} de lo que ya está en la carpeta."""
     out = {}
-    if not os.path.isdir(carpeta):
-        return out
-    for f in sorted(os.listdir(carpeta)):
+    # también en subcarpetas: los zip del fabricante se extraen en una
+    nombres = sorted(os.path.relpath(os.path.join(d, f), carpeta)
+                     for d, _, fs in os.walk(carpeta) for f in fs)
+    for f in nombres:
         ruta = os.path.join(carpeta, f)
-        if f.endswith(".md") or not os.path.isfile(ruta):
+        if f.endswith(".md"):
             continue
         clave = _clase(ruta)
         if clave:
