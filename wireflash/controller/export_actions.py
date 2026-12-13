@@ -10,6 +10,8 @@ from __future__ import annotations
 from PySide6.QtCore import QCoreApplication
 from PySide6.QtWidgets import QFileDialog, QMessageBox
 from . import pdf_export as pdfexport
+from .modes import Mode
+from ..model import reports
 from ..view import theme
 from ..view.dialogs import PdfExportDialog
 from ..view.templates import FrameTemplate
@@ -43,7 +45,79 @@ class ExportActionsMixin:
     def export_project_svg(self):
         self._do_svg(self.project.assemblies, f"{self.project.name}.svg")
 
-    def _do_svg(self, harnesses, suggested_name):
+    # ----- cada modo por separado --------------------------------------
+    def export_view(self, kind: str) -> None:
+        """Exporta (``kind``: "pdf" o "svg") lo del modo en pantalla."""
+        mode = self._mode()
+        if mode is Mode.SYSTEM:
+            self.export_system(kind)
+        elif mode is Mode.INSTALL:
+            self._do_install(kind)
+        elif mode is Mode.BUILD:
+            self.export_sheets(kind, "build")
+        elif mode is Mode.CRIMP:
+            self.export_sheets(kind, "crimp")
+        elif kind == "pdf":
+            self.export_assembly_pdf()
+        else:
+            self.export_assembly_svg()
+
+    def export_sheets(self, kind: str, what: str) -> None:
+        """Solo las hojas de un tipo del ensamblaje activo: "diagram",
+        "build" (armado) o "crimp" (crimpado)."""
+        names = {"diagram": QCoreApplication.translate("MainWindow", "diagram"),
+                 "build": QCoreApplication.translate("MainWindow", "build"),
+                 "crimp": QCoreApplication.translate("MainWindow", "crimping")}
+        empty = (what == "build" and not reports.build_sheets(self.harness)
+                 or what == "crimp" and not reports.crimp_sheets(self.harness))
+        if empty:
+            QMessageBox.information(
+                self, QCoreApplication.translate("MainWindow", "Export"),
+                QCoreApplication.translate("MainWindow", "The assembly {0} has no sheets of this kind.")
+                .format(self.harness.name))
+            return
+        only = {"include_bom": False, "include_cut": False,
+                "include_diagram": what == "diagram",
+                "include_build": what == "build",
+                "include_crimp": what == "crimp"}
+        name = f"{self.harness.name} - {names[what]}.{kind}"
+        (self._do_pdf if kind == "pdf" else self._do_svg)(
+            [self.harness], name, only)
+
+    def export_system(self, kind: str) -> None:
+        """El esquema del modo Sistema en una hoja."""
+        if self.project.system.is_empty():
+            QMessageBox.information(
+                self, QCoreApplication.translate("MainWindow", "Export"),
+                QCoreApplication.translate("MainWindow", "The system is empty: there is nothing to export."))
+            return
+        res = self._pdf_options()
+        if not res:
+            return
+        o, template = res
+        path, _ = QFileDialog.getSaveFileName(
+            self, QCoreApplication.translate("MainWindow", "Export system diagram"),
+            f"{self.project.name} - {QCoreApplication.translate('MainWindow', 'system')}.{kind}",
+            QCoreApplication.translate("MainWindow", "PDF (*.pdf)") if kind == "pdf"
+            else QCoreApplication.translate("MainWindow", "SVG (*.svg)"))
+        if not path:
+            return
+        try:
+            pdfexport.export_system(
+                self.project.system, path, self._pdf_fields_base(),
+                svg=kind == "svg", page_name=o["page_name"],
+                landscape=o["landscape"], template=template,
+                **self._pdf_text_opts())
+        except Exception as exc:
+            QMessageBox.critical(
+                self, QCoreApplication.translate("MainWindow", "Error"),
+                QCoreApplication.translate("MainWindow", "Could not export the system diagram:\n{0}")
+                .format(exc))
+            return
+        self.statusBar().showMessage(
+            QCoreApplication.translate("MainWindow", "System diagram exported: {0}").format(path), 6000)
+
+    def _do_svg(self, harnesses, suggested_name, only=None):
         """Exporta las mismas hojas que el PDF pero en SVG (si hay varias
         hojas se generan archivos numerados)."""
         res = self._pdf_options()
@@ -59,7 +133,7 @@ class ExportActionsMixin:
             files = pdfexport.export_svg(
                 harnesses, path, self._pdf_fields_base(),
                 page_name=o["page_name"], landscape=o["landscape"],
-                template=template, **self._pdf_text_opts())
+                template=template, **{**self._pdf_text_opts(), **(only or {})})
         except Exception as exc:
             QMessageBox.critical(self, QCoreApplication.translate("MainWindow", "Error"),
                                  QCoreApplication.translate("MainWindow", "Could not export the SVG:\n{0}")
@@ -107,7 +181,7 @@ class ExportActionsMixin:
             template = FrameTemplate.generic(self.project.logo)
         return o, template
 
-    def _do_pdf(self, harnesses, suggested_name):
+    def _do_pdf(self, harnesses, suggested_name, only=None):
         # el PDF hereda el tamaño/orientación de hoja configurados
         res = self._pdf_options()
         if not res:
@@ -122,7 +196,7 @@ class ExportActionsMixin:
             pdfexport.export_pdf(
                 harnesses, path, self._pdf_fields_base(),
                 page_name=o["page_name"], landscape=o["landscape"],
-                template=template, **self._pdf_text_opts())
+                template=template, **{**self._pdf_text_opts(), **(only or {})})
         except Exception as exc:
             QMessageBox.critical(
                 self, QCoreApplication.translate("MainWindow", "Error"),

@@ -799,6 +799,12 @@ class MainWindow(DocumentActionsMixin, AssemblyActionsMixin,
                         self.tr("Open project / harness"))
         self._tb_action(tb, icons.save_icon(), self.tr("Save"), self.save_file,
                         self.tr("Save project (Ctrl+S)"))
+        self._tb_action(tb, icons.pdf_icon(), self.tr("PDF"),
+                        lambda: self.export_view("pdf"),
+                        self.tr("Export what this mode shows to PDF"))
+        self._tb_action(tb, icons.svg_icon(), self.tr("SVG"),
+                        lambda: self.export_view("svg"),
+                        self.tr("Export what this mode shows to SVG (vector)"))
         # modos y archivo se ven siempre; lo que sigue es del diagrama y se
         # oculta en Sistema e Instalación (traen su propia barra)
         self.addToolBar(tb)
@@ -808,12 +814,6 @@ class MainWindow(DocumentActionsMixin, AssemblyActionsMixin,
         self._tb_action(tb, icons.preview_icon(), self.tr("Preview"),
                         self.toggle_preview,
                         self.tr("PDF preview in side panel (Ctrl+P)"))
-        self._tb_action(tb, icons.pdf_icon(), self.tr("PDF"),
-                        self.export_assembly_pdf,
-                        self.tr("Export assembly to PDF"))
-        self._tb_action(tb, icons.svg_icon(), self.tr("SVG"),
-                        self.export_assembly_svg,
-                        self.tr("Export assembly to SVG (vector)"))
         tb.addSeparator()
         self._tb_action(tb, icons.text_icon(), self.tr("Text"),
                         self.add_text_note,
@@ -904,15 +904,23 @@ class MainWindow(DocumentActionsMixin, AssemblyActionsMixin,
         self._act(pdf, self.tr("Print preview (dialog)…"), None,
                   self.preview_assembly_pdf)
         pdf.addSeparator()
+        a = self._act(pdf, self.tr("What this mode shows…"),
+                      QKeySequence("Ctrl+Shift+P"),
+                      lambda: self.export_view("pdf"))
+        a.setWhatsThis(self.tr("Export what this mode shows to PDF"))
+        self._export_by_mode(pdf, "pdf")
+        self._act(pdf, self.tr("Current assembly…"), None,
+                  self.export_assembly_pdf)
         self._act(pdf, self.tr("Whole project…"), None, self.export_project_pdf)
-        a = self._act(pdf, self.tr("Current assembly…"),
-                      QKeySequence("Ctrl+Shift+P"), self.export_assembly_pdf)
-        a.setWhatsThis(self.tr("Export assembly to PDF"))   # nombre en Atajos
         svg = ex.addMenu(self.tr("SVG (vector)"))
+        a = self._act(svg, self.tr("What this mode shows…"),
+                      QKeySequence("Ctrl+Shift+E"),
+                      lambda: self.export_view("svg"))
+        a.setWhatsThis(self.tr("Export what this mode shows to SVG (vector)"))
+        self._export_by_mode(svg, "svg")
+        self._act(svg, self.tr("Current assembly…"), None,
+                  self.export_assembly_svg)
         self._act(svg, self.tr("Whole project…"), None, self.export_project_svg)
-        a = self._act(svg, self.tr("Current assembly…"),
-                      QKeySequence("Ctrl+Shift+E"), self.export_assembly_svg)
-        a.setWhatsThis(self.tr("Export assembly to SVG"))   # nombre en Atajos
         inst = ex.addMenu(self.tr("Installation manual"))
         self._act(inst, self.tr("Print preview…"), None,
                   self.preview_install_manual)
@@ -1411,6 +1419,20 @@ class MainWindow(DocumentActionsMixin, AssemblyActionsMixin,
         if path and os.path.splitext(path)[1].lower() == PROJECT_EXT:
             return os.path.dirname(path)
         return ""
+
+    def _export_by_mode(self, menu, kind: str) -> None:
+        """Una opción de exportar por cada modo."""
+        menu.addSeparator()
+        self._act(menu, self.tr("System diagram…"), None,
+                  lambda: self.export_system(kind))
+        self._act(menu, self.tr("Installation manual…"), None,
+                  lambda: self._do_install(kind))
+        for what, text in (("diagram", self.tr("Diagram only…")),
+                           ("build", self.tr("Build sheets…")),
+                           ("crimp", self.tr("Crimping sheets…"))):
+            self._act(menu, text, None,
+                      lambda _=False, w=what: self.export_sheets(kind, w))
+        menu.addSeparator()
 
     # ----- reportes ---------------------------------------------------
     def set_mode(self, index: int) -> None:

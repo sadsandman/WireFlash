@@ -12,12 +12,14 @@ cableado (dibujo vectorial + tabla de hilos).
 from __future__ import annotations
 
 import html
+import math
 import os
 from datetime import date
 
 from PySide6.QtCore import (
     QCoreApplication, QMarginsF, QPointF, QRectF, QSize, QSizeF, Qt)
 from PySide6.QtGui import (
+    QBitmap,
     QColor,
     QFont,
     QImage,
@@ -27,6 +29,7 @@ from PySide6.QtGui import (
     QPdfWriter,
     QPen,
     QPicture,
+    QRegion,
     QTextDocument,
 )
 
@@ -220,6 +223,7 @@ def _page_descriptors(assemblies, content: QRectF, bom_pt: int,
                       include_cut: bool = False,
                       include_build: bool = False,
                       include_crimp: bool = False,
+                      include_diagram: bool = True,
                       dpi: float = _DESIGN_DPI) -> list[tuple]:
     """Descriptores de página: (nombre_ensamblaje, doc|None, idx_pag,
     harness|None, extra|None). Por ensamblaje: 1) BOM de compras (opcional)
@@ -243,7 +247,8 @@ def _page_descriptors(assemblies, content: QRectF, bom_pt: int,
             corte = _cut_doc(h, layout, bom_pt)
             for pi in range(max(1, corte.pageCount())):
                 descriptors.append((_sheet(h), corte, pi, None, None))
-        descriptors.append((_sheet(h), None, 0, h, None))
+        if include_diagram:
+            descriptors.append((_sheet(h), None, 0, h, None))
         if include_build:
             # una hoja por cable: gráfico arriba + tabla debajo; si la tabla
             # no cabe, las páginas extra continúan SOLO la tabla
@@ -285,7 +290,8 @@ def render_to_device(device, assemblies, fields_base: dict, *,
                       include_bom: bool = True,
                       include_cut: bool = False,
                       include_build: bool = False,
-                      include_crimp: bool = False) -> None:
+                      include_crimp: bool = False,
+                      include_diagram: bool = True) -> None:
     """Pinta todas las páginas (BOM + diagrama) en ``device`` (un QPdfWriter o
     un QPrinter): así el PDF y la vista previa de impresión comparten el mismo
     render. El llamador ya debe haber fijado tamaño/orientación de página."""
@@ -299,7 +305,8 @@ def render_to_device(device, assemblies, fields_base: dict, *,
 
     descriptors = _page_descriptors(assemblies, content, bom_pt,
                                     include_bom, include_cut,
-                                    include_build, include_crimp, dpi)
+                                    include_build, include_crimp,
+                                    include_diagram, dpi)
     total = len(descriptors)
 
     painter = QPainter(device)
@@ -340,7 +347,8 @@ def export_pdf(assemblies, path: str, fields_base: dict, *,
                diagram_scale: float = 1.0,
                include_bom: bool = True, include_cut: bool = False,
                include_build: bool = False,
-               include_crimp: bool = False) -> None:
+               include_crimp: bool = False,
+               include_diagram: bool = True) -> None:
     """Genera el PDF. ``fields_base`` lleva project/author/version (y opcional
     logo); ``assembly``, ``page`` y ``pages`` los completa esta función."""
     writer = QPdfWriter(path)
@@ -352,7 +360,8 @@ def export_pdf(assemblies, path: str, fields_base: dict, *,
                        title_scale=title_scale, diagram_scale=diagram_scale,
                        include_bom=include_bom, include_cut=include_cut,
                        include_build=include_build,
-                       include_crimp=include_crimp)
+                       include_crimp=include_crimp,
+                       include_diagram=include_diagram)
 
 
 def _draw_diagram_vector(painter, h, page: QRectF, content: QRectF, dpi: float,
@@ -398,7 +407,8 @@ def export_svg(assemblies, path: str, fields_base: dict, *,
                diagram_scale: float = 1.0,
                include_bom: bool = True, include_cut: bool = False,
                include_build: bool = False,
-               include_crimp: bool = False) -> list[str]:
+               include_crimp: bool = False,
+               include_diagram: bool = True) -> list[str]:
     """Genera las MISMAS hojas que el PDF pero como SVG. Un SVG no admite
     varias páginas: si sale más de una hoja, se numeran
     ``nombre-01.svg``, ``nombre-02.svg``… Devuelve las rutas escritas."""
@@ -415,7 +425,8 @@ def export_svg(assemblies, path: str, fields_base: dict, *,
     base.setdefault("date", date.today().isoformat())
     descriptors = _page_descriptors(assemblies, content, bom_pt,
                                     include_bom, include_cut,
-                                    include_build, include_crimp, dpi)
+                                    include_build, include_crimp,
+                                    include_diagram, dpi)
     total = len(descriptors)
 
     root, ext = os.path.splitext(path)
@@ -484,6 +495,106 @@ def preview_pdf(parent, assemblies, fields_base: dict, *,
     except Exception:
         pass
     dlg.exec()
+
+
+# =====================================================================
+#  Esquema del sistema (modo Sistema)
+# =====================================================================
+# escalas de dibujo: la primera en que el esquema entra en la hoja
+_SCALES = (1, 2, 2.5, 4, 5, 7.5, 10, 15, 20, 25, 30, 40, 50, 75, 100, 150,
+           200, 250, 300, 400, 500, 1000)
+
+
+def _painted_rect(scene) -> QRectF:
+    """Zona del esquema que de verdad tiene dibujo, con sus rótulos."""
+    r = scene.itemsBoundingRect().adjusted(-200, -100, 200, 100)
+    k = min(1.0, 1600.0 / max(r.width(), r.height()))
+    img = QImage(max(1, math.ceil(r.width() * k)),
+                 max(1, math.ceil(r.height() * k)),
+                 QImage.Format_ARGB32_Premultiplied)
+    img.fill(0)
+    p = QPainter(img)
+    p.scale(k, k)
+    p.translate(-r.topLeft())
+    scene.paint_on_paper(p)
+    p.end()
+    used = QRegion(QBitmap.fromImage(img.createAlphaMask())).boundingRect()
+    if used.isEmpty():
+        return r
+    return QRectF(r.x() + used.x() / k, r.y() + used.y() / k,
+                  used.width() / k, used.height() / k).adjusted(-4, -4, 4, 4)
+
+
+def _draw_system(painter, scene, src: QRectF, content: QRectF,
+                 dpi: float) -> None:
+    """El esquema centrado en la hoja, a una escala de dibujo normal (sus
+    unidades son milímetros), que se anota junto al título."""
+    head = _mm(8, dpi)
+    area = content.adjusted(0, head, 0, 0)
+    fit = max(_mm(src.width(), dpi) / area.width(),
+              _mm(src.height(), dpi) / area.height())
+    n = next((s for s in _SCALES if s >= fit), fit)
+    painter.save()
+    f = QFont("Helvetica", 11)
+    f.setBold(True)
+    painter.setFont(f)
+    painter.setPen(QColor("#222222"))
+    painter.drawText(
+        QRectF(content.x(), content.y(), content.width(), head),
+        Qt.AlignLeft | Qt.AlignVCenter,
+        _tr("System diagram") + " — " + _tr("Scale 1:{0}").format(f"{n:g}"))
+    k = _mm(1.0, dpi) / n
+    painter.translate(area.center())
+    painter.scale(k, k)
+    painter.translate(-src.center())
+    scene.paint_on_paper(painter)
+    painter.restore()
+
+
+def export_system(design, path: str, fields_base: dict, *, svg: bool = False,
+                  page_name: str = "A4", landscape: bool = False,
+                  template: FrameTemplate | None = None,
+                  title_scale: float = 1.0, **_other_opts) -> None:
+    """Esquema del modo Sistema en una hoja, PDF o SVG, todo vectorial."""
+    from ..view.systemmode import SystemScene
+    from ..view.templates import page_size_mm
+
+    template = template or FrameTemplate.generic(fields_base.get("logo", ""))
+    if svg:
+        from PySide6.QtSvg import QSvgGenerator
+        dpi = _DESIGN_DPI
+        wmm, hmm = page_size_mm(page_name, landscape)
+        page = QRectF(0, 0, _mm(wmm, dpi), _mm(hmm, dpi))
+        device = QSvgGenerator()
+        device.setFileName(path)
+        device.setResolution(int(dpi))
+        device.setSize(QSize(int(page.width()), int(page.height())))
+        device.setViewBox(page)
+        device.setTitle(_tr("System diagram"))
+        device.setDescription(fields_base.get("project", ""))
+    else:
+        device = QPdfWriter(path)
+        apply_page(device, page_name, landscape)
+        device.setResolution(300)
+        dpi = device.resolution()
+        page = QRectF(0, 0, device.width(), device.height())
+    scene = SystemScene(design)
+    src = _painted_rect(scene)
+    fields = dict(fields_base)
+    fields.setdefault("date", date.today().isoformat())
+    fields.update(assembly=_tr("System diagram"), page=1, pages=1)
+    painter = QPainter()
+    if not painter.begin(device):
+        raise OSError(path)
+    painter.setRenderHint(QPainter.Antialiasing)
+    painter.setRenderHint(QPainter.TextAntialiasing)
+    painter.setRenderHint(QPainter.SmoothPixmapTransform)
+    try:
+        template.draw(painter, page, dpi, fields, title_scale)
+        _draw_system(painter, scene, src, template.content_rect(page, dpi),
+                     dpi)
+    finally:
+        painter.end()
 
 
 # =====================================================================

@@ -110,6 +110,13 @@ PORT_HIT = 9.0
 STUB = 24.0
 
 BG_COLOR = "#d3d3d3"              # fondo gris claro, como los planos
+_print = {"on": False}             # dibujando para papel: fondo blanco
+
+
+def _bg() -> str:
+    return "#ffffff" if _print["on"] else BG_COLOR
+
+
 LABEL_COLOR = "#e600e6"           # rótulos de cables y equipos
 # colores de cable: el mismo tipo de cable sale siempre del mismo color
 CABLE_COLORS = ("#6b6b6b", "#00827c", "#ff9a52", "#b3b3b3", "#1f2a44",
@@ -621,7 +628,7 @@ class BlockItem(QGraphicsItem):
         box, al = next((cands[k] for k in order
                         if not any(r.intersects(cands[k][0]) for r in segs)),
                        cands[order[0]])
-        bg = QColor(BG_COLOR)
+        bg = QColor(_bg())
         _halo_text(p, QRectF(box.left(), box.top(), box.width(),
                              fm.height()), al | Qt.AlignTop,
                    QFontMetricsF(f).elidedText(title, Qt.ElideRight, w), f,
@@ -732,11 +739,11 @@ class BlockItem(QGraphicsItem):
             # conectores de arriba a abajo: el rótulo al costado
             _halo_text(p, QRectF(cx + 14, cy - 7, 160, 14), Qt.AlignLeft,
                        b.name or b.ref, f, QColor(LABEL_COLOR),
-                       QColor(BG_COLOR))
+                       QColor(_bg()))
         else:
             _halo_text(p, QRectF(0, cy - 34, b.w, 14), Qt.AlignHCenter,
                        b.name or b.ref, f, QColor(LABEL_COLOR),
-                       QColor(BG_COLOR))
+                       QColor(_bg()))
 
     def _paint_inline_mated(self, p, cx: float, cy: float) -> bool:
         """Par macho/hembra enchufado como de verdad: en los roscados la
@@ -904,7 +911,7 @@ class LinkItem(QGraphicsItem):
                         cands[0])
         taken.append(rect.adjusted(-3, -2, 3, 2))
         _halo_text(p, rect, al, text, f, QColor(LABEL_COLOR),
-                   QColor(BG_COLOR))
+                   QColor(_bg()))
 
     def mouseDoubleClickEvent(self, e):
         sc = self.scene()
@@ -1095,6 +1102,32 @@ class SystemScene(QGraphicsScene):
                 it.paint_label(painter, placed)
                 painter.restore()
 
+    def paint_on_paper(self, p) -> None:
+        """Dibuja el esquema para exportarlo. El cable va por detrás de los
+        prensaestopas y conectores: en pantalla se recorta, pero un SVG no
+        guarda recortes, así que se vuelven a dibujar encima."""
+        def put(it, paint):
+            p.save()
+            p.translate(it.pos())
+            paint()
+            p.restore()
+
+        _print["on"] = True
+        try:
+            its = list(self._items.values())
+            blocks = [it for it in its if isinstance(it, BlockItem)]
+            for it in blocks + [it for it in its if it not in blocks]:
+                put(it, lambda it=it: it.paint(p, None))
+            for it in blocks:
+                if it.obj.kind == BLOCK_INLINE:
+                    put(it, lambda it=it: it.paint(p, None))
+                    continue
+                for port in it.obj.ports:
+                    put(it, lambda it=it, port=port: it._paint_port(p, port))
+            self.drawForeground(p, QRectF())
+        finally:
+            _print["on"] = False
+
     def _update_rect(self) -> None:
         r = self.itemsBoundingRect()
         if r.isNull():
@@ -1284,7 +1317,7 @@ class SystemView(QGraphicsView):
         self.setRenderHint(QPainter.Antialiasing, True)
         self.setDragMode(QGraphicsView.RubberBandDrag)
         self.setTransformationAnchor(QGraphicsView.AnchorUnderMouse)
-        self.setBackgroundBrush(QBrush(QColor(BG_COLOR)))
+        self.setBackgroundBrush(QBrush(QColor(_bg())))
         self._pan = None
 
     part_dropped = Signal(str, QPointF)          # pieza de la librería

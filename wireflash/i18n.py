@@ -98,6 +98,8 @@ _REPORT_LABELS = (
     QT_TRANSLATE_NOOP("reports", "Cut list"),
     QT_TRANSLATE_NOOP("reports", "Bill of materials — Purchasing (totals)"),
     QT_TRANSLATE_NOOP("reports", "Diagram"),
+    QT_TRANSLATE_NOOP("reports", "System diagram"),
+    QT_TRANSLATE_NOOP("reports", "Scale 1:{0}"),
     QT_TRANSLATE_NOOP("reports", "Print preview"),
     QT_TRANSLATE_NOOP("reports", "Jumper"),
     QT_TRANSLATE_NOOP("reports", "(detail)"),
