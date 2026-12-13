@@ -27,6 +27,7 @@ from PySide6.QtGui import (QBrush, QColor, QFont, QFontMetricsF,
                            QLinearGradient, QPainter, QPainterPath, QPen,
                            QPixmap)
 
+from ..model.compat import MOUNT_CABLE
 from . import atseries
 from .connface import CIRCULAR, FEMALE, MALE, FaceSpec
 
@@ -154,6 +155,18 @@ PANEL_FAMILIES = ("ip67", "m12", "cee", "han", "xlr", "powercon", "dsub",
                   "mstb", "housing")
 
 
+# los que, siendo aéreos, son iguales en el equipo que en un cable (los de
+# placa, en cambio, tienen del lado del equipo su base soldada)
+AERIAL_FAMILIES = ("deutsch", "hd", "m12", "ip67", "cee", "han", "xlr",
+                   "powercon")
+
+
+def is_aerial(spec: FaceSpec | None, pn: str) -> bool:
+    """Conector aéreo: no lleva brida ni va contra una pared."""
+    return (spec is not None and spec.mount == MOUNT_CABLE
+            and family(spec, pn) in AERIAL_FAMILIES)
+
+
 def dims(spec: FaceSpec | None, pn: str, role: str = CABLE,
          placeholder: bool = False) -> tuple[float, float]:
     """(largo, alto) del dibujo, en unidades de escena (~1 mm)."""
@@ -161,7 +174,7 @@ def dims(spec: FaceSpec | None, pn: str, role: str = CABLE,
         return PLACEHOLDER_LEN, 16.0
     fam = family(spec, pn)
     n = max(1, spec.ways)
-    dev = role == DEVICE
+    dev = role == DEVICE and not is_aerial(spec, pn)
     # medidas del plano: el conector entero. En los de panel, del lado del
     # equipo solo se ve lo que sobresale, y eso no lo da el cuerpo
     if spec.body_len > 0 and spec.body_h > 0 and (
@@ -946,6 +959,8 @@ def draw_side(p: QPainter, front: QPointF, d: tuple[float, float],
     """Dibuja el conector con el frente en ``front`` y la parte de atrás
     hacia ``d`` (vector unitario). ``role``: ``cable`` o ``device`` (el del
     equipo, con su brida contra la pared). Devuelve su largo."""
+    if is_aerial(spec, pn):
+        role = CABLE
     L0, h = dims(spec, pn, role, placeholder)
     L = length or L0
     p.save()
@@ -1026,7 +1041,7 @@ def engage(spec: FaceSpec | None, pn: str, ld: float) -> float:
     tuerca de acople del de cable una vez enroscados (camisa y rosca)."""
     if coupling_of(spec, pn) != "thread":
         return 0.0
-    return thread_cover(spec, pn, ld)
+    return thread_cover(spec, pn, ld, cable=is_aerial(spec, pn))
 
 
 def insertion(dev_spec, dev_pn: str, ld: float, cab_spec, cab_pn: str,
@@ -1068,13 +1083,21 @@ def draw_mated(p: QPainter, front: QPointF, d: tuple[float, float],
     ins = insertion(dev_spec, dev_pn, ld, cab_spec, cab_pn, lc) \
         if real and not ov else 0.0
 
-    def device():
+    def device(text=None):
         draw_side(p, front, (-vx, -vy), dev_spec, dev_pn, dev_ph,
-                  length=ld, role=DEVICE, flip=True)
+                  text=text, length=ld, role=DEVICE, flip=True)
 
     if not used:
         device()
         return 0.0
+    # al revés: el del equipo es el que entra en la boca del de cable
+    back = insertion(cab_spec, cab_pn, lc, dev_spec, dev_pn, ld) \
+        if real and not ov and not ins else 0.0
+    if back:
+        device("")
+        start = QPointF(front.x() - vx * back, front.y() - vy * back)
+        draw_side(p, start, (vx, vy), cab_spec, cab_pn, cab_ph, length=lc)
+        return lc - back
     if ins:
         # primero el de cable (queda adentro), encima el del equipo
         start = QPointF(front.x() - vx * ins, front.y() - vy * ins)
@@ -1149,7 +1172,8 @@ def mated_pixmap(dev_spec: FaceSpec | None, dev_pn: str,
                  dev_placeholder: bool = False,
                  cab_placeholder: bool = False) -> QPixmap:
     """Vista previa de un puerto: la pared del equipo, su conector, el del
-    cable enchufado y el cable saliendo (como se ve en el esquema)."""
+    cable enchufado y el cable saliendo (como se ve en el esquema). Si el
+    primero es aéreo no hay pared: sale de otro cable."""
     pm = QPixmap(round(w * ratio), round(h * ratio))
     pm.setDevicePixelRatio(ratio)
     pm.fill(Qt.transparent)
@@ -1159,22 +1183,27 @@ def mated_pixmap(dev_spec: FaceSpec | None, dev_pn: str,
     lc, hc = (dims(cab_spec, cab_pn, CABLE, cab_placeholder) if cab_pn
               else (0.0, 0.0))
     tail = 18.0 if cab_pn else 0.0
-    total = 6 + ld + lc + tail
+    aerial = not dev_placeholder and is_aerial(dev_spec, dev_pn)
+    wall = 18.0 if aerial else 6.0
+    total = wall + ld + lc + tail
     k = min((w - 8) / total, (h - 8) / (max(hd, hc) * 1.5 + 4))
     p.translate(4 + (w - 8 - total * k) / 2, h / 2)
     p.scale(k, k)
-    p.setPen(Qt.NoPen)
-    p.setBrush(QColor("#3a3a3a"))
-    tall = max(hd, hc) * 1.5 + 4
-    p.drawRoundedRect(QRectF(0, -tall / 2, 6, tall), 1.5, 1.5)
+    if aerial:
+        draw_cable_stub(p, 0, wall + 1, 6, "#6b6b6b")
+    else:
+        p.setPen(Qt.NoPen)
+        p.setBrush(QColor("#3a3a3a"))
+        tall = max(hd, hc) * 1.5 + 4
+        p.drawRoundedRect(QRectF(0, -tall / 2, wall, tall), 1.5, 1.5)
 
-    back = draw_mated(p, QPointF(6 + ld, 0), (1.0, 0.0), dev_spec, dev_pn,
+    back = draw_mated(p, QPointF(wall + ld, 0), (1.0, 0.0), dev_spec, dev_pn,
                       cab_spec, cab_pn, ld, lc, dev_placeholder,
                       cab_placeholder, used=bool(cab_pn))
     if cab_pn:
         p.save()
         p.setCompositionMode(QPainter.CompositionMode_DestinationOver)
-        draw_cable_stub(p, 6 + ld + back - 1, 6 + ld + lc + tail, 6,
+        draw_cable_stub(p, wall + ld + back - 1, wall + ld + lc + tail, 6,
                         "#6b6b6b")
         p.restore()
     p.end()

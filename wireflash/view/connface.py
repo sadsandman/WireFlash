@@ -14,6 +14,8 @@ from dataclasses import dataclass
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QPainter, QPen, QPixmap
 
+from ..model.compat import mount_class
+
 MALE = "male"
 FEMALE = "female"
 CIRCULAR = "circular"
@@ -35,6 +37,7 @@ class FaceSpec:
     body_len: float = 0.0
     body_h: float = 0.0
     coupling: str = ""        # acople elegido en la librería (vacío = auto)
+    mount: str = ""           # panel, surface o cable (vacío = no se sabe)
 
 
 def _family(pn: str) -> str:
@@ -83,7 +86,8 @@ def face_of(part=None, part_number: str = "") -> FaceSpec:
                     getattr(part, "manufacturer", "") or "",
                     getattr(part, "description", "") or "",
                     body[0] if body else 0.0, body[2] if body else 0.0,
-                    getattr(part, "coupling", "") or "")
+                    getattr(part, "coupling", "") or "",
+                    mount_class(part) if part is not None else "")
 
 
 # ---------------------------------------------------------------- dibujo
