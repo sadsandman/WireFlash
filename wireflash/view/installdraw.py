@@ -29,16 +29,13 @@ from .wirecolor import stripe_pen
 import os
 
 from ..model import install as _install
+from ..model.cablesize import UNKNOWN_OD, cable_od, core_od, wire_od
 from ..model.library import project_dir, resolve_instance_image
 
 # opacidad de lo hecho en pasos anteriores
 FADE_OPACITY = 0.30
 # radio (mm) de las curvas de los quiebres de un hilo
 CORNER_R = 6.0
-# ancho visual (mm) del hilo por calibre AWG
-_AWG_W = {"10": 4.2, "12": 3.8, "14": 3.4, "16": 3.0, "18": 2.6,
-          "20": 2.3, "22": 2.0, "24": 1.8, "26": 1.6}
-CABLE_W = 7.0          # chaqueta de un cable multiconductor
 PAD_R = 2.6            # radio del tornillo de un borne
 
 STATE_FULL = "full"        # vista general: todo a color
@@ -56,7 +53,7 @@ def label_size(panel: Panel) -> float:
 
 
 def wire_width(gauge: str) -> float:
-    return _AWG_W.get(str(gauge).strip(), 2.4)
+    return wire_od(gauge)
 
 
 def step_state(step_index: int, current: int | None) -> str:
@@ -658,7 +655,8 @@ def _paint_braid_weave(p: QPainter, L: float, hw: float,
                 prev = q
 
 
-def paint_shield_cut(p: QPainter, end, prev, kind: str) -> None:
+def paint_shield_cut(p: QPainter, end, prev, kind: str,
+                     od: float = UNKNOWN_OD) -> None:
     """Pantalla que asoma en el corte de la chaqueta: malla tejida de cobre
     estañado (rombos de hilos que pasan por encima y por debajo, más juntos
     hacia los bordes por la curvatura) con las puntas del corte sueltas, y/o
@@ -668,7 +666,7 @@ def paint_shield_cut(p: QPainter, end, prev, kind: str) -> None:
     p.save()
     p.translate(QPointF(*end))
     p.rotate(math.degrees(math.atan2(vy / n, vx / n)))
-    hw = CABLE_W * 0.47
+    hw = od * 0.47
     braid = "braid" in kind
     foil = "foil" in kind
     L = BRAID_MM if braid else 0.0
@@ -1130,7 +1128,8 @@ def paint_cable(p: QPainter, panel: Panel, c: PanelCable, *,
     if state == STATE_FADED:
         p.setOpacity(FADE_OPACITY)
     # abanico de conductores hacia sus bornes
-    w = wire_width(c.gauge)
+    w = core_od(c.gauge)
+    cw = cable_od(c)
     # pares trenzados: su tramo desde la chaqueta lo pinta la hélice
     twisted = {"A": set(), "B": set()}
     strands = {}
@@ -1190,21 +1189,21 @@ def paint_cable(p: QPainter, panel: Panel, c: PanelCable, *,
         jacket[i] = (ex + (qx - ex) * k, ey + (qy - ey) * k)
     path = rounded_path(jacket, 14.0)
     if selected:
-        p.setPen(QPen(QColor(0, 176, 255, 140), CABLE_W + 4, Qt.SolidLine,
+        p.setPen(QPen(QColor(0, 176, 255, 140), cw + 4, Qt.SolidLine,
                       Qt.RoundCap, Qt.RoundJoin))
         p.drawPath(path)
     p.setBrush(Qt.NoBrush)
-    p.setPen(QPen(QColor("#0d0e0f"), CABLE_W, Qt.SolidLine, Qt.FlatCap,
+    p.setPen(QPen(QColor("#0d0e0f"), cw, Qt.SolidLine, Qt.FlatCap,
                   Qt.RoundJoin))
     p.drawPath(path)
     # chaqueta como cilindro: centro algo más claro y un brillo mate
     dark, mid = QColor("#0d0e0f"), QColor("#2b2f33")
     for k in range(1, 9):
         f = k / 8
-        p.setPen(QPen(_mix(dark, mid, f ** 0.8), CABLE_W * (1 - 0.82 * f),
+        p.setPen(QPen(_mix(dark, mid, f ** 0.8), cw * (1 - 0.82 * f),
                       Qt.SolidLine, Qt.FlatCap, Qt.RoundJoin))
         p.drawPath(path)
-    p.setPen(QPen(QColor(150, 158, 166, 45), CABLE_W * 0.10, Qt.SolidLine,
+    p.setPen(QPen(QColor(150, 158, 166, 45), cw * 0.10, Qt.SolidLine,
                   Qt.FlatCap, Qt.RoundJoin))
     p.drawPath(path)
     for side in c.plugs:
@@ -1225,7 +1224,7 @@ def paint_cable(p: QPainter, panel: Panel, c: PanelCable, *,
             if c.plugged(side) or panel.end_outside(c, side):
                 continue
             end, prev = (pts[0], pts[1]) if side == "A" else (pts[-1], pts[-2])
-            paint_shield_cut(p, end, prev, c.shield)
+            paint_shield_cut(p, end, prev, c.shield, cw)
     if labels and state == STATE_CURRENT:
         at = label_anchor(pts)
         if at is not None:

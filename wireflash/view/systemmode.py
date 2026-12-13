@@ -58,7 +58,8 @@ from PySide6.QtWidgets import (
 from ..model.history import SnapshotHistory
 from ..model.harness import new_id
 from ..model.library import BUILTIN_PANEL_DEVICES, find_enclosure
-from ..model.install import panel_preset, panel_presets
+from ..model.cablesize import cable_od, estimated_od
+from ..model.install import enclosure_outer, panel_preset, panel_presets
 from .discard import discard_all
 from .connface import FEMALE, MALE, face_of
 from .connside import (CABLE, DEVICE, PLACEHOLDER_LEN, draw_gland_side,
@@ -98,7 +99,10 @@ from ..model.system import (
     SystemDesign,
     SystemLink,
     enclosure_of,
+    fit_enclosures,
     plug_inside,
+    real_size,
+    resize_block,
     suggest_mate,
 )
 
@@ -110,7 +114,6 @@ LABEL_COLOR = "#e600e6"           # rótulos de cables y equipos
 # colores de cable: el mismo tipo de cable sale siempre del mismo color
 CABLE_COLORS = ("#6b6b6b", "#00827c", "#ff9a52", "#b3b3b3", "#1f2a44",
                 "#8c6bb1", "#c9a227", "#3d7ebf", "#a0522d", "#2e7d32")
-CABLE_WIDTH = 7.0
 CORNER = 18.0
 
 
@@ -118,25 +121,10 @@ def _snap(v: float) -> float:
     return round(v / GRID) * GRID
 
 
-ENCLOSURE_SCALE = 0.42            # mm del gabinete → unidades del esquema
-ENCLOSURE_MIN = 70.0
-
-
 def enclosure_block_size(key: str):
-    """Tamaño del bloque de un gabinete según su tipo (a escala, para que
-    se vea cuál es más grande), o None si no es un tipo conocido. Usa las
-    medidas exteriores del gabinete de la librería, si las tiene."""
-    enc = find_enclosure(key) if key else None
-    if enc is not None and enc.width > 0 and enc.height > 0:
-        w, h = enc.width, enc.height
-    else:
-        pre = panel_preset(key) if key else None
-        if not pre:
-            return None
-        w, h = float(pre[2]), float(pre[3])
-    k = max(ENCLOSURE_SCALE, ENCLOSURE_MIN / max(1.0, min(w, h)))
-    return (max(ENCLOSURE_MIN, math.ceil(w * k / GRID) * GRID),
-            max(ENCLOSURE_MIN, math.ceil(h * k / GRID) * GRID))
+    """Tamaño del bloque de un gabinete según su tipo, a escala 1:1 (una
+    unidad del esquema = 1 mm), o None si no es un tipo conocido."""
+    return enclosure_outer(key)
 
 
 _ART_CACHE: dict = {}
@@ -818,7 +806,7 @@ class LinkItem(QGraphicsItem):
         if len(pts) < 2:
             return QPainterPath()
         st = QPainterPathStroker()
-        st.setWidth(CABLE_WIDTH + 6)
+        st.setWidth(cable_od(self.obj) + 6)
         return st.createStroke(rounded_path(pts))
 
     def _behind_ports(self) -> QPainterPath | None:
@@ -826,7 +814,7 @@ class LinkItem(QGraphicsItem):
         conectores de cada extremo, que lo tapan (el cable entra por
         detrás de ellos)."""
         cut = QPainterPath()
-        half = (CABLE_WIDTH + 8) / 2
+        half = (cable_od(self.obj) + 8) / 2
         for side in ("a", "b"):
             b, port = self.design.endpoint(self.obj, side)
             if b is None or port is None:
@@ -858,15 +846,15 @@ class LinkItem(QGraphicsItem):
         if clip is not None:
             p.setClipPath(clip, Qt.IntersectClip)
         if self.isSelected():
-            p.setPen(QPen(QColor(0, 176, 255, 150), CABLE_WIDTH + 7,
+            p.setPen(QPen(QColor(0, 176, 255, 150), cable_od(self.obj) + 7,
                           Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
             p.drawPath(path)
         if link_undefined(self.obj):
-            pen = QPen(QColor(PLACEHOLDER_COLOR), CABLE_WIDTH, Qt.CustomDashLine,
+            pen = QPen(QColor(PLACEHOLDER_COLOR), cable_od(self.obj), Qt.CustomDashLine,
                        Qt.FlatCap, Qt.RoundJoin)
             pen.setDashPattern([3.0, 1.6])
         else:
-            pen = QPen(cable_color(self.obj), CABLE_WIDTH, Qt.SolidLine,
+            pen = QPen(cable_color(self.obj), cable_od(self.obj), Qt.SolidLine,
                        Qt.FlatCap, Qt.RoundJoin)
         p.setPen(pen)
         p.setBrush(Qt.NoBrush)
@@ -892,7 +880,7 @@ class LinkItem(QGraphicsItem):
         fm = QFontMetricsF(f)
         tw = max(fm.horizontalAdvance(t) for t in text.split("\n")) + 2
         th = fm.height() * (text.count("\n") + 1)
-        gap = CABLE_WIDTH / 2 + 3
+        gap = cable_od(self.obj) / 2 + 3
         cands = []
         for i in segs:
             (x0, y0), (x1, y1) = pts[i], pts[i + 1]
@@ -985,16 +973,21 @@ class InnerItem(QGraphicsItem):
             return QRectF()
         xs = [x for x, _ in pts]
         ys = [y for _, y in pts]
-        m = CABLE_WIDTH + 6
+        m = self._od() + 6
         return QRectF(min(xs) - m, min(ys) - m, max(xs) - min(xs) + 2 * m,
                       max(ys) - min(ys) + 2 * m)
+
+    def _od(self) -> float:
+        """Diámetro del cable que entra por ese prensaestopas."""
+        return cable_od(next(iter(self.design.links_at(
+            self.obj.enclosure.id, self.obj.gland.id)), None))
 
     def shape(self) -> QPainterPath:
         pts = self._pts()
         if len(pts) < 2:
             return QPainterPath()
         st = QPainterPathStroker()
-        st.setWidth(CABLE_WIDTH + 6)
+        st.setWidth(self._od() + 6)
         return st.createStroke(rounded_path(pts, 8.0))
 
     def paint(self, p, opt, widget=None):
@@ -1004,13 +997,13 @@ class InnerItem(QGraphicsItem):
         p.setRenderHint(QPainter.Antialiasing, True)
         path = rounded_path(pts, 8.0)
         if self.isSelected():
-            p.setPen(QPen(QColor(0, 176, 255, 150), CABLE_WIDTH + 7,
+            p.setPen(QPen(QColor(0, 176, 255, 150), self._od() + 7,
                           Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
             p.drawPath(path)
         ln = next(iter(self.design.links_at(self.obj.enclosure.id,
                                             self.obj.gland.id)), None)
         col = cable_color(ln) if ln is not None else QColor("#6b6b6b")
-        p.setPen(QPen(col, CABLE_WIDTH, Qt.SolidLine, Qt.FlatCap,
+        p.setPen(QPen(col, self._od(), Qt.SolidLine, Qt.FlatCap,
                       Qt.RoundJoin))
         p.setBrush(Qt.NoBrush)
         p.drawPath(path)
@@ -1089,8 +1082,8 @@ class SystemScene(QGraphicsScene):
         # quedar encima de un cable o de un bloque
         placed: list = [QRectF(b.x, b.y, b.w, b.h)
                         for b in self.design.blocks]
-        hw = CABLE_WIDTH / 2
         for ln in self.design.links:
+            hw = cable_od(ln) / 2
             pts = link_path(self.design, ln)
             for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
                 placed.append(QRectF(min(x0, x1) - hw, min(y0, y1) - hw,
@@ -1543,8 +1536,10 @@ class SystemModeWidget(QWidget):
         self.b_w = QDoubleSpinBox()
         self.b_h = QDoubleSpinBox()
         for sp in (self.b_w, self.b_h):
-            sp.setRange(60, 2000)
+            sp.setRange(10, 5000)
+            sp.setDecimals(1)
             sp.setSingleStep(10)
+            sp.setSuffix(" mm")
         f.addRow(self.tr("Reference"), self.b_ref)
         f.addRow(self.tr("Name"), self.b_name)
         self.b_size_label = QLabel(self.tr("Enclosure"))
@@ -1636,6 +1631,7 @@ class SystemModeWidget(QWidget):
         self.l_od.setSuffix(" mm")
         self.l_od.setSpecialValueText(self.tr("not set"))
         self.l_od.setToolTip(self.tr("Outer diameter of the cable: it is "
+                                     "drawn to scale with it and "
                                      "checked against the clamping range "
                                      "of the glands it goes through."))
         f.addRow(self.tr("Outer Ø"), self.l_od)
@@ -1659,6 +1655,7 @@ class SystemModeWidget(QWidget):
         self.design = project.system if project is not None else SystemDesign()
         if project is not None:
             adopt_panels(project, enclosure_block_size)
+            fit_enclosures(project)
         normalize_free_ends(self.design, self.find_mates)
         self.scene.selectionChanged.disconnect()
         self.scene = SystemScene(self.design)
@@ -1804,6 +1801,8 @@ class SystemModeWidget(QWidget):
         return len(new_ids)
 
     def refresh(self) -> None:
+        if self.project is not None:
+            fit_enclosures(self.project)   # la plancha pudo cambiar
         self.scene.rebuild()
         self._update_empty()
 
@@ -2202,7 +2201,7 @@ class SystemModeWidget(QWidget):
         else:
             size = enclosure_block_size(enc.part_number)
             if size:
-                b.w, b.h = size
+                resize_block(self.design, b, *size)
         apply_enclosure(self.design, b, enc)
         self.scene.rebuild()
         self.scene.select_object(b.id)
@@ -2473,6 +2472,12 @@ class SystemModeWidget(QWidget):
             self.b_size.setEditText(b.part_number)
         self.b_w.setValue(b.w)
         self.b_h.setValue(b.h)
+        # una caja con plancha o de un tipo conocido ya tiene sus medidas
+        known = real_size(self.project, b) is not None
+        for sp in (self.b_w, self.b_h):
+            sp.setEnabled(not known)
+            sp.setToolTip(self.tr("Real size of the enclosure: it comes from "
+                                  "its type or its panel") if known else "")
         self.b_open.setVisible(enc)
         self.b_open.setText(self.tr("Open panel of {0} ▸").format(b.ref))
         self._load_ports(b)
@@ -2826,12 +2831,13 @@ class SystemModeWidget(QWidget):
                              else self.b_size.currentText().strip()) or ""
         else:
             b.part_number = self.b_size.currentText().strip()
-        b.w, b.h = self.b_w.value(), self.b_h.value()
+        if self.b_w.isEnabled():
+            b.w, b.h = self.b_w.value(), self.b_h.value()
         size = enclosure_block_size(b.part_number) \
             if b.kind == BLOCK_ENCLOSURE and b.part_number != old_pn else None
         if size:
             # otro tipo de gabinete: el bloque toma su tamaño a escala
-            b.w, b.h = size
+            resize_block(self.design, b, *size)
             self._loading = True
             try:
                 self.b_w.setValue(b.w)
@@ -2859,6 +2865,8 @@ class SystemModeWidget(QWidget):
              else ln.part_number) + " …" if ln.part_number
             else self.tr("Not defined yet — assign…"))
         self.l_len.setValue(ln.length_mm / 1000.0)
+        self.l_od.setSpecialValueText(self.tr("≈ {0} mm (estimated)").format(
+            f"{estimated_od(ln):g}"))
         self.l_od.setValue(getattr(ln, "od_mm", 0.0))
         if ln.assembly:
             self.l_asm.setText(self.tr("Assembly: {0}").format(ln.assembly))

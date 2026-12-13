@@ -25,6 +25,7 @@ from .harness import (
 )
 from .configs import all_items, project_base_state
 from . import install as _install
+from .cablesize import cable_od
 from .install import (
     apply_part_to_device,
     device_from_part,
@@ -1367,13 +1368,6 @@ def _old_face(dev) -> bool:
                                       for v in fp.pads.values()))
 
 
-def _inside_size(panel, blk: SystemBlock) -> tuple[float, float]:
-    """Tamaño de partida del equipo en la plancha: el del esquema, donde los
-    conectores ya están en mm (después se le ponen sus medidas)."""
-    return (round(max(30.0, min(blk.w, panel.width - 10.0))),
-            round(max(30.0, min(blk.h, panel.height - 10.0))))
-
-
 def _inside_device(panel, blk: SystemBlock, find_part: Callable | None,
                    enclosure=None, conductors: dict | None = None):
     """Equipo de la plancha que corresponde al bloque ``blk`` dibujado
@@ -1395,10 +1389,7 @@ def _inside_device(panel, blk: SystemBlock, find_part: Callable | None,
         if _old_face(d):               # antes iba uno por puerto
             panel.remove_device(d.id)
             changed = True
-    if dev is not None and dev.face:
-        w, h = dev.footprint.width, dev.footprint.height
-    else:
-        w, h = _inside_size(panel, blk)
+    w, h = float(blk.w), float(blk.h)   # en el Sistema también son mm
     fp = Footprint(width=w, height=h, mount="plate")
     pins: list = []
     face: dict = {}
@@ -1446,8 +1437,8 @@ def _inside_device(panel, blk: SystemBlock, find_part: Callable | None,
             cx, cy = panel.width / 2, panel.height / 2
         panel.add_device(dev)
     elif not dev.face:
-        a, b = dev.size()              # crece alrededor de su centro
-        cx, cy = dev.x + a / 2, dev.y + b / 2
+        a, c = dev.size()              # crece alrededor de su centro
+        cx, cy = dev.x + a / 2, dev.y + c / 2
         dev.rotation = 0
     else:
         cx = None
@@ -1495,6 +1486,13 @@ def sync_crimped(design: SystemDesign | None, assemblies, panel,
                 redone.add(d.id)
                 changed = True
     for pc in panel.cables:
+        h = next((a for a in assemblies if a.name == pc.assembly), None)
+        cab = h.cable_by_id(pc.source_id) if h is not None else None
+        ln = design.link(cab.origin) if cab is not None and cab.origin \
+            else None
+        if ln is not None and ln.od_mm != pc.od_mm:
+            pc.od_mm = ln.od_mm
+            changed = True
         want: dict = {}
         g = gland_of_cable(design, assemblies, panel, pc)
         if g is not None:
@@ -1610,6 +1608,65 @@ def port_fraction(block: SystemBlock, port: SystemPort) -> float:
     return (y - block.y) / block.h if block.h else 0.5
 
 
+def resize_block(design: SystemDesign, b: SystemBlock, w: float,
+                 h: float) -> bool:
+    """Cambia el tamaño de un bloque corriendo a los demás, para que nada
+    quede encima y lo que estaba en línea con una salida lo siga estando."""
+    if (b.w, b.h) == (w, h):
+        return False
+    old = [(b.x, b.x + b.w), (b.y, b.y + b.h)]
+    before = [b.port_pos(p) for p in b.ports]
+    b.w, b.h = w, h
+    after = [b.port_pos(p) for p in b.ports]
+    marks = []                         # por eje: (antes, después)
+    for axis, sides in ((0, ("top", "bottom")), (1, ("left", "right"))):
+        lo, hi = old[axis]
+        m = {lo: lo, hi: lo + (w, h)[axis]}
+        for p, a, c in zip(b.ports, before, after):
+            if p.side in sides:
+                m[a[axis]] = c[axis]
+        marks.append(sorted(m.items()))
+
+    def shift(axis: int, v: float) -> float:
+        m = marks[axis]
+        if v <= m[0][0]:
+            return 0.0
+        for (a0, c0), (a1, c1) in zip(m, m[1:]):
+            if v <= a1:
+                return c0 + (c1 - c0) * (v - a0) / (a1 - a0) - v
+        return m[-1][1] - m[-1][0]
+
+    for o in design.blocks:
+        if o is b:
+            continue
+        o.x += round(shift(0, o.x + o.w / 2), 1)
+        o.y += round(shift(1, o.y + o.h / 2), 1)
+    return True
+
+
+def real_size(project, b: SystemBlock):
+    """(ancho, alto) en mm de la caja: de su plancha o de su tipo."""
+    if b.kind != BLOCK_ENCLOSURE:
+        return None
+    pl = next((p for p in getattr(project, "panels", [])
+               if b.panel_id and p.id == b.panel_id), None)
+    key = b.part_number or ""
+    if pl is not None and (pl.enclosure or "") != key \
+            and _install.enclosure_outer(key):
+        pl = None                      # se le acaba de elegir otro tipo
+    return _install.enclosure_outer(key, pl)
+
+
+def fit_enclosures(project) -> bool:
+    """Las cajas del esquema, a su tamaño real. Devuelve si cambió algo."""
+    changed = False
+    for b in project.system.blocks:
+        size = real_size(project, b)
+        if size:
+            changed |= resize_block(project.system, b, *size)
+    return changed
+
+
 def adopt_panels(project, size_fn=None) -> list:
     """Da un bloque de gabinete en el sistema a cada plancha que no lo
     tenga (gabinetes creados desde Instalación o proyectos viejos), a la
@@ -1650,7 +1707,9 @@ def panel_exits(design: SystemDesign | None, panel_id: str) -> list[dict]:
             out.append({"name": p.name, "kind": p.kind, "port": p.id,
                         "part_number": p.part_number, "mate": p.mate,
                         "side": p.side, "frac": port_fraction(b, p),
-                        "used": bool(design.links_at(b.id, p.id))})
+                        "used": bool(design.links_at(b.id, p.id)),
+                        "od": max([cable_od(ln) for ln in
+                                   design.links_at(b.id, p.id)] or [0.0])})
     return out
 
 

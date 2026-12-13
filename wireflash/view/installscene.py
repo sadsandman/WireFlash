@@ -45,6 +45,7 @@ from ..model.install import (
     PanelWire,
     Rail,
 )
+from ..model.cablesize import UNKNOWN_OD, cable_od
 from . import installdraw as D
 from .discard import discard, discard_all
 
@@ -133,18 +134,13 @@ class ExitItem(QGraphicsItem):
                                    float(e.get("frac", 0.5)))
         return QPointF(bx, by), vec
 
-    def _device(self):
-        pid = self.exit.get("port", "")
-        return next((d for d in self.panel.devices
-                     if pid and d.port == pid), None)
-
     def boundingRect(self) -> QRectF:
         base, _ = self._geom()
         return QRectF(base.x() - 320, base.y() - 320, 640, 640)
 
     def paint(self, p, opt, widget=None):
         from .connside import (DEVICE, draw_cable_stub, draw_gland_side,
-                               draw_mated, gland_dims, wall_scale)
+                               draw_mated)
         from ..model.system import PORT_GLAND, gland_family, is_placeholder
         from .systemmode import cable_pn, conn_len, spec_for
         p.setRenderHint(QPainter.Antialiasing, True)
@@ -154,19 +150,14 @@ class ExitItem(QGraphicsItem):
         if e.get("kind") == PORT_GLAND:
             # la rosca da el tamaño en mm: ya está a escala
             L = draw_gland_side(p, base, (vx, vy), gland_family(pn), pn, pn)
-            thick = gland_dims(pn)[0] * 0.45
         else:
             # lo que queda afuera de la pared (frente del conector de panel
             # y el del cable enchufado): los dibujos de lado ya están en mm,
             # así se ve igual que el crimpado adentro de la caja
             spec = spec_for(pn)
             ph = is_placeholder(pn) or not pn
-            dev = self._device()
-            k = wall_scale(spec, pn, dev.footprint.width
-                           if dev is not None else 0.0)
             p.save()
             p.translate(base)
-            p.scale(k, k)
             ld = conn_len(pn, DEVICE)
             front = QPointF(vx * ld, vy * ld)
             L = ld
@@ -178,14 +169,13 @@ class ExitItem(QGraphicsItem):
                             cpn, ld, lc, ph, is_placeholder(cpn) or not cpn,
                             used=bool(e.get("used")))
             p.restore()
-            L *= k
-            thick = D.CABLE_W
         if e.get("used"):
             # el cable que sale hacia el equipo de campo
             p.save()
             p.translate(base)
             p.rotate(math.degrees(math.atan2(vy, vx)))
-            draw_cable_stub(p, L - 1, L + CABLE_STUB, thick)
+            draw_cable_stub(p, L - 1, L + CABLE_STUB,
+                            float(e.get("od") or 0) or UNKNOWN_OD)
             p.restore()
             L += CABLE_STUB
         # nombre de la salida, más afuera, en una etiqueta que se lee tanto
@@ -730,7 +720,7 @@ class CableItem(_RouteItem):
             return QRectF()
         xs = [x for x, _ in pts]
         ys = [y for _, y in pts]
-        m = D.CABLE_W + 12
+        m = cable_od(self.obj) + 12
         return QRectF(min(xs) - m, min(ys) - m, max(xs) - min(xs) + 2 * m,
                       max(ys) - min(ys) + 2 * m)
 
@@ -754,7 +744,7 @@ class CableItem(_RouteItem):
         return 2
 
     def _width(self) -> float:
-        return D.CABLE_W
+        return cable_od(self.obj)
 
     # --- cable que entra por un prensaestopas: queda anclado a la pared y
     #     lo que se mueve es su punta de adentro (con su conector crimpado)

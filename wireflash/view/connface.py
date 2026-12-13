@@ -38,6 +38,7 @@ class FaceSpec:
     body_h: float = 0.0
     coupling: str = ""        # acople elegido en la librería (vacío = auto)
     mount: str = ""           # panel, surface o cable (vacío = no se sabe)
+    flange: float = 0.0       # ancho de la brida (mm) de una base CEE
 
 
 def _family(pn: str) -> str:
@@ -87,7 +88,19 @@ def face_of(part=None, part_number: str = "") -> FaceSpec:
                     getattr(part, "description", "") or "",
                     body[0] if body else 0.0, body[2] if body else 0.0,
                     getattr(part, "coupling", "") or "",
-                    mount_class(part) if part is not None else "")
+                    mount_class(part) if part is not None else "",
+                    cee_flange(part, pn) if "CEE-" in u else 0.0)
+
+
+def cee_flange(part, pn: str) -> float:
+    """Brida (mm) de una CEE: la de su huella o la de la base genérica de
+    panel de la misma corriente (no hay datos de más de 32 A)."""
+    fp = getattr(part, "footprint", None) or {}
+    try:
+        w = float(fp.get("width") or 0)
+    except (TypeError, ValueError, AttributeError):
+        w = 0.0
+    return w or (75.0 if "-16A" in (pn or "").upper() else 90.0)
 
 
 # ---------------------------------------------------------------- dibujo

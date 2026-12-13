@@ -193,7 +193,9 @@ def dims(spec: FaceSpec | None, pn: str, role: str = CABLE,
         h = 22.0 if big else (16.0 if n <= 8 else 19.0)
         return (h * 1.05 if dev else h * 2.8), h
     if fam == "cee":
-        return (26.0 if dev else 44.0), 28.0
+        # la brida es 1,3 veces el alto del cuerpo del dibujo
+        h = (spec.flange or 75.0) / 1.3
+        return h * (26.0 if dev else 44.0) / 28.0, h
     if fam == "han":
         h = min(38.0, 24.0 + n * 0.6)
         return (20.0 if dev else 42.0), h
@@ -221,16 +223,6 @@ def dims(spec: FaceSpec | None, pn: str, role: str = CABLE,
     if fam == "splice":
         return 22.0, 9.0
     return 26.0, 12.0 + min(8.0, n * 0.8)
-
-
-def wall_scale(spec: FaceSpec | None, pn: str, flange: float) -> float:
-    """Escala del dibujo en la pared del gabinete, a tamaño real. Todos se
-    dibujan en milímetros menos los CEE, que se llevan al ancho de su brida
-    (``flange``, mm) porque su dibujo es más chico que la pieza."""
-    if spec is None or flange <= 0 or is_aerial(spec, pn) \
-            or spec.body_h > 0 or family(spec, pn) != "cee":
-        return 1.0
-    return flange / (dims(spec, pn, DEVICE)[1] * 1.3)
 
 
 def side_length(spec: FaceSpec | None, pn: str, placeholder: bool = False,
@@ -1250,8 +1242,7 @@ GLAND_THREAD_MM = {
 def gland_dims(size: str) -> tuple[float, float]:
     """(alto, largo) del prensaestopas dibujado, según su rosca."""
     d = GLAND_THREAD_MM.get((size or "").strip(), 20.4)
-    h = max(11.0, min(40.0, d))
-    return h, h * 0.85
+    return d, d * 0.85
 
 
 def draw_gland_side(p: QPainter, base: QPointF, d: tuple[float, float],

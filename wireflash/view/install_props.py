@@ -615,7 +615,10 @@ class InstallPropsMixin:
         d.x, d.y = self.d_x.value(), self.d_y.value()
         size = (self.d_w.value(), self.d_h.value())
         if d.face and size != (d.footprint.width, d.footprint.height):
-            d.footprint.width, d.footprint.height = size
+            blk = self.project.system.port_by_tag(d.sys_port)[0]
+            if blk is not None:        # la medida es del equipo: en los dos
+                blk.w, blk.h = size
+                self.system_changed.emit()
             self.sync_crimped()        # sus conectores siguen en el borde
             self.scene.select_object(d.id)
         self.scene.refresh_object(d)

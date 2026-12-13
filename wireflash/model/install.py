@@ -110,6 +110,22 @@ def enclosure_frame(panel) -> tuple[float, float, float, float]:
     return (-mx, -my, panel.width + mx, panel.height + my)
 
 
+def enclosure_outer(key: str, panel=None):
+    """(ancho, alto) en mm de un gabinete: el de su plancha, si la tiene, o
+    el de su tipo. None si no se conocen."""
+    if panel is None:
+        e = find_enclosure(key) if key else None
+        if e is not None and e.width and e.height:
+            return float(e.width), float(e.height)
+        pre = panel_preset(key) if key else None
+        if not pre:
+            return None
+        panel = Panel(key)
+        panel.enclosure, panel.width, panel.height = key, pre[2], pre[3]
+    x0, y0, x1, y1 = enclosure_frame(panel)
+    return round(x1 - x0, 1), round(y1 - y0, 1)
+
+
 def wall_point(panel, side: str, frac: float):
     """Punto de la pared del gabinete en ese lado, a ``frac`` (0…1) de su
     largo, y la dirección hacia afuera."""
@@ -646,6 +662,7 @@ class PanelCable:
     shield: str = ""            # pantalla: "", "foil", "braid", "foil+braid"
     twist: int = 0              # conductores por grupo trenzado
     length_mm: float = 0.0      # longitud del diagrama (0 = medir la ruta)
+    od_mm: float = 0.0          # diámetro exterior (0 = se calcula)
     points: list = field(default_factory=list)
     ends: dict = field(default_factory=dict)
     # extremos aterrizados por el diagrama (los demás son manuales)
@@ -1731,6 +1748,7 @@ def cable_from_part(panel: Panel, part, at: tuple[float, float]) -> PanelCable:
                       cable_type=part.type_label(), gauge=part.gauge,
                       conductor_colors=list(part.conductor_colors),
                       shield=part.shield, twist=part.twist,
+                      od_mm=float(getattr(part, "od_mm", 0) or 0),
                       points=[[round(x, 1), round(y, 1)],
                               [round(x, 1), round(y + 80.0, 1)]])
 
