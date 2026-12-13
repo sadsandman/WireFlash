@@ -26,6 +26,7 @@ from .wirecolor import base_color, fill_rect, stripe_pen
 from ..model import reports
 from ..model.library import resolve_instance_image
 from .theme import default_palettes
+from .discard import discard
 
 # escala global de los items gráficos (conectores, cables, terminales, puertos).
 # 1.0 = tamaño base; se ajusta desde Configuración y se aplica por nodo con
@@ -285,8 +286,7 @@ class ConnectorItem(_NodeMixin, QGraphicsObject):
 
     def _build_ports(self):
         for p in self.ports:
-            if p.scene():
-                p.scene().removeItem(p)
+            discard(p)
         self.ports = [PortItem(self, Endpoint("conn", self.connector.id, pin.id))
                       for pin in self.connector.pins]
         self._place_ports()
@@ -532,8 +532,7 @@ class CableItem(_NodeMixin, QGraphicsObject):
 
     def _build_ports(self):
         for p in self.ports:
-            if p.scene():
-                p.scene().removeItem(p)
+            discard(p)
         self.ports = []
         n = self.cable.conductor_count
         top = self.content_top()

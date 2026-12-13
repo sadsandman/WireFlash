@@ -11,6 +11,7 @@ from PySide6.QtWidgets import QGraphicsItem
 from shiboken6 import isValid
 
 from ..model import drc as R
+from .discard import discard
 
 SEV_COLOR = {R.ERROR: "#e53935", R.WARNING: "#fb8c00", R.INFO: "#1e88e5"}
 SIZE = 22.0                      # px en pantalla
@@ -74,7 +75,7 @@ def set_markers(scene, markers, on_click=None) -> None:
     for it in list(getattr(scene, "_drc_marker_items", [])):
         # la escena pudo borrarlos al rehacerse
         if isValid(it) and it.scene() is scene:
-            scene.removeItem(it)
+            discard(it)
     items = []
     seen = set()
     for pos, issue, text in markers:

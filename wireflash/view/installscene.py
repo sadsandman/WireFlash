@@ -46,6 +46,7 @@ from ..model.install import (
     Rail,
 )
 from . import installdraw as D
+from .discard import discard
 
 GRID = 5.0          # rejilla de la plancha (mm)
 PAD_HIT = 4.5       # radio de captura de un borne (mm)
@@ -476,8 +477,7 @@ class _RouteItem(QGraphicsObject):
     def _rebuild_handles(self):
         sc = self.scene()
         for h in self._handles:
-            if sc is not None:
-                sc.removeItem(h)
+            discard(h)
         self._handles = []
         if not self.isSelected() or sc is None:
             return
@@ -899,8 +899,7 @@ class CableItem(_RouteItem):
     def _rebuild_handles(self):
         super()._rebuild_handles()
         for t in getattr(self, "_tips", []):
-            if t.scene() is not None:
-                t.scene().removeItem(t)
+            discard(t)
         self._tips = []
         sc = self.scene()
         if sc is None:
@@ -1280,8 +1279,9 @@ class InstallScene(QGraphicsScene):
             it = self._items.pop(k)
             for h in it._handles:
                 if h.scene() is self:
-                    self.removeItem(h)
-            self.removeItem(it)
+                    discard(h)
+            it._handles = []
+            discard(it)
         for i in range(len(c.conductor_colors)):
             for side in ("A", "B"):
                 if c.end(i, side) is not None:

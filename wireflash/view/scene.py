@@ -12,6 +12,7 @@ from .items import (
 from ..model.library import CablePart, Part, TerminalPart
 from ..model import Endpoint, Harness, Splice, Wire
 from .templates import FrameTemplate, page_size_mm
+from .discard import discard
 
 # escala del lienzo: 96 ppp -> 1 mm = 3.7795 unidades de escena
 PX_PER_MM = 96.0 / 25.4
@@ -340,24 +341,24 @@ class HarnessScene(QGraphicsScene):
             if isinstance(it, WireItem):
                 self.harness.remove_wire(it.wire.id)
                 self._wire_items.pop(it.wire.id, None)
-                self.removeItem(it)
+                discard(it)
                 removed = True
             elif isinstance(it, NoteItem):
                 self.harness.remove_note(it.node_id)
                 self.node_items.pop(it.node_id, None)
-                self.removeItem(it)
+                discard(it)
                 removed = True
             elif isinstance(it, TextItem):
                 self.harness.remove_text(it.node_id)
                 self.node_items.pop(it.node_id, None)
-                self.removeItem(it)
+                discard(it)
                 removed = True
             elif isinstance(it, (ConnectorItem, CableItem, SpliceItem)):
                 nid = it.node_id
                 for w in self.harness.wires_on_node(nid):
                     wi = self._wire_items.pop(w.id, None)
                     if wi:
-                        self.removeItem(wi)
+                        discard(wi)
                 if isinstance(it, ConnectorItem):
                     self.harness.remove_connector(nid)
                 elif isinstance(it, SpliceItem):
@@ -365,7 +366,7 @@ class HarnessScene(QGraphicsScene):
                 else:
                     self.harness.remove_cable(nid)
                 self.node_items.pop(nid, None)
-                self.removeItem(it)
+                discard(it)
                 removed = True
         if removed:
             self._refresh_ports()
