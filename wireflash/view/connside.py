@@ -1083,9 +1083,11 @@ def draw_mated(p: QPainter, front: QPointF, d: tuple[float, float],
     ins = insertion(dev_spec, dev_pn, ld, cab_spec, cab_pn, lc) \
         if real and not ov else 0.0
 
+    up = vx < 0         # hacia la izquierda es el de cable el que se espeja
+
     def device(text=None):
         draw_side(p, front, (-vx, -vy), dev_spec, dev_pn, dev_ph,
-                  text=text, length=ld, role=DEVICE, flip=True)
+                  text=text, length=ld, role=DEVICE, flip=not up)
 
     if not used:
         device()
@@ -1096,19 +1098,20 @@ def draw_mated(p: QPainter, front: QPointF, d: tuple[float, float],
     if back:
         device("")
         start = QPointF(front.x() - vx * back, front.y() - vy * back)
-        draw_side(p, start, (vx, vy), cab_spec, cab_pn, cab_ph, length=lc)
+        draw_side(p, start, (vx, vy), cab_spec, cab_pn, cab_ph, length=lc,
+                  flip=up)
         return lc - back
     if ins:
         # primero el de cable (queda adentro), encima el del equipo
         start = QPointF(front.x() - vx * ins, front.y() - vy * ins)
         draw_side(p, start, (vx, vy), cab_spec, cab_pn, cab_ph, length=lc,
-                  text="")
+                  text="", flip=up)
         device()
         return lc - ins
     device()
     start = QPointF(front.x() - vx * ov, front.y() - vy * ov)
     draw_side(p, start, (vx, vy), cab_spec, cab_pn, cab_ph,
-              length=lc + ov, cover=ov)
+              length=lc + ov, cover=ov, flip=up)
     return lc
 
 

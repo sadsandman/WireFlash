@@ -59,11 +59,12 @@ from ..model.history import SnapshotHistory
 from ..model.harness import new_id
 from ..model.library import BUILTIN_PANEL_DEVICES, find_enclosure
 from ..model.install import panel_preset, panel_presets
-from .connface import face_of
+from .connface import FEMALE, MALE, face_of
 from .connside import (CABLE, DEVICE, PLACEHOLDER_LEN, draw_gland_side,
                        draw_mated,
                        draw_side, gland_dims, gland_pixmap, mated_pixmap,
-                       side_length, side_pixmap)
+                       pair_coupling, side_length, side_pixmap,
+                       thread_cover)
 from ..model.compat import PLACE_PANEL, fits_place, is_wall
 from ..model.system import (
     BLOCK_DEVICE,
@@ -213,6 +214,45 @@ def cable_pn(port) -> str:
     return port.mate or port.part_number
 
 
+def inline_pair(b: SystemBlock):
+    """Macho y hembra de una unión en línea y cuánto entra uno en el otro:
+    ((puerto, conector), (puerto, conector), acople, solape). None si no
+    forman un par que se pueda dibujar enchufado."""
+    if len(b.ports) != 2:
+        return None
+    male = female = None
+    for q in b.ports:
+        pn = cable_pn(q)
+        spec = None if not pn or is_placeholder(pn) else spec_for(pn)
+        if spec is None:
+            return None
+        if spec.gender == MALE:
+            male = (q, pn)
+        elif spec.gender == FEMALE:
+            female = (q, pn)
+    if male is None or female is None:
+        return None
+    (_, mpn), (_, fpn) = male, female
+    ms = spec_for(mpn)
+    kind = pair_coupling(ms, mpn, spec_for(fpn), fpn)
+    # en los roscados la tuerca del hembra avanza sólo sobre la rosca del
+    # frente del macho (no sobre su cuerpo)
+    lap = {"thread": thread_cover(ms, mpn, conn_len(mpn), cable=True),
+           "female-in": conn_len(mpn) * 0.46,
+           "male-in": conn_len(fpn) * 0.2}.get(kind, 0.0)
+    return male, female, kind, lap
+
+
+def inline_back(b: SystemBlock, p) -> float:
+    """Distancia del centro de la unión a la parte de atrás del conector
+    ``p``: enchufados ocupan menos, y el conjunto queda centrado."""
+    pair = inline_pair(b)
+    if pair is None:
+        return conn_len(cable_pn(p))
+    (_, mpn), (_, fpn), _, lap = pair
+    return (conn_len(mpn) + conn_len(fpn) - lap) / 2
+
+
 def port_anchor(b: SystemBlock, p) -> tuple[float, float]:
     """Punto donde empieza el cable. En una unión en línea los dos
     conectores se enchufan en el centro del bloque y el cable sale por
@@ -221,7 +261,7 @@ def port_anchor(b: SystemBlock, p) -> tuple[float, float]:
     if b.kind != BLOCK_INLINE:
         return x, y
     vx, vy = _side_vec(p.side)
-    L = conn_len(cable_pn(p))
+    L = inline_back(b, p)
     if vx:
         return b.x + b.w / 2 + vx * L, y
     return x, b.y + b.h / 2 + vy * L
@@ -617,7 +657,8 @@ class BlockItem(QGraphicsItem):
             # extremo al aire: solo el conector del cable, sin equipo
             cpn = cable_pn(port)
             draw_side(p, pos, (vx, vy), self._spec(cpn), cpn,
-                      is_placeholder(cpn) or not cpn, length=conn_len(cpn))
+                      is_placeholder(cpn) or not cpn, length=conn_len(cpn),
+                      flip=vx < 0)
             return
         used = self.design.port_used(b.id, port.id)
         # conector del equipo: atrás contra el bloque, el frente afuera
@@ -686,7 +727,7 @@ class BlockItem(QGraphicsItem):
                 cpn = cable_pn(port)
                 draw_side(p, front, (vx, vy), self._spec(cpn), cpn,
                           is_placeholder(cpn) or not cpn,
-                          length=conn_len(cpn))
+                          length=conn_len(cpn), flip=vx < 0)
         if not b.ports:
             p.setPen(QPen(QColor("#616161"), 1.0, Qt.DashLine))
             p.setBrush(Qt.NoBrush)
@@ -712,54 +753,32 @@ class BlockItem(QGraphicsItem):
         """Par macho/hembra enchufado como de verdad: en los roscados la
         tuerca del hembra avanza sobre la rosca del macho; en los a
         presión el de alojamientos entra en la boca del de pines."""
-        from .connside import FEMALE as F, MALE as M, pair_coupling, \
-            thread_cover
         b = self.obj
-        if len(b.ports) != 2:
+        pair = inline_pair(b)
+        if pair is None:
             return False
-        specs = [(q, cable_pn(q), self._spec(cable_pn(q))) for q in b.ports]
-        if any(not pn or is_placeholder(pn) or spec is None
-               for _, pn, spec in specs):
-            return False
-        males = [t for t in specs if t[2].gender == M]
-        females = [t for t in specs if t[2].gender == F]
-        if len(males) != 1 or len(females) != 1:
-            return False
-        (mq, mpn, ms), (fq, fpn, fs) = males[0], females[0]
-        kind = pair_coupling(ms, mpn, fs, fpn)
-        lm, lf = conn_len(mpn), conn_len(fpn)
-        # de cable a cable la tuerca del hembra avanza sólo sobre la rosca
-        # del frente del macho (no sobre su cuerpo)
-        ov = thread_cover(ms, mpn, lm, cable=True) if kind == "thread" \
-            else 0.0
-        ins = lm * 0.46 if kind == "female-in" else 0.0
-        male_in = lf * 0.2 if kind == "male-in" else 0.0
+        male, female, kind, _ = pair
 
-        def at(port):
-            x, y = b.port_pos(port)
+        def draw(end, text=None):
+            q, pn = end
+            x, y = b.port_pos(q)
             x, y = x - b.x, y - b.y
-            vx, vy = _side_vec(port.side)
-            return (QPointF(cx, y) if vx else QPointF(x, cy)), (vx, vy)
+            vx, vy = _side_vec(q.side)
+            ln = conn_len(pn)
+            d = inline_back(b, q) - ln           # del centro a su frente
+            front = QPointF(cx + vx * d, y) if vx \
+                else QPointF(x, cy + vy * d)
+            # en espejo el que apunta al revés: las dos trabas arriba
+            draw_side(p, front, (vx, vy), self._spec(pn), pn, False,
+                      length=ln, text=text, flip=vx < 0 or vy < 0)
 
-        mf, mv = at(mq)
-        ff, fv = at(fq)
-        if male_in:
-            # el macho entra en el hembra: primero el macho, encima el hembra
-            mstart = QPointF(mf.x() - mv[0] * male_in,
-                             mf.y() - mv[1] * male_in)
-            draw_side(p, mstart, mv, ms, mpn, False, length=lm, text="")
-            draw_side(p, ff, fv, fs, fpn, False, length=lf)
-            return True
-        # el frente del hembra avanza hacia el lado del macho
-        shift = ov or ins
-        fstart = QPointF(ff.x() - fv[0] * shift, ff.y() - fv[1] * shift)
-        if ins:
-            # en espejo: la traba del macho del mismo lado que la palanca
-            draw_side(p, fstart, fv, fs, fpn, False, length=lf, text="")
-            draw_side(p, mf, mv, ms, mpn, False, length=lm, flip=True)
+        # el que entra en el otro, primero y sin rótulo
+        if kind == "female-in":
+            draw(female, "")
+            draw(male)
         else:
-            draw_side(p, mf, mv, ms, mpn, False, length=lm)
-            draw_side(p, fstart, fv, fs, fpn, False, length=lf)
+            draw(male, "" if kind == "male-in" else None)
+            draw(female)
         return True
 
     def mouseDoubleClickEvent(self, e):
