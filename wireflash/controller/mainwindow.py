@@ -13,12 +13,14 @@ from PySide6.QtCore import (
     Qt,
     QTimer,
     QT_TRANSLATE_NOOP,
+    QUrl,
 )
 from PySide6.QtGui import (
     QAction,
     QActionGroup,
     QColor,
     QCursor,
+    QDesktopServices,
     QDrag,
     QFont,
     QIcon,
@@ -46,6 +48,7 @@ from PySide6.QtWidgets import (
 )
 
 from .. import i18n
+from ..crashlog import log, log_dir
 from ..model import reports
 from ..view import icons
 from ..view import items
@@ -1048,11 +1051,31 @@ class MainWindow(DocumentActionsMixin, AssemblyActionsMixin,
         pr = self.menuBar().addMenu(self.tr("&Preferences"))
         self._act(pr, self.tr("Preferences…"), QKeySequence("Ctrl+,"),
                   lambda: self.open_settings())
+        hp = self.menuBar().addMenu(self.tr("&Help"))
+        self._act(hp, self.tr("Open log folder"), None, self.open_log_folder)
+
+    def open_log_folder(self) -> None:
+        """Carpeta con el registro y los informes de cierres inesperados."""
+        path = log_dir()
+        os.makedirs(path, exist_ok=True)
+        QDesktopServices.openUrl(QUrl.fromLocalFile(path))
+        self.statusBar().showMessage(
+            self.tr("Log folder: {0}").format(path), 10000)
+
+    def notify_crash(self) -> None:
+        """Aviso de que la sesión anterior se cerró sola y dejó informe."""
+        self._crash_note = QLabel(self.tr(
+            "WireFlash closed unexpectedly last time. The report is in "
+            "Help → Open log folder."))
+        self.statusBar().addPermanentWidget(self._crash_note)
+        QTimer.singleShot(30000, self._crash_note.hide)
 
     def _act(self, menu, text, shortcut, slot):
         a = QAction(text, self)
         if shortcut:
             a.setShortcut(shortcut)
+        # se anota antes de ejecutarla: si se cae, queda cuál fue
+        a.triggered.connect(lambda *_: log.info("Acción: %s", a.text()))
         a.triggered.connect(slot)
         menu.addAction(a); self.addAction(a)
         return a
@@ -1390,6 +1413,7 @@ class MainWindow(DocumentActionsMixin, AssemblyActionsMixin,
         entrar (misma fuente de verdad); Instalación es un documento propio
         del proyecto que jala cables/conectores de los ensamblajes."""
         index = Mode(index)
+        log.info("Modo: %s", index.name)
         prev = self._mode()
         if prev is Mode.SYSTEM and index is not Mode.SYSTEM:
             # al bajar del esquema se genera / actualiza el resto
