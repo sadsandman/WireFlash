@@ -128,6 +128,9 @@ def _rect_size(spec: FaceSpec, r: float) -> tuple[float, float]:
 
 
 def face_rect(spec: FaceSpec, r: float) -> QRectF:
+    from . import atseries
+    if atseries.applies(spec):
+        return atseries.face_rect(spec, r)
     if spec.shape == CIRCULAR:
         return QRectF(-r, -r, 2 * r, 2 * r)
     w, h = _rect_size(spec, r)
@@ -143,6 +146,11 @@ def draw_face(p: QPainter, center: QPointF, r: float, spec: FaceSpec,
     p.setRenderHint(QPainter.Antialiasing, True)
     p.translate(center)
     p.rotate(angle)
+    from . import atseries
+    if atseries.applies(spec):
+        atseries.draw_face(p, r, spec)
+        p.restore()
+        return
     body = QColor(spec.color)
     if spec.family == "cee" and spec.color in ("", "#455a64"):
         body = QColor("#c62828")

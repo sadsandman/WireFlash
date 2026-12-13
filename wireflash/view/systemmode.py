@@ -754,8 +754,9 @@ class BlockItem(QGraphicsItem):
         shift = ov or ins
         fstart = QPointF(ff.x() - fv[0] * shift, ff.y() - fv[1] * shift)
         if ins:
+            # en espejo: la traba del macho del mismo lado que la palanca
             draw_side(p, fstart, fv, fs, fpn, False, length=lf, text="")
-            draw_side(p, mf, mv, ms, mpn, False, length=lm)
+            draw_side(p, mf, mv, ms, mpn, False, length=lm, flip=True)
         else:
             draw_side(p, mf, mv, ms, mpn, False, length=lm)
             draw_side(p, fstart, fv, fs, fpn, False, length=lf)

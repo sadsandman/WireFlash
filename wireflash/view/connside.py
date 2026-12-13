@@ -27,6 +27,7 @@ from PySide6.QtGui import (QBrush, QColor, QFont, QFontMetricsF,
                            QLinearGradient, QPainter, QPainterPath, QPen,
                            QPixmap)
 
+from . import atseries
 from .connface import CIRCULAR, FEMALE, MALE, FaceSpec
 
 CABLE = "cable"
@@ -496,7 +497,7 @@ def _badge(p, x0, x1, d) -> None:
 
 # ---------------------------------------------------------------- familias
 # Cada una dibuja el cuerpo y devuelve (color del texto, x0, x1, alto) de
-# la zona donde va el rótulo.
+# la zona donde va el rótulo y, si no va en el eje, su altura.
 DT_GRAY = QColor("#8f928c")          # termoplástico gris de la serie DT
 WEDGE = QColor("#e8731c")            # cuña de bloqueo naranja
 CEE_GRAY = QColor("#8d9296")         # anillos y prensacable gris
@@ -521,6 +522,9 @@ def _deutsch(p, spec, L, h, role):
     traba encima con su botón y sello trasero. Receptáculo (contactos
     macho, DT04): boca que recibe al enchufe con la rampa de la traba,
     cuerpo, sello trasero y, en el de panel, su brida contra la pared."""
+    if atseries.applies(spec):
+        raw = p._p if isinstance(p, _Shaded) else p
+        return atseries.draw_side(raw, spec, L, role == DEVICE)
     body = DT_GRAY
     dark = _mix(body, QColor("#000000"), 0.25)
     if spec.gender == FEMALE:
@@ -948,6 +952,7 @@ def draw_side(p: QPainter, front: QPointF, d: tuple[float, float],
     p.setRenderHint(QPainter.Antialiasing, True)
     p.translate(front)
     p.rotate(_angle(d))
+    dy = 0.0
     if flip:
         # espejo: lo de arriba sigue arriba aunque apunte al revés (la
         # traba del receptáculo del lado de la del enchufe)
@@ -957,10 +962,13 @@ def draw_side(p: QPainter, front: QPointF, d: tuple[float, float],
         label = "?" if text is None else text
     else:
         fn = _DRAW.get(family(spec, pn), _generic)
-        fg, a, b, hh = fn(_Shaded(p, h, cover), spec, L, h, role)
+        fg, a, b, hh, *rest = fn(_Shaded(p, h, cover), spec, L, h, role)
+        dy = rest[0] if rest else 0.0      # rótulo fuera del eje
         label = short_label(spec, pn) if text is None else text
     if flip:
         p.scale(1, -1)
+        dy = -dy
+    p.translate(0, dy)
     _fit_text(p, a, b, hh, label, fg, placeholder, _angle(d))
     p.restore()
     return L
@@ -1123,8 +1131,11 @@ def side_pixmap(spec: FaceSpec | None, pn: str, w: int = 48, h: int = 22,
     p.setRenderHint(QPainter.Antialiasing, True)
     L, hh = dims(spec, pn, CABLE, placeholder)
     tail = L * 0.25
-    k = min((w - 2) / (L + tail), (h - 2) / (hh + 6))
-    p.translate(1, h / 2)
+    low, high = -(hh + 6) / 2, (hh + 6) / 2
+    if not placeholder and atseries.applies(spec):
+        low, high = (v * 1.04 for v in atseries.reach(spec))
+    k = min((w - 2) / (L + tail), (h - 2) / (high - low))
+    p.translate(1, h / 2 + (high + low) / 2 * k)
     p.scale(k, k)
     draw_cable_stub(p, L - 1, L + tail, 4)
     draw_side(p, QPointF(0, 0), (1.0, 0.0), spec, pn, placeholder)
