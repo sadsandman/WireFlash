@@ -223,6 +223,16 @@ def dims(spec: FaceSpec | None, pn: str, role: str = CABLE,
     return 26.0, 12.0 + min(8.0, n * 0.8)
 
 
+def wall_scale(spec: FaceSpec | None, pn: str, flange: float) -> float:
+    """Escala del dibujo en la pared del gabinete, a tamaño real. Todos se
+    dibujan en milímetros menos los CEE, que se llevan al ancho de su brida
+    (``flange``, mm) porque su dibujo es más chico que la pieza."""
+    if spec is None or flange <= 0 or is_aerial(spec, pn) \
+            or spec.body_h > 0 or family(spec, pn) != "cee":
+        return 1.0
+    return flange / (dims(spec, pn, DEVICE)[1] * 1.3)
+
+
 def side_length(spec: FaceSpec | None, pn: str, placeholder: bool = False,
                 role: str = CABLE) -> float:
     return dims(spec, pn, role, placeholder)[0]

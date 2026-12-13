@@ -1648,32 +1648,14 @@ class MainWindow(DocumentActionsMixin, AssemblyActionsMixin,
                         "system"), 6000)
         return touched
 
-    def _pick_connector(self, title: str, current: str):
-        """Elige un conector de las librerías (con el buscador del modo
-        Sistema). Devuelve el PN, "" para ninguno o None si se cancela."""
-        from PySide6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox,
-                                       QLabel, QVBoxLayout)
-        dlg = QDialog(self)
-        dlg.setWindowTitle(title)
-        v = QVBoxLayout(dlg)
-        v.addWidget(QLabel(self.tr(
-            "Connector crimped on the cable inside the enclosure (empty = "
-            "loose conductors landed on terminals):")))
-        cb = QComboBox()
-        cb.setEditable(True)
-        cb.setMinimumWidth(380)
-        self.system_widget.fill_connectors(
-            cb, self.system_widget.list_connectors())
-        cb.setEditText(current)
-        cb.lineEdit().setPlaceholderText(self.tr("loose conductors"))
-        v.addWidget(cb)
-        bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
-        bb.accepted.connect(dlg.accept)
-        bb.rejected.connect(dlg.reject)
-        v.addWidget(bb)
-        if dlg.exec() != QDialog.Accepted:
-            return None
-        return self.system_widget.combo_pn(cb)
+    def _pick_connector(self, title: str, current: str, mate_with: str = ""):
+        """Elige con el selector visual el conector que se le crimpa al
+        cable adentro de la caja. Devuelve el PN, "" para conductores
+        sueltos o None si se cancela."""
+        from ..model.compat import PLACE_CABLE
+        return self.system_widget.ask_connector(
+            current, title, mate_with, self.tr("Loose conductors"),
+            PLACE_CABLE)
 
     def _open_system_panel(self, block) -> None:
         """Caja del sistema → su plancha en el modo Instalación (se genera

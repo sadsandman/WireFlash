@@ -1583,6 +1583,9 @@ class SystemModeWidget(QWidget):
         ib.addWidget(QLabel(self.tr(
             "Connector crimped on the cable inside the enclosure:")))
         self.b_inner = None
+        self.b_inner_pick = QPushButton(self.tr("Choose connector…"))
+        self.b_inner_pick.clicked.connect(lambda: None)
+        ib.addWidget(self.b_inner_pick)
         self.b_inner_box.hide()
         v.addWidget(self.b_inner_box)
         self.b_ports.currentCellChanged.connect(
@@ -2235,7 +2238,10 @@ class SystemModeWidget(QWidget):
         """(campo, actual, con qué se enchufa, título, opción vacía) del
         conector que se elige en ese puerto."""
         if port.kind == PORT_GLAND:
-            return ("mate", port.mate, "", self.tr(
+            inside = self.design.port_by_tag(port.inner)[1] \
+                if port.inner else None
+            return ("mate", port.mate,
+                    inside.part_number if inside is not None else "", self.tr(
                 "Connector of the cable inside the enclosure ({0})").format(
                     port.name), self.tr("Loose conductors"))
         if b.kind == BLOCK_INLINE:
@@ -2633,6 +2639,10 @@ class SystemModeWidget(QWidget):
             lambda p=port, w=cb: self._set_inner(p, self.combo_pn(w)))
         self.b_inner = cb
         self.b_inner_box.layout().addWidget(cb)
+        # el mismo selector con dibujos del menú del puerto
+        self.b_inner_pick.clicked.disconnect()
+        self.b_inner_pick.clicked.connect(
+            lambda _=False, blk=b, p=port: self.change_connector(blk, p))
         self.b_inner_box.show()
 
     def _set_inner(self, port, pn: str) -> None:

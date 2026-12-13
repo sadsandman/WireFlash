@@ -144,7 +144,7 @@ class ExitItem(QGraphicsItem):
 
     def paint(self, p, opt, widget=None):
         from .connside import (DEVICE, draw_cable_stub, draw_gland_side,
-                               draw_mated, gland_dims)
+                               draw_mated, gland_dims, wall_scale)
         from ..model.system import PORT_GLAND, gland_family, is_placeholder
         from .systemmode import cable_pn, conn_len, spec_for
         p.setRenderHint(QPainter.Antialiasing, True)
@@ -157,14 +157,13 @@ class ExitItem(QGraphicsItem):
             thick = gland_dims(pn)[0] * 0.45
         else:
             # lo que queda afuera de la pared (frente del conector de panel
-            # y el del cable enchufado), al ancho real de su brida
-            from .connside import dims
+            # y el del cable enchufado): los dibujos de lado ya están en mm,
+            # así se ve igual que el crimpado adentro de la caja
             spec = spec_for(pn)
             ph = is_placeholder(pn) or not pn
-            _, hh = dims(spec, pn, DEVICE, ph)
             dev = self._device()
-            real = dev.footprint.width if dev is not None else 30.0
-            k = max(0.2, real / max(hh, 1.0))
+            k = wall_scale(spec, pn, dev.footprint.width
+                           if dev is not None else 0.0)
             p.save()
             p.translate(base)
             p.scale(k, k)
@@ -180,7 +179,7 @@ class ExitItem(QGraphicsItem):
                             used=bool(e.get("used")))
             p.restore()
             L *= k
-            thick = max(4.0, real * 0.3)
+            thick = D.CABLE_W
         if e.get("used"):
             # el cable que sale hacia el equipo de campo
             p.save()

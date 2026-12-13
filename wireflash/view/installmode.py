@@ -1058,9 +1058,12 @@ class InstallModeWidget(InstallPropsMixin, InstallStepsMixin, QWidget):
         if found is None:
             return
         _, port = found
+        # si ya va enchufado a un equipo de adentro, primero los que encajan
+        inside = design.port_by_tag(port.inner)[1] if port.inner else None
         pn = self.pick_connector(
             self.tr("{0}: connector crimped on the cable inside").format(
-                port.name), port.mate)
+                port.name), port.mate,
+            *([inside.part_number] if inside is not None else []))
         if pn is None or pn == port.mate:
             return
         port.mate = pn
