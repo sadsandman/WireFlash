@@ -39,10 +39,12 @@ from ..model.svgenclosure import parse_enclosure_svg, strip_port_marks
 from ..model.system import PLACEHOLDER_PN, is_placeholder
 from .connside import DEVICE, draw_side
 from .deviceart import content_crop, image_size, load_image, rendered
-from .enclosure_editor import _edge_point, _Mark, _nearest_edge, _Preview
+from .enclosure_editor import (PortRows, _edge_point, _Mark, _nearest_edge,
+                               _Preview)
 from .systemmode import _side_vec, conn_len, spec_for
 
 IMAGE_FILTER = "*.svg *.png *.jpg *.jpeg *.webp *.bmp"
+PLUG_HALF = 18.0           # mm: medio ancho del conector para el clic
 DEFAULT_SIDE = 150.0       # mm: lado mayor mientras no se fija la escala
 
 
@@ -72,7 +74,7 @@ class _Plug(QGraphicsItem):
                   flip=vx >= 0)
 
 
-class DeviceEditorDialog(QDialog):
+class DeviceEditorDialog(PortRows, QDialog):
     """``pick_connector(actual, título) -> PN o None`` abre el selector
     visual de conectores."""
 
@@ -219,10 +221,10 @@ class DeviceEditorDialog(QDialog):
         self.view = _Preview(self.scene)
         self.view.clicked.connect(self._clicked)
         v.addWidget(self.view, 1)
-        self.table = QTableWidget(0, 4)
+        self.table = QTableWidget(0, 5)
         self.table.setHorizontalHeaderLabels(
             [self.tr("Name"), self.tr("Connector of the device"),
-             self.tr("Side"), self.tr("Position (mm)")])
+             self.tr("Side"), self.tr("Position (mm)"), ""])
         self.table.horizontalHeader().setSectionResizeMode(
             QHeaderView.Stretch)
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
@@ -232,7 +234,7 @@ class DeviceEditorDialog(QDialog):
         row = QHBoxLayout()
         row.addStretch(1)
         b_del = QPushButton(self.tr("Remove connector"))
-        b_del.clicked.connect(self._remove_port)
+        self._setup_rows(b_del)
         row.addWidget(b_del)
         v.addLayout(row)
         return right
@@ -375,6 +377,7 @@ class DeviceEditorDialog(QDialog):
             x, y = self._first.x(), self._first.y()
             self.scene.addLine(x - 2 * unit, y, x + 2 * unit, y, c)
             self.scene.addLine(x, y - 2 * unit, x, y + 2 * unit, c)
+        self._select_port(self.current)
         self.scene.setSceneRect(area.adjusted(-reach, -reach, reach, reach))
         self.view.fitInView(self.scene.sceneRect(), Qt.KeepAspectRatio)
         self.hint.setText({
@@ -384,7 +387,7 @@ class DeviceEditorDialog(QDialog):
                             "without its connectors."),
         }.get(self._tool, self.tr(
             "4. Click on the blue edge to add a connector; drag its mark to "
-            "move it.")))
+            "move it and press Delete to remove it.")))
 
     def mark_moved(self, index: int, side: str, pos: float) -> None:
         if self._busy or index >= len(self.ports):
@@ -403,7 +406,11 @@ class DeviceEditorDialog(QDialog):
 
     def _clicked(self, pt: QPointF) -> None:
         if not self._tool:
-            self._add_port(pt)
+            hit = self._port_at(pt)
+            if hit >= 0:
+                self._select_port(hit)
+            else:
+                self._add_port(pt)
             return
         if self._first is None:
             self._first = pt
@@ -438,6 +445,21 @@ class DeviceEditorDialog(QDialog):
         self.scaled = True
         self._resize(w * k, h * k)
 
+    def _port_at(self, pt: QPointF) -> int:
+        """El puerto cuyo conector dibujado está bajo ``pt``, o -1. Así un
+        clic encima lo elige en vez de agregar otro."""
+        w, h = self.dims()
+        best, near = -1, PLUG_HALF
+        for i, p in enumerate(self.ports):
+            vx, vy = _side_vec(p["side"])
+            d = pt - _edge_point(w, h, p["side"], p["pos"])
+            out = d.x() * vx + d.y() * vy
+            across = abs(d.x() * vy - d.y() * vx)
+            if max(w, h) / 50 < out <= conn_len(p["part_number"], DEVICE) \
+                    and across < near:
+                best, near = i, across
+        return best
+
     def _add_port(self, pt: QPointF) -> None:
         w, h = self.dims()
         side, pos = _nearest_edge(w, h, pt.x(), pt.y())
@@ -453,6 +475,7 @@ class DeviceEditorDialog(QDialog):
         self.ports.append({"name": f"J{n}", "kind": "connector",
                            "part_number": last, "side": side,
                            "pos": round(pos, 1)})
+        self.current = len(self.ports) - 1
         self._load_table()
         self._redraw()
 
@@ -465,6 +488,7 @@ class DeviceEditorDialog(QDialog):
                 self._fill_row(i, p)
         finally:
             self._busy = False
+        self._select_port(self.current)
 
     def _fill_row(self, i: int, p: dict) -> None:
         name = QLineEdit(p.get("name", ""))
@@ -495,6 +519,7 @@ class DeviceEditorDialog(QDialog):
         pos.valueChanged.connect(
             lambda v, i=i: self._set(i, "pos", round(v, 1)))
         self.table.setCellWidget(i, 3, pos)
+        self._finish_row(i)
 
     def _rename(self, i: int, wdg) -> None:
         """Dos conectores no pueden llamarse igual."""
@@ -528,18 +553,6 @@ class DeviceEditorDialog(QDialog):
         p[key] = value
         w, h = self.dims()
         p["pos"] = min(p["pos"], w if p["side"] in ("top", "bottom") else h)
-        self._redraw()
-
-    def _remove_port(self) -> None:
-        rows = {ix.row() for ix in self.table.selectedIndexes()}
-        rows |= {it.index for it in self.scene.selectedItems()
-                 if isinstance(it, _Mark)}
-        if not rows and self.table.currentRow() >= 0:
-            rows = {self.table.currentRow()}
-        for r in sorted(rows, reverse=True):
-            if 0 <= r < len(self.ports):
-                del self.ports[r]
-        self._load_table()
         self._redraw()
 
     # ------------------------------------------------------------ imagen

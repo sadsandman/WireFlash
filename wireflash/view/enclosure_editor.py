@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import os
 
-from PySide6.QtCore import QPointF, QRectF, Qt, Signal
+from PySide6.QtCore import QEvent, QItemSelectionModel, QPointF, QRectF, Qt, Signal
 from PySide6.QtGui import QBrush, QColor, QPainter, QPen
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -80,6 +80,7 @@ class _Mark(QGraphicsEllipseItem):
 
 class _Preview(QGraphicsView):
     clicked = Signal(QPointF)
+    picked = Signal(int)                   # clic sobre una marca
 
     def __init__(self, scene) -> None:
         super().__init__(scene)
@@ -87,9 +88,14 @@ class _Preview(QGraphicsView):
         self.setMinimumSize(320, 320)
 
     def mousePressEvent(self, e):
-        item = self.itemAt(e.position().toPoint())
-        if item is None or not isinstance(item, _Mark):
-            if e.button() == Qt.LeftButton:
+        self.setFocus(Qt.MouseFocusReason)         # para la tecla Supr
+        # la marca puede tener encima su propio nombre
+        mark = next((it for it in self.items(e.position().toPoint())
+                     if isinstance(it, _Mark)), None)
+        if e.button() == Qt.LeftButton:
+            if mark is not None:
+                self.picked.emit(mark.index)
+            else:
                 self.clicked.emit(self.mapToScene(e.position().toPoint()))
         super().mousePressEvent(e)
 
@@ -98,7 +104,82 @@ class _Preview(QGraphicsView):
         self.fitInView(self.sceneRect(), Qt.KeepAspectRatio)
 
 
-class EnclosureEditorDialog(QDialog):
+class PortRows:
+    """Elegir y borrar puertos en los editores de gabinetes y de equipos:
+    la marca del dibujo y su fila van juntas; se borra con la ✕ de la fila,
+    con Supr o con el botón."""
+
+    current = -1
+
+    def _setup_rows(self, button: QPushButton) -> None:
+        self._b_del = button
+        button.clicked.connect(lambda: self._remove_port())
+        self.view.picked.connect(self._select_port)
+        for wdg in (self.view, self.table):
+            wdg.installEventFilter(self)
+        last = self.table.columnCount() - 1
+        self.table.horizontalHeader().setSectionResizeMode(
+            last, QHeaderView.Fixed)
+        self.table.setColumnWidth(last, 34)
+        self.table.cellClicked.connect(lambda r, _c: self._select_port(r))
+
+    def _finish_row(self, i: int) -> None:
+        """La ✕ de la fila; tocar cualquier celda la elige."""
+        last = self.table.columnCount() - 1
+        x = QPushButton("✕")
+        x.setAutoDefault(False)
+        x.setToolTip(self._b_del.text())
+        x.clicked.connect(lambda _=False, i=i: self._remove_port(i))
+        self.table.setCellWidget(i, last, x)
+        for c in range(last):
+            cell = self.table.cellWidget(i, c)
+            for wdg in (cell, *cell.findChildren(QWidget)):
+                wdg.setProperty("port_row", i)
+                wdg.installEventFilter(self)
+
+    def eventFilter(self, obj, ev):
+        # escribiendo en una celda, Supr sólo borra texto
+        if ev.type() == QEvent.KeyPress and ev.key() == Qt.Key_Delete \
+                and (obj is self.view or obj is self.table
+                     and not isinstance(self.focusWidget(),
+                                        (QLineEdit, QDoubleSpinBox))):
+            self._remove_port()
+            return True
+        if not self._busy and ev.type() == QEvent.MouseButtonPress:
+            i = obj.property("port_row")
+            if i is not None:
+                self._select_port(i)
+        return super().eventFilter(obj, ev)
+
+    def _select_port(self, i: int) -> None:
+        self.current = i if 0 <= i < len(self.ports) else -1
+        if self.current >= 0:
+            # selectRow() le daría el foco a la celda del nombre
+            self.table.selectionModel().select(
+                self.table.model().index(self.current, 0),
+                QItemSelectionModel.ClearAndSelect | QItemSelectionModel.Rows)
+        else:
+            self.table.clearSelection()
+        self._b_del.setEnabled(self.current >= 0)
+        for m in self.scene.items():
+            if isinstance(m, _Mark):
+                if not hasattr(m, "base_pen"):
+                    m.base_pen = m.pen()
+                m.setPen(QPen(QColor("#d500f9"), 3.0)
+                         if m.index == self.current else m.base_pen)
+
+    def _remove_port(self, i: int | None = None) -> None:
+        i = self.current if i is None else i
+        if not 0 <= i < len(self.ports):
+            return
+        del self.ports[i]
+        # queda elegido el vecino: borrar varios es repetir Supr
+        self.current = min(i, len(self.ports) - 1)
+        self._load_table()
+        self._redraw()
+
+
+class EnclosureEditorDialog(PortRows, QDialog):
     def __init__(self, libraries: list[ComponentLibrary], parent=None,
                  component: EnclosurePart | None = None,
                  edit_library: ComponentLibrary | None = None) -> None:
@@ -208,10 +289,10 @@ class EnclosureEditorDialog(QDialog):
         v.addWidget(QLabel(self.tr(
             "Click on the edge to add a cable exit; drag it to move it.")))
         v.addWidget(self.view, 1)
-        self.table = QTableWidget(0, 5)
+        self.table = QTableWidget(0, 6)
         self.table.setHorizontalHeaderLabels(
             [self.tr("Name"), self.tr("Type"), self.tr("Part"),
-             self.tr("Side"), self.tr("Position (mm)")])
+             self.tr("Side"), self.tr("Position (mm)"), ""])
         self.table.horizontalHeader().setSectionResizeMode(
             QHeaderView.Stretch)
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
@@ -219,7 +300,7 @@ class EnclosureEditorDialog(QDialog):
         v.addWidget(self.table)
         row = QHBoxLayout()
         b_del = QPushButton(self.tr("Remove exit"))
-        b_del.clicked.connect(self._remove_port)
+        self._setup_rows(b_del)
         row.addStretch(1)
         row.addWidget(b_del)
         v.addLayout(row)
@@ -301,6 +382,7 @@ class EnclosureEditorDialog(QDialog):
             t = self.scene.addSimpleText(p.get("name", ""))
             t.setBrush(QColor("#ff6f00"))
             t.setPos(m.pos() + QPointF(MARK_R + 2, -MARK_R - 12))
+        self._select_port(self.current)
         self.view.fitInView(self.scene.sceneRect(), Qt.KeepAspectRatio)
 
     def mark_moved(self, index: int, side: str, pos: float) -> None:
@@ -336,6 +418,7 @@ class EnclosureEditorDialog(QDialog):
                 self._fill_row(i)
         finally:
             self._busy = False
+        self._select_port(self.current)
 
     def _fill_row(self, i: int) -> None:
         p = self.ports[i]
@@ -379,6 +462,7 @@ class EnclosureEditorDialog(QDialog):
         pos.valueChanged.connect(
             lambda v, i=i: self._set(i, "pos", round(v, 1)))
         self.table.setCellWidget(i, 4, pos)
+        self._finish_row(i)
 
     def _load_row(self, i: int) -> None:
         self._busy = True
@@ -394,17 +478,6 @@ class EnclosureEditorDialog(QDialog):
         if key == "kind":
             self.ports[i]["part_number"] = "PG13.5" if value == "gland" else ""
             self._load_row(i)
-        self._redraw()
-
-    def _remove_port(self) -> None:
-        rows = sorted({ix.row() for ix in self.table.selectedIndexes()},
-                      reverse=True)
-        sel = [it.index for it in self.scene.selectedItems()
-               if isinstance(it, _Mark)]
-        for r in sorted(set(rows) | set(sel), reverse=True):
-            if 0 <= r < len(self.ports):
-                del self.ports[r]
-        self._load_table()
         self._redraw()
 
     # ------------------------------------------------------------ SVG

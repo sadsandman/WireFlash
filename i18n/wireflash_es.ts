@@ -1352,247 +1352,247 @@ Crea componentes de tipo «Terminal» y vuelve a intentarlo.</translation>
 <context>
     <name>DeviceEditorDialog</name>
     <message>
-        <location filename="../wireflash/view/device_editor.py" line="84"/>
+        <location filename="../wireflash/view/device_editor.py" line="86"/>
         <source>Edit field device</source>
         <translation>Editar equipo de campo</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/device_editor.py" line="85"/>
-        <location filename="../wireflash/view/device_editor.py" line="558"/>
-        <location filename="../wireflash/view/device_editor.py" line="599"/>
-        <location filename="../wireflash/view/device_editor.py" line="620"/>
+        <location filename="../wireflash/view/device_editor.py" line="87"/>
+        <location filename="../wireflash/view/device_editor.py" line="571"/>
+        <location filename="../wireflash/view/device_editor.py" line="612"/>
+        <location filename="../wireflash/view/device_editor.py" line="633"/>
         <source>Field device</source>
         <translation>Equipo de campo</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/device_editor.py" line="135"/>
+        <location filename="../wireflash/view/device_editor.py" line="137"/>
         <source>Save to</source>
         <translation>Guardar en</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/device_editor.py" line="138"/>
+        <location filename="../wireflash/view/device_editor.py" line="140"/>
         <source>Part number*</source>
         <translation>Número de parte*</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/device_editor.py" line="140"/>
+        <location filename="../wireflash/view/device_editor.py" line="142"/>
         <source>Manufacturer</source>
         <translation>Fabricante</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/device_editor.py" line="142"/>
+        <location filename="../wireflash/view/device_editor.py" line="144"/>
         <source>Description</source>
         <translation>Descripción</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/device_editor.py" line="144"/>
+        <location filename="../wireflash/view/device_editor.py" line="146"/>
         <source>Category</source>
         <translation>Categoría</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/device_editor.py" line="149"/>
+        <location filename="../wireflash/view/device_editor.py" line="151"/>
         <source>1. Image</source>
         <translation>1. Imagen</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/device_editor.py" line="150"/>
+        <location filename="../wireflash/view/device_editor.py" line="152"/>
         <source>Import image (SVG, PNG, JPG)…</source>
         <translation>Importar imagen (SVG, PNG, JPG)…</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/device_editor.py" line="154"/>
+        <location filename="../wireflash/view/device_editor.py" line="156"/>
         <source>(no drawing)</source>
         <translation>(sin dibujo)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/device_editor.py" line="156"/>
+        <location filename="../wireflash/view/device_editor.py" line="158"/>
         <source>2. Body of the device</source>
         <translation>2. Cuerpo del equipo</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/device_editor.py" line="158"/>
+        <location filename="../wireflash/view/device_editor.py" line="160"/>
         <source>Trim margins</source>
         <translation>Recortar márgenes</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/device_editor.py" line="160"/>
+        <location filename="../wireflash/view/device_editor.py" line="162"/>
         <source>Finds the edges of the drawing and leaves out the blank margin</source>
         <translation>Busca los bordes del dibujo y deja afuera el margen vacío</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/device_editor.py" line="162"/>
+        <location filename="../wireflash/view/device_editor.py" line="164"/>
         <source>Mark body…</source>
         <translation>Marcar cuerpo…</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/device_editor.py" line="165"/>
+        <location filename="../wireflash/view/device_editor.py" line="167"/>
         <source>Click two opposite corners of the body, without its connectors</source>
         <translation>Clic en dos esquinas opuestas del cuerpo, sin sus conectores</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/device_editor.py" line="167"/>
+        <location filename="../wireflash/view/device_editor.py" line="169"/>
         <source>Whole image</source>
         <translation>Imagen completa</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/device_editor.py" line="172"/>
+        <location filename="../wireflash/view/device_editor.py" line="174"/>
         <source>3. Real size</source>
         <translation>3. Tamaño real</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/device_editor.py" line="173"/>
+        <location filename="../wireflash/view/device_editor.py" line="175"/>
         <source>Measure on the image…</source>
         <translation>Medir en la imagen…</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/device_editor.py" line="176"/>
+        <location filename="../wireflash/view/device_editor.py" line="178"/>
         <source>Click two points whose real distance you know (two mounting holes, the width…) and type it</source>
         <translation>Clic en dos puntos cuya distancia real conozcas (dos agujeros de montaje, el ancho…) y escríbela</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/device_editor.py" line="192"/>
+        <location filename="../wireflash/view/device_editor.py" line="194"/>
         <source>Keep the proportions of the image</source>
         <translation>Mantener las proporciones de la imagen</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/device_editor.py" line="198"/>
+        <location filename="../wireflash/view/device_editor.py" line="200"/>
         <source>Body width</source>
         <translation>Ancho del cuerpo</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/device_editor.py" line="199"/>
+        <location filename="../wireflash/view/device_editor.py" line="201"/>
         <source>Body height</source>
         <translation>Alto del cuerpo</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/device_editor.py" line="224"/>
+        <location filename="../wireflash/view/device_editor.py" line="226"/>
         <source>Name</source>
         <translation>Nombre</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/device_editor.py" line="224"/>
+        <location filename="../wireflash/view/device_editor.py" line="226"/>
         <source>Connector of the device</source>
         <translation>Conector del equipo</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/device_editor.py" line="225"/>
+        <location filename="../wireflash/view/device_editor.py" line="227"/>
         <source>Side</source>
         <translation>Lado</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/device_editor.py" line="225"/>
+        <location filename="../wireflash/view/device_editor.py" line="227"/>
         <source>Position (mm)</source>
         <translation>Posición (mm)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/device_editor.py" line="234"/>
+        <location filename="../wireflash/view/device_editor.py" line="236"/>
         <source>Remove connector</source>
         <translation>Quitar conector</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/device_editor.py" line="290"/>
+        <location filename="../wireflash/view/device_editor.py" line="292"/>
         <source>Without an image it is drawn as a dark box of that size.</source>
         <translation>Sin imagen se dibuja como una caja oscura de ese tamaño.</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/device_editor.py" line="293"/>
+        <location filename="../wireflash/view/device_editor.py" line="295"/>
         <source>Scale set: {0} × {1} mm.</source>
         <translation>Escala puesta: {0} × {1} mm.</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/device_editor.py" line="297"/>
+        <location filename="../wireflash/view/device_editor.py" line="299"/>
         <source>Scale not set yet: type the real width or height, or measure on the image.</source>
         <translation>Falta la escala: escribe el ancho o el alto real, o mide en la imagen.</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/device_editor.py" line="381"/>
+        <location filename="../wireflash/view/device_editor.py" line="384"/>
         <source>Click two points whose real distance you know.</source>
         <translation>Clic en dos puntos cuya distancia real conozcas.</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/device_editor.py" line="383"/>
+        <location filename="../wireflash/view/device_editor.py" line="386"/>
         <source>Click two opposite corners of the body, without its connectors.</source>
         <translation>Clic en dos esquinas opuestas del cuerpo, sin sus conectores.</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/device_editor.py" line="386"/>
-        <source>4. Click on the blue edge to add a connector; drag its mark to move it.</source>
-        <translation>4. Clic en el borde azul para agregar un conector; arrastra su marca para moverlo.</translation>
+        <location filename="../wireflash/view/device_editor.py" line="389"/>
+        <source>4. Click on the blue edge to add a connector; drag its mark to move it and press Delete to remove it.</source>
+        <translation>4. Clic en el borde azul para agregar un conector; arrastra su marca para moverlo y pulsa Supr para quitarlo.</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/device_editor.py" line="428"/>
+        <location filename="../wireflash/view/device_editor.py" line="435"/>
         <source>Real size</source>
         <translation>Tamaño real</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/device_editor.py" line="429"/>
+        <location filename="../wireflash/view/device_editor.py" line="436"/>
         <source>Real distance between the two points (mm):</source>
         <translation>Distancia real entre los dos puntos (mm):</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/device_editor.py" line="475"/>
+        <location filename="../wireflash/view/device_editor.py" line="499"/>
         <source>Choose connector…</source>
         <translation>Elegir conector…</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/device_editor.py" line="481"/>
+        <location filename="../wireflash/view/device_editor.py" line="505"/>
         <source>Top</source>
         <translation>Arriba</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/device_editor.py" line="481"/>
+        <location filename="../wireflash/view/device_editor.py" line="505"/>
         <source>Bottom</source>
         <translation>Abajo</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/device_editor.py" line="482"/>
+        <location filename="../wireflash/view/device_editor.py" line="506"/>
         <source>Left</source>
         <translation>Izquierda</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/device_editor.py" line="482"/>
+        <location filename="../wireflash/view/device_editor.py" line="506"/>
         <source>Right</source>
         <translation>Derecha</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/device_editor.py" line="516"/>
+        <location filename="../wireflash/view/device_editor.py" line="541"/>
         <source>Connector {0} of the device</source>
         <translation>Conector {0} del equipo</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/device_editor.py" line="548"/>
+        <location filename="../wireflash/view/device_editor.py" line="561"/>
         <source>Image of the device</source>
         <translation>Imagen del equipo</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/device_editor.py" line="549"/>
+        <location filename="../wireflash/view/device_editor.py" line="562"/>
         <source>Images</source>
         <translation>Imágenes</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/device_editor.py" line="559"/>
+        <location filename="../wireflash/view/device_editor.py" line="572"/>
         <source>Could not read the image:
 {0}</source>
         <translation>No se pudo leer la imagen:
 {0}</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/device_editor.py" line="605"/>
+        <location filename="../wireflash/view/device_editor.py" line="618"/>
         <source>The part number is required.</source>
         <translation>Falta el número de parte.</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/device_editor.py" line="609"/>
+        <location filename="../wireflash/view/device_editor.py" line="622"/>
         <source>There is no library of yours to save it in: create one first (Library ▸ New library).</source>
         <translation>No hay una librería tuya donde guardarlo: crea una primero (Librería ▸ Nueva librería).</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/device_editor.py" line="615"/>
+        <location filename="../wireflash/view/device_editor.py" line="628"/>
         <source>“{0}” already exists in {1}.</source>
         <translation>“{0}” ya existe en {1}.</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/device_editor.py" line="621"/>
+        <location filename="../wireflash/view/device_editor.py" line="634"/>
         <source>The scale of the image is not set: it would measure {0} × {1} mm. Save it like that?</source>
         <translation>Falta la escala de la imagen: mediría {0} × {1} mm. ¿Guardarlo así?</translation>
     </message>
@@ -1872,199 +1872,199 @@ Crea componentes de tipo «Terminal» y vuelve a intentarlo.</translation>
 <context>
     <name>EnclosureEditorDialog</name>
     <message>
-        <location filename="../wireflash/view/enclosure_editor.py" line="106"/>
+        <location filename="../wireflash/view/enclosure_editor.py" line="178"/>
         <source>Edit enclosure</source>
         <translation>Editar gabinete</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/enclosure_editor.py" line="107"/>
-        <location filename="../wireflash/view/enclosure_editor.py" line="452"/>
-        <location filename="../wireflash/view/enclosure_editor.py" line="456"/>
-        <location filename="../wireflash/view/enclosure_editor.py" line="461"/>
+        <location filename="../wireflash/view/enclosure_editor.py" line="179"/>
+        <location filename="../wireflash/view/enclosure_editor.py" line="516"/>
+        <location filename="../wireflash/view/enclosure_editor.py" line="520"/>
+        <location filename="../wireflash/view/enclosure_editor.py" line="525"/>
         <source>Enclosure</source>
         <translation>Gabinete</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/enclosure_editor.py" line="143"/>
+        <location filename="../wireflash/view/enclosure_editor.py" line="215"/>
         <source>Save to</source>
         <translation>Guardar en</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/enclosure_editor.py" line="147"/>
+        <location filename="../wireflash/view/enclosure_editor.py" line="219"/>
         <source>Part number*</source>
         <translation>Número de parte*</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/enclosure_editor.py" line="149"/>
+        <location filename="../wireflash/view/enclosure_editor.py" line="221"/>
         <source>Description</source>
         <translation>Descripción</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/enclosure_editor.py" line="151"/>
+        <location filename="../wireflash/view/enclosure_editor.py" line="223"/>
         <source>Manufacturer</source>
         <translation>Fabricante</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/enclosure_editor.py" line="157"/>
+        <location filename="../wireflash/view/enclosure_editor.py" line="229"/>
         <source>Use &quot;/&quot; for subcategories: Molex/MicroFit</source>
         <translation>Usa &quot;/&quot; para subcategorías: Molex/MicroFit</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/enclosure_editor.py" line="158"/>
+        <location filename="../wireflash/view/enclosure_editor.py" line="230"/>
         <source>Category</source>
         <translation>Categoría</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/enclosure_editor.py" line="172"/>
+        <location filename="../wireflash/view/enclosure_editor.py" line="244"/>
         <source>Width</source>
         <translation>Ancho</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/enclosure_editor.py" line="173"/>
+        <location filename="../wireflash/view/enclosure_editor.py" line="245"/>
         <source>Height</source>
         <translation>Alto</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/enclosure_editor.py" line="174"/>
+        <location filename="../wireflash/view/enclosure_editor.py" line="246"/>
         <source>Depth</source>
         <translation>Profundidad</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/enclosure_editor.py" line="175"/>
+        <location filename="../wireflash/view/enclosure_editor.py" line="247"/>
         <source>Plate width</source>
         <translation>Ancho de plancha</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/enclosure_editor.py" line="176"/>
+        <location filename="../wireflash/view/enclosure_editor.py" line="248"/>
         <source>Plate height</source>
         <translation>Alto de plancha</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/enclosure_editor.py" line="182"/>
+        <location filename="../wireflash/view/enclosure_editor.py" line="254"/>
         <source>(no drawing)</source>
         <translation>(sin dibujo)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/enclosure_editor.py" line="183"/>
+        <location filename="../wireflash/view/enclosure_editor.py" line="255"/>
         <source>Import SVG from Inkscape…</source>
         <translation>Importar SVG de Inkscape…</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/enclosure_editor.py" line="190"/>
-        <location filename="../wireflash/view/enclosure_editor.py" line="420"/>
-        <location filename="../wireflash/view/enclosure_editor.py" line="445"/>
+        <location filename="../wireflash/view/enclosure_editor.py" line="262"/>
+        <location filename="../wireflash/view/enclosure_editor.py" line="484"/>
+        <location filename="../wireflash/view/enclosure_editor.py" line="509"/>
         <source>Drawing</source>
         <translation>Dibujo</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/enclosure_editor.py" line="192"/>
+        <location filename="../wireflash/view/enclosure_editor.py" line="264"/>
         <source>In Inkscape: page = outer size of the enclosure (Document ▸ Resize page to drawing), a rectangle labelled “plancha” for the mounting plate, and circles in a layer “puertos” labelled “PG1 PG13.5”, “X1 DT04-4P”… for the cable exits.</source>
         <translation>En Inkscape: la página = medida exterior del gabinete (Documento ▸ Ajustar página al dibujo), un rectángulo con etiqueta «plancha» para la plancha de montaje, y círculos en una capa «puertos» con etiquetas «PG1 PG13.5», «X1 DT04-4P»… para las salidas de cable.</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/enclosure_editor.py" line="209"/>
+        <location filename="../wireflash/view/enclosure_editor.py" line="281"/>
         <source>Click on the edge to add a cable exit; drag it to move it.</source>
         <translation>Haz clic en el borde para agregar una salida de cable; arrástrala para moverla.</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/enclosure_editor.py" line="213"/>
+        <location filename="../wireflash/view/enclosure_editor.py" line="285"/>
         <source>Name</source>
         <translation>Nombre</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/enclosure_editor.py" line="213"/>
+        <location filename="../wireflash/view/enclosure_editor.py" line="285"/>
         <source>Type</source>
         <translation>Tipo</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/enclosure_editor.py" line="213"/>
+        <location filename="../wireflash/view/enclosure_editor.py" line="285"/>
         <source>Part</source>
         <translation>Pieza</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/enclosure_editor.py" line="214"/>
+        <location filename="../wireflash/view/enclosure_editor.py" line="286"/>
         <source>Side</source>
         <translation>Lado</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/enclosure_editor.py" line="214"/>
+        <location filename="../wireflash/view/enclosure_editor.py" line="286"/>
         <source>Position (mm)</source>
         <translation>Posición (mm)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/enclosure_editor.py" line="221"/>
+        <location filename="../wireflash/view/enclosure_editor.py" line="293"/>
         <source>Remove exit</source>
         <translation>Quitar salida</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/enclosure_editor.py" line="347"/>
+        <location filename="../wireflash/view/enclosure_editor.py" line="421"/>
         <source>Cable gland</source>
         <translation>Prensaestopas</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/enclosure_editor.py" line="348"/>
+        <location filename="../wireflash/view/enclosure_editor.py" line="422"/>
         <source>Bulkhead connector</source>
         <translation>Conector pasamuros</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/enclosure_editor.py" line="367"/>
+        <location filename="../wireflash/view/enclosure_editor.py" line="441"/>
         <source>Top</source>
         <translation>Arriba</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/enclosure_editor.py" line="367"/>
+        <location filename="../wireflash/view/enclosure_editor.py" line="441"/>
         <source>Bottom</source>
         <translation>Abajo</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/enclosure_editor.py" line="368"/>
+        <location filename="../wireflash/view/enclosure_editor.py" line="442"/>
         <source>Left</source>
         <translation>Izquierda</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/enclosure_editor.py" line="368"/>
+        <location filename="../wireflash/view/enclosure_editor.py" line="442"/>
         <source>Right</source>
         <translation>Derecha</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/enclosure_editor.py" line="413"/>
+        <location filename="../wireflash/view/enclosure_editor.py" line="477"/>
         <source>Enclosure drawing</source>
         <translation>Dibujo del gabinete</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/enclosure_editor.py" line="414"/>
+        <location filename="../wireflash/view/enclosure_editor.py" line="478"/>
         <source>SVG drawing (*.svg)</source>
         <translation>Dibujo SVG (*.svg)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/enclosure_editor.py" line="421"/>
+        <location filename="../wireflash/view/enclosure_editor.py" line="485"/>
         <source>Could not read the SVG:
 {0}</source>
         <translation>No se pudo leer el SVG:
 {0}</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/enclosure_editor.py" line="439"/>
+        <location filename="../wireflash/view/enclosure_editor.py" line="503"/>
         <source>{0}×{1} mm · {2} cable exit(s)</source>
         <translation>{0}×{1} mm · {2} salida(s) de cable</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/enclosure_editor.py" line="442"/>
+        <location filename="../wireflash/view/enclosure_editor.py" line="506"/>
         <source>The page has no units: px at 96 dpi was assumed. Set the document units to mm in Inkscape.</source>
         <translation>La página no tiene unidades: se asumieron px a 96 ppp. Pon las unidades del documento en mm en Inkscape.</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/enclosure_editor.py" line="453"/>
+        <location filename="../wireflash/view/enclosure_editor.py" line="517"/>
         <source>The part number is required.</source>
         <translation>El número de parte es obligatorio.</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/enclosure_editor.py" line="457"/>
+        <location filename="../wireflash/view/enclosure_editor.py" line="521"/>
         <source>There is no library of yours to save it in: create one first (Library ▸ New library).</source>
         <translation>No tienes una librería propia donde guardarlo: crea una primero (Librería ▸ Nueva librería).</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/enclosure_editor.py" line="462"/>
+        <location filename="../wireflash/view/enclosure_editor.py" line="526"/>
         <source>“{0}” already exists in {1}.</source>
         <translation>«{0}» ya existe en {1}.</translation>
     </message>
