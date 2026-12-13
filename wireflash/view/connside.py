@@ -1070,6 +1070,19 @@ def insertion(dev_spec, dev_pn: str, ld: float, cab_spec, cab_pn: str,
     return 0.0
 
 
+def mated_reach(dev_spec, dev_pn: str, cab_spec, cab_pn: str, ld: float,
+                lc: float, unknown: bool = False) -> float:
+    """Lo que devuelve ``draw_mated`` con el de cable enchufado, sin
+    dibujarlo."""
+    if unknown or not cab_pn:
+        return lc
+    if engage(dev_spec, dev_pn, ld) > 0 and pair_coupling(
+            dev_spec, dev_pn, cab_spec, cab_pn) == "thread":
+        return lc
+    return lc - (insertion(dev_spec, dev_pn, ld, cab_spec, cab_pn, lc)
+                 or insertion(cab_spec, cab_pn, lc, dev_spec, dev_pn, ld))
+
+
 def draw_mated(p: QPainter, front: QPointF, d: tuple[float, float],
                dev_spec, dev_pn: str, cab_spec, cab_pn: str,
                ld: float, lc: float, dev_ph: bool = False,

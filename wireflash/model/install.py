@@ -424,6 +424,17 @@ class Rail:
         return cls(**known_fields(cls, d))
 
 
+def connector_metrics(dev_pn: str, cab_pn: str = "") -> tuple[float, float]:
+    """(cuánto sobresale de un equipo su conector, cuánto más se extiende el
+    del cable una vez enchufado), en mm. Lo sabe el dibujo de los
+    conectores, que pone aquí su función; ésta es la aproximación."""
+    return 20.0, 25.0
+
+
+SIDE_VEC = {"left": (-1.0, 0.0), "right": (1.0, 0.0), "top": (0.0, -1.0),
+            "bottom": (0.0, 1.0)}
+
+
 @dataclass
 class PanelDevice:
     """Equipo colocado en la plancha (instancia de un componente de librería).
@@ -449,7 +460,18 @@ class PanelDevice:
     # equipo de adentro de la caja en el modo Sistema (``port_tag`` del
     # puerto donde se enchufa el conector de adentro de un prensaestopas)
     sys_port: str = ""
+    # equipo de campo dibujado con su cuerpo: conectores que salen de él,
+    # nombre de la toma -> {"pn": número de parte, "side": lado}
+    face: dict = field(default_factory=dict)
     id: str = field(default_factory=new_id)
+
+    def face_out(self, name: str) -> tuple[float, float]:
+        """Hacia dónde mira ese conector del equipo de campo, ya rotado."""
+        dx, dy = SIDE_VEC.get((self.face.get(name) or {}).get("side", ""),
+                              (0.0, 1.0))
+        for _ in range(self.rotation % 360 // 90):
+            dx, dy = -dy, dx
+        return dx + 0.0, dy + 0.0
 
     def size(self) -> tuple[float, float]:
         fp = self.footprint.resolved(self.pins)
@@ -960,14 +982,14 @@ class Panel:
     def socket_exit(self, dev: "PanelDevice", socket: str, toward=None):
         """Hacia dónde sale el plug de la toma. En un conector de pared mira
         al interior de la caja; en un equipo de riel sale de lado, hacia el
-        otro extremo, para no tapar las tomas vecinas. El equipo de
-        adentro de la caja que es sólo su conector, por su frente."""
+        otro extremo, para no tapar las tomas vecinas. En un equipo de
+        campo, hacia donde mira su conector."""
         pins = dev.footprint.sockets.get(socket, [])
         if not pins:
             return None
-        face = dev.sys_port and set(map(str, pins)) == set(dev.pins)
-        if dev.footprint.mount != "wall" and not face \
-                and toward is not None:
+        if socket in dev.face:
+            return dev.face_out(socket)
+        if dev.footprint.mount != "wall" and toward is not None:
             pos = dev.socket_pos(socket)
             if pos is not None:
                 return (1.0 if toward[0] >= pos[0] else -1.0, 0.0)
@@ -980,6 +1002,7 @@ class Panel:
             return False
         ends, dirs, boxes = [], [], []
         outside = [None, None]       # extremo de afuera del prensaestopas
+        straight = [None, None]      # frente del conector ya enchufado
         for side, i in (("A", 0), ("B", -1)):
             pl = c.plugs.get(side)
             d = self.device(pl.get("device", "")) if pl else None
@@ -997,6 +1020,13 @@ class Panel:
                     dirs.append(None)
                 boxes.append(None)
                 continue
+            if pl["socket"] in d.face:
+                # el cable sale recto de atrás de su conector
+                vx, vy = d.face_out(pl["socket"])
+                back = connector_metrics(d.face[pl["socket"]].get("pn", ""),
+                                         c.crimped.get(side, ""))[1] + 8.0
+                straight[len(ends)] = pos
+                pos = (pos[0] + vx * back, pos[1] + vy * back)
             ends.append(pos)
             dirs.append((d, pl["socket"]))
             pins = d.footprint.sockets.get(pl["socket"], [])
@@ -1008,10 +1038,12 @@ class Panel:
         bends = self.auto_route(ends[0], ends[1], dirs[0], dirs[1],
                                 lane=lane, box_a=boxes[0], box_b=boxes[1])
         pts = [list(ends[0])] + [list(b) for b in bends] + [list(ends[1])]
-        if outside[0] is not None:
-            pts.insert(0, list(outside[0]))
-        if outside[1] is not None:
-            pts.append(list(outside[1]))
+        for first in (outside[0], straight[0]):
+            if first is not None:
+                pts.insert(0, list(first))
+        for last in (outside[1], straight[1]):
+            if last is not None:
+                pts.append(list(last))
         c.points = [[round(x, 2), round(y, 2)] for x, y in pts]
         return True
 

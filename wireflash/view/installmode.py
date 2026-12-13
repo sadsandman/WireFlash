@@ -693,26 +693,23 @@ class InstallModeWidget(InstallPropsMixin, InstallStepsMixin, QWidget):
             "connector").format(blk.ref, box.ref))
         return dev
 
-    def _inside_port(self, dev):
-        """Puerto del esquema de un equipo de adentro cuya cara es la de su
-        conector (no un componente con huella propia); None si no."""
+    def _inside_ports(self, dev) -> list:
+        """Conectores en el esquema de un equipo de campo de adentro (no un
+        componente de la librería con huella propia)."""
         design = getattr(self.project, "system", None)
-        if design is None or not dev.sys_port:
-            return None
-        part = self.find_part(dev.library, dev.part_number) \
-            if self.find_part is not None and dev.part_number else None
-        if (getattr(part, "footprint", None) or {}).get("pads"):
-            return None
-        return design.port_by_tag(dev.sys_port)[1]
+        if design is None or not dev.sys_port or not dev.face:
+            return []
+        blk = design.port_by_tag(dev.sys_port)[0]
+        return [p for p in blk.ports if p.name in dev.face] if blk else []
 
-    def edit_device_connector(self, dev) -> None:
-        """Elige con el selector visual el conector del equipo de adentro."""
+    def edit_device_connector(self, dev, port=None) -> None:
+        """Elige con el selector visual un conector del equipo de adentro."""
         from ..model.system import suggest_mate
-        port = self._inside_port(dev)
+        port = port or next(iter(self._inside_ports(dev)), None)
         if port is None or self.pick_device_connector is None:
             return
-        plugged = any(pl.get("device") == dev.id for c in self.panel.cables
-                      for pl in c.plugs.values())
+        plugged = any(pl == {"device": dev.id, "socket": port.name}
+                      for c in self.panel.cables for pl in c.plugs.values())
         pn = self.pick_device_connector(
             self.tr("Connector of {0}").format(dev.ref), port.part_number,
             port.mate if plugged else "")
@@ -721,7 +718,6 @@ class InstallModeWidget(InstallPropsMixin, InstallStepsMixin, QWidget):
         port.part_number = pn
         if not plugged:
             port.mate = suggest_mate(pn, self.find_mates)
-        dev.part_number = ""          # se rehace su cara con el nuevo
         self.system_changed.emit()
         self.sync_crimped()
         self.scene.select_object(dev.id)
@@ -1008,6 +1004,8 @@ class InstallModeWidget(InstallPropsMixin, InstallStepsMixin, QWidget):
         n = 0
         for p in self.project.panels:
             for d in p.devices:
+                if d.face:
+                    continue           # sale del esquema, no de la librería
                 part = self.find_part(d.library, d.part_number)
                 if part is not None:
                     apply_part_to_device(part, d)
@@ -1077,10 +1075,14 @@ class InstallModeWidget(InstallPropsMixin, InstallStepsMixin, QWidget):
                         self.straighten_selected)
         if devs or any(isinstance(o, Rail) for o in objs):
             m.addAction(self.tr("Rotate 90°") + "\tR", self.rotate_selected)
-        if len(devs) == 1 and self._inside_port(devs[0]) is not None:
-            m.addAction(self.tr("Choose its connector…"),
-                        lambda: self.edit_device_connector(devs[0]))
-        if devs:
+        ports = self._inside_ports(devs[0]) if len(devs) == 1 else []
+        for q in ports:
+            txt = self.tr("Choose its connector…")
+            if len(ports) > 1:
+                txt = self.tr("Choose connector {0}…").format(q.name)
+            m.addAction(txt, lambda q=q: self.edit_device_connector(
+                devs[0], q))
+        if devs and not ports:
             if len(devs) == 1:
                 m.addAction(self.tr("Edit component…"),
                             lambda: self.edit_part_requested.emit(

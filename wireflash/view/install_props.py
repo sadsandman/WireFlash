@@ -178,6 +178,9 @@ class InstallPropsMixin:
             self.d_rot.addItem(f"{r}°", r)
         self.d_x = self._mm_spin(-5000, 5000)
         self.d_y = self._mm_spin(-5000, 5000)
+        # medidas del cuerpo de un equipo de campo (sin orientar)
+        self.d_w = self._mm_spin(10, 3000)
+        self.d_h = self._mm_spin(10, 3000)
         b_sync = QPushButton(QCoreApplication.translate("InstallModeWidget", "Update from library"))
         b_sync.clicked.connect(self._sync_device_from_library)
         f.addRow(QLabel("<b>" + QCoreApplication.translate("InstallModeWidget", "Device") + "</b>"))
@@ -187,13 +190,18 @@ class InstallPropsMixin:
         f.addRow(QCoreApplication.translate("InstallModeWidget", "Rotation"), self.d_rot)
         f.addRow("X", self.d_x)
         f.addRow("Y", self.d_y)
+        f.addRow(QCoreApplication.translate("InstallModeWidget", "Body width"), self.d_w)
+        f.addRow(QCoreApplication.translate("InstallModeWidget", "Body height"), self.d_h)
         f.addRow(b_sync)
+        self.d_form, self.d_sync = f, b_sync
         self.d_ref.editingFinished.connect(self._apply_device_props)
         self.d_link.lineEdit().editingFinished.connect(self._apply_device_props)
         self.d_link.activated.connect(lambda *_: self._apply_device_props())
         self.d_rot.currentIndexChanged.connect(self._apply_device_props)
         self.d_x.editingFinished.connect(self._apply_device_props)
         self.d_y.editingFinished.connect(self._apply_device_props)
+        self.d_w.editingFinished.connect(self._apply_device_props)
+        self.d_h.editingFinished.connect(self._apply_device_props)
         self.props.addWidget(dg)
 
         # --- riel ----------------------------------------------------------
@@ -591,6 +599,11 @@ class InstallPropsMixin:
         self.d_rot.setCurrentIndex(max(0, self.d_rot.findData(d.rotation)))
         self.d_x.setValue(d.x)
         self.d_y.setValue(d.y)
+        self.d_w.setValue(d.footprint.width)
+        self.d_h.setValue(d.footprint.height)
+        for row in (self.d_w, self.d_h):
+            self.d_form.setRowVisible(row, bool(d.face))
+        self.d_form.setRowVisible(self.d_sync, not d.face)
 
     def _apply_device_props(self, *_) -> None:
         d = getattr(self, "_sel", None)
@@ -600,6 +613,11 @@ class InstallPropsMixin:
         d.link_ref = self.d_link.currentText().strip()
         d.rotation = int(self.d_rot.currentData() or 0)
         d.x, d.y = self.d_x.value(), self.d_y.value()
+        size = (self.d_w.value(), self.d_h.value())
+        if d.face and size != (d.footprint.width, d.footprint.height):
+            d.footprint.width, d.footprint.height = size
+            self.sync_crimped()        # sus conectores siguen en el borde
+            self.scene.select_object(d.id)
         self.scene.refresh_object(d)
         self._on_scene_changed()
         self.refresh_sources()

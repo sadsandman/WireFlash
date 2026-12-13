@@ -28,6 +28,7 @@ from ..model.install import (BRAID_MM, FOIL_MM, Panel, PanelCable,
 from .wirecolor import stripe_pen
 import os
 
+from ..model import install as _install
 from ..model.library import project_dir, resolve_instance_image
 
 # opacidad de lo hecho en pasos anteriores
@@ -270,10 +271,95 @@ def _rotate_into(p: QPainter, dev: PanelDevice, w: float, h: float) -> None:
         p.rotate(-90)
 
 
+def connector_metrics(dev_pn: str, cab_pn: str = "") -> tuple[float, float]:
+    """Ver ``model.install.connector_metrics``: las del dibujo de lado, que
+    está en mm."""
+    from ..model.system import is_placeholder
+    from .connside import DEVICE, mated_reach
+    from .systemmode import conn_len, spec_for
+    ld, lc = conn_len(dev_pn, DEVICE), conn_len(cab_pn)
+    unknown = not dev_pn or is_placeholder(dev_pn) or is_placeholder(cab_pn)
+    return ld, mated_reach(spec_for(dev_pn), dev_pn, spec_for(cab_pn),
+                           cab_pn, ld, lc, unknown)
+
+
+_install.connector_metrics = connector_metrics
+
+
+def face_mates(panel: Panel, dev: PanelDevice) -> dict:
+    """Conector de cable enchufado en cada conector del equipo de campo."""
+    if not dev.face:
+        return {}
+    return {pl.get("socket"): c.crimped[side] for c in panel.cables
+            for side, pl in c.plugs.items()
+            if pl.get("device") == dev.id and side in c.crimped}
+
+
+def _on_face(panel: Panel, c: PanelCable, side: str) -> dict | None:
+    """Conector del equipo de campo donde está enchufado ese extremo."""
+    pl = c.plugs.get(side) or {}
+    dev = panel.device(pl.get("device", ""))
+    return dev.face.get(pl.get("socket")) if dev is not None else None
+
+
+def _paint_field_device(p: QPainter, dev: PanelDevice, mates: dict,
+                        selected: bool, labels: bool, ref_mm: float) -> None:
+    """Equipo de campo como en el modo Sistema: cuerpo oscuro y sus
+    conectores saliendo de él, con el del cable si está enchufado."""
+    from ..model.system import is_placeholder
+    from .connside import DEVICE, draw_mated
+    from .systemmode import conn_len, spec_for
+    w, h = dev.size()
+    p.save()
+    p.translate(dev.x, dev.y)
+    body = QRectF(0, 0, w, h)
+    rad = min(6.0, w / 6, h / 6)
+    p.setPen(QPen(QColor("#111111"), 0.8))
+    p.setBrush(QColor("#3a3a3a"))
+    p.drawRoundedRect(body, rad, rad)
+    p.setPen(Qt.NoPen)
+    p.setBrush(QColor("#474747"))
+    m = min(4.0, w / 12, h / 12)
+    p.drawRoundedRect(body.adjusted(m, m, -m, -m), rad * 0.6, rad * 0.6)
+    for name, f in dev.face.items():
+        loc = dev.socket_local(name)
+        if loc is None:
+            continue
+        pn, cab = f.get("pn", ""), mates.get(name)
+        draw_mated(p, QPointF(*loc), dev.face_out(name), spec_for(pn), pn,
+                   spec_for(cab or ""), cab or "", conn_len(pn, DEVICE),
+                   conn_len(cab or ""), not pn,
+                   not cab or is_placeholder(cab), used=cab is not None)
+    if labels:
+        ink = QColor("#eeeeee")
+        size = min(max(ref_mm, 5.0), h * 0.22, w * 0.2)
+        title = dev.description or dev.ref
+        rows = [(title, size, True)]
+        if dev.description and dev.description != dev.ref:
+            rows.append((dev.ref, size * 0.75, False))
+        y = h / 2 - (size * 0.7 if len(rows) > 1 else 0.0)
+        for text, sz, bold in rows:
+            f = QFont()
+            f.setBold(bold)
+            f.setPointSizeF(sz)
+            tw = QFontMetricsF(f).horizontalAdvance(text)
+            sz = max(1.2, min(sz, sz * (w - 2 * m - 2) / max(tw, 0.1)))
+            _small_text(p, QPointF(w / 2, y), text, sz, ink,
+                        Qt.AlignCenter, bold=bold)
+            y += size * 1.5
+    if selected:
+        _paint_selection(p, body)
+    p.restore()
+
+
 def paint_device(p: QPainter, dev: PanelDevice, *, selected: bool = False,
                  hover_pin: str = "", used_pins: set | None = None,
-                 labels: bool = True, ref_mm: float = 4.2) -> None:
+                 labels: bool = True, ref_mm: float = 4.2,
+                 mates: dict | None = None) -> None:
     """Dibuja un equipo en coordenadas de la plancha."""
+    if dev.face:
+        _paint_field_device(p, dev, mates or {}, selected, labels, ref_mm)
+        return
     fp = dev.footprint.resolved(dev.pins)
     w, h = fp.width, fp.height
     pm = device_pixmap(dev)
@@ -1097,6 +1183,9 @@ def paint_cable(p: QPainter, panel: Panel, c: PanelCable, *,
         (ex, ey), (qx, qy) = jacket[i], jacket[j]
         d = math.hypot(ex - qx, ey - qy) or 1.0
         back = crimp_size(c.crimped[side])[0] if side in c.crimped else 14.0
+        face = _on_face(panel, c, side)
+        if face is not None and side in c.crimped:
+            back = connector_metrics(face.get("pn", ""), c.crimped[side])[1]
         k = min(back, d * 0.8) / d
         jacket[i] = (ex + (qx - ex) * k, ey + (qy - ey) * k)
     path = rounded_path(jacket, 14.0)
@@ -1124,6 +1213,8 @@ def paint_cable(p: QPainter, panel: Panel, c: PanelCable, *,
         end, prev = (pts[0], pts[1]) if side == "A" else (pts[-1], pts[-2])
         paint_plug(p, end, prev, QColor("#455a64"))
     for side, pn in c.crimped.items():
+        if _on_face(panel, c, side) is not None:
+            continue                   # lo dibuja el equipo, acoplado
         seq = pts if side == "A" else pts[::-1]
         # el tramo que lleva al conector (sin quiebres diminutos)
         prev = next((q for q in seq[1:] if math.dist(q, seq[0]) > 3.0),
@@ -1174,7 +1265,7 @@ def paint_panel(p: QPainter, panel: Panel, current: int | None = None,
     used = used_pins(panel)
     for d in panel.devices:
         paint_device(p, d, used_pins=used.get(d.id, set()),
-                     ref_mm=label_size(panel))
+                     ref_mm=label_size(panel), mates=face_mates(panel, d))
     # primero lo atenuado, luego lo nuevo encima
     order = sorted(
         [("w", w, panel.step_index(w.step)) for w in panel.wires]

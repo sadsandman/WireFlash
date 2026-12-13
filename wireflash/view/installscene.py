@@ -310,12 +310,34 @@ class DeviceItem(_MovableMixin, QGraphicsItem):
 
     def boundingRect(self) -> QRectF:
         w, h = self.obj.size()
-        return QRectF(-6, -10, w + 12, h + 16)
+        r = QRectF(-6, -10, w + 12, h + 16)
+        # los conectores que salen del cuerpo, con el del cable enchufado
+        for q in self._connectors(80.0):
+            r = r.united(q)
+        return r
+
+    def _connectors(self, beyond: float):
+        """Zona de cada conector de un equipo de campo, hasta ``beyond`` mm
+        más allá de su frente."""
+        w, h = self.obj.size()
+        for name in self.obj.face:
+            loc = self.obj.socket_local(name)
+            if loc is None:
+                continue
+            vx, vy = self.obj.face_out(name)
+            a = QPointF(min(max(loc[0], 0.0), w), min(max(loc[1], 0.0), h))
+            b = QPointF(loc[0] + vx * beyond, loc[1] + vy * beyond)
+            m = 10.0 if beyond <= 0 else 30.0
+            yield QRectF(a, b).normalized().adjusted(
+                -m * abs(vy), -m * abs(vx), m * abs(vy), m * abs(vx))
 
     def shape(self) -> QPainterPath:
         w, h = self.obj.size()
         path = QPainterPath()
+        path.setFillRule(Qt.WindingFill)
         path.addRect(QRectF(-2, -2, w + 4, h + 4))
+        for q in self._connectors(0.0):
+            path.addRect(q)
         return path
 
     def paint(self, p, opt, widget=None):
@@ -326,7 +348,9 @@ class DeviceItem(_MovableMixin, QGraphicsItem):
         ref_mm = D.label_size(sc.panel) if isinstance(sc, InstallScene) else 4.2
         D.paint_device(p, self.obj, selected=self.isSelected(),
                        hover_pin=self.hover_pin, used_pins=self.used,
-                       ref_mm=ref_mm)
+                       ref_mm=ref_mm,
+                       mates=D.face_mates(sc.panel, self.obj)
+                       if isinstance(sc, InstallScene) else None)
 
     def pin_at(self, scene_pt: QPointF) -> str:
         best, best_d = "", PAD_HIT
@@ -866,6 +890,13 @@ class CableItem(_RouteItem):
                 continue
             d = min(math.hypot(sp[0] - fx, sp[1] - fy),
                     math.hypot(sp[0] - ex, sp[1] - ey))
+            if name in dev.face and d >= self.CRIMP_SNAP:
+                # soltado encima del equipo de campo: a su conector libre
+                # más cercano
+                w, h = dev.size()
+                if any(dev.x <= x <= dev.x + w and dev.y <= y <= dev.y + h
+                       for x, y in ((fx, fy), (ex, ey))):
+                    d = self.CRIMP_SNAP - 1.0 / (1.0 + d)
             if d < bd:
                 best, bd = (dev, name), d
         if best is None:
