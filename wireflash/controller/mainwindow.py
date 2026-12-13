@@ -156,6 +156,11 @@ class PartTree(QTreeWidget):
                 ln.addChild(eg)
                 self._fill_group(eg, lib, lib.enclosures, "enclosure")
                 eg.setExpanded(True)
+            if lib.devices:
+                dg = QTreeWidgetItem([self.tr("Field devices")])
+                ln.addChild(dg)
+                self._fill_group(dg, lib, lib.devices, "fielddevice")
+                dg.setExpanded(True)
             if lib.cables:
                 kg = QTreeWidgetItem([self.tr("Cables")])
                 ln.addChild(kg)
@@ -221,7 +226,7 @@ class PartTree(QTreeWidget):
             tip = ((f"PN: {comp.part_number}")
                    + f"\n{comp.manufacturer}\n{comp.description}")
             search = f"{comp.type_label()} {comp.part_number}"
-        elif kind == "enclosure":
+        elif kind in ("enclosure", "fielddevice"):
             label = QCoreApplication.translate("presets", comp.label())
             dims = (f"{comp.width:g}×{comp.height:g} mm"
                     if comp.width and comp.height else "")
@@ -292,6 +297,7 @@ class PartTree(QTreeWidget):
         menu = QMenu(self)
         a_new = menu.addAction(self.tr("New component here…"))
         a_enc = menu.addAction(self.tr("New enclosure here…"))
+        a_dev = menu.addAction(self.tr("New field device here…"))
         a_if = menu.addAction(self.tr("Interface table…"))
         menu.addSeparator()
         a_del = menu.addAction(self.tr("Delete library…"))
@@ -300,6 +306,8 @@ class PartTree(QTreeWidget):
             win.open_component_editor()
         elif act == a_enc:
             win.open_enclosure_editor(lib)
+        elif act == a_dev:
+            win.open_device_editor(lib)
         elif act == a_if:
             from ..view.dialogs import InterfaceRulesDialog
             InterfaceRulesDialog(win.libraries, lib, win).exec()
@@ -1029,6 +1037,8 @@ class MainWindow(DocumentActionsMixin, AssemblyActionsMixin,
                   self.open_component_editor)
         self._act(lib, self.tr("New enclosure (SVG from Inkscape)…"), None,
                   self.open_enclosure_editor)
+        self._act(lib, self.tr("New field device (from an image)…"), None,
+                  lambda: self.open_device_editor())
         lib.addSeparator()
         self._act(lib, self.tr("Update components from libraries…"),
                   QKeySequence("Ctrl+F5"), self.update_from_libraries)
@@ -1282,6 +1292,8 @@ class MainWindow(DocumentActionsMixin, AssemblyActionsMixin,
                 comp = lib.find_cable(pn)
             elif kind == "enclosure":
                 comp = lib.find_enclosure(pn)
+            elif kind == "fielddevice":
+                comp = lib.find_device(pn)
             else:
                 comp = lib.find_terminal(pn)
             if comp:
@@ -1296,9 +1308,10 @@ class MainWindow(DocumentActionsMixin, AssemblyActionsMixin,
 
     def drop_component(self, spec: str, pos) -> None:
         comp = self.find_component(spec)
-        if comp is not None and comp.kind == "enclosure":
+        if comp is not None and comp.kind in ("enclosure", "fielddevice"):
             self.statusBar().showMessage(
-                self.tr("Enclosures go in the System view"), 4000)
+                self.tr("Enclosures and field devices go in the System view"),
+                4000)
             return
         if comp:
             self.scene.add_component(comp, pos)

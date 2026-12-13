@@ -25,6 +25,7 @@ from .harness import (
 )
 from .configs import all_items, project_base_state
 from . import install as _install
+from .library import find_device
 from .cablesize import cable_od
 from .install import (
     apply_part_to_device,
@@ -969,10 +970,40 @@ def apply_enclosure(design: SystemDesign, b: SystemBlock, enc) -> None:
         length = enc.side_length(port.side) or 1.0
         port.pos = max(0.0, min(1.0, float(tp.get("pos", 0)) / length))
     b.ports = [p for p in b.ports
-               if p.name in names or design.links_at(b.id, p.id)]
+               if p.name in names or design.port_used(b.id, p.id)]
     for p in b.ports:
         if p.name not in names:
             p.pos = -1.0
+
+
+def apply_device(design: SystemDesign, b: SystemBlock, part,
+                 find_mates: Callable | None = None) -> None:
+    """Aplica al bloque un equipo de campo de la librería: medidas reales y
+    sus conectores donde los trae. Los que ya tienen cable lo conservan."""
+    old = {p.id: p.part_number for p in b.ports}
+    apply_enclosure(design, b, part)
+    b.w = float(part.width) or b.w
+    b.h = float(part.height) or b.h
+    for p in b.ports:
+        if p.kind == PORT_CONNECTOR and not design.port_used(b.id, p.id) \
+                and (not p.mate or old.get(p.id) != p.part_number):
+            p.mate = "" if is_placeholder(p.part_number) \
+                else suggest_mate(p.part_number, find_mates)
+
+
+def update_devices(design: SystemDesign,
+                   find_mates: Callable | None = None) -> int:
+    """Pone al día los equipos del esquema que vienen de la librería.
+    Devuelve cuántos cambiaron."""
+    n = 0
+    for b in design.blocks:
+        part = find_device(b.part_number) if b.kind == BLOCK_DEVICE else None
+        if part is None:
+            continue
+        before = b.to_dict()
+        apply_device(design, b, part, find_mates)
+        n += b.to_dict() != before
+    return n
 
 
 def free_to_joint(design: SystemDesign, b: SystemBlock,

@@ -151,6 +151,7 @@ class LibraryContext:
         self.directories: dict[str, str] = {}   # nickname -> carpeta
         self.libraries: list = []               # en orden de prioridad
         self.enclosures: dict = {}              # PN -> gabinete
+        self.devices: dict = {}                 # PN -> equipo de campo
         # caché de imágenes: <project>/cache/<nickname>/
         self.project_dir: str = ""
 
@@ -160,10 +161,13 @@ class LibraryContext:
         self.directories.clear()
         self.libraries.clear()
         self.enclosures.clear()
+        self.devices.clear()
         for lib in libs:
             self.libraries.append(lib)
             for e in getattr(lib, "enclosures", []):
                 self.enclosures.setdefault(e.part_number, e)
+            for e in getattr(lib, "devices", []):
+                self.devices.setdefault(e.part_number, e)
             if lib.name and lib.directory:
                 self.directories.setdefault(lib.name,
                                             os.path.abspath(lib.directory))
@@ -207,6 +211,15 @@ def register_libraries(libs) -> None:
 def find_enclosure(part_number: str):
     """Gabinete de las librerías cargadas por su número de parte."""
     return _CONTEXT.enclosures.get(part_number or "")
+
+
+def find_device(part_number: str):
+    """Equipo de campo de las librerías cargadas por su número de parte."""
+    return _CONTEXT.devices.get(part_number or "")
+
+
+def all_devices() -> list:
+    return list(_CONTEXT.devices.values())
 
 
 def all_enclosures() -> list:
@@ -727,7 +740,7 @@ class EnclosurePart:
         return self.width if side in ("top", "bottom") else self.height
 
     def to_dict(self) -> dict:
-        d = {"kind": "enclosure", "sku": self.sku,
+        d = {"kind": self.kind, "sku": self.sku,
              "part_number": self.part_number,
              "manufacturer": self.manufacturer,
              "description": self.description, "category": self.category,
@@ -766,13 +779,44 @@ class EnclosurePart:
         return cls(part_number=d["part_number"], sku=d.get("sku", ""),
                    manufacturer=d.get("manufacturer", ""),
                    description=d.get("description", ""),
-                   category=d.get("category", "Gabinetes"),
+                   category=d.get("category", cls.category),
                    image=d.get("image", ""), width=num("width"),
                    height=num("height"), depth=num("depth"),
                    plate_w=num("plate_w"), plate_h=num("plate_h"),
                    ports=ports, params=dict(d.get("params", {})),
                    field_labels=dict(d.get("field_labels", {})),
                    source_path=source_path)
+
+
+@dataclass
+class DevicePart(EnclosurePart):
+    """Equipo de campo de la librería (un controlador, un sensor…): medidas
+    de su cuerpo en mm, su imagen y sus conectores en el borde.
+    ``part_number`` de cada puerto es el conector del equipo."""
+
+    category: str = "Equipos de campo"
+    # parte de la imagen que es el cuerpo: fracciones (x, y, ancho, alto)
+    crop: list = field(default_factory=list)
+
+    kind = "fielddevice"
+
+    def to_dict(self) -> dict:
+        d = super().to_dict()
+        for k in ("plate_w", "plate_h"):
+            d.pop(k, None)
+        if self.crop:
+            d["crop"] = [round(float(v), 5) for v in self.crop]
+        return d
+
+    @classmethod
+    def from_dict(cls, d: dict, source_path: str = "") -> "DevicePart":
+        e = super().from_dict(d, source_path)
+        crop = d.get("crop")
+        e.crop = list(crop) if isinstance(crop, (list, tuple)) \
+            and len(crop) == 4 else []
+        for p in e.ports:
+            p["kind"] = "connector"
+        return e
 
 
 def _int(v, default: int) -> int:
@@ -815,13 +859,14 @@ class ComponentLibrary:
         self.cables: list[CablePart] = []
         self.terminals: list[TerminalPart] = []
         self.enclosures: list[EnclosurePart] = []
+        self.devices: list[DevicePart] = []
         # tabla de interfaces de la librería (excepciones de compatibilidad)
         self.interface_rules: list = []
 
     # ----- acceso -----------------------------------------------------
     def __len__(self) -> int:
         return (len(self.connectors) + len(self.cables) + len(self.terminals)
-                + len(self.enclosures))
+                + len(self.enclosures) + len(self.devices))
 
     def find_connector(self, part_number: str) -> Part | None:
         return next((p for p in self.connectors
@@ -839,6 +884,10 @@ class ComponentLibrary:
         return next((e for e in self.enclosures
                      if e.part_number == part_number), None)
 
+    def find_device(self, part_number: str) -> DevicePart | None:
+        return next((e for e in self.devices
+                     if e.part_number == part_number), None)
+
     def connectors_by_category(self) -> dict[str, list[Part]]:
         out: dict[str, list[Part]] = {}
         for p in sorted(self.connectors, key=lambda x: x.part_number):
@@ -847,7 +896,8 @@ class ComponentLibrary:
 
     def all_parts(self) -> list:
         return (list(self.connectors) + list(self.cables)
-                + list(self.terminals) + list(self.enclosures))
+                + list(self.terminals) + list(self.enclosures)
+                + list(self.devices))
 
     def find_part(self, kind: str, part_number: str):
         if kind == "connector":
@@ -856,6 +906,8 @@ class ComponentLibrary:
             return self.find_cable(part_number)
         if kind == "enclosure":
             return self.find_enclosure(part_number)
+        if kind == "fielddevice":
+            return self.find_device(part_number)
         return self.find_terminal(part_number)
 
     # ----- imagenes internas -----------------------------------------
@@ -903,6 +955,12 @@ class ComponentLibrary:
                 except (KeyError, TypeError):
                     continue
                 lib.enclosures.append(comp)
+            elif d.get("kind") == "fielddevice":
+                try:
+                    comp = DevicePart.from_dict(d, path)
+                except (KeyError, TypeError):
+                    continue
+                lib.devices.append(comp)
             elif d.get("kind") in ("library", "interfaces"):
                 continue
             else:
@@ -974,6 +1032,15 @@ class ComponentLibrary:
             self.enclosures.append(ep)
         self.save_component(ep)
 
+    def add_device(self, dp: DevicePart) -> None:
+        existing = self.find_device(dp.part_number)
+        if existing:
+            dp.source_path = existing.source_path
+            self.devices[self.devices.index(existing)] = dp
+        else:
+            self.devices.append(dp)
+        self.save_component(dp)
+
     def add_terminal(self, tp: TerminalPart) -> None:
         existing = self.find_terminal(tp.part_number)
         if existing:
@@ -993,6 +1060,8 @@ class ComponentLibrary:
             self.terminals.remove(comp)
         elif comp in self.enclosures:
             self.enclosures.remove(comp)
+        elif comp in self.devices:
+            self.devices.remove(comp)
         if comp.source_path and os.path.exists(comp.source_path):
             try:
                 os.remove(comp.source_path)
@@ -1019,7 +1088,8 @@ class ComponentLibrary:
         lst = {"connector": self.connectors,
                "cable": self.cables,
                "terminal": self.terminals,
-               "enclosure": self.enclosures}[new_comp.kind]
+               "enclosure": self.enclosures,
+               "fielddevice": self.devices}[new_comp.kind]
         if old_comp in lst:
             lst[lst.index(old_comp)] = new_comp
         else:

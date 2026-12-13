@@ -242,12 +242,58 @@ class LibraryActionsMixin:
                 QCoreApplication.translate("MainWindow", "Enclosure saved in “{0}”.").format(
                     dlg.saved_library.name), 5000)
 
+    def open_device_editor(self, lib=None, component=None,
+                           edit_library=None) -> None:
+        """Equipo de campo nuevo (o editado): imagen a escala y sus
+        conectores."""
+        from ..view.device_editor import DeviceEditorDialog
+        builtin = ComponentLibrary.builtin_names()
+        if edit_library is None and all(x.name in builtin
+                                        for x in self.libraries):
+            QMessageBox.information(
+                self, QCoreApplication.translate("MainWindow", "Field device"),
+                QCoreApplication.translate("MainWindow", "First create a library of yours to save it in."))
+            self.new_library()
+            if all(x.name in builtin for x in self.libraries):
+                return
+        dlg = DeviceEditorDialog(
+            self.libraries, self, component=component,
+            edit_library=edit_library,
+            pick_connector=lambda cur, title: self.system_widget
+            .ask_connector(cur, title))
+        if lib is not None and edit_library is None:
+            i = dlg.lib_combo.findData(lib)
+            if i >= 0:
+                dlg.lib_combo.setCurrentIndex(i)
+        if dlg.exec() and dlg.saved_library is not None:
+            register_libraries(self.libraries)
+            self._refresh_library_views()
+            n = self._update_field_devices()
+            self.statusBar().showMessage(
+                QCoreApplication.translate("MainWindow", "Field device saved in “{0}” · {1} updated in the "
+                        "project.").format(dlg.saved_library.name, n), 6000)
+
+    def _update_field_devices(self) -> int:
+        """Los equipos del esquema, al día con la librería, y los dos modos
+        que los dibujan."""
+        from ..model.system import update_devices
+        n = update_devices(self.project.system, self.system_widget.find_mates)
+        self.system_widget.refresh()
+        self.install_widget.sync_crimped()
+        self.install_widget.scene.update()
+        if n:
+            self._mark_dirty()
+        return n
+
     # ----- edicion de componentes de libreria ------------------------
     def edit_library_component(self, lib, comp):
         if lib is None or comp is None:
             return
         if comp.kind == "enclosure":
             self.open_enclosure_editor(component=comp, edit_library=lib)
+            return
+        if comp.kind == "fielddevice":
+            self.open_device_editor(component=comp, edit_library=lib)
             return
         old_pn = comp.part_number
         dlg = ComponentEditorDialog(self.libraries, self,
@@ -286,6 +332,7 @@ class LibraryActionsMixin:
         # equipos de las planchas (modo Instalación): huella y bornes
         self._sync_install_project()
         updated += self.install_widget.sync_all_from_libraries()
+        updated += self._update_field_devices()
         self.scene.rebuild()
         self.refresh_reports()
         msg = QCoreApplication.translate("MainWindow", "{0} instance(s) synchronized with the "
@@ -365,6 +412,9 @@ class LibraryActionsMixin:
         if comp.kind == "enclosure":
             self.open_enclosure_editor(lib=lib, component=clone)
             return
+        if comp.kind == "fielddevice":
+            self.open_device_editor(lib=lib, component=clone)
+            return
         dlg = ComponentEditorDialog(self.libraries, self, component=clone)
         if dlg.exec() and dlg.saved_library is not None:
             self._refresh_library_views()
@@ -388,7 +438,8 @@ class LibraryActionsMixin:
     # ----- subgrupos (categorías) ------------------------------------
     def _lib_comps(self, lib, kind):
         return {"connector": lib.connectors, "cable": lib.cables,
-                "terminal": lib.terminals}[kind]
+                "terminal": lib.terminals, "enclosure": lib.enclosures,
+                "fielddevice": lib.devices}[kind]
 
     def _category_members(self, lib, kind, path):
         """Componentes en la categoría exacta o en cualquier subcategoría."""
@@ -475,6 +526,9 @@ class LibraryActionsMixin:
     def _new_library_part(self, kind: str, lib) -> None:
         if kind == "enclosure":
             self.open_enclosure_editor(lib)
+            return
+        if kind == "fielddevice":
+            self.open_device_editor(lib)
             return
         dlg = ComponentEditorDialog(self.libraries, self)
         i = dlg.type_combo.findData(

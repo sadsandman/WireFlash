@@ -39,6 +39,8 @@ KINDS = (
         "LibraryPanel", "Surface-mounted connectors (fixed)")),
     ("cable", QCoreApplication.translate("LibraryPanel", "Cables")),
     ("enclosure", QCoreApplication.translate("LibraryPanel", "Enclosures")),
+    ("fielddevice", QCoreApplication.translate("LibraryPanel",
+                                               "Field devices")),
     ("panel", QCoreApplication.translate("LibraryPanel", "Panel devices")),
     ("terminal", QCoreApplication.translate("LibraryPanel", "Terminals")),
 )
@@ -65,6 +67,8 @@ def _parts(lib, kind: str) -> list:
         return list(lib.cables)
     if kind == "enclosure":
         return list(getattr(lib, "enclosures", []))
+    if kind == "fielddevice":
+        return list(getattr(lib, "devices", []))
     if kind == "terminal":
         return list(lib.terminals)
     return []
@@ -190,6 +194,20 @@ def _enclosure_thumb(p: QPainter, comp, s: float) -> None:
         p.drawEllipse(pt, s * 0.035, s * 0.035)
 
 
+def _device_thumb(p: QPainter, comp, s: float) -> None:
+    from .deviceart import device_art, paint_whole
+    w, h = max(comp.width, 1.0), max(comp.height, 1.0)
+    k = (s * 0.84) / max(w, h)
+    area = QRectF((s - w * k) / 2, (s - h * k) / 2, w * k, h * k)
+    art = device_art(comp)
+    if art is not None:
+        paint_whole(p, art, area)
+        return
+    p.setPen(QPen(QColor("#111111"), 1.0))
+    p.setBrush(QColor("#474747"))
+    p.drawRoundedRect(area, 4, 4)
+
+
 def _panel_thumb(p: QPainter, comp, s: float) -> None:
     pm = _photo(comp)
     fp = getattr(comp, "footprint", None) or {}
@@ -251,6 +269,8 @@ def thumbnail(comp, kind: str, size: int = 72, ratio: float = 1.0) -> QPixmap:
                 _cable_thumb(p, comp, s)
         elif kind == "enclosure":
             _enclosure_thumb(p, comp, s)
+        elif kind == "fielddevice":
+            _device_thumb(p, comp, s)
         elif kind == "panel":
             _panel_thumb(p, comp, s)
         else:
@@ -291,6 +311,10 @@ def details(comp, kind: str) -> str:
         if comp.ports:
             meta.append(QCoreApplication.translate(
                 "LibraryPanel", "{0} cable exit(s)").format(len(comp.ports)))
+    elif kind == "fielddevice":
+        meta.append(f"{comp.width:g}×{comp.height:g} mm")
+        for q in comp.ports:
+            rows.append(f"{q['name']}: {q['part_number']}")
     elif kind in ("connector", "panel", "panel_conn", "surface_conn"):
         n = len(getattr(comp, "pins", []) or [])
         if n:

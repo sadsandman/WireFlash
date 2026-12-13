@@ -25,6 +25,7 @@ from PySide6.QtGui import (
 
 from ..model.install import (BRAID_MM, FOIL_MM, Panel, PanelCable,
                              PanelDevice, Rail, wire_color_hex)
+from .deviceart import paint_device_art
 from .wirecolor import stripe_pen
 import os
 
@@ -310,14 +311,20 @@ def _paint_field_device(p: QPainter, dev: PanelDevice, mates: dict,
     p.save()
     p.translate(dev.x, dev.y)
     body = QRectF(0, 0, w, h)
-    rad = min(6.0, w / 6, h / 6)
-    p.setPen(QPen(QColor("#111111"), 0.8))
-    p.setBrush(QColor("#3a3a3a"))
-    p.drawRoundedRect(body, rad, rad)
-    p.setPen(Qt.NoPen)
-    p.setBrush(QColor("#474747"))
     m = min(4.0, w / 12, h / 12)
-    p.drawRoundedRect(body.adjusted(m, m, -m, -m), rad * 0.6, rad * 0.6)
+    fw, fh = dev.footprint.width, dev.footprint.height
+    p.save()
+    _rotate_into(p, dev, fw, fh)
+    art = paint_device_art(p, dev.part_number, QRectF(0, 0, fw, fh))
+    p.restore()
+    if not art:
+        rad = min(6.0, w / 6, h / 6)
+        p.setPen(QPen(QColor("#111111"), 0.8))
+        p.setBrush(QColor("#3a3a3a"))
+        p.drawRoundedRect(body, rad, rad)
+        p.setPen(Qt.NoPen)
+        p.setBrush(QColor("#474747"))
+        p.drawRoundedRect(body.adjusted(m, m, -m, -m), rad * 0.6, rad * 0.6)
     for name, f in dev.face.items():
         loc = dev.socket_local(name)
         if loc is None:
@@ -327,7 +334,15 @@ def _paint_field_device(p: QPainter, dev: PanelDevice, mates: dict,
                    spec_for(cab or ""), cab or "", conn_len(pn, DEVICE),
                    conn_len(cab or ""), not pn,
                    not cab or is_placeholder(cab), used=cab is not None)
-    if labels:
+    if labels and art:
+        # afuera, para no tapar la imagen: del lado sin conectores
+        outs = {dev.face_out(n) for n in dev.face}
+        top = (0.0, -1.0) not in outs
+        _small_text(p, QPointF(w / 2, -1.5 if top else h + 1.5), dev.ref,
+                    ref_mm, QColor("#263238"), Qt.AlignHCenter
+                    | (Qt.AlignBottom if top else Qt.AlignTop), bold=True,
+                    halo=True)
+    elif labels:
         ink = QColor("#eeeeee")
         size = min(max(ref_mm, 5.0), h * 0.22, w * 0.2)
         title = dev.description or dev.ref

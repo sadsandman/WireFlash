@@ -57,9 +57,11 @@ from PySide6.QtWidgets import (
 
 from ..model.history import SnapshotHistory
 from ..model.harness import new_id
-from ..model.library import BUILTIN_PANEL_DEVICES, find_enclosure
+from ..model.library import (BUILTIN_PANEL_DEVICES, all_devices, find_device,
+                             find_enclosure)
 from ..model.cablesize import cable_od, estimated_od
 from ..model.install import enclosure_outer, panel_preset, panel_presets
+from .deviceart import paint_device_art
 from .discard import discard_all
 from .connface import FEMALE, MALE, face_of
 from .connside import (CABLE, DEVICE, PLACEHOLDER_LEN, draw_gland_side,
@@ -74,6 +76,7 @@ from ..model.system import (
     BLOCK_INLINE,
     BLOCK_FREE,
     adopt_panels,
+    apply_device,
     apply_enclosure,
     free_to_joint,
     join_free_ends,
@@ -546,6 +549,8 @@ class BlockItem(QGraphicsItem):
             rad = min(b.w, b.h) / 2
             p.drawRoundedRect(r, rad, rad)
             ink = QColor("#ffffff")
+        elif paint_device_art(p, b.part_number, r):
+            ink = QColor("#1a237e")        # equipo de la librería, su imagen
         else:
             p.setPen(QPen(QColor("#111111"), 1.2))
             p.setBrush(QColor("#3a3a3a"))
@@ -2139,6 +2144,9 @@ class SystemModeWidget(QWidget):
         if kind == "enclosure":
             self._drop_enclosure(part, pos)
             return
+        if kind == "fielddevice":
+            self._drop_device(part, pos)
+            return
         if kind != "connector":
             return
         if getattr(part, "library", "") == BUILTIN_PANEL_DEVICES:
@@ -2241,6 +2249,23 @@ class SystemModeWidget(QWidget):
         self._show_props(b)
         self._on_changed()
         self.status.emit(self.tr("{0}: {1}").format(b.ref, enc.label()))
+
+    def _drop_device(self, part, pos) -> None:
+        """Equipo de la librería: sobre un equipo lo cambia por ese; en el
+        vacío o dentro de una caja, uno nuevo con sus conectores."""
+        b = self.scene.block_at(pos)
+        if b is None or b.kind != BLOCK_DEVICE:
+            b = self.design.add_block(SystemBlock(
+                self.design.next_ref(BLOCK_DEVICE), BLOCK_DEVICE,
+                name=part.description or part.part_number,
+                x=_snap(pos.x() - part.width / 2),
+                y=_snap(pos.y() - part.height / 2)))
+        apply_device(self.design, b, part, self.find_mates)
+        self.scene.rebuild()
+        self.scene.select_object(b.id)
+        self._show_props(b)
+        self._on_changed()
+        self.status.emit(self.tr("{0}: {1}").format(b.ref, part.part_number))
 
     def _ask_cable(self, current: str = "", title: str = ""):
         """Selector visual del cable de la librería. None = sin definir,
@@ -2502,15 +2527,19 @@ class SystemModeWidget(QWidget):
                 self.b_size.setEditText(b.part_number)
         else:
             self.b_size_label.setText(self.tr("Part number"))
+            for d in all_devices():
+                self.b_size.addItem(d.part_number, d.part_number)
             self.b_size.setEditText(b.part_number)
         self.b_w.setValue(b.w)
         self.b_h.setValue(b.h)
         # una caja con plancha o de un tipo conocido ya tiene sus medidas
-        known = real_size(self.project, b) is not None
+        known = real_size(self.project, b) is not None or (
+            b.kind == BLOCK_DEVICE
+            and find_device(b.part_number) is not None)
         for sp in (self.b_w, self.b_h):
             sp.setEnabled(not known)
-            sp.setToolTip(self.tr("Real size of the enclosure: it comes from "
-                                  "its type or its panel") if known else "")
+            sp.setToolTip(self.tr("Real size: it comes from the library "
+                                  "or from its panel") if known else "")
         self.b_open.setVisible(enc)
         self.b_open.setText(self.tr("Open panel of {0} ▸").format(b.ref))
         self._load_ports(b)
@@ -2875,6 +2904,15 @@ class SystemModeWidget(QWidget):
             try:
                 self.b_w.setValue(b.w)
                 self.b_h.setValue(b.h)
+            finally:
+                self._loading = False
+        dev = find_device(b.part_number) \
+            if b.kind == BLOCK_DEVICE and b.part_number != old_pn else None
+        if dev is not None:
+            apply_device(self.design, b, dev, self.find_mates)
+            self._loading = True
+            try:
+                self._load_block(b)
             finally:
                 self._loading = False
         enc = find_enclosure(b.part_number) \

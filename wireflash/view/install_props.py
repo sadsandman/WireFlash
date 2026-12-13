@@ -41,7 +41,7 @@ from ..model.install import (
     Rail,
     panel_preset,
 )
-from ..model.library import project_dir
+from ..model.library import find_device, project_dir
 from ..model.configs import display_name
 from ..model.revisions import current as revision_current
 from .revisionsdialog import RevisionsDialog
@@ -603,6 +603,7 @@ class InstallPropsMixin:
         self.d_h.setValue(d.footprint.height)
         for row in (self.d_w, self.d_h):
             self.d_form.setRowVisible(row, bool(d.face))
+            row.setEnabled(find_device(d.part_number) is None)
         self.d_form.setRowVisible(self.d_sync, not d.face)
 
     def _apply_device_props(self, *_) -> None:

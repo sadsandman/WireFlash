@@ -668,6 +668,34 @@ class InstallModeWidget(InstallPropsMixin, InstallStepsMixin, QWidget):
             adopt_panels(self.project)
         return find()
 
+    def drop_field_device(self, part, pos: QPointF):
+        """Equipo de campo de la librería soltado en la plancha: entra en la
+        caja del Sistema, en ese lugar, con sus conectores."""
+        from ..model.install import enclosure_frame
+        from ..model.system import apply_device, new_inside_block
+        box = self._panel_block()
+        if box is None:
+            return None
+        blk = new_inside_block(self.project.system, box,
+                               name=part.description or part.part_number)
+        apply_device(self.project.system, blk, part, self.find_mates)
+        x0, y0, x1, y1 = enclosure_frame(self.panel)
+        blk.x = box.x + (pos.x() - x0) / (x1 - x0) * box.w - blk.w / 2
+        blk.y = box.y + (pos.y() - y0) / (y1 - y0) * box.h - blk.h / 2
+        self.sync_crimped()                # justo donde se soltó…
+        self.system_changed.emit()         # …y el esquema, en su cuadrícula
+        dev = next((d for d in self.panel.devices
+                    if d.sys_port.startswith(f"port:{blk.id}:")), None)
+        if dev is None:
+            self.status.emit(self.tr(
+                "{0} has no connectors: add them in the library so it can go "
+                "on the plate").format(part.part_number))
+            return None
+        self.scene.select_object(dev.id)
+        self.status.emit(self.tr("{0}: {1}").format(blk.ref,
+                                                    part.part_number))
+        return dev
+
     def add_field_device(self):
         """Equipo nuevo adentro de la caja, sin conector definido: lo toma
         del cable que se le enchufe (o se elige con clic derecho)."""
@@ -735,6 +763,9 @@ class InstallModeWidget(InstallPropsMixin, InstallStepsMixin, QWidget):
             self.status.emit(self.tr(
                 "Cable {0} placed: drag the jacket ends, then 'Land by "
                 "clicking terminals' in its properties").format(pc.ref))
+            return
+        if part is not None and getattr(part, "kind", "") == "fielddevice":
+            self.drop_field_device(part, pos)
             return
         if part is None or getattr(part, "kind", "") != "connector":
             return
