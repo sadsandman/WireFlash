@@ -51,6 +51,8 @@ MEDIDAS = {
          False),
         ("aislamiento_max_mm", "Diámetro de aislamiento máximo que sella",
          False),
+        ("cable_max_mm", "Diámetro máximo del cable entero (capuchón o "
+         "prensaestopas del conector); vacío si sella hilo por hilo", False),
         ("contacto", "Número de parte del contacto / terminal que usa",
          False),
     ],
@@ -165,6 +167,7 @@ def exportar_cuerpos(carpeta: str, filas: list) -> int:
     """Copia a cada JSON de la librería el cuerpo de las filas verificadas
     (y lo quita si la fila dejó de estarlo). Devuelve cuántos cambió."""
     cuerpos = {}
+    ajustes = {}
     for f in filas:
         if f.get("tipo") not in ("conector", "conector_panel",
                                  "conector_fijo"):
@@ -178,6 +181,17 @@ def exportar_cuerpos(carpeta: str, filas: list) -> int:
                 "source": (f.get("fuente") or "").strip()}
         else:
             cuerpos[f["numero_de_parte"]] = None
+        # cable que entra (conectores aéreos): sello por hilo y cable entero
+        fit = {}
+        if (f.get("estado") or "").strip().lower() == "verificado":
+            for col, key in (("cable_max_mm", "cable_od_max"),
+                             ("aislamiento_min_mm", "wire_od_min"),
+                             ("aislamiento_max_mm", "wire_od_max")):
+                if _num(f.get(col)) > 0:
+                    fit[key] = _num(f.get(col))
+            if fit:
+                fit["source"] = (f.get("fuente") or "").strip()
+        ajustes[f["numero_de_parte"]] = fit or None
     cambios = 0
     for ruta in sorted(glob.glob(os.path.join(carpeta, "*.json"))):
         try:
@@ -190,13 +204,15 @@ def exportar_cuerpos(carpeta: str, filas: list) -> int:
         pn = j.get("part_number")
         if pn not in cuerpos:
             continue
-        nuevo = cuerpos[pn]
-        if nuevo == j.get("body") or (nuevo is None and "body" not in j):
+        antes = json.dumps(j, sort_keys=True)
+        for clave, nuevo in (("body", cuerpos[pn]),
+                             ("cable_fit", ajustes.get(pn))):
+            if nuevo is None:
+                j.pop(clave, None)
+            else:
+                j[clave] = nuevo
+        if json.dumps(j, sort_keys=True) == antes:
             continue
-        if nuevo is None:
-            j.pop("body")
-        else:
-            j["body"] = nuevo
         with open(ruta, "w", encoding="utf-8") as fh:
             fh.write(json.dumps(j, indent=2, ensure_ascii=False) + "\n")
         cambios += 1

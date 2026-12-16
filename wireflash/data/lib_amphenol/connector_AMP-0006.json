@@ -29,5 +29,10 @@
     "width": 18.2,
     "height": 18.6,
     "source": "Amphenol Sine drawing AT06-4S-XXX rev A5"
+  },
+  "cable_fit": {
+    "wire_od_min": 2.24,
+    "wire_od_max": 3.68,
+    "source": "Amphenol Sine drawing AT06-4S-XXX rev A5"
   }
 }

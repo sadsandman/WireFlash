@@ -363,10 +363,26 @@ class Part:
     # length (frente a la parte de atrás), width y height (vista de frente)
     # y source (plano y revisión); vacío = se dibuja con medidas típicas
     body: dict = field(default_factory=dict)
+    # cable que entra en un conector aéreo, en mm (0 o vacío = sin dato):
+    # cable_od_max (el cable entero, por el capuchón o el prensaestopas del
+    # conector), wire_od_min / wire_od_max (cada conductor con su
+    # aislamiento, lo que sella el sello de cada vía) y source
+    cable_fit: dict = field(default_factory=dict)
     source_path: str = ""                       # archivo del que proviene (para reescribir)
     library: str = ""                           # nickname de la librería (se asigna al cargar)
 
     kind = "connector"
+
+    def fit_mm(self) -> tuple[float, float, float]:
+        """(Ø máx. del cable, Ø mín. y máx. de cada conductor); 0 = sin
+        dato."""
+        out = []
+        for k in ("cable_od_max", "wire_od_min", "wire_od_max"):
+            try:
+                out.append(max(0.0, float(self.cable_fit.get(k) or 0)))
+            except (TypeError, ValueError, AttributeError):
+                out.append(0.0)
+        return tuple(out)
 
     def body_mm(self) -> tuple[float, float, float] | None:
         """(largo, ancho, alto) reales del cuerpo, o None si no se conocen."""
@@ -469,6 +485,9 @@ class Part:
             d["footprint"] = dict(self.footprint)
         if self.body:
             d["body"] = dict(self.body)
+        fit = {k: v for k, v in (self.cable_fit or {}).items() if v}
+        if fit:
+            d["cable_fit"] = fit
         return d
 
     @classmethod
@@ -493,7 +512,9 @@ class Part:
             params=dict(d.get("params", {})),
             field_labels=dict(d.get("field_labels", {})),
             footprint=dict(d.get("footprint") or {}),
-            body=dict(d.get("body") or {}), source_path=source_path,
+            body=dict(d.get("body") or {}),
+            cable_fit=dict(d.get("cable_fit") or {}),
+            source_path=source_path,
         )
 
 
@@ -555,6 +576,8 @@ class CablePart:
     shield: str = ""                       # "", "foil", "braid", "foil+braid"
     twist: int = 0                         # conductores por grupo trenzado
     od_mm: float = 0.0                     # diámetro exterior (0 = sin dato)
+    # cada conductor con su aislamiento (0 = se estima por el calibre)
+    core_od_mm: float = 0.0
     image: str = ""
     params: dict = field(default_factory=dict)   # parámetros personalizados
     field_labels: dict = field(default_factory=dict)  # etiquetas renombradas de campos fijos
@@ -599,6 +622,8 @@ class CablePart:
         }
         if self.od_mm:
             d["od_mm"] = self.od_mm
+        if self.core_od_mm:
+            d["core_od_mm"] = self.core_od_mm
         if self.shield:
             d["shield"] = self.shield
         if self.twist:
@@ -621,6 +646,7 @@ class CablePart:
             shield=str(d.get("shield", "") or ""),
             twist=int(d.get("twist", 0) or 0),
             od_mm=float(d.get("od_mm", 0) or 0),
+            core_od_mm=float(d.get("core_od_mm", 0) or 0),
             image=d.get("image", ""),
             params=dict(d.get("params", {})),
             field_labels=dict(d.get("field_labels", {})), source_path=source_path,

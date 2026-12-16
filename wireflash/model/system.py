@@ -220,6 +220,7 @@ class SystemLink:
     conductor_colors: list = field(default_factory=list)
     length_mm: float = 0.0
     od_mm: float = 0.0           # diámetro exterior (para el prensaestopas)
+    core_od_mm: float = 0.0      # cada conductor aislado (0 = por calibre)
     assembly: str = ""           # nombre del ensamblaje generado
     id: str = field(default_factory=new_id)
 

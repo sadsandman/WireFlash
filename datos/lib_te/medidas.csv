@@ -1,11 +1,11 @@
-numero_de_parte,carpeta,tipo,fabricante,descripcion,largo_cuerpo_mm,ancho_cuerpo_mm,alto_cuerpo_mm,awg_min,awg_max,aislamiento_min_mm,aislamiento_max_mm,contacto,plano,datasheet,foto,modelo,fuente,estado
-282080-1,282080-1,conector,TE Connectivity,Superseal 1.5 housing receptáculo 2 vías,,,,,,,,,,,,,,Por verificar
-282104-1,282104-1,conector,TE Connectivity,Superseal 1.5 housing tab 2 vías,,,,,,,,,,,,,,Por verificar
-282087-1,282087-1,conector,TE Connectivity,Superseal 1.5 housing receptáculo 3 vías,,,,,,,,,,,,,,Por verificar
-282105-1,282105-1,conector,TE Connectivity,Superseal 1.5 housing tab 3 vías,,,,,,,,,,,,,,Por verificar
-282088-1,282088-1,conector,TE Connectivity,Superseal 1.5 housing receptáculo 4 vías,,,,,,,,,,,,,,Por verificar
-282106-1,282106-1,conector,TE Connectivity,Superseal 1.5 housing tab 4 vías,,,,,,,,,,,,,,Por verificar
-282089-1,282089-1,conector,TE Connectivity,Superseal 1.5 housing receptáculo 5 vías,,,,,,,,,,,,,,Por verificar
-282107-1,282107-1,conector,TE Connectivity,Superseal 1.5 housing tab 5 vías,,,,,,,,,,,,,,Por verificar
-282090-1,282090-1,conector,TE Connectivity,Superseal 1.5 housing receptáculo 6 vías,,,,,,,,,,,,,,Por verificar
-282108-1,282108-1,conector,TE Connectivity,Superseal 1.5 housing tab 6 vías,,,,,,,,,,,,,,Por verificar
+numero_de_parte,carpeta,tipo,fabricante,descripcion,largo_cuerpo_mm,ancho_cuerpo_mm,alto_cuerpo_mm,awg_min,awg_max,aislamiento_min_mm,aislamiento_max_mm,cable_max_mm,contacto,plano,datasheet,foto,modelo,fuente,estado
+282080-1,282080-1,conector,TE Connectivity,Superseal 1.5 housing receptáculo 2 vías,,,,,,,,,,,,,,,Por verificar
+282104-1,282104-1,conector,TE Connectivity,Superseal 1.5 housing tab 2 vías,,,,,,,,,,,,,,,Por verificar
+282087-1,282087-1,conector,TE Connectivity,Superseal 1.5 housing receptáculo 3 vías,,,,,,,,,,,,,,,Por verificar
+282105-1,282105-1,conector,TE Connectivity,Superseal 1.5 housing tab 3 vías,,,,,,,,,,,,,,,Por verificar
+282088-1,282088-1,conector,TE Connectivity,Superseal 1.5 housing receptáculo 4 vías,,,,,,,,,,,,,,,Por verificar
+282106-1,282106-1,conector,TE Connectivity,Superseal 1.5 housing tab 4 vías,,,,,,,,,,,,,,,Por verificar
+282089-1,282089-1,conector,TE Connectivity,Superseal 1.5 housing receptáculo 5 vías,,,,,,,,,,,,,,,Por verificar
+282107-1,282107-1,conector,TE Connectivity,Superseal 1.5 housing tab 5 vías,,,,,,,,,,,,,,,Por verificar
+282090-1,282090-1,conector,TE Connectivity,Superseal 1.5 housing receptáculo 6 vías,,,,,,,,,,,,,,,Por verificar
+282108-1,282108-1,conector,TE Connectivity,Superseal 1.5 housing tab 6 vías,,,,,,,,,,,,,,,Por verificar

@@ -40,5 +40,10 @@
     "width": 40.5,
     "height": 22.2,
     "source": "Amphenol Sine drawing AT04-12PX-XXX rev A4"
+  },
+  "cable_fit": {
+    "wire_od_min": 2.24,
+    "wire_od_max": 3.68,
+    "source": "Amphenol Sine drawing AT04-12PX-XXX rev A4"
   }
 }

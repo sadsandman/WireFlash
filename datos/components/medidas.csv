@@ -1,4 +1,4 @@
-numero_de_parte,carpeta,tipo,fabricante,descripcion,largo_cuerpo_mm,ancho_cuerpo_mm,alto_cuerpo_mm,awg_min,awg_max,aislamiento_min_mm,aislamiento_max_mm,contacto,plano,datasheet,foto,modelo,fuente,estado
-RING-M6,RING-M6,conector,Generic,Terminal de anillo M6,,,,,,,,,,,,,,Por verificar
-SPLICE,SPLICE,conector,Generic,Empalme / splice,,,,,,,,,,,,,,Por verificar
-AUX-CONN,AUX-CONN,conector,Generic,Conector auxiliar: reemplázalo por uno real (el DRC lo marca),,,,,,,,,,,,,,Por verificar
+numero_de_parte,carpeta,tipo,fabricante,descripcion,largo_cuerpo_mm,ancho_cuerpo_mm,alto_cuerpo_mm,awg_min,awg_max,aislamiento_min_mm,aislamiento_max_mm,cable_max_mm,contacto,plano,datasheet,foto,modelo,fuente,estado
+RING-M6,RING-M6,conector,Generic,Terminal de anillo M6,,,,,,,,,,,,,,,Por verificar
+SPLICE,SPLICE,conector,Generic,Empalme / splice,,,,,,,,,,,,,,,Por verificar
+AUX-CONN,AUX-CONN,conector,Generic,Conector auxiliar: reemplázalo por uno real (el DRC lo marca),,,,,,,,,,,,,,,Por verificar

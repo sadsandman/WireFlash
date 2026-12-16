@@ -1060,6 +1060,19 @@ class ComponentEditorDialog(QDialog):
                          if isinstance(component, CablePart) else 0.0)
         self.od_label = QLabel(self.tr("Outer Ø"))
         form.addRow(self.od_label, self.od)
+        self.core_od = QDoubleSpinBox()
+        self.core_od.setRange(0, 50)
+        self.core_od.setDecimals(2)
+        self.core_od.setSingleStep(0.05)
+        self.core_od.setSuffix(" mm")
+        self.core_od.setSpecialValueText(self.tr("not set (by gauge)"))
+        self.core_od.setValue(getattr(component, "core_od_mm", 0.0)
+                              if isinstance(component, CablePart) else 0.0)
+        self.core_od.setToolTip(self.tr(
+            "Diameter of each conductor with its insulation, from the "
+            "datasheet: it must fit the wire seals of the connectors."))
+        self.core_od_label = QLabel(self.tr("Conductor Ø"))
+        form.addRow(self.core_od_label, self.core_od)
         is_cab = isinstance(component, CablePart)
         self.shield = QComboBox()
         for label, val in ((self.tr("None"), ""), (self.tr("Foil"), "foil"),
@@ -1180,6 +1193,8 @@ class ComponentEditorDialog(QDialog):
         self.color_row_w.setVisible(is_conn); self.color_label.setVisible(is_conn)
         self.pins.setVisible(is_conn); self.pins_label.setVisible(is_conn)
         self.od.setVisible(is_cable); self.od_label.setVisible(is_cable)
+        self.core_od.setVisible(is_cable)
+        self.core_od_label.setVisible(is_cable)
         self.shield.setVisible(is_cable); self.shield_label.setVisible(is_cable)
         self.twist.setVisible(is_cable); self.twist_label.setVisible(is_cable)
         self.ctype.setVisible(is_cable); self.ctype_label.setVisible(is_cable)
@@ -1446,6 +1461,40 @@ class ComponentEditorDialog(QDialog):
         self.coupling.currentIndexChanged.connect(self._refresh_preview)
         g.addRow(self.tr("Coupling"), self.coupling)
         v.addLayout(g)
+        self.fit_box = QGroupBox(self.tr("Cable it takes (aerial connector)"))
+        ff = QFormLayout(self.fit_box)
+        fit = getattr(component, "cable_fit", {}) \
+            if isinstance(component, Part) else {}
+        self.fit_spins = {}
+        for key, label, tip in (
+                ("cable_od_max", self.tr("Max. cable Ø"),
+                 self.tr("Whole cable, through the boot or the gland of the "
+                         "connector. Empty: it does not apply (individual "
+                         "wire seals).")),
+                ("wire_od_min", self.tr("Min. conductor Ø"),
+                 self.tr("Each conductor with its insulation: thinner ones "
+                         "are not sealed.")),
+                ("wire_od_max", self.tr("Max. conductor Ø"),
+                 self.tr("Each conductor with its insulation: thicker ones "
+                         "do not go in."))):
+            sp = QDoubleSpinBox()
+            sp.setRange(0, 100)
+            sp.setDecimals(2)
+            sp.setSingleStep(0.05)
+            sp.setSuffix(" mm")
+            sp.setSpecialValueText(self.tr("not set"))
+            try:
+                sp.setValue(float(fit.get(key) or 0))
+            except (TypeError, ValueError):
+                pass
+            sp.setToolTip(tip)
+            ff.addRow(label, sp)
+            self.fit_spins[key] = sp
+        self.fit_source = QLineEdit(str(fit.get("source", "") or ""))
+        self.fit_source.setPlaceholderText(self.tr(
+            "Drawing and revision (e.g. AT04-2P-XXX rev A6)"))
+        ff.addRow(self.tr("Source"), self.fit_source)
+        v.addWidget(self.fit_box)
         self.preview = QLabel()
         self.preview.setAlignment(Qt.AlignCenter)
         self.preview.setMinimumHeight(110)
@@ -1464,6 +1513,14 @@ class ComponentEditorDialog(QDialog):
         self.mating_w = w
         self._refresh_auto_face()
 
+    def _cable_fit(self) -> dict:
+        """Lo que entra en el conector aéreo (solo los datos cargados)."""
+        out = {k: round(sp.value(), 2) for k, sp in self.fit_spins.items()
+               if sp.value() > 0}
+        if out and self.fit_source.text().strip():
+            out["source"] = self.fit_source.text().strip()
+        return out
+
     def set_goes_on(self, value: str) -> None:
         """"wall" = de panel; "surface" = fijo de superficie; "cable" =
         aéreo."""
@@ -1477,6 +1534,7 @@ class ComponentEditorDialog(QDialog):
             mc.setCurrentIndex(max(0, mc.findData(want)))
         elif want == "cable" and cur in ("wall", "surface"):
             mc.setCurrentIndex(max(0, mc.findData("")))
+        self.fit_box.setVisible(want == "cable")
 
     def _sync_goes_on(self, *_) -> None:
         pnl = self.pn.text().strip().upper().startswith("PNL-")
@@ -1486,6 +1544,7 @@ class ComponentEditorDialog(QDialog):
         self.goes_on.blockSignals(True)
         self.goes_on.setCurrentIndex(self.goes_on.findData(val))
         self.goes_on.blockSignals(False)
+        self.fit_box.setVisible(val == "cable")
         self.goes_on.setEnabled(not pnl)
         if pnl:
             self.goes_on.setToolTip(self.tr(
@@ -1886,6 +1945,7 @@ class ComponentEditorDialog(QDialog):
                         pins=pins, params=params, field_labels=field_labels,
                         footprint=footprint,
                         body=dict(getattr(self.original, "body", {}) or {}),
+                        cable_fit=self._cable_fit(),
                         **common)
         elif kind == "terminal":
             common["category"] = self.cat.text().strip() or "Terminales"
@@ -1909,6 +1969,7 @@ class ComponentEditorDialog(QDialog):
             comp = CablePart(cable_type=self.ctype.text().strip(),
                              gauge=self.gauge.text().strip() or "22",
                              conductor_colors=cond, od_mm=self.od.value(),
+                             core_od_mm=self.core_od.value(),
                              shield=self.shield.currentData() or "",
                              twist=int(self.twist.currentData() or 0),
                              params=params,

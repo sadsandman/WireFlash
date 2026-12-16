@@ -2393,6 +2393,7 @@ class SystemModeWidget(QWidget):
         ln.gauge = "22"
         ln.conductor_colors = []
         ln.od_mm = 0.0
+        ln.core_od_mm = 0.0
 
     @staticmethod
     def _set_link_part(ln: SystemLink, part) -> None:
@@ -2403,6 +2404,7 @@ class SystemModeWidget(QWidget):
         ln.conductor_colors = list(part.conductor_colors)
         if getattr(part, "od_mm", 0):
             ln.od_mm = part.od_mm
+        ln.core_od_mm = float(getattr(part, "core_od_mm", 0) or 0)
 
     # ----- borrar / abrir ---------------------------------------------
     def delete_selected(self) -> int:

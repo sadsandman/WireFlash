@@ -239,6 +239,16 @@ _DRC_LABELS = (
                       "on a cable."),
     QT_TRANSLATE_NOOP("drc", "{0}: {1} is a fixed (surface-mounted) connector; "
                       "it does not go on a cable."),
+    QT_TRANSLATE_NOOP("drc", "Cable or conductors that do not fit in the "
+                      "connector at its end"),
+    QT_TRANSLATE_NOOP("drc", "{0}: cable {1} is {2} mm{3} but {4} takes up "
+                      "to {5} mm."),
+    QT_TRANSLATE_NOOP("drc", "{0}: the conductors of {1} are {2} mm{3} but "
+                      "the seals of {4} take up to {5} mm."),
+    QT_TRANSLATE_NOOP("drc", "{0}: the conductors of {1} are {2} mm{3}; the "
+                      "seals of {4} need at least {5} mm (they would not "
+                      "seal)."),
+    QT_TRANSLATE_NOOP("drc", " (estimated)"),
     QT_TRANSLATE_NOOP("drc", "Assemblies"),
     QT_TRANSLATE_NOOP("drc", "Panels (installation)"),
     QT_TRANSLATE_NOOP("drc", "Assembly not generated from any system cable"),

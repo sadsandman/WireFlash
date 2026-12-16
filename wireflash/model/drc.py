@@ -68,6 +68,8 @@ RULES = {
                                  "gland"),
     "sys-place": (WARNING, "Cable connector on an enclosure wall, or panel "
                            "connector on a cable"),
+    "sys-cable-fit": (ERROR, "Cable or conductors that do not fit in the "
+                             "connector at its end"),
     "placeholder": (ERROR, "Auxiliary connector not replaced by a real "
                            "part"),
     "sys-asm-orphan": (INFO, "Assembly not generated from any system cable"),
@@ -92,7 +94,7 @@ RULE_CATEGORY = {
     "sys-mate-missing": "system", "sys-mate-mismatch": "system",
     "sys-pins": "system", "sys-port-free": "system", "sys-gender": "system",
     "sys-gland-range": "system", "placeholder": "system",
-    "sys-place": "system",
+    "sys-place": "system", "sys-cable-fit": "system",
     "sys-asm-orphan": "system",
 }
 
@@ -172,11 +174,17 @@ class Issue:
 
     def text(self, translate: Optional[Callable[[str], str]] = None) -> str:
         t = translate(self.template) if translate else self.template
+        args = [translate(a) if translate and a in ARG_TEXTS else a
+                for a in self.args]
         try:
-            return t.format(*self.args)
+            return t.format(*args)
         except (IndexError, KeyError, ValueError):
             return t
 
+
+# argumentos de los mensajes que también se traducen
+ESTIMATED = " (estimated)"
+ARG_TEXTS = {ESTIMATED}
 
 TermLookup = Optional[Callable[[str], Optional[object]]]
 
@@ -538,6 +546,8 @@ def check_system(design, find_part: TermLookup = None,
             tag = f"{b.ref}:{p.name}"
             if is_placeholder(p.part_number) or is_placeholder(p.mate):
                 continue          # ya avisado arriba, por puerto
+            _cable_fit(add, ln, part(cable_connector_pn(p)), tag,
+                       [("link", ln.id), ("port", f"{b.id}:{p.id}")])
             if p.kind == PORT_GLAND:
                 rng = gland_range(p.part_number)
                 od = getattr(ln, "od_mm", 0) or 0
@@ -585,6 +595,37 @@ def check_system(design, find_part: TermLookup = None,
                     "pins.", ln.ref, n, con.part_number, tag, len(con.pins),
                     targets=[("link", ln.id), ("port", f"{b.id}:{p.id}")])
     return out
+
+
+def _cable_fit(add, ln, con, tag: str, targets) -> None:
+    """¿Entra el cable en el conector que lleva en ese extremo? El cable
+    entero por su capuchón y cada conductor por el sello de su vía."""
+    if con is None or not hasattr(con, "fit_mm"):
+        return
+    from .cablesize import cable_od, conductor_od
+    od_max, w_min, w_max = con.fit_mm()
+    if od_max:
+        od = cable_od(ln)
+        if od > od_max:
+            add(ERROR, "sys-cable-fit",
+                "{0}: cable {1} is {2} mm{3} but {4} takes up to {5} mm.",
+                tag, ln.ref, f"{od:g}",
+                "" if getattr(ln, "od_mm", 0) else ESTIMATED,
+                con.part_number, f"{od_max:g}", targets=targets)
+    if (w_min or w_max) and ln.conductor_colors:
+        d = conductor_od(ln)
+        est = "" if getattr(ln, "core_od_mm", 0) else ESTIMATED
+        if w_max and d > w_max:
+            add(ERROR, "sys-cable-fit",
+                "{0}: the conductors of {1} are {2} mm{3} but the seals of "
+                "{4} take up to {5} mm.", tag, ln.ref, f"{d:.2f}", est,
+                con.part_number, f"{w_max:g}", targets=targets)
+        elif w_min and d < w_min:
+            add(WARNING, "sys-cable-fit",
+                "{0}: the conductors of {1} are {2} mm{3}; the seals of {4} "
+                "need at least {5} mm (they would not seal).", tag, ln.ref,
+                f"{d:.2f}", est, con.part_number, f"{w_min:g}",
+                targets=targets)
 
 
 def check_project(project, find_terminal: TermLookup = None,

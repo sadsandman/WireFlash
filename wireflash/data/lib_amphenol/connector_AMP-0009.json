@@ -36,5 +36,10 @@
     "width": 36.5,
     "height": 23.7,
     "source": "Amphenol Sine drawing AT04-08PX-XXX rev A6"
+  },
+  "cable_fit": {
+    "wire_od_min": 2.24,
+    "wire_od_max": 3.68,
+    "source": "Amphenol Sine drawing AT04-08PX-XXX rev A6"
   }
 }

@@ -49,6 +49,15 @@ def estimated_od(cable) -> float:
     return round(core_od(cable.gauge) * k + shield + 2 * JACKET_WALL, 1)
 
 
+def conductor_od(cable) -> float:
+    """Cada conductor del cable con su aislamiento: el de la hoja de datos
+    (``core_od_mm``) o el estimado por el calibre."""
+    if cable is None:
+        return 0.0
+    return float(getattr(cable, "core_od_mm", 0) or 0) \
+        or core_od(getattr(cable, "gauge", ""))
+
+
 def cable_od(cable) -> float:
     """Diámetro exterior: el de la hoja de datos o el calculado."""
     if cable is None:

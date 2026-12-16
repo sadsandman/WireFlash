@@ -1,23 +1,23 @@
-numero_de_parte,carpeta,tipo,fabricante,descripcion,largo_cuerpo_mm,ancho_cuerpo_mm,alto_cuerpo_mm,awg_min,awg_max,aislamiento_min_mm,aislamiento_max_mm,contacto,plano,datasheet,foto,modelo,fuente,estado
-M8-A-3P,M8-A-3P,conector,Genérico (IEC 61076-2-101/104),M8 codificación A 3 pines macho (sensores/actuadores),,,,,,,,,,,,,,Por verificar
-M8-A-3S,M8-A-3S,conector,Genérico (IEC 61076-2-101/104),M8 codificación A 3 polos hembra (sensores/actuadores),,,,,,,,,,,,,,Por verificar
-M8-A-4P,M8-A-4P,conector,Genérico (IEC 61076-2-101/104),M8 codificación A 4 pines macho (sensores/actuadores),,,,,,,,,,,,,,Por verificar
-M8-A-4S,M8-A-4S,conector,Genérico (IEC 61076-2-101/104),M8 codificación A 4 polos hembra (sensores/actuadores),,,,,,,,,,,,,,Por verificar
-M12-A-4P,M12-A-4P,conector,Genérico (IEC 61076-2-101/104),M12 codificación A 4 pines macho (sensores/actuadores),,,,,,,,,,,,,,Por verificar
-M12-A-4S,M12-A-4S,conector,Genérico (IEC 61076-2-101/104),M12 codificación A 4 polos hembra (sensores/actuadores),,,,,,,,,,,,,,Por verificar
-M12-A-5P,M12-A-5P,conector,Genérico (IEC 61076-2-101/104),M12 codificación A 5 pines macho (sensores/actuadores),,,,,,,,,,,,,,Por verificar
-M12-A-5S,M12-A-5S,conector,Genérico (IEC 61076-2-101/104),M12 codificación A 5 polos hembra (sensores/actuadores),,,,,,,,,,,,,,Por verificar
-M12-A-8P,M12-A-8P,conector,Genérico (IEC 61076-2-101/104),M12 codificación A 8 pines macho (sensores/actuadores),,,,,,,,,,,,,,Por verificar
-M12-A-8S,M12-A-8S,conector,Genérico (IEC 61076-2-101/104),M12 codificación A 8 polos hembra (sensores/actuadores),,,,,,,,,,,,,,Por verificar
-M12-B-5P,M12-B-5P,conector,Genérico (IEC 61076-2-101/104),M12 codificación B 5 pines macho (Profibus),,,,,,,,,,,,,,Por verificar
-M12-B-5S,M12-B-5S,conector,Genérico (IEC 61076-2-101/104),M12 codificación B 5 polos hembra (Profibus),,,,,,,,,,,,,,Por verificar
-M12-D-4P,M12-D-4P,conector,Genérico (IEC 61076-2-101/104),M12 codificación D 4 pines macho (Ethernet 100M),,,,,,,,,,,,,,Por verificar
-M12-D-4S,M12-D-4S,conector,Genérico (IEC 61076-2-101/104),M12 codificación D 4 polos hembra (Ethernet 100M),,,,,,,,,,,,,,Por verificar
-M12-X-8P,M12-X-8P,conector,Genérico (IEC 61076-2-101/104),M12 codificación X 8 pines macho (Ethernet 10G),,,,,,,,,,,,,,Por verificar
-M12-X-8S,M12-X-8S,conector,Genérico (IEC 61076-2-101/104),M12 codificación X 8 polos hembra (Ethernet 10G),,,,,,,,,,,,,,Por verificar
-7/8-3P,7-8-3P,conector,"Genérico (7/8""-16UN)","7/8"" mini-change 3 pines macho (potencia / DeviceNet)",,,,,,,,,,,,,,Por verificar
-7/8-3S,7-8-3S,conector,"Genérico (7/8""-16UN)","7/8"" mini-change 3 polos hembra",,,,,,,,,,,,,,Por verificar
-7/8-4P,7-8-4P,conector,"Genérico (7/8""-16UN)","7/8"" mini-change 4 pines macho (potencia / DeviceNet)",,,,,,,,,,,,,,Por verificar
-7/8-4S,7-8-4S,conector,"Genérico (7/8""-16UN)","7/8"" mini-change 4 polos hembra",,,,,,,,,,,,,,Por verificar
-7/8-5P,7-8-5P,conector,"Genérico (7/8""-16UN)","7/8"" mini-change 5 pines macho (potencia / DeviceNet)",,,,,,,,,,,,,,Por verificar
-7/8-5S,7-8-5S,conector,"Genérico (7/8""-16UN)","7/8"" mini-change 5 polos hembra",,,,,,,,,,,,,,Por verificar
+numero_de_parte,carpeta,tipo,fabricante,descripcion,largo_cuerpo_mm,ancho_cuerpo_mm,alto_cuerpo_mm,awg_min,awg_max,aislamiento_min_mm,aislamiento_max_mm,cable_max_mm,contacto,plano,datasheet,foto,modelo,fuente,estado
+M8-A-3P,M8-A-3P,conector,Genérico (IEC 61076-2-101/104),M8 codificación A 3 pines macho (sensores/actuadores),,,,,,,,,,,,,,,Por verificar
+M8-A-3S,M8-A-3S,conector,Genérico (IEC 61076-2-101/104),M8 codificación A 3 polos hembra (sensores/actuadores),,,,,,,,,,,,,,,Por verificar
+M8-A-4P,M8-A-4P,conector,Genérico (IEC 61076-2-101/104),M8 codificación A 4 pines macho (sensores/actuadores),,,,,,,,,,,,,,,Por verificar
+M8-A-4S,M8-A-4S,conector,Genérico (IEC 61076-2-101/104),M8 codificación A 4 polos hembra (sensores/actuadores),,,,,,,,,,,,,,,Por verificar
+M12-A-4P,M12-A-4P,conector,Genérico (IEC 61076-2-101/104),M12 codificación A 4 pines macho (sensores/actuadores),,,,,,,,,,,DATASHEET,,,,Por verificar
+M12-A-4S,M12-A-4S,conector,Genérico (IEC 61076-2-101/104),M12 codificación A 4 polos hembra (sensores/actuadores),,,,,,,,,,,T4110002041-000,,,,Por verificar
+M12-A-5P,M12-A-5P,conector,Genérico (IEC 61076-2-101/104),M12 codificación A 5 pines macho (sensores/actuadores),,,,,,,,,,,,,,,Por verificar
+M12-A-5S,M12-A-5S,conector,Genérico (IEC 61076-2-101/104),M12 codificación A 5 polos hembra (sensores/actuadores),,,,,,,,,,,,,,,Por verificar
+M12-A-8P,M12-A-8P,conector,Genérico (IEC 61076-2-101/104),M12 codificación A 8 pines macho (sensores/actuadores),,,,,,,,,,,,,,,Por verificar
+M12-A-8S,M12-A-8S,conector,Genérico (IEC 61076-2-101/104),M12 codificación A 8 polos hembra (sensores/actuadores),,,,,,,,,,,,,,,Por verificar
+M12-B-5P,M12-B-5P,conector,Genérico (IEC 61076-2-101/104),M12 codificación B 5 pines macho (Profibus),,,,,,,,,,,,,,,Por verificar
+M12-B-5S,M12-B-5S,conector,Genérico (IEC 61076-2-101/104),M12 codificación B 5 polos hembra (Profibus),,,,,,,,,,,,,,,Por verificar
+M12-D-4P,M12-D-4P,conector,Genérico (IEC 61076-2-101/104),M12 codificación D 4 pines macho (Ethernet 100M),,,,,,,,,,,,,,,Por verificar
+M12-D-4S,M12-D-4S,conector,Genérico (IEC 61076-2-101/104),M12 codificación D 4 polos hembra (Ethernet 100M),,,,,,,,,,,,,,,Por verificar
+M12-X-8P,M12-X-8P,conector,Genérico (IEC 61076-2-101/104),M12 codificación X 8 pines macho (Ethernet 10G),,,,,,,,,,,,,,,Por verificar
+M12-X-8S,M12-X-8S,conector,Genérico (IEC 61076-2-101/104),M12 codificación X 8 polos hembra (Ethernet 10G),,,,,,,,,,,,,,,Por verificar
+7/8-3P,7-8-3P,conector,"Genérico (7/8""-16UN)","7/8"" mini-change 3 pines macho (potencia / DeviceNet)",,,,,,,,,,,,,,,Por verificar
+7/8-3S,7-8-3S,conector,"Genérico (7/8""-16UN)","7/8"" mini-change 3 polos hembra",,,,,,,,,,,,,,,Por verificar
+7/8-4P,7-8-4P,conector,"Genérico (7/8""-16UN)","7/8"" mini-change 4 pines macho (potencia / DeviceNet)",,,,,,,,,,,,,,,Por verificar
+7/8-4S,7-8-4S,conector,"Genérico (7/8""-16UN)","7/8"" mini-change 4 polos hembra",,,,,,,,,,,,,,,Por verificar
+7/8-5P,7-8-5P,conector,"Genérico (7/8""-16UN)","7/8"" mini-change 5 pines macho (potencia / DeviceNet)",,,,,,,,,,,,,,,Por verificar
+7/8-5S,7-8-5S,conector,"Genérico (7/8""-16UN)","7/8"" mini-change 5 polos hembra",,,,,,,,,,,,,,,Por verificar

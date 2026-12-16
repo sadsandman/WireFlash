@@ -28,5 +28,10 @@
     "width": 18.4,
     "height": 23.2,
     "source": "Amphenol Sine drawing AT06-3S-XXX rev A5; alto con la traba: modelo 3D AT06-3S.stp (19.0 sin la traba en el plano)"
+  },
+  "cable_fit": {
+    "wire_od_min": 2.24,
+    "wire_od_max": 3.68,
+    "source": "Amphenol Sine drawing AT06-3S-XXX rev A5; alto con la traba: modelo 3D AT06-3S.stp (19.0 sin la traba en el plano)"
   }
 }

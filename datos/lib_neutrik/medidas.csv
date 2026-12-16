@@ -1,13 +1,13 @@
-numero_de_parte,carpeta,tipo,fabricante,descripcion,largo_cuerpo_mm,ancho_cuerpo_mm,alto_cuerpo_mm,awg_min,awg_max,aislamiento_min_mm,aislamiento_max_mm,contacto,recorte_panel,fondo_detras_mm,plano,datasheet,foto,modelo,fuente,estado
-NC3MXX,NC3MXX,conector,Neutrik,XLR 3 polos macho de cable (XX),,,,,,,,,,,,,,,,Por verificar
-NC3FXX,NC3FXX,conector,Neutrik,XLR 3 polos hembra de cable (XX),,,,,,,,,,,,,,,,Por verificar
-NC3MD-LX,NC3MD-LX,conector_panel,Neutrik,XLR 3 polos macho de chasis (D-L),,,,,,,,,,,,,,,,Por verificar
-NC3FD-LX,NC3FD-LX,conector_panel,Neutrik,XLR 3 polos hembra de chasis (D-L),,,,,,,,,,,,,,,,Por verificar
-NC5MXX,NC5MXX,conector,Neutrik,XLR 5 polos macho de cable (XX),,,,,,,,,,,,,,,,Por verificar
-NC5FXX,NC5FXX,conector,Neutrik,XLR 5 polos hembra de cable (XX),,,,,,,,,,,,,,,,Por verificar
-NC5MD-LX,NC5MD-LX,conector_panel,Neutrik,XLR 5 polos macho de chasis (D-L),,,,,,,,,,,,,,,,Por verificar
-NC5FD-LX,NC5FD-LX,conector_panel,Neutrik,XLR 5 polos hembra de chasis (D-L),,,,,,,,,,,,,,,,Por verificar
-NAC3FCA,NAC3FCA,conector,Neutrik,"powerCON conector de cable, entrada (azul)",,,,,,,,,,,,,,,,Por verificar
-NAC3MPA-1,NAC3MPA-1,conector_panel,Neutrik,"powerCON base de chasis, entrada (azul)",,,,,,,,,,,,,,,,Por verificar
-NAC3FCB,NAC3FCB,conector,Neutrik,"powerCON conector de cable, salida (gris)",,,,,,,,,,,,,,,,Por verificar
-NAC3MPB-1,NAC3MPB-1,conector_panel,Neutrik,"powerCON base de chasis, salida (gris)",,,,,,,,,,,,,,,,Por verificar
+numero_de_parte,carpeta,tipo,fabricante,descripcion,largo_cuerpo_mm,ancho_cuerpo_mm,alto_cuerpo_mm,awg_min,awg_max,aislamiento_min_mm,aislamiento_max_mm,cable_max_mm,contacto,recorte_panel,fondo_detras_mm,plano,datasheet,foto,modelo,fuente,estado
+NC3MXX,NC3MXX,conector,Neutrik,XLR 3 polos macho de cable (XX),,,,,,,,,,,,,,,,,Por verificar
+NC3FXX,NC3FXX,conector,Neutrik,XLR 3 polos hembra de cable (XX),,,,,,,,,,,,,,,,,Por verificar
+NC3MD-LX,NC3MD-LX,conector_panel,Neutrik,XLR 3 polos macho de chasis (D-L),,,,,,,,,,,,,,,,,Por verificar
+NC3FD-LX,NC3FD-LX,conector_panel,Neutrik,XLR 3 polos hembra de chasis (D-L),,,,,,,,,,,,,,,,,Por verificar
+NC5MXX,NC5MXX,conector,Neutrik,XLR 5 polos macho de cable (XX),,,,,,,,,,,,,,,,,Por verificar
+NC5FXX,NC5FXX,conector,Neutrik,XLR 5 polos hembra de cable (XX),,,,,,,,,,,,,,,,,Por verificar
+NC5MD-LX,NC5MD-LX,conector_panel,Neutrik,XLR 5 polos macho de chasis (D-L),,,,,,,,,,,,,,,,,Por verificar
+NC5FD-LX,NC5FD-LX,conector_panel,Neutrik,XLR 5 polos hembra de chasis (D-L),,,,,,,,,,,,,,,,,Por verificar
+NAC3FCA,NAC3FCA,conector,Neutrik,"powerCON conector de cable, entrada (azul)",,,,,,,,,,,,,,,,,Por verificar
+NAC3MPA-1,NAC3MPA-1,conector_panel,Neutrik,"powerCON base de chasis, entrada (azul)",,,,,,,,,,,,,,,,,Por verificar
+NAC3FCB,NAC3FCB,conector,Neutrik,"powerCON conector de cable, salida (gris)",,,,,,,,,,,,,,,,,Por verificar
+NAC3MPB-1,NAC3MPB-1,conector_panel,Neutrik,"powerCON base de chasis, salida (gris)",,,,,,,,,,,,,,,,,Por verificar
