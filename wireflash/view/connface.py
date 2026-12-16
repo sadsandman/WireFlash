@@ -225,6 +225,31 @@ def draw_face(p: QPainter, center: QPointF, r: float, spec: FaceSpec,
     p.restore()
 
 
+FIT_R = 5.0     # radio con el que se dibuja una cara ajustada a un cuadro
+
+
+def fit_in_box(spec: FaceSpec, w: float, h: float):
+    """(escala, x, y) para dibujar la cara (radio FIT_R, centrada en el
+    origen) ocupando el cuadro de w × h: se traslada a (x, y) y se escala."""
+    rect = face_rect(spec, FIT_R)
+    k = min(w / max(rect.width(), 0.1), h / max(rect.height(), 0.1))
+    return k, w / 2 - rect.center().x() * k, h / 2 - rect.center().y() * k
+
+
+def pin_points(spec: FaceSpec, w: float, h: float) -> list[tuple]:
+    """Centro de cada pin de la cara dibujada en un cuadro de w × h, en el
+    orden de los pines del componente."""
+    from . import atseries
+    k, ox, oy = fit_in_box(spec, w, h)
+    if atseries.applies(spec):
+        m = FIT_R * atseries.MM
+        pts = [QPointF(x * m, -y * m) for x, y in atseries._PINS[spec.ways]]
+    else:
+        pts = _pin_positions(spec, FIT_R)
+    return [(round(ox + q.x() * k, 2), round(oy + q.y() * k, 2))
+            for q in pts]
+
+
 def draw_gland(p: QPainter, center: QPointF, r: float, used: bool,
                family: str = "") -> None:
     """Prensaestopas visto de frente: tuerca hexagonal y el cable."""

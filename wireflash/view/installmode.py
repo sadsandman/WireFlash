@@ -496,6 +496,20 @@ class InstallModeWidget(InstallPropsMixin, InstallStepsMixin, QWidget):
         if 0 <= index < len(self.project.panels):
             self._show_panel(self.project.panels[index])
 
+    def _fix_face_devices(self) -> None:
+        """Conectores puestos en la plancha antes de que se dibujaran de
+        frente: toman el tamaño de su cara y sus pines en su lugar."""
+        if self.panel is None or self.find_component is None:
+            return
+        for dev in self.panel.devices:
+            fp = dev.footprint
+            if fp.width > 0 or list(fp.sockets) != ["J1"] \
+                    or set(fp.sockets["J1"]) != set(dev.pins):
+                continue
+            part = self.find_component(f"connector|{dev.part_number}")
+            if part is not None and getattr(part, "kind", "") == "connector":
+                _face_footprint(part, dev)
+
     def _show_panel(self, panel: Panel | None) -> None:
         # confirma el cambio pendiente en la plancha que se deja
         if self._snap_timer.isActive():
@@ -506,6 +520,7 @@ class InstallModeWidget(InstallPropsMixin, InstallStepsMixin, QWidget):
         self.scene.current_step = None
         if self.sync_crimped(rebuild=False):
             self.changed.emit()
+        self._fix_face_devices()
         self.scene.rebuild()
         if panel is not None:
             self._history().rebase(panel.to_dict())
@@ -789,6 +804,7 @@ class InstallModeWidget(InstallPropsMixin, InstallStepsMixin, QWidget):
                 # equipo de adentro): toda su cara es una toma donde se
                 # enchufa el conector crimpado de un cable
                 dev.footprint.sockets = {"J1": list(dev.pins)}
+                _face_footprint(part, dev)
             w, h = dev.size()
             dev.x, dev.y = round(x - w / 2, 2), round(pos.y() - h / 2)
             dev.y = self.scene.rail_snap_y(dev, dev.x, dev.y)
@@ -1304,6 +1320,30 @@ class InstallModeWidget(InstallPropsMixin, InstallStepsMixin, QWidget):
         if state is not None:
             self._restore(state)
         return state is not None
+
+
+def _face_footprint(part, dev) -> None:
+    """Huella de un conector visto de frente: el ancho y el alto del cuerpo
+    según su plano (o, sin medidas, la proporción de su cara), con todos los
+    pines al centro, donde se enchufa el cable."""
+    fp = dev.footprint
+    if fp.width > 0 and fp.height > 0:
+        return
+    from .connface import face_of, face_rect, pin_points
+    spec = face_of(part)
+    body = part.body_mm() if hasattr(part, "body_mm") else None
+    if body:
+        w, h = body[1], body[2]
+    else:
+        rect = face_rect(spec, 8.0)            # ≈ M12 de 16 mm
+        w, h = rect.width(), rect.height()
+    fp.width, fp.height = round(w, 1), round(h, 1)
+    pts = pin_points(spec, w, h)
+    # cada pin en su lugar de la cara: se enchufa el cable entero o se
+    # aterriza pin por pin
+    fp.pads = {str(p): list(pts[i]) if i < len(pts)
+               else [round(w / 2, 2), round(h / 2, 2)]
+               for i, p in enumerate(dev.pins)}
 
 
 def _ref_prefix(part) -> str:

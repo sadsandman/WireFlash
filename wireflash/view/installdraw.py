@@ -374,6 +374,13 @@ def paint_device(p: QPainter, dev: PanelDevice, *, selected: bool = False,
         return
     fp = dev.footprint.resolved(dev.pins)
     w, h = fp.width, fp.height
+    face = _connector_face(dev)
+    if face is not None and list(fp.sockets) == ["J1"] \
+            and set(fp.sockets["J1"]) == set(dev.pins):
+        up = used_pins or set()
+        _paint_face_device(p, dev, face, w, h, selected, labels, ref_mm,
+                           bool(set(dev.pins) & up), up, hover_pin)
+        return
     pm = device_pixmap(dev)
     p.save()
     p.translate(dev.x, dev.y)
@@ -423,13 +430,13 @@ def paint_device(p: QPainter, dev: PanelDevice, *, selected: bool = False,
     for name, spins in dev.footprint.sockets.items():
         in_socket.update(spins)
         loc = locs[name]
-        if loc is not None:
-            side = 0
-            if stacked:
-                side = 1 if loc[0] <= bw0 / 2 else -1
-            paint_socket(p, QPointF(*loc), name,
-                         any(x in used_pins for x in spins), labels,
-                         side=side)
+        if loc is None:
+            continue
+        used = any(x in used_pins for x in spins)
+        side = 0
+        if stacked:
+            side = 1 if loc[0] <= bw0 / 2 else -1
+        paint_socket(p, QPointF(*loc), name, used, labels, side=side)
     # bornes (en coordenadas ya rotadas)
     for pin in dev.pins:
         if pin in in_socket:
@@ -464,6 +471,66 @@ def paint_device(p: QPainter, dev: PanelDevice, *, selected: bool = False,
 
 
 SOCKET_W, SOCKET_H = 11.5, 9.5     # boca RJ45 vista de frente (mm)
+
+
+def _connector_face(dev: PanelDevice):
+    """Cara del conector de librería de un equipo que es un conector puesto
+    en la plancha (receptáculo de un equipo de adentro); None si es una
+    toma de latiguillo (RJ45) o no es un conector."""
+    from ..model.library import find_connector_part
+    from .connface import face_of
+    part = find_connector_part(dev.part_number)
+    if part is None:
+        return None
+    txt = " ".join(str(getattr(part, k, "") or "") for k in (
+        "part_number", "interface", "category")).upper()
+    if "RJ45" in txt or "8P8C" in txt:
+        return None
+    return face_of(part)
+
+
+def _paint_face_device(p: QPainter, dev: PanelDevice, face, w: float,
+                       h: float, selected: bool, labels: bool,
+                       ref_mm: float, used: bool, used_pins: set,
+                       hover: str) -> None:
+    """Conector puesto en la plancha: solo su cara, del tamaño de su cuerpo
+    visto de frente, con la referencia arriba."""
+    from .connface import FIT_R, draw_face, face_rect, fit_in_box
+    p.save()
+    p.translate(dev.x, dev.y)
+    p.save()
+    _rotate_into(p, dev, w, h)
+    k, ox, oy = fit_in_box(face, w, h)
+    p.save()
+    p.translate(ox, oy)
+    p.scale(k, k)
+    draw_face(p, QPointF(0, 0), FIT_R, face)
+    if used:
+        rect = face_rect(face, FIT_R)
+        p.setPen(QPen(QColor("#2e7d32"), 1.6 / k))
+        p.setBrush(Qt.NoBrush)
+        p.drawRoundedRect(rect.adjusted(-0.6, -0.6, 0.6, 0.6), 1.0, 1.0)
+    p.restore()
+    # pines con un conductor aterrizado o bajo el cursor
+    fp = dev.footprint.resolved(dev.pins)
+    for pin in dev.pins:
+        q = fp.pads.get(str(pin))
+        mark = ("#ffca28" if pin == hover else
+                "#66bb6a" if pin in used_pins else None)
+        if q is None or mark is None:
+            continue
+        p.setPen(QPen(QColor(mark), 0.5))
+        p.setBrush(Qt.NoBrush)
+        p.drawEllipse(QPointF(*q), 1.3, 1.3)
+    p.restore()
+    bw, bh = dev.size()
+    if labels:
+        _small_text(p, QPointF(bw / 2, -0.8), dev.ref, min(ref_mm, 3.2),
+                    QColor("#263238"), Qt.AlignHCenter | Qt.AlignBottom,
+                    bold=True, halo=True)
+    if selected:
+        _paint_selection(p, QRectF(0, 0, bw, bh))
+    p.restore()
 
 
 def paint_socket(p: QPainter, c: QPointF, name: str, used: bool,

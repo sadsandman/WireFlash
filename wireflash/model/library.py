@@ -218,6 +218,16 @@ def find_device(part_number: str):
     return _CONTEXT.devices.get(part_number or "")
 
 
+def find_connector_part(part_number: str):
+    """Conector de las librerías cargadas por su número de parte."""
+    for lib in _CONTEXT.libraries:
+        f = getattr(lib, "find_connector", None)
+        c = f(part_number) if f and part_number else None
+        if c is not None:
+            return c
+    return None
+
+
 def all_devices() -> list:
     return list(_CONTEXT.devices.values())
 
