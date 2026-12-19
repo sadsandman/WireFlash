@@ -25,6 +25,7 @@ from PySide6.QtWidgets import (
 )
 from ..model import AWG_SIZES, Cable, Connector, Note, Splice, TextNote, Wire
 from ..model.harness import WIRE_COLOR_CODES
+from ..model.library import backshells_for
 
 # etiquetas en el idioma fuente; se traducen al mostrarse (contexto MainWindow)
 SIDE_LABELS = [(QT_TRANSLATE_NOOP("MainWindow", "Right"), "right"),
@@ -32,6 +33,17 @@ SIDE_LABELS = [(QT_TRANSLATE_NOOP("MainWindow", "Right"), "right"),
                (QT_TRANSLATE_NOOP("MainWindow", "Top"), "top"),
                (QT_TRANSLATE_NOOP("MainWindow", "Bottom"), "bottom")]
 _SIDE_VALUES = [v for _, v in SIDE_LABELS]
+
+
+def backshell_label(b) -> str:
+    """«1011-227-0205 · 180° · Ø 6–10 mm · alivio de tracción»."""
+    t = QCoreApplication.translate
+    bits = [b.part_number, f"{b.angle}°"]
+    if b.tubing_mm:
+        bits.append(f"Ø {min(b.tubing_mm):g}–{max(b.tubing_mm):g} mm")
+    if b.strain_relief:
+        bits.append(t("MainWindow", "strain relief"))
+    return " · ".join(bits)
 
 
 class DiagramPropsMixin:
@@ -230,6 +242,25 @@ class DiagramPropsMixin:
             lbl = QLabel(t_info)
             lbl.setStyleSheet("color:#90a4ae;")
             form.addRow(QCoreApplication.translate("MainWindow", "Terminal (library)"), lbl)
+        shells = backshells_for(c.part_number, self.libraries)
+        if shells or c.backshell:
+            combo = QComboBox()
+            combo.addItem(QCoreApplication.translate("MainWindow", "None"), "")
+            for b in shells:
+                combo.addItem(backshell_label(b), b.part_number)
+            i = combo.findData(c.backshell)
+            if i < 0:
+                combo.addItem(QCoreApplication.translate("MainWindow", "{0}  (not made for this connector)").format(c.backshell), c.backshell)
+                i = combo.count() - 1
+            combo.setCurrentIndex(i)
+
+            def _set_shell(_=0, combo=combo):
+                c.backshell = combo.currentData() or ""
+                self.refresh_reports()
+                self._repaint()
+
+            combo.activated.connect(_set_shell)
+            form.addRow(QCoreApplication.translate("MainWindow", "Backshell"), combo)
         form.addRow(QCoreApplication.translate("MainWindow", "Library"),
                     self._edit_in_library_row("connector", c.part_number))
         self._general_fields_rows(form, c)

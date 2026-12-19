@@ -1,0 +1,31 @@
+{
+  "kind": "connector",
+  "sku": "PHX-0018",
+  "part_number": "1542907",
+  "manufacturer": "Phoenix Contact",
+  "description": "SACC-M 8FS-3CON-M-0,34-SH · M8 codificación A 3 polos hembra, recto, cable 3.5–5.5 mm, blindado",
+  "category": "M8",
+  "color": "#546e7a",
+  "image": "",
+  "gender": "female",
+  "shape": "circular",
+  "coding": "A",
+  "interface": "M8-A-3",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta",
+    "Fuente": "Catálogo Phoenix Contact Cordsets and Connectors (confirmar vigencia)"
+  },
+  "cable_fit": {
+    "cable_od_min": 3.5,
+    "cable_od_max": 5.5,
+    "source": "Catálogo Phoenix Contact Cordsets and Connectors (confirmar vigencia)"
+  },
+  "url": "https://www.phoenixcontact.com/us/products/1542907",
+  "pins": [
+    "1",
+    "2",
+    "3"
+  ],
+  "mating": []
+}

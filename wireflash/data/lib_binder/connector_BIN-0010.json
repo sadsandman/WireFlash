@@ -1,0 +1,32 @@
+{
+  "kind": "connector",
+  "sku": "BIN-0010",
+  "part_number": "99 0430 52 04",
+  "manufacturer": "Binder",
+  "description": "M12 codificación A 4 polos hembra, en ángulo, tornillo, sin blindaje, cable 6–8 mm",
+  "category": "M12/A",
+  "color": "#546e7a",
+  "image": "",
+  "gender": "female",
+  "shape": "circular",
+  "coding": "A",
+  "interface": "M12-A-4",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta",
+    "Fuente": "binder-connector.com, ficha del producto"
+  },
+  "cable_fit": {
+    "cable_od_min": 6.0,
+    "cable_od_max": 8.0,
+    "source": "binder-connector.com, ficha del producto"
+  },
+  "url": "https://www.binder-connector.com/en/products/automation-technology/m12-a/99-0430-52-04-m12-a-female-angled-connector-contacts-4-60-80-mm-unshielded-screw-clamp-ip67-ul",
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4"
+  ],
+  "mating": []
+}

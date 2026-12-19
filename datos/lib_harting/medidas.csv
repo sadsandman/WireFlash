@@ -1,9 +1,9 @@
-numero_de_parte,carpeta,tipo,fabricante,descripcion,largo_cuerpo_mm,ancho_cuerpo_mm,alto_cuerpo_mm,awg_min,awg_max,aislamiento_min_mm,aislamiento_max_mm,cable_max_mm,contacto,plano,datasheet,foto,modelo,fuente,estado
-09 33 006 2601,09_33_006_2601,conector,Harting,"Han 6E inserto macho, tornillo",,,,,,,,,,,,,,,Por verificar
-09 33 006 2701,09_33_006_2701,conector,Harting,"Han 6E inserto hembra, tornillo",,,,,,,,,,,,,,,Por verificar
-09 33 010 2601,09_33_010_2601,conector,Harting,"Han 10E inserto macho, tornillo",,,,,,,,,,,,,,,Por verificar
-09 33 010 2701,09_33_010_2701,conector,Harting,"Han 10E inserto hembra, tornillo",,,,,,,,,,,,,,,Por verificar
-09 33 016 2601,09_33_016_2601,conector,Harting,"Han 16E inserto macho, tornillo",,,,,,,,,,,,,,,Por verificar
-09 33 016 2701,09_33_016_2701,conector,Harting,"Han 16E inserto hembra, tornillo",,,,,,,,,,,,,,,Por verificar
-09 33 024 2601,09_33_024_2601,conector,Harting,"Han 24E inserto macho, tornillo",,,,,,,,,,,,,,,Por verificar
-09 33 024 2701,09_33_024_2701,conector,Harting,"Han 24E inserto hembra, tornillo",,,,,,,,,,,,,,,Por verificar
+numero_de_parte,carpeta,tipo,fabricante,descripcion,largo_cuerpo_mm,ancho_cuerpo_mm,alto_cuerpo_mm,awg_min,awg_max,aislamiento_min_mm,aislamiento_max_mm,cable_min_mm,cable_max_mm,contacto,plano,datasheet,foto,modelo,fuente,estado
+09 33 006 2601,09_33_006_2601,conector,Harting,"Han 6E inserto macho, tornillo",,,,,,,,,,,,,,,,Por verificar
+09 33 006 2701,09_33_006_2701,conector,Harting,"Han 6E inserto hembra, tornillo",,,,,,,,,,,,,,,,Por verificar
+09 33 010 2601,09_33_010_2601,conector,Harting,"Han 10E inserto macho, tornillo",,,,,,,,,,,,,,,,Por verificar
+09 33 010 2701,09_33_010_2701,conector,Harting,"Han 10E inserto hembra, tornillo",,,,,,,,,,,,,,,,Por verificar
+09 33 016 2601,09_33_016_2601,conector,Harting,"Han 16E inserto macho, tornillo",,,,,,,,,,,,,,,,Por verificar
+09 33 016 2701,09_33_016_2701,conector,Harting,"Han 16E inserto hembra, tornillo",,,,,,,,,,,,,,,,Por verificar
+09 33 024 2601,09_33_024_2601,conector,Harting,"Han 24E inserto macho, tornillo",,,,,,,,,,,,,,,,Por verificar
+09 33 024 2701,09_33_024_2701,conector,Harting,"Han 24E inserto hembra, tornillo",,,,,,,,,,,,,,,,Por verificar

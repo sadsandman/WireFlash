@@ -1,0 +1,32 @@
+{
+  "kind": "connector",
+  "sku": "BIN-0026",
+  "part_number": "99 1432 814 04",
+  "manufacturer": "Binder",
+  "description": "M12 codificación A 4 polos hembra, recto, tornillo, blindable, cable 5–8 mm",
+  "category": "M12/A",
+  "color": "#546e7a",
+  "image": "",
+  "gender": "female",
+  "shape": "circular",
+  "coding": "A",
+  "interface": "M12-A-4",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta",
+    "Fuente": "binder-connector.com, ficha del producto"
+  },
+  "cable_fit": {
+    "cable_od_min": 5.0,
+    "cable_od_max": 8.0,
+    "source": "binder-connector.com, ficha del producto"
+  },
+  "url": "https://www.binder-connector.com/en/products/automation-technology/m12-a/99-1432-814-04-m12-a-female-cable-connector-contacts-4-50-80-mm-shieldable-screw-clamp-ip67-ul",
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4"
+  ],
+  "mating": []
+}

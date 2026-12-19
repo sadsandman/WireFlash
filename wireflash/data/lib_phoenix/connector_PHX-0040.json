@@ -1,0 +1,32 @@
+{
+  "kind": "connector",
+  "sku": "PHX-0040",
+  "part_number": "1432745",
+  "manufacturer": "Phoenix Contact",
+  "description": "SACC-FS-4SC SH SCO · M12 codificación A 4 polos hembra, recto, cable 4–8 mm, blindado",
+  "category": "M12",
+  "color": "#546e7a",
+  "image": "",
+  "gender": "female",
+  "shape": "circular",
+  "coding": "A",
+  "interface": "M12-A-4",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta",
+    "Fuente": "Catálogo Phoenix Contact Cordsets and Connectors (confirmar vigencia)"
+  },
+  "cable_fit": {
+    "cable_od_min": 4.0,
+    "cable_od_max": 8.0,
+    "source": "Catálogo Phoenix Contact Cordsets and Connectors (confirmar vigencia)"
+  },
+  "url": "https://www.phoenixcontact.com/us/products/1432745",
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4"
+  ],
+  "mating": []
+}

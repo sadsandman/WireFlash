@@ -27,5 +27,10 @@
     "6",
     "7",
     "8"
-  ]
+  ],
+  "cable_fit": {
+    "wire_od_min": 2.24,
+    "wire_od_max": 3.68,
+    "source": "Catálogo TE DEUTSCH DT Family, Wire sealing range"
+  }
 }

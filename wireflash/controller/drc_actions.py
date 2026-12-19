@@ -51,7 +51,10 @@ class DrcActionsMixin:
             lambda c: self._find_part_for("connector", c.library,
                                           c.part_number),
             lambda pn: self._find_part_for("connector", "", pn),
-            lambda pn: mates_of(pn, self.libraries))
+            lambda pn: mates_of(pn, self.libraries),
+            lambda pn: next((b for b in (lib.find_backshell(pn)
+                                         for lib in self.libraries) if b),
+                            None))
 
     def open_drc(self) -> None:
         """Verificación de reglas (DRC) en un diálogo no modal, como KiCad."""

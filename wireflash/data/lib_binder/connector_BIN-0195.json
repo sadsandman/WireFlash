@@ -1,0 +1,35 @@
+{
+  "kind": "connector",
+  "sku": "BIN-0195",
+  "part_number": "99 1535 910 05",
+  "manufacturer": "Binder",
+  "description": "M12 codificación B 5 pines macho, recto, resorte, blindable, cable 6.5–8.5 mm",
+  "category": "M12/B",
+  "color": "#546e7a",
+  "image": "",
+  "gender": "male",
+  "shape": "circular",
+  "coding": "B",
+  "interface": "M12-B-5",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta",
+    "Fuente": "binder-connector.com, ficha del producto"
+  },
+  "cable_fit": {
+    "cable_od_min": 6.5,
+    "cable_od_max": 8.5,
+    "source": "binder-connector.com, ficha del producto"
+  },
+  "url": "https://www.binder-connector.com/en/products/automation-technology-speciality-connectors/m12-b/99-1535-910-05-m12-b-male-cable-connector-contacts-5-65-85-mm-shieldable-wire-clamp-ip67",
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5"
+  ],
+  "mating": [
+    "M12-B-5S"
+  ]
+}

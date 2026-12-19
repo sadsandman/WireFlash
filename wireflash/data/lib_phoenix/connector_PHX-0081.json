@@ -1,0 +1,32 @@
+{
+  "kind": "connector",
+  "sku": "PHX-0081",
+  "part_number": "1521517",
+  "manufacturer": "Phoenix Contact",
+  "description": "SACC-MINFR-5CON-PG 9 · 7/8\" 5 polos hembra, en ángulo, cable 6–8 mm",
+  "category": "7-8 pulgadas",
+  "color": "#546e7a",
+  "image": "",
+  "gender": "female",
+  "shape": "circular",
+  "interface": "7/8-5",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta",
+    "Fuente": "Catálogo Phoenix Contact Cordsets and Connectors (confirmar vigencia)"
+  },
+  "cable_fit": {
+    "cable_od_min": 6.0,
+    "cable_od_max": 8.0,
+    "source": "Catálogo Phoenix Contact Cordsets and Connectors (confirmar vigencia)"
+  },
+  "url": "https://www.phoenixcontact.com/us/products/1521517",
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5"
+  ],
+  "mating": []
+}

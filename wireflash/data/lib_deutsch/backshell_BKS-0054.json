@@ -1,0 +1,32 @@
+{
+  "kind": "backshell",
+  "sku": "BKS-0054",
+  "part_number": "1028-017-0005",
+  "manufacturer": "TE / Deutsch",
+  "description": "Adaptador a 90° para los backshells rectos DTM de 6 y 8 vías",
+  "category": "Backshells/DTM",
+  "image": "",
+  "angle": 90,
+  "strain_relief": false,
+  "tubing_mm": [
+    10,
+    13
+  ],
+  "fits": [
+    "DTM04-6P",
+    "DTM06-6S",
+    "DTM04-08PA",
+    "DTM04-08PB",
+    "DTM04-08PC",
+    "DTM04-08PD",
+    "DTM06-08SA",
+    "DTM06-08SB",
+    "DTM06-08SC",
+    "DTM06-08SD"
+  ],
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta",
+    "Fuente": "Catálogo TE DEUTSCH DT Family, Backshells"
+  }
+}

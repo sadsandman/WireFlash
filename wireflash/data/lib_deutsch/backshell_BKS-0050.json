@@ -1,0 +1,26 @@
+{
+  "kind": "backshell",
+  "sku": "BKS-0050",
+  "part_number": "1028-013-0805",
+  "manufacturer": "TE / Deutsch",
+  "description": "Backshell recto para DTM06-08S*",
+  "category": "Backshells/DTM",
+  "image": "",
+  "angle": 180,
+  "strain_relief": false,
+  "tubing_mm": [
+    10.0,
+    13.0
+  ],
+  "fits": [
+    "DTM06-08SA",
+    "DTM06-08SB",
+    "DTM06-08SC",
+    "DTM06-08SD"
+  ],
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta",
+    "Fuente": "Catálogo TE DEUTSCH DT Family, Backshells"
+  }
+}

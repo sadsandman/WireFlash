@@ -1,0 +1,28 @@
+{
+  "kind": "backshell",
+  "sku": "BKS-0011",
+  "part_number": "1011-238-0405",
+  "manufacturer": "TE / Deutsch",
+  "description": "Backshell en ángulo 90° para DT04-4P",
+  "category": "Backshells/DT",
+  "image": "",
+  "angle": 90,
+  "strain_relief": false,
+  "tubing_mm": [
+    6.0,
+    7.5,
+    8.5,
+    10.0
+  ],
+  "fits": [
+    "DT04-4P",
+    "DT04-4P-C015",
+    "DT04-4P-CE02",
+    "DT04-4P-E004"
+  ],
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta",
+    "Fuente": "Catálogo TE DEUTSCH DT Family, Backshells"
+  }
+}

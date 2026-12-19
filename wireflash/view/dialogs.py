@@ -1467,6 +1467,9 @@ class ComponentEditorDialog(QDialog):
             if isinstance(component, Part) else {}
         self.fit_spins = {}
         for key, label, tip in (
+                ("cable_od_min", self.tr("Min. cable Ø"),
+                 self.tr("Whole cable: the gland does not seal thinner "
+                         "ones.")),
                 ("cable_od_max", self.tr("Max. cable Ø"),
                  self.tr("Whole cable, through the boot or the gland of the "
                          "connector. Empty: it does not apply (individual "
@@ -1946,6 +1949,8 @@ class ComponentEditorDialog(QDialog):
                         footprint=footprint,
                         body=dict(getattr(self.original, "body", {}) or {}),
                         cable_fit=self._cable_fit(),
+                        url=getattr(self.original, "url", ""),
+                        family=getattr(self.original, "family", ""),
                         **common)
         elif kind == "terminal":
             common["category"] = self.cat.text().strip() or "Terminales"

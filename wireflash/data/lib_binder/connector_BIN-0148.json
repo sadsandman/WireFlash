@@ -1,0 +1,31 @@
+{
+  "kind": "connector",
+  "sku": "BIN-0148",
+  "part_number": "99 0430 15 04",
+  "manufacturer": "Binder",
+  "description": "M12 codificación B 4 polos hembra, recto, tornillo, sin blindaje, cable 4–6 mm",
+  "category": "M12/B",
+  "color": "#546e7a",
+  "image": "",
+  "gender": "female",
+  "shape": "circular",
+  "coding": "B",
+  "interface": "M12-B-4",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta",
+    "Fuente": "binder-connector.com, ficha del producto"
+  },
+  "cable_fit": {
+    "cable_od_min": 4.0,
+    "cable_od_max": 6.0,
+    "source": "binder-connector.com, ficha del producto"
+  },
+  "url": "https://www.binder-connector.com/en/products/automation-technology-speciality-connectors/m12-b/99-0430-15-04-m12-b-female-cable-connector-contacts-4-40-60-mm-unshielded-screw-clamp-ip67-ul",
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4"
+  ]
+}

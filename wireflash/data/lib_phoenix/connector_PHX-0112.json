@@ -1,0 +1,35 @@
+{
+  "kind": "connector",
+  "sku": "PHX-0112",
+  "part_number": "1440025",
+  "manufacturer": "Phoenix Contact",
+  "description": "SACC-M12MS-5CON-DM 5-8 SH VA · M12 codificación A 5 pines macho, recto, cable 5.5–8.6 mm, blindado, inoxidable",
+  "category": "M12",
+  "color": "#546e7a",
+  "image": "",
+  "gender": "male",
+  "shape": "circular",
+  "coding": "A",
+  "interface": "M12-A-5",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta",
+    "Fuente": "Catálogo Phoenix Contact Cordsets and Connectors (confirmar vigencia)"
+  },
+  "cable_fit": {
+    "cable_od_min": 5.5,
+    "cable_od_max": 8.6,
+    "source": "Catálogo Phoenix Contact Cordsets and Connectors (confirmar vigencia)"
+  },
+  "url": "https://www.phoenixcontact.com/us/products/1440025",
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5"
+  ],
+  "mating": [
+    "M12-A-5S"
+  ]
+}

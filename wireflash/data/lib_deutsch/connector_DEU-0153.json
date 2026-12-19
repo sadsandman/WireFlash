@@ -1,0 +1,45 @@
+{
+  "kind": "connector",
+  "sku": "DEU-0153",
+  "part_number": "DT04-12PA-EP04",
+  "manufacturer": "TE / Deutsch",
+  "description": "DT receptáculo 12 vías (pines, contactos tamaño 16), con tapa trasera",
+  "category": "DT",
+  "color": "#455a64",
+  "image": "",
+  "terminal": "0460-202-16141",
+  "compatible_terminals": [
+    "0460-202-16141"
+  ],
+  "mating": [
+    "DT06-12SA"
+  ],
+  "gender": "male",
+  "shape": "rect",
+  "interface": "DT-12A",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta",
+    "Fuente": "Tabla DT Series Standard Products"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12"
+  ],
+  "cable_fit": {
+    "wire_od_min": 2.24,
+    "wire_od_max": 3.68,
+    "source": "Tabla DT Series Standard Products"
+  },
+  "family": "DT04-12PA"
+}

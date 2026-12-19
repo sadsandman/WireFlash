@@ -56,6 +56,7 @@ _MODEL_LABELS = (
 # Marcadores para lupdate: etiquetas de los reportes (BOM/corte/netlist) y del
 # PDF exportado, traducidas vía el helper _tr de reports.py / pdf_export.py.
 _REPORT_LABELS = (
+    QT_TRANSLATE_NOOP("reports", "Backshell"),
     QT_TRANSLATE_NOOP("reports", "(no PN)"),
     QT_TRANSLATE_NOOP("reports", "(cable without PN)"),
     QT_TRANSLATE_NOOP("reports", "Connector"),
@@ -249,6 +250,10 @@ _DRC_LABELS = (
                       "seals of {4} need at least {5} mm (they would not "
                       "seal)."),
     QT_TRANSLATE_NOOP("drc", " (estimated)"),
+    QT_TRANSLATE_NOOP("drc", "{0}: cable {1} is {2} mm{3}; the gland of {4} "
+                      "needs at least {5} mm (it would not seal)."),
+    QT_TRANSLATE_NOOP("drc", "Backshell not made for its connector"),
+    QT_TRANSLATE_NOOP("drc", "{0}: backshell {1} is not made for {2}."),
     QT_TRANSLATE_NOOP("drc", "Assemblies"),
     QT_TRANSLATE_NOOP("drc", "Panels (installation)"),
     QT_TRANSLATE_NOOP("drc", "Assembly not generated from any system cable"),

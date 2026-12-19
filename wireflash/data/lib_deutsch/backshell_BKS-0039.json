@@ -1,0 +1,33 @@
+{
+  "kind": "backshell",
+  "sku": "BKS-0039",
+  "part_number": "1011-247-1205",
+  "manufacturer": "TE / Deutsch",
+  "description": "Backshell recto para DT06-12S*",
+  "category": "Backshells/DT",
+  "image": "",
+  "angle": 180,
+  "strain_relief": false,
+  "tubing_mm": [
+    10.0,
+    13.0,
+    17.0
+  ],
+  "fits": [
+    "DT06-12SA",
+    "DT06-12SB",
+    "DT06-12SC",
+    "DT06-12SD",
+    "DT06-12SA-C015",
+    "DT06-12SA-CE10",
+    "DT06-12SA-EP07",
+    "DT06-12SB-C015",
+    "DT06-12SC-C015",
+    "DT06-12SD-C015"
+  ],
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta",
+    "Fuente": "Catálogo TE DEUTSCH DT Family, Backshells"
+  }
+}

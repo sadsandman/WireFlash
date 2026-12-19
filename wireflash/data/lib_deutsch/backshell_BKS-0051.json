@@ -1,0 +1,26 @@
+{
+  "kind": "backshell",
+  "sku": "BKS-0051",
+  "part_number": "1028-034-1205",
+  "manufacturer": "TE / Deutsch",
+  "description": "Backshell recto para DTM04-12P*",
+  "category": "Backshells/DTM",
+  "image": "",
+  "angle": 180,
+  "strain_relief": false,
+  "tubing_mm": [
+    13.0,
+    17.0
+  ],
+  "fits": [
+    "DTM04-12PA",
+    "DTM04-12PB",
+    "DTM04-12PC",
+    "DTM04-12PD"
+  ],
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta",
+    "Fuente": "Catálogo TE DEUTSCH DT Family, Backshells"
+  }
+}

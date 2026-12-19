@@ -1,0 +1,33 @@
+{
+  "kind": "backshell",
+  "sku": "BKS-0017",
+  "part_number": "1011-245-0805",
+  "manufacturer": "TE / Deutsch",
+  "description": "Backshell recto para DT04-08P*",
+  "category": "Backshells/DT",
+  "image": "",
+  "angle": 180,
+  "strain_relief": false,
+  "tubing_mm": [
+    8.5,
+    10.0,
+    13.0
+  ],
+  "fits": [
+    "DT04-08PA",
+    "DT04-08PB",
+    "DT04-08PC",
+    "DT04-08PD",
+    "DT04-08PA-C015",
+    "DT04-08PA-CE02",
+    "DT04-08PA-E004",
+    "DT04-08PB-C015",
+    "DT04-08PC-C015",
+    "DT04-08PD-C015"
+  ],
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta",
+    "Fuente": "Catálogo TE DEUTSCH DT Family, Backshells"
+  }
+}

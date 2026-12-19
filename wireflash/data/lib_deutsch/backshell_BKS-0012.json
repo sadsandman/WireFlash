@@ -1,0 +1,28 @@
+{
+  "kind": "backshell",
+  "sku": "BKS-0012",
+  "part_number": "1011-266-0405",
+  "manufacturer": "TE / Deutsch",
+  "description": "Backshell en ángulo 90° para DT04-4P, con alivio de tracción para cable con chaqueta",
+  "category": "Backshells/DT",
+  "image": "",
+  "angle": 90,
+  "strain_relief": true,
+  "tubing_mm": [
+    6.0,
+    7.5,
+    8.5,
+    10.0
+  ],
+  "fits": [
+    "DT04-4P",
+    "DT04-4P-C015",
+    "DT04-4P-CE02",
+    "DT04-4P-E004"
+  ],
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta",
+    "Fuente": "Catálogo TE DEUTSCH DT Family, Backshells"
+  }
+}

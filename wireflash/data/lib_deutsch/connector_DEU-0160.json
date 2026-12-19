@@ -1,0 +1,37 @@
+{
+  "kind": "connector",
+  "sku": "DEU-0160",
+  "part_number": "DTP04-4P-C015",
+  "manufacturer": "TE / Deutsch",
+  "description": "DTP receptáculo 4 vías (pines, contactos tamaño 12), sello para aislamiento fino (E-seal)",
+  "category": "DTP",
+  "color": "#455a64",
+  "image": "",
+  "terminal": "0460-204-12141",
+  "compatible_terminals": [
+    "0460-204-12141"
+  ],
+  "mating": [
+    "DTP06-4S"
+  ],
+  "gender": "male",
+  "shape": "rect",
+  "interface": "DTP-4",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta",
+    "Fuente": "Catálogo TE DEUTSCH DT Family"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4"
+  ],
+  "cable_fit": {
+    "wire_od_min": 2.46,
+    "wire_od_max": 4.01,
+    "source": "Catálogo TE DEUTSCH DT Family, Wire sealing range"
+  },
+  "family": "DTP04-4P"
+}

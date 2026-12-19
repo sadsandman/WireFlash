@@ -1,0 +1,33 @@
+{
+  "kind": "backshell",
+  "sku": "BKS-0019",
+  "part_number": "1011-249-1205",
+  "manufacturer": "TE / Deutsch",
+  "description": "Backshell recto para DT04-12P*",
+  "category": "Backshells/DT",
+  "image": "",
+  "angle": 180,
+  "strain_relief": false,
+  "tubing_mm": [
+    10.0,
+    13.0,
+    17.0
+  ],
+  "fits": [
+    "DT04-12PA",
+    "DT04-12PB",
+    "DT04-12PC",
+    "DT04-12PD",
+    "DT04-12PA-C015",
+    "DT04-12PA-CE02",
+    "DT04-12PA-E004",
+    "DT04-12PB-C015",
+    "DT04-12PC-C015",
+    "DT04-12PD-C015"
+  ],
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta",
+    "Fuente": "Catálogo TE DEUTSCH DT Family, Backshells"
+  }
+}

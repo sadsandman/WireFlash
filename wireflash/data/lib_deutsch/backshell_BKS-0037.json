@@ -1,0 +1,33 @@
+{
+  "kind": "backshell",
+  "sku": "BKS-0037",
+  "part_number": "1011-243-0805",
+  "manufacturer": "TE / Deutsch",
+  "description": "Backshell recto para DT06-08S*",
+  "category": "Backshells/DT",
+  "image": "",
+  "angle": 180,
+  "strain_relief": false,
+  "tubing_mm": [
+    8.5,
+    10.0,
+    13.0
+  ],
+  "fits": [
+    "DT06-08SA",
+    "DT06-08SB",
+    "DT06-08SC",
+    "DT06-08SD",
+    "DT06-08SA-C015",
+    "DT06-08SA-CE10",
+    "DT06-08SA-EP07",
+    "DT06-08SB-C015",
+    "DT06-08SC-C015",
+    "DT06-08SD-C015"
+  ],
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta",
+    "Fuente": "Catálogo TE DEUTSCH DT Family, Backshells"
+  }
+}

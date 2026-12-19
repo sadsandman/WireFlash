@@ -1,0 +1,32 @@
+{
+  "kind": "connector",
+  "sku": "PHX-0096",
+  "part_number": "1553242",
+  "manufacturer": "Phoenix Contact",
+  "description": "SACC-M12FS-4CON-PG 7-VA · M12 codificación A 4 polos hembra, recto, cable 4–6 mm, inoxidable",
+  "category": "M12",
+  "color": "#546e7a",
+  "image": "",
+  "gender": "female",
+  "shape": "circular",
+  "coding": "A",
+  "interface": "M12-A-4",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta",
+    "Fuente": "Catálogo Phoenix Contact Cordsets and Connectors (confirmar vigencia)"
+  },
+  "cable_fit": {
+    "cable_od_min": 4.0,
+    "cable_od_max": 6.0,
+    "source": "Catálogo Phoenix Contact Cordsets and Connectors (confirmar vigencia)"
+  },
+  "url": "https://www.phoenixcontact.com/us/products/1553242",
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4"
+  ],
+  "mating": []
+}

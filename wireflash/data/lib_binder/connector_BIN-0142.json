@@ -1,0 +1,39 @@
+{
+  "kind": "connector",
+  "sku": "BIN-0142",
+  "part_number": "99 1491 812 12",
+  "manufacturer": "Binder",
+  "description": "M12 codificación A 12 pines macho, recto, soldar, blindable, cable 6–8 mm",
+  "category": "M12/A",
+  "color": "#546e7a",
+  "image": "",
+  "gender": "male",
+  "shape": "circular",
+  "coding": "A",
+  "interface": "M12-A-12",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta",
+    "Fuente": "binder-connector.com, ficha del producto"
+  },
+  "cable_fit": {
+    "cable_od_min": 6.0,
+    "cable_od_max": 8.0,
+    "source": "binder-connector.com, ficha del producto"
+  },
+  "url": "https://www.binder-connector.com/en/products/automation-technology/m12-a/99-1491-812-12-m12-a-male-cable-connector-contacts-12-60-80-mm-shieldable-solder-ip67-ul",
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12"
+  ]
+}

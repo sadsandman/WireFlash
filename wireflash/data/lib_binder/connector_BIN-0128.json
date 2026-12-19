@@ -1,0 +1,38 @@
+{
+  "kind": "connector",
+  "sku": "BIN-0128",
+  "part_number": "99 0487 12 08",
+  "manufacturer": "Binder",
+  "description": "M12 codificación A 8 pines macho, recto, tornillo, sin blindaje, cable 6–8 mm",
+  "category": "M12/A",
+  "color": "#546e7a",
+  "image": "",
+  "gender": "male",
+  "shape": "circular",
+  "coding": "A",
+  "interface": "M12-A-8",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta",
+    "Fuente": "binder-connector.com, ficha del producto"
+  },
+  "cable_fit": {
+    "cable_od_min": 6.0,
+    "cable_od_max": 8.0,
+    "source": "binder-connector.com, ficha del producto"
+  },
+  "url": "https://www.binder-connector.com/en/products/automation-technology/m12-a/99-0487-12-08-m12-a-male-cable-connector-contacts-8-60-80-mm-unshielded-screw-clamp-ip67-ul",
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8"
+  ],
+  "mating": [
+    "M12-A-8S"
+  ]
+}

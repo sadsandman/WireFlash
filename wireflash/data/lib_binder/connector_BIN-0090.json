@@ -1,0 +1,35 @@
+{
+  "kind": "connector",
+  "sku": "BIN-0090",
+  "part_number": "99 1537 824 05",
+  "manufacturer": "Binder",
+  "description": "M12 codificación A 5 pines macho, en ángulo, resorte, blindable, cable 4–6 mm",
+  "category": "M12/A",
+  "color": "#546e7a",
+  "image": "",
+  "gender": "male",
+  "shape": "circular",
+  "coding": "A",
+  "interface": "M12-A-5",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta",
+    "Fuente": "binder-connector.com, ficha del producto"
+  },
+  "cable_fit": {
+    "cable_od_min": 4.0,
+    "cable_od_max": 6.0,
+    "source": "binder-connector.com, ficha del producto"
+  },
+  "url": "https://www.binder-connector.com/en/products/automation-technology/m12-a/99-1537-824-05-m12-a-male-angled-connector-contacts-5-40-60-mm-shieldable-wire-clamp-ip67",
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5"
+  ],
+  "mating": [
+    "M12-A-5S"
+  ]
+}

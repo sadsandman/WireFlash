@@ -68,6 +68,7 @@ RULES = {
                                  "gland"),
     "sys-place": (WARNING, "Cable connector on an enclosure wall, or panel "
                            "connector on a cable"),
+    "backshell-fit": (WARNING, "Backshell not made for its connector"),
     "sys-cable-fit": (ERROR, "Cable or conductors that do not fit in the "
                              "connector at its end"),
     "placeholder": (ERROR, "Auxiliary connector not replaced by a real "
@@ -85,7 +86,7 @@ CATEGORIES = (
 RULE_CATEGORY = {
     "term-gauge": "assembly", "term-wires": "assembly",
     "term-compat": "assembly", "term-unknown": "assembly",
-    "term-multi": "assembly",
+    "term-multi": "assembly", "backshell-fit": "assembly",
     "pad-gauge": "panel", "pad-type": "panel", "stud": "panel",
     "pad-entries": "panel", "pad-missing": "panel",
     "jumper-missing": "panel", "jumper-same": "panel",
@@ -397,7 +398,8 @@ def _check_end(panel, add, pr, gauge, pn, t: Optional[TermSpec], name,
 #  Ensamblaje del diagrama
 # ===========================================================================
 def check_harness(harness, find_terminal: TermLookup = None,
-                  find_connector: TermLookup = None) -> list[Issue]:
+                  find_connector: TermLookup = None,
+                  find_backshell: TermLookup = None) -> list[Issue]:
     """``find_connector(conn)`` devuelve el Part de librería del conector
     (para su lista de terminales compatibles)."""
     out: list[Issue] = []
@@ -414,6 +416,14 @@ def check_harness(harness, find_terminal: TermLookup = None,
                 targets=[("connector", conn.id)])
 
     unknown: set[str] = set()
+    for conn in harness.connectors:
+        pn = getattr(conn, "backshell", "")
+        shell = find_backshell(pn) if pn and find_backshell else None
+        if shell is not None and shell.fits \
+                and conn.part_number not in shell.fits:
+            add(WARNING, "backshell-fit",
+                "{0}: backshell {1} is not made for {2}.", conn.ref, pn,
+                conn.part_number, targets=[("connector", conn.id)])
     # hilos por pin
     per_pin: dict = {}
     for w in harness.wires:
@@ -604,9 +614,17 @@ def _cable_fit(add, ln, con, tag: str, targets) -> None:
         return
     from .cablesize import cable_od, conductor_od
     od_max, w_min, w_max = con.fit_mm()
+    od_min = con.cable_od_min()
+    known = bool(getattr(ln, "od_mm", 0) or ln.conductor_colors)
+    od = cable_od(ln)
+    if od_min and known and od < od_min:
+        add(WARNING, "sys-cable-fit",
+            "{0}: cable {1} is {2} mm{3}; the gland of {4} needs at least "
+            "{5} mm (it would not seal).", tag, ln.ref, f"{od:g}",
+            "" if getattr(ln, "od_mm", 0) else ESTIMATED,
+            con.part_number, f"{od_min:g}", targets=targets)
     if od_max:
-        od = cable_od(ln)
-        if od > od_max:
+        if known and od > od_max:
             add(ERROR, "sys-cable-fit",
                 "{0}: cable {1} is {2} mm{3} but {4} takes up to {5} mm.",
                 tag, ln.ref, f"{od:g}",
@@ -631,7 +649,8 @@ def _cable_fit(add, ln, con, tag: str, targets) -> None:
 def check_project(project, find_terminal: TermLookup = None,
                   find_connector: TermLookup = None,
                   find_part: TermLookup = None,
-                  find_mates: TermLookup = None) -> list[Issue]:
+                  find_mates: TermLookup = None,
+                  find_backshell: TermLookup = None) -> list[Issue]:
     out: list[Issue] = []
     system = getattr(project, "system", None)
     if system is not None:
@@ -645,7 +664,8 @@ def check_project(project, find_terminal: TermLookup = None,
                         "Assembly {0} does not come from any cable of the "
                         "system.", (h.name,), "assembly", h.name, []))
     for h in getattr(project, "assemblies", []):
-        out += check_harness(h, find_terminal, find_connector)
+        out += check_harness(h, find_terminal, find_connector,
+                             find_backshell)
     for p in getattr(project, "panels", []):
         out += check_panel(p, find_terminal)
     out.sort(key=lambda i: (SEVERITY_ORDER.get(i.severity, 9), i.scope_kind,

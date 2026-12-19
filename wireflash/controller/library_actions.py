@@ -295,6 +295,9 @@ class LibraryActionsMixin:
         if comp.kind == "fielddevice":
             self.open_device_editor(component=comp, edit_library=lib)
             return
+        if comp.kind == "backshell":
+            self._open_backshell(comp, lib)
+            return
         old_pn = comp.part_number
         dlg = ComponentEditorDialog(self.libraries, self,
                                     component=comp, edit_library=lib)
@@ -415,6 +418,9 @@ class LibraryActionsMixin:
         if comp.kind == "fielddevice":
             self.open_device_editor(lib=lib, component=clone)
             return
+        if comp.kind == "backshell":
+            self._open_backshell(clone, lib, new=True)
+            return
         dlg = ComponentEditorDialog(self.libraries, self, component=clone)
         if dlg.exec() and dlg.saved_library is not None:
             self._refresh_library_views()
@@ -439,7 +445,8 @@ class LibraryActionsMixin:
     def _lib_comps(self, lib, kind):
         return {"connector": lib.connectors, "cable": lib.cables,
                 "terminal": lib.terminals, "enclosure": lib.enclosures,
-                "fielddevice": lib.devices}[kind]
+                "fielddevice": lib.devices,
+                "backshell": lib.backshells}[kind]
 
     def _category_members(self, lib, kind, path):
         """Componentes en la categoría exacta o en cualquier subcategoría."""
@@ -523,12 +530,24 @@ class LibraryActionsMixin:
         self.statusBar().showMessage(
             QCoreApplication.translate("MainWindow", "Library “{0}” deleted.").format(lib.name), 4000)
 
+    def _open_backshell(self, comp, lib, new: bool = False) -> None:
+        """Editar un backshell de la librería o agregar uno."""
+        from ..view.backshell_editor import BackshellDialog
+        dlg = BackshellDialog(self.libraries, self, comp, lib, new)
+        if dlg.exec():
+            self._refresh_library_views()
+            self.statusBar().showMessage(
+                QCoreApplication.translate("MainWindow", "Component saved to its JSON file."), 4000)
+
     def _new_library_part(self, kind: str, lib) -> None:
         if kind == "enclosure":
             self.open_enclosure_editor(lib)
             return
         if kind == "fielddevice":
             self.open_device_editor(lib)
+            return
+        if kind == "backshell":
+            self._open_backshell(None, lib, new=True)
             return
         dlg = ComponentEditorDialog(self.libraries, self)
         i = dlg.type_combo.findData(

@@ -1294,6 +1294,8 @@ class MainWindow(DocumentActionsMixin, AssemblyActionsMixin,
                 comp = lib.find_enclosure(pn)
             elif kind == "fielddevice":
                 comp = lib.find_device(pn)
+            elif kind == "backshell":
+                comp = lib.find_backshell(pn)
             else:
                 comp = lib.find_terminal(pn)
             if comp:

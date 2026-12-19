@@ -1,0 +1,27 @@
+{
+  "kind": "backshell",
+  "sku": "BKS-0013",
+  "part_number": "1011-241-0605",
+  "manufacturer": "TE / Deutsch",
+  "description": "Backshell recto para DT04-6P",
+  "category": "Backshells/DT",
+  "image": "",
+  "angle": 180,
+  "strain_relief": false,
+  "tubing_mm": [
+    8.5,
+    10.0,
+    13.0
+  ],
+  "fits": [
+    "DT04-6P",
+    "DT04-6P-C015",
+    "DT04-6P-CE02",
+    "DT04-6P-E004"
+  ],
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta",
+    "Fuente": "Catálogo TE DEUTSCH DT Family, Backshells"
+  }
+}

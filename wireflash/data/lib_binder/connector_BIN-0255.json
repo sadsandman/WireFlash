@@ -1,0 +1,31 @@
+{
+  "kind": "connector",
+  "sku": "BIN-0255",
+  "part_number": "99 3369 100 04",
+  "manufacturer": "Binder",
+  "description": "M8 codificación D 4 pines macho, recto, tornillo, blindable, cable 4–5.5 mm",
+  "category": "M8/D",
+  "color": "#546e7a",
+  "image": "",
+  "gender": "male",
+  "shape": "circular",
+  "coding": "D",
+  "interface": "M8-D-4",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta",
+    "Fuente": "binder-connector.com, ficha del producto"
+  },
+  "cable_fit": {
+    "cable_od_min": 4.0,
+    "cable_od_max": 5.5,
+    "source": "binder-connector.com, ficha del producto"
+  },
+  "url": "https://www.binder-connector.com/en/products/automation-technology/m8-d-1/99-3369-100-04-m8-d-male-cable-connector-contacts-4-40-55-mm-shieldable-screw-clamp-ip67",
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4"
+  ]
+}

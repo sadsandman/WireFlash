@@ -1,0 +1,34 @@
+{
+  "kind": "connector",
+  "sku": "PHX-0072",
+  "part_number": "1456226",
+  "manufacturer": "Phoenix Contact",
+  "description": "SACC-MINMS-5CON-PG11/2,5 · 7/8\" 5 pines macho, recto, cable 8–10 mm",
+  "category": "7-8 pulgadas",
+  "color": "#546e7a",
+  "image": "",
+  "gender": "male",
+  "shape": "circular",
+  "interface": "7/8-5",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta",
+    "Fuente": "Catálogo Phoenix Contact Cordsets and Connectors (confirmar vigencia)"
+  },
+  "cable_fit": {
+    "cable_od_min": 8.0,
+    "cable_od_max": 10.0,
+    "source": "Catálogo Phoenix Contact Cordsets and Connectors (confirmar vigencia)"
+  },
+  "url": "https://www.phoenixcontact.com/us/products/1456226",
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5"
+  ],
+  "mating": [
+    "7/8-5S"
+  ]
+}

@@ -1,11 +1,114 @@
-numero_de_parte,carpeta,tipo,fabricante,descripcion,largo_cuerpo_mm,ancho_cuerpo_mm,alto_cuerpo_mm,awg_min,awg_max,aislamiento_min_mm,aislamiento_max_mm,cable_max_mm,contacto,plano,datasheet,foto,modelo,fuente,estado
-1757019,1757019,conector,Phoenix Contact,"MSTB 2,5/2-ST-5,08 enchufe con tornillo",,,,,,,,,,,,,,,Por verificar
-1757242,1757242,conector,Phoenix Contact,"MSTBA 2,5/2-G-5,08 base de placa",,,,,,,,,,,,,,,Por verificar
-1757022,1757022,conector,Phoenix Contact,"MSTB 2,5/3-ST-5,08 enchufe con tornillo",,,,,,,,,,,,,,,Por verificar
-1757255,1757255,conector,Phoenix Contact,"MSTBA 2,5/3-G-5,08 base de placa",,,,,,,,,,,,,,,Por verificar
-1757035,1757035,conector,Phoenix Contact,"MSTB 2,5/4-ST-5,08 enchufe con tornillo",,,,,,,,,,,,,,,Por verificar
-1757268,1757268,conector,Phoenix Contact,"MSTBA 2,5/4-G-5,08 base de placa",,,,,,,,,,,,,,,Por verificar
-1757048,1757048,conector,Phoenix Contact,"MSTB 2,5/5-ST-5,08 enchufe con tornillo",,,,,,,,,,,,,,,Por verificar
-1757271,1757271,conector,Phoenix Contact,"MSTBA 2,5/5-G-5,08 base de placa",,,,,,,,,,,,,,,Por verificar
-1757051,1757051,conector,Phoenix Contact,"MSTB 2,5/6-ST-5,08 enchufe con tornillo",,,,,,,,,,,,,,,Por verificar
-1757284,1757284,conector,Phoenix Contact,"MSTBA 2,5/6-G-5,08 base de placa",,,,,,,,,,,,,,,Por verificar
+numero_de_parte,carpeta,tipo,fabricante,descripcion,largo_cuerpo_mm,ancho_cuerpo_mm,alto_cuerpo_mm,awg_min,awg_max,aislamiento_min_mm,aislamiento_max_mm,cable_min_mm,cable_max_mm,contacto,plano,datasheet,foto,modelo,fuente,estado
+1757019,1757019,conector,Phoenix Contact,"MSTB 2,5/2-ST-5,08 enchufe con tornillo",,,,,,,,,,,,,,,,Por verificar
+1757242,1757242,conector,Phoenix Contact,"MSTBA 2,5/2-G-5,08 base de placa",,,,,,,,,,,,,,,,Por verificar
+1757022,1757022,conector,Phoenix Contact,"MSTB 2,5/3-ST-5,08 enchufe con tornillo",,,,,,,,,,,,,,,,Por verificar
+1757255,1757255,conector,Phoenix Contact,"MSTBA 2,5/3-G-5,08 base de placa",,,,,,,,,,,,,,,,Por verificar
+1757035,1757035,conector,Phoenix Contact,"MSTB 2,5/4-ST-5,08 enchufe con tornillo",,,,,,,,,,,,,,,,Por verificar
+1757268,1757268,conector,Phoenix Contact,"MSTBA 2,5/4-G-5,08 base de placa",,,,,,,,,,,,,,,,Por verificar
+1757048,1757048,conector,Phoenix Contact,"MSTB 2,5/5-ST-5,08 enchufe con tornillo",,,,,,,,,,,,,,,,Por verificar
+1757271,1757271,conector,Phoenix Contact,"MSTBA 2,5/5-G-5,08 base de placa",,,,,,,,,,,,,,,,Por verificar
+1757051,1757051,conector,Phoenix Contact,"MSTB 2,5/6-ST-5,08 enchufe con tornillo",,,,,,,,,,,,,,,,Por verificar
+1757284,1757284,conector,Phoenix Contact,"MSTBA 2,5/6-G-5,08 base de placa",,,,,,,,,,,,,,,,Por verificar
+1441008,1441008,conector,Phoenix Contact,"SACC-M 8MS-3QO-0,25-M · M8 codificación A 3 pines macho, recto, cable 2.5–5 mm",,,,,,,,2.5,5,,,,,,,Por verificar
+1441024,1441024,conector,Phoenix Contact,"SACC-M 8MS-3QO-0,5-M · M8 codificación A 3 pines macho, recto, cable 2.5–5 mm",,,,,,,,2.5,5,,,,,,,Por verificar
+1441040,1441040,conector,Phoenix Contact,"SACC-M 8FS-3QO-0,25-M · M8 codificación A 3 polos hembra, recto, cable 2.5–5 mm",,,,,,,,2.5,5,,,,,,,Por verificar
+1441066,1441066,conector,Phoenix Contact,"SACC-M 8FS-3QO-0,5-M · M8 codificación A 3 polos hembra, recto, cable 2.5–5 mm",,,,,,,,2.5,5,,,,,,,Por verificar
+1501252,1501252,conector,Phoenix Contact,"SACC-M 8MS-3CON-M-SW · M8 codificación A 3 pines macho, recto, cable 3.5–5 mm",,,,,,,,3.5,5,,,,,,,Por verificar
+1506888,1506888,conector,Phoenix Contact,"SACC-M 8FS-3CON-M-SW · M8 codificación A 3 polos hembra, recto, cable 3.5–5 mm",,,,,,,,3.5,5,,,,,,,Por verificar
+1542884,1542884,conector,Phoenix Contact,"SACC-M 8MS-3CON-M-0,34-SH · M8 codificación A 3 pines macho, recto, cable 3.5–5.5 mm, blindado",,,,,,,,3.5,5.5,,,,,,,Por verificar
+1542907,1542907,conector,Phoenix Contact,"SACC-M 8FS-3CON-M-0,34-SH · M8 codificación A 3 polos hembra, recto, cable 3.5–5.5 mm, blindado",,,,,,,,3.5,5.5,,,,,,,Por verificar
+1441011,1441011,conector,Phoenix Contact,"SACC-M 8MS-4QO-0,25-M · M8 codificación A 4 pines macho, recto, cable 2.5–5 mm",,,,,,,,2.5,5,,,,,,,Por verificar
+1441037,1441037,conector,Phoenix Contact,"SACC-M 8MS-4QO-0,5-M · M8 codificación A 4 pines macho, recto, cable 2.5–5 mm",,,,,,,,2.5,5,,,,,,,Por verificar
+1441053,1441053,conector,Phoenix Contact,"SACC-M 8FS-4QO-0,25-M · M8 codificación A 4 polos hembra, recto, cable 2.5–5 mm",,,,,,,,2.5,5,,,,,,,Por verificar
+1441079,1441079,conector,Phoenix Contact,"SACC-M 8FS-4QO-0,5-M · M8 codificación A 4 polos hembra, recto, cable 2.5–5 mm",,,,,,,,2.5,5,,,,,,,Por verificar
+1501265,1501265,conector,Phoenix Contact,"SACC-M 8MS-4CON-M-SW · M8 codificación A 4 pines macho, recto, cable 3.5–5 mm",,,,,,,,3.5,5,,,,,,,Por verificar
+1506891,1506891,conector,Phoenix Contact,"SACC-M 8FS-4CON-M-SW · M8 codificación A 4 polos hembra, recto, cable 3.5–5 mm",,,,,,,,3.5,5,,,,,,,Por verificar
+1542897,1542897,conector,Phoenix Contact,"SACC-M 8MS-4CON-M-0,34-SH · M8 codificación A 4 pines macho, recto, cable 3.5–5.5 mm, blindado",,,,,,,,3.5,5.5,,,,,,,Por verificar
+1542910,1542910,conector,Phoenix Contact,"SACC-M 8FS-4CON-M-0,34-SH · M8 codificación A 4 polos hembra, recto, cable 3.5–5.5 mm, blindado",,,,,,,,3.5,5.5,,,,,,,Por verificar
+1521575,1521575,conector,Phoenix Contact,"SACC-MS-4QO-0,34-M SCO · M12 codificación A 4 pines macho, recto, cable 3.5–6 mm",,,,,,,,3.5,6,,,,,,,Por verificar
+1521591,1521591,conector,Phoenix Contact,"SACC-MS-4QO-0,75-M SCO · M12 codificación A 4 pines macho, recto, cable 4–8 mm",,,,,,,,4,8,,,,,,,Por verificar
+1521588,1521588,conector,Phoenix Contact,"SACC-FS-4QO-0,34-M SCO · M12 codificación A 4 polos hembra, recto, cable 3.5–6 mm",,,,,,,,3.5,6,,,,,,,Por verificar
+1521601,1521601,conector,Phoenix Contact,"SACC-FS-4QO-0,75-M SCO · M12 codificación A 4 polos hembra, recto, cable 4–8 mm",,,,,,,,4,8,,,,,,,Por verificar
+1542952,1542952,conector,Phoenix Contact,"SACC-MS-4CON-PG 7-M SCO · M12 codificación A 4 pines macho, recto, cable 4–6 mm",,,,,,,,4,6,,,,,,,Por verificar
+1543029,1543029,conector,Phoenix Contact,"SACC-FS-4CON-PG 7-M SCO · M12 codificación A 4 polos hembra, recto, cable 4–6 mm",,,,,,,,4,6,,,,,,,Por verificar
+1542981,1542981,conector,Phoenix Contact,"SACC-MR-4CON-PG 7-M SCO · M12 codificación A 4 pines macho, en ángulo, cable 4–6 mm",,,,,,,,4,6,,,,,,,Por verificar
+1543058,1543058,conector,Phoenix Contact,"SACC-FR-4CON-PG 7-M SCO · M12 codificación A 4 polos hembra, en ángulo, cable 4–6 mm",,,,,,,,4,6,,,,,,,Por verificar
+1432635,1432635,conector,Phoenix Contact,"SACC-MS-4SC M SCO · M12 codificación A 4 pines macho, recto, cable 4–8 mm",,,,,,,,4,8,,,,,,,Por verificar
+1432619,1432619,conector,Phoenix Contact,"SACC-FS-4SC M SCO · M12 codificación A 4 polos hembra, recto, cable 4–8 mm",,,,,,,,4,8,,,,,,,Por verificar
+1432606,1432606,conector,Phoenix Contact,"SACC-MR-4SC M SCO · M12 codificación A 4 pines macho, en ángulo, cable 4–8 mm",,,,,,,,4,8,,,,,,,Por verificar
+1432622,1432622,conector,Phoenix Contact,"SACC-FR-4SC M SCO · M12 codificación A 4 polos hembra, en ángulo, cable 4–8 mm",,,,,,,,4,8,,,,,,,Por verificar
+1432729,1432729,conector,Phoenix Contact,"SACC-MS-4SC SH SCO · M12 codificación A 4 pines macho, recto, cable 4–8 mm, blindado",,,,,,,,4,8,,,,,,,Por verificar
+1432745,1432745,conector,Phoenix Contact,"SACC-FS-4SC SH SCO · M12 codificación A 4 polos hembra, recto, cable 4–8 mm, blindado",,,,,,,,4,8,,,,,,,Por verificar
+1432732,1432732,conector,Phoenix Contact,"SACC-MR-4SC SH SCO · M12 codificación A 4 pines macho, en ángulo, cable 4–8 mm, blindado",,,,,,,,4,8,,,,,,,Por verificar
+1432758,1432758,conector,Phoenix Contact,"SACC-FR-4SC SH SCO · M12 codificación A 4 polos hembra, en ángulo, cable 4–8 mm, blindado",,,,,,,,4,8,,,,,,,Por verificar
+1542965,1542965,conector,Phoenix Contact,"SACC-MS-5CON-PG 7-M SCO · M12 codificación A 5 pines macho, recto, cable 4–6 mm",,,,,,,,4,6,,,,,,,Por verificar
+1542978,1542978,conector,Phoenix Contact,"SACC-MS-5CON-PG 9-M SCO · M12 codificación A 5 pines macho, recto, cable 6–8 mm",,,,,,,,6,8,,,,,,,Por verificar
+1543032,1543032,conector,Phoenix Contact,"SACC-FS-5CON-PG 7-M SCO · M12 codificación A 5 polos hembra, recto, cable 4–6 mm",,,,,,,,4,6,,,,,,,Por verificar
+1543045,1543045,conector,Phoenix Contact,"SACC-FS-5CON-PG 9-M SCO · M12 codificación A 5 polos hembra, recto, cable 6–8 mm",,,,,,,,6,8,,,,,,,Por verificar
+1542994,1542994,conector,Phoenix Contact,"SACC-MR-5CON-PG 7-M SCO · M12 codificación A 5 pines macho, en ángulo, cable 4–6 mm",,,,,,,,4,6,,,,,,,Por verificar
+1543003,1543003,conector,Phoenix Contact,"SACC-MR-5CON-PG 9-M SCO · M12 codificación A 5 pines macho, en ángulo, cable 6–8 mm",,,,,,,,6,8,,,,,,,Por verificar
+1543061,1543061,conector,Phoenix Contact,"SACC-FR-5CON-PG 7-M SCO · M12 codificación A 5 polos hembra, en ángulo, cable 4–6 mm",,,,,,,,4,6,,,,,,,Por verificar
+1543414,1543414,conector,Phoenix Contact,"SACC-FR-5CON-PG 9-M SCO · M12 codificación A 5 polos hembra, en ángulo, cable 6–8 mm",,,,,,,,6,8,,,,,,,Por verificar
+1432567,1432567,conector,Phoenix Contact,"SACC-MS-5SC M SCO · M12 codificación A 5 pines macho, recto, cable 4–8 mm",,,,,,,,4,8,,,,,,,Por verificar
+1432583,1432583,conector,Phoenix Contact,"SACC-FS-5SC M SCO · M12 codificación A 5 polos hembra, recto, cable 4–8 mm",,,,,,,,4,8,,,,,,,Por verificar
+1432570,1432570,conector,Phoenix Contact,"SACC-MR-5SC M SCO · M12 codificación A 5 pines macho, en ángulo, cable 4–8 mm",,,,,,,,4,8,,,,,,,Por verificar
+1432596,1432596,conector,Phoenix Contact,"SACC-FR-5SC M SCO · M12 codificación A 5 polos hembra, en ángulo, cable 4–8 mm",,,,,,,,4,8,,,,,,,Por verificar
+1432648,1432648,conector,Phoenix Contact,"SACC-MS-5SC SH SCO · M12 codificación A 5 pines macho, recto, cable 4–8 mm, blindado",,,,,,,,4,8,,,,,,,Por verificar
+1432664,1432664,conector,Phoenix Contact,"SACC-FS-5SC SH SCO · M12 codificación A 5 polos hembra, recto, cable 4–8 mm, blindado",,,,,,,,4,8,,,,,,,Por verificar
+1432651,1432651,conector,Phoenix Contact,"SACC-MR-5SC SH SCO · M12 codificación A 5 pines macho, en ángulo, cable 4–8 mm, blindado",,,,,,,,4,8,,,,,,,Por verificar
+1432677,1432677,conector,Phoenix Contact,"SACC-FR-5SC SH SCO · M12 codificación A 5 polos hembra, en ángulo, cable 4–8 mm, blindado",,,,,,,,4,8,,,,,,,Por verificar
+1513334,1513334,conector,Phoenix Contact,"SACC-M12MS-8CON-PG9-M · M12 codificación A 8 pines macho, recto, cable 6–8 mm",,,,,,,,6,8,,,,,,,Por verificar
+1513347,1513347,conector,Phoenix Contact,"SACC-M12FS-8CON-PG9-M · M12 codificación A 8 polos hembra, recto, cable 6–8 mm",,,,,,,,6,8,,,,,,,Por verificar
+1511857,1511857,conector,Phoenix Contact,"SACC-M12MS-8CON-PG 9-SH · M12 codificación A 8 pines macho, recto, cable 6–8 mm, blindado",,,,,,,,6,8,,,,,,,Por verificar
+1511860,1511860,conector,Phoenix Contact,"SACC-M12FS-8CON-PG 9-SH · M12 codificación A 8 polos hembra, recto, cable 6–8 mm, blindado",,,,,,,,6,8,,,,,,,Por verificar
+1521287,1521287,conector,Phoenix Contact,"SACC-MINMS-3CON-PG 9 · 7/8"" 3 pines macho, recto, cable 6–8 mm",,,,,,,,6,8,,,,,,,Por verificar
+1521300,1521300,conector,Phoenix Contact,"SACC-MINFS-3CON-PG 9 · 7/8"" 3 polos hembra, recto, cable 6–8 mm",,,,,,,,6,8,,,,,,,Por verificar
+1521465,1521465,conector,Phoenix Contact,"SACC-MINMR-3CON-PG 9 · 7/8"" 3 pines macho, en ángulo, cable 6–8 mm",,,,,,,,6,8,,,,,,,Por verificar
+1521478,1521478,conector,Phoenix Contact,"SACC-MINFR-3CON-PG 9 · 7/8"" 3 polos hembra, en ángulo, cable 6–8 mm",,,,,,,,6,8,,,,,,,Por verificar
+1521326,1521326,conector,Phoenix Contact,"SACC-MINMS-4CON-PG 9 · 7/8"" 4 pines macho, recto, cable 6–8 mm",,,,,,,,6,8,,,,,,,Por verificar
+1521342,1521342,conector,Phoenix Contact,"SACC-MINFS-4CON-PG 9 · 7/8"" 4 polos hembra, recto, cable 6–8 mm",,,,,,,,6,8,,,,,,,Por verificar
+1521481,1521481,conector,Phoenix Contact,"SACC-MINMR-4CON-PG 9 · 7/8"" 4 pines macho, en ángulo, cable 6–8 mm",,,,,,,,6,8,,,,,,,Por verificar
+1521494,1521494,conector,Phoenix Contact,"SACC-MINFR-4CON-PG 9 · 7/8"" 4 polos hembra, en ángulo, cable 6–8 mm",,,,,,,,6,8,,,,,,,Por verificar
+1521668,1521668,conector,Phoenix Contact,"SACC-MINMS-5CON-PG 9 · 7/8"" 5 pines macho, recto, cable 6–8 mm",,,,,,,,6,8,,,,,,,Por verificar
+1456226,1456226,conector,Phoenix Contact,"SACC-MINMS-5CON-PG11/2,5 · 7/8"" 5 pines macho, recto, cable 8–10 mm",,,,,,,,8,10,,,,,,,Por verificar
+1521371,1521371,conector,Phoenix Contact,"SACC-MINMS-5CON-PG13 · 7/8"" 5 pines macho, recto, cable 10–12 mm",,,,,,,,10,12,,,,,,,Por verificar
+1559039,1559039,conector,Phoenix Contact,"SACC-MINMS-5CON-PG16 · 7/8"" 5 pines macho, recto, cable 12–14 mm",,,,,,,,12,14,,,,,,,Por verificar
+1521384,1521384,conector,Phoenix Contact,"SACC-MINFS-5CON-PG 9 · 7/8"" 5 polos hembra, recto, cable 6–8 mm",,,,,,,,6,8,,,,,,,Por verificar
+1456271,1456271,conector,Phoenix Contact,"SACC-MINFS-5CON-PG11/2,5 · 7/8"" 5 polos hembra, recto, cable 8–10 mm",,,,,,,,8,10,,,,,,,Por verificar
+1521397,1521397,conector,Phoenix Contact,"SACC-MINFS-5CON-PG13 · 7/8"" 5 polos hembra, recto, cable 10–12 mm",,,,,,,,10,12,,,,,,,Por verificar
+1559071,1559071,conector,Phoenix Contact,"SACC-MINFS-5CON-PG16 · 7/8"" 5 polos hembra, recto, cable 12–14 mm",,,,,,,,12,14,,,,,,,Por verificar
+1521504,1521504,conector,Phoenix Contact,"SACC-MINMR-5CON-PG 9 · 7/8"" 5 pines macho, en ángulo, cable 6–8 mm",,,,,,,,6,8,,,,,,,Por verificar
+1456242,1456242,conector,Phoenix Contact,"SACC-MINMR-5CON-PG11/2,5 · 7/8"" 5 pines macho, en ángulo, cable 8–10 mm",,,,,,,,8,10,,,,,,,Por verificar
+1521517,1521517,conector,Phoenix Contact,"SACC-MINFR-5CON-PG 9 · 7/8"" 5 polos hembra, en ángulo, cable 6–8 mm",,,,,,,,6,8,,,,,,,Por verificar
+1456297,1456297,conector,Phoenix Contact,"SACC-MINFR-5CON-PG11/2,5 · 7/8"" 5 polos hembra, en ángulo, cable 8–10 mm",,,,,,,,8,10,,,,,,,Por verificar
+1543223,1543223,conector,Phoenix Contact,"SACC-M12MSD-4Q SH · M12 codificación D 4 pines macho, recto, cable 4–8 mm, blindado",,,,,,,,4,8,,,,,,,Por verificar
+1553611,1553611,conector,Phoenix Contact,"SACC-M12FSD-4Q SH · M12 codificación D 4 polos hembra, recto, cable 4–8 mm, blindado",,,,,,,,4,8,,,,,,,Por verificar
+1553624,1553624,conector,Phoenix Contact,"SACC-M12MRD-4Q SH · M12 codificación D 4 pines macho, en ángulo, cable 4–8 mm, blindado",,,,,,,,4,8,,,,,,,Por verificar
+1553637,1553637,conector,Phoenix Contact,"SACC-M12FRD-4Q SH · M12 codificación D 4 polos hembra, en ángulo, cable 4–8 mm, blindado",,,,,,,,4,8,,,,,,,Por verificar
+1543236,1543236,conector,Phoenix Contact,"SACC-M12MS-8Q SH · M12 codificación A 8 pines macho, recto, cable 4–8 mm, blindado",,,,,,,,4,8,,,,,,,Por verificar
+1553640,1553640,conector,Phoenix Contact,"SACC-M12FS-8Q SH · M12 codificación A 8 polos hembra, recto, cable 4–8 mm, blindado",,,,,,,,4,8,,,,,,,Por verificar
+1553653,1553653,conector,Phoenix Contact,"SACC-M12MR-8Q SH · M12 codificación A 8 pines macho, en ángulo, cable 4–8 mm, blindado",,,,,,,,4,8,,,,,,,Por verificar
+1553666,1553666,conector,Phoenix Contact,"SACC-M12FR-8Q SH · M12 codificación A 8 polos hembra, en ángulo, cable 4–8 mm, blindado",,,,,,,,4,8,,,,,,,Por verificar
+1432761,1432761,conector,Phoenix Contact,"SACC-MS-5SC SH DN SCO · M12 codificación A 5 pines macho, recto, cable 4–8 mm, blindado",,,,,,,,4,8,,,,,,,Por verificar
+1432787,1432787,conector,Phoenix Contact,"SACC-FS-5SC SH DN SCO · M12 codificación A 5 polos hembra, recto, cable 4–8 mm, blindado",,,,,,,,4,8,,,,,,,Por verificar
+1432774,1432774,conector,Phoenix Contact,"SACC-MR-5SC SH DN SCO · M12 codificación A 5 pines macho, en ángulo, cable 4–8 mm, blindado",,,,,,,,4,8,,,,,,,Por verificar
+1432790,1432790,conector,Phoenix Contact,"SACC-FR-5SC SH DN SCO · M12 codificación A 5 polos hembra, en ángulo, cable 4–8 mm, blindado",,,,,,,,4,8,,,,,,,Por verificar
+1553161,1553161,conector,Phoenix Contact,"SACC-M12MS-4CON-PG 7-VA · M12 codificación A 4 pines macho, recto, cable 4–6 mm, inoxidable",,,,,,,,4,6,,,,,,,Por verificar
+1553242,1553242,conector,Phoenix Contact,"SACC-M12FS-4CON-PG 7-VA · M12 codificación A 4 polos hembra, recto, cable 4–6 mm, inoxidable",,,,,,,,4,6,,,,,,,Por verificar
+1553174,1553174,conector,Phoenix Contact,"SACC-M12MS-4CON-PG 9-VA · M12 codificación A 4 pines macho, recto, cable 6–8 mm, inoxidable",,,,,,,,6,8,,,,,,,Por verificar
+1553268,1553268,conector,Phoenix Contact,"SACC-M12FS-4CON-PG 9-VA · M12 codificación A 4 polos hembra, recto, cable 6–8 mm, inoxidable",,,,,,,,6,8,,,,,,,Por verificar
+1553200,1553200,conector,Phoenix Contact,"SACC-M12MR-4CON-PG 7-VA · M12 codificación A 4 pines macho, en ángulo, cable 4–6 mm, inoxidable",,,,,,,,4,6,,,,,,,Por verificar
+1553284,1553284,conector,Phoenix Contact,"SACC-M12FR-4CON-PG 7-VA · M12 codificación A 4 polos hembra, en ángulo, cable 4–6 mm, inoxidable",,,,,,,,4,6,,,,,,,Por verificar
+1553226,1553226,conector,Phoenix Contact,"SACC-M12MR-4CON-PG 9-VA · M12 codificación A 4 pines macho, en ángulo, cable 6–8 mm, inoxidable",,,,,,,,6,8,,,,,,,Por verificar
+1553187,1553187,conector,Phoenix Contact,"SACC-M12MS-5CON-PG 7-VA · M12 codificación A 5 pines macho, recto, cable 4–6 mm, inoxidable",,,,,,,,4,6,,,,,,,Por verificar
+1553255,1553255,conector,Phoenix Contact,"SACC-M12FS-5CON-PG 7-VA · M12 codificación A 5 polos hembra, recto, cable 4–6 mm, inoxidable",,,,,,,,4,6,,,,,,,Por verificar
+1553190,1553190,conector,Phoenix Contact,"SACC-M12MS-5CON-PG 9-VA · M12 codificación A 5 pines macho, recto, cable 6–8 mm, inoxidable",,,,,,,,6,8,,,,,,,Por verificar
+1553271,1553271,conector,Phoenix Contact,"SACC-M12FS-5CON-PG 9-VA · M12 codificación A 5 polos hembra, recto, cable 6–8 mm, inoxidable",,,,,,,,6,8,,,,,,,Por verificar
+1553213,1553213,conector,Phoenix Contact,"SACC-M12MR-5CON-PG 7-VA · M12 codificación A 5 pines macho, en ángulo, cable 4–6 mm, inoxidable",,,,,,,,4,6,,,,,,,Por verificar
+1553297,1553297,conector,Phoenix Contact,"SACC-M12FR-5CON-PG 7-VA · M12 codificación A 5 polos hembra, en ángulo, cable 4–6 mm, inoxidable",,,,,,,,4,6,,,,,,,Por verificar
+1553239,1553239,conector,Phoenix Contact,"SACC-M12MR-5CON-PG 9-VA · M12 codificación A 5 pines macho, en ángulo, cable 6–8 mm, inoxidable",,,,,,,,6,8,,,,,,,Por verificar
+1553307,1553307,conector,Phoenix Contact,"SACC-M12FR-5CON-PG 9-VA · M12 codificación A 5 polos hembra, en ángulo, cable 6–8 mm, inoxidable",,,,,,,,6,8,,,,,,,Por verificar
+1440012,1440012,conector,Phoenix Contact,"SACC-M12MS-5CON-DM 3-5 SH VA · M12 codificación A 5 pines macho, recto, cable 3–5.5 mm, blindado, inoxidable",,,,,,,,3,5.5,,,,,,,Por verificar
+1440038,1440038,conector,Phoenix Contact,"SACC-M12FS-5CON-DM 3-5 SH VA · M12 codificación A 5 polos hembra, recto, cable 3–5.5 mm, blindado, inoxidable",,,,,,,,3,5.5,,,,,,,Por verificar
+1440025,1440025,conector,Phoenix Contact,"SACC-M12MS-5CON-DM 5-8 SH VA · M12 codificación A 5 pines macho, recto, cable 5.5–8.6 mm, blindado, inoxidable",,,,,,,,5.5,8.6,,,,,,,Por verificar
+1440041,1440041,conector,Phoenix Contact,"SACC-M12FS-5CON-DM 5-8 SH VA · M12 codificación A 5 polos hembra, recto, cable 5.5–8.6 mm, blindado, inoxidable",,,,,,,,5.5,8.6,,,,,,,Por verificar

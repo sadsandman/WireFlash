@@ -43,6 +43,7 @@ KINDS = (
                                                "Field devices")),
     ("panel", QCoreApplication.translate("LibraryPanel", "Panel devices")),
     ("terminal", QCoreApplication.translate("LibraryPanel", "Terminals")),
+    ("backshell", QCoreApplication.translate("LibraryPanel", "Backshells")),
 )
 
 
@@ -71,6 +72,8 @@ def _parts(lib, kind: str) -> list:
         return list(getattr(lib, "devices", []))
     if kind == "terminal":
         return list(lib.terminals)
+    if kind == "backshell":
+        return list(getattr(lib, "backshells", []))
     return []
 
 
@@ -244,6 +247,28 @@ def _terminal_thumb(p: QPainter, comp, s: float) -> None:
     p.drawRoundedRect(QRectF(s * 0.55, s * 0.38, s * 0.3, s * 0.24), 3, 3)
 
 
+def _backshell_thumb(p: QPainter, comp, s: float) -> None:
+    """Silueta: la base que abraza el conector y la salida del cable."""
+    pm = _photo(comp)
+    if pm is not None:
+        _fit(p, pm, QRectF(s * 0.06, s * 0.06, s * 0.88, s * 0.88))
+        return
+    p.setPen(QPen(QColor("#111111"), 1.0))
+    p.setBrush(QColor("#37474f"))
+    p.drawRoundedRect(QRectF(s * 0.14, s * 0.2, s * 0.34, s * 0.42), 3, 3)
+    p.setBrush(QColor("#546e7a"))
+    if comp.angle == 90:
+        p.drawRoundedRect(QRectF(s * 0.46, s * 0.24, s * 0.24, s * 0.34), 4, 4)
+        tube = [QRectF(s * 0.47, s * (0.58 + 0.08 * i), s * 0.22, s * 0.06)
+                for i in range(4)]
+    else:
+        p.drawRoundedRect(QRectF(s * 0.46, s * 0.28, s * 0.14, s * 0.26), 3, 3)
+        tube = [QRectF(s * (0.6 + 0.08 * i), s * 0.3, s * 0.06, s * 0.22)
+                for i in range(4)]
+    for r in tube:
+        p.drawRoundedRect(r, 2, 2)
+
+
 def thumbnail(comp, kind: str, size: int = 72, ratio: float = 1.0) -> QPixmap:
     pm = QPixmap(round(size * ratio), round(size * ratio))
     pm.setDevicePixelRatio(ratio)
@@ -271,6 +296,8 @@ def thumbnail(comp, kind: str, size: int = 72, ratio: float = 1.0) -> QPixmap:
             _enclosure_thumb(p, comp, s)
         elif kind == "fielddevice":
             _device_thumb(p, comp, s)
+        elif kind == "backshell":
+            _backshell_thumb(p, comp, s)
         elif kind == "panel":
             _panel_thumb(p, comp, s)
         else:
@@ -289,6 +316,8 @@ def caption(comp, kind: str) -> str:
         return label if label != comp.part_number else comp.part_number
     if kind == "terminal":
         return comp.part_number
+    if kind == "backshell":
+        return f"{comp.part_number}\n{comp.angle}°"
     n = len(getattr(comp, "pins", []) or [])
     return f"{comp.part_number}\n{n}p" if n else comp.part_number
 
@@ -305,6 +334,14 @@ def details(comp, kind: str) -> str:
         meta.append(f"{comp.conductor_count}H {comp.gauge} AWG")
         if comp.od_mm:
             meta.append(f"Ø {comp.od_mm:g} mm")
+    elif kind == "backshell":
+        meta.append(f"{comp.angle}°")
+        if comp.tubing_mm:
+            meta.append("Ø " + ", ".join(f"{x:g}" for x in comp.tubing_mm)
+                        + " mm")
+        if comp.fits:
+            meta.append("↔ " + ", ".join(comp.fits[:3])
+                        + ("…" if len(comp.fits) > 3 else ""))
     elif kind == "enclosure":
         if comp.width and comp.height:
             meta.append(f"{comp.width:g}×{comp.height:g} mm")

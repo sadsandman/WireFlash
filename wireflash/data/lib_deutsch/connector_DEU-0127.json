@@ -1,0 +1,38 @@
+{
+  "kind": "connector",
+  "sku": "DEU-0127",
+  "part_number": "DT06-08SA-EP04",
+  "manufacturer": "TE / Deutsch",
+  "description": "DT plug 8 vías (sockets, contactos tamaño 16), con tapa trasera",
+  "category": "DT",
+  "color": "#37474f",
+  "image": "",
+  "terminal": "Deutsch 0462-201-16141",
+  "compatible_terminals": [
+    "Deutsch 0462-201-16141"
+  ],
+  "gender": "female",
+  "shape": "rect",
+  "interface": "DT-8A",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta",
+    "Fuente": "Tabla DT Series Standard Products"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8"
+  ],
+  "cable_fit": {
+    "wire_od_min": 2.24,
+    "wire_od_max": 3.68,
+    "source": "Tabla DT Series Standard Products"
+  },
+  "family": "DT06-08SA"
+}

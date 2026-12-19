@@ -1,0 +1,33 @@
+{
+  "kind": "connector",
+  "sku": "PHX-0050",
+  "part_number": "1543414",
+  "manufacturer": "Phoenix Contact",
+  "description": "SACC-FR-5CON-PG 9-M SCO · M12 codificación A 5 polos hembra, en ángulo, cable 6–8 mm",
+  "category": "M12",
+  "color": "#546e7a",
+  "image": "",
+  "gender": "female",
+  "shape": "circular",
+  "coding": "A",
+  "interface": "M12-A-5",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta",
+    "Fuente": "Catálogo Phoenix Contact Cordsets and Connectors (confirmar vigencia)"
+  },
+  "cable_fit": {
+    "cable_od_min": 6.0,
+    "cable_od_max": 8.0,
+    "source": "Catálogo Phoenix Contact Cordsets and Connectors (confirmar vigencia)"
+  },
+  "url": "https://www.phoenixcontact.com/us/products/1543414",
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5"
+  ],
+  "mating": []
+}

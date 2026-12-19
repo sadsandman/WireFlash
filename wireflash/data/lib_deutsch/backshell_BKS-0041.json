@@ -1,0 +1,26 @@
+{
+  "kind": "backshell",
+  "sku": "BKS-0041",
+  "part_number": "1028-043-1205",
+  "manufacturer": "TE / Deutsch",
+  "description": "Backshell recto para DT06-12S* con tapa trasera",
+  "category": "Backshells/DT",
+  "image": "",
+  "angle": 180,
+  "strain_relief": false,
+  "tubing_mm": [
+    13.0,
+    17.0
+  ],
+  "fits": [
+    "DT06-12SA-CE01",
+    "DT06-12SA-CE11",
+    "DT06-12SA-EP04",
+    "DT06-12SA-EP08"
+  ],
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta",
+    "Fuente": "Catálogo TE DEUTSCH DT Family, Backshells"
+  }
+}

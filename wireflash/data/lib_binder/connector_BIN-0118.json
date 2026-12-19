@@ -1,0 +1,36 @@
+{
+  "kind": "connector",
+  "sku": "BIN-0118",
+  "part_number": "99 1486 812 08",
+  "manufacturer": "Binder",
+  "description": "M12 codificación A 8 polos hembra, recto, tornillo, blindable, cable 6–8 mm",
+  "category": "M12/A",
+  "color": "#546e7a",
+  "image": "",
+  "gender": "female",
+  "shape": "circular",
+  "coding": "A",
+  "interface": "M12-A-8",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta",
+    "Fuente": "binder-connector.com, ficha del producto"
+  },
+  "cable_fit": {
+    "cable_od_min": 6.0,
+    "cable_od_max": 8.0,
+    "source": "binder-connector.com, ficha del producto"
+  },
+  "url": "https://www.binder-connector.com/en/products/automation-technology/m12-a/99-1486-812-08-m12-a-female-cable-connector-contacts-8-60-80-mm-shieldable-screw-clamp-ip67-ul-pg-9",
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8"
+  ],
+  "mating": []
+}

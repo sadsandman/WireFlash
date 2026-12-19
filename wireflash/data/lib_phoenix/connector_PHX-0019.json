@@ -1,0 +1,34 @@
+{
+  "kind": "connector",
+  "sku": "PHX-0019",
+  "part_number": "1441011",
+  "manufacturer": "Phoenix Contact",
+  "description": "SACC-M 8MS-4QO-0,25-M · M8 codificación A 4 pines macho, recto, cable 2.5–5 mm",
+  "category": "M8",
+  "color": "#546e7a",
+  "image": "",
+  "gender": "male",
+  "shape": "circular",
+  "coding": "A",
+  "interface": "M8-A-4",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta",
+    "Fuente": "Catálogo Phoenix Contact Cordsets and Connectors (confirmar vigencia)"
+  },
+  "cable_fit": {
+    "cable_od_min": 2.5,
+    "cable_od_max": 5.0,
+    "source": "Catálogo Phoenix Contact Cordsets and Connectors (confirmar vigencia)"
+  },
+  "url": "https://www.phoenixcontact.com/us/products/1441011",
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4"
+  ],
+  "mating": [
+    "M8-A-4S"
+  ]
+}

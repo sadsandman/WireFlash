@@ -1,0 +1,44 @@
+{
+  "kind": "connector",
+  "sku": "DEU-0047",
+  "part_number": "DT06-12SC",
+  "manufacturer": "TE / Deutsch",
+  "description": "DT plug 12 vías llave C (sockets, contactos tamaño 16)",
+  "category": "DT",
+  "color": "#2e7d32",
+  "image": "",
+  "terminal": "Deutsch 0462-201-16141",
+  "compatible_terminals": [
+    "Deutsch 0462-201-16141"
+  ],
+  "gender": "female",
+  "shape": "rect",
+  "interface": "DT-12C",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta",
+    "Fuente": "Catálogo TE DEUTSCH DT Family"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12"
+  ],
+  "cable_fit": {
+    "wire_od_min": 2.24,
+    "wire_od_max": 3.68,
+    "source": "Catálogo TE DEUTSCH DT Family, Wire sealing range"
+  },
+  "mating": [
+    "DT04-12PC"
+  ]
+}

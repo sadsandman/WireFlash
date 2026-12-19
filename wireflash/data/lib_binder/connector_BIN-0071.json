@@ -1,0 +1,33 @@
+{
+  "kind": "connector",
+  "sku": "BIN-0071",
+  "part_number": "99 0436 52 05",
+  "manufacturer": "Binder",
+  "description": "M12 codificación A 5 polos hembra, en ángulo, tornillo, sin blindaje, cable 6–8 mm",
+  "category": "M12/A",
+  "color": "#546e7a",
+  "image": "",
+  "gender": "female",
+  "shape": "circular",
+  "coding": "A",
+  "interface": "M12-A-5",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta",
+    "Fuente": "binder-connector.com, ficha del producto"
+  },
+  "cable_fit": {
+    "cable_od_min": 6.0,
+    "cable_od_max": 8.0,
+    "source": "binder-connector.com, ficha del producto"
+  },
+  "url": "https://www.binder-connector.com/en/products/automation-technology/m12-a/99-0436-52-05-m12-a-female-angled-connector-contacts-5-60-80-mm-unshielded-screw-clamp-ip67-ul-pg-9",
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5"
+  ],
+  "mating": []
+}

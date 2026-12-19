@@ -1,0 +1,26 @@
+{
+  "kind": "backshell",
+  "sku": "BKS-0052",
+  "part_number": "1028-015-1205",
+  "manufacturer": "TE / Deutsch",
+  "description": "Backshell recto para DTM06-12S*",
+  "category": "Backshells/DTM",
+  "image": "",
+  "angle": 180,
+  "strain_relief": false,
+  "tubing_mm": [
+    13.0,
+    17.0
+  ],
+  "fits": [
+    "DTM06-12SA",
+    "DTM06-12SB",
+    "DTM06-12SC",
+    "DTM06-12SD"
+  ],
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta",
+    "Fuente": "Catálogo TE DEUTSCH DT Family, Backshells"
+  }
+}

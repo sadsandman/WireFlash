@@ -1,0 +1,30 @@
+{
+  "kind": "connector",
+  "sku": "PHX-0064",
+  "part_number": "1521300",
+  "manufacturer": "Phoenix Contact",
+  "description": "SACC-MINFS-3CON-PG 9 · 7/8\" 3 polos hembra, recto, cable 6–8 mm",
+  "category": "7-8 pulgadas",
+  "color": "#546e7a",
+  "image": "",
+  "gender": "female",
+  "shape": "circular",
+  "interface": "7/8-3",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta",
+    "Fuente": "Catálogo Phoenix Contact Cordsets and Connectors (confirmar vigencia)"
+  },
+  "cable_fit": {
+    "cable_od_min": 6.0,
+    "cable_od_max": 8.0,
+    "source": "Catálogo Phoenix Contact Cordsets and Connectors (confirmar vigencia)"
+  },
+  "url": "https://www.phoenixcontact.com/us/products/1521300",
+  "pins": [
+    "1",
+    "2",
+    "3"
+  ],
+  "mating": []
+}

@@ -1,0 +1,32 @@
+{
+  "kind": "connector",
+  "sku": "DEU-0066",
+  "part_number": "DT06-2S-EP06",
+  "manufacturer": "TE / Deutsch",
+  "description": "DT plug 2 vías (sockets, contactos tamaño 16), negro, retención reforzada y tapa trasera (cuña P012)",
+  "category": "DT",
+  "color": "#212121",
+  "image": "",
+  "terminal": "Deutsch 0462-201-16141",
+  "compatible_terminals": [
+    "Deutsch 0462-201-16141"
+  ],
+  "gender": "female",
+  "shape": "rect",
+  "interface": "DT-2",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta",
+    "Fuente": "Tabla DT Series Standard Products"
+  },
+  "pins": [
+    "1",
+    "2"
+  ],
+  "cable_fit": {
+    "wire_od_min": 2.24,
+    "wire_od_max": 3.68,
+    "source": "Tabla DT Series Standard Products"
+  },
+  "family": "DT06-2S"
+}

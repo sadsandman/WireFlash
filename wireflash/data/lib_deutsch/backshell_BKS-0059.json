@@ -1,0 +1,20 @@
+{
+  "kind": "backshell",
+  "sku": "BKS-0059",
+  "part_number": "DTM6P-BT",
+  "manufacturer": "TE / Deutsch (LADD)",
+  "description": "Capuchón flexible gris para DTM04-6P (la serie no trae backshell rígido en el catálogo)",
+  "category": "Capuchones",
+  "image": "",
+  "angle": 180,
+  "strain_relief": false,
+  "tubing_mm": [],
+  "fits": [
+    "DTM04-6P"
+  ],
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta",
+    "Fuente": "Catálogo TE DEUTSCH DT Family, Boots"
+  }
+}

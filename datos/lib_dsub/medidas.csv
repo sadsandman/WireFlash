@@ -1,13 +1,13 @@
-numero_de_parte,carpeta,tipo,fabricante,descripcion,largo_cuerpo_mm,ancho_cuerpo_mm,alto_cuerpo_mm,awg_min,awg_max,aislamiento_min_mm,aislamiento_max_mm,cable_max_mm,contacto,plano,datasheet,foto,modelo,fuente,estado
-DB9-M,DB9-M,conector,Genérico (D-Sub),D-Sub 9 pines macho,,,,,,,,,,,,,,,Por verificar
-DB9-F,DB9-F,conector,Genérico (D-Sub),D-Sub 9 polos hembra,,,,,,,,,,,,,,,Por verificar
-DA15-M,DA15-M,conector,Genérico (D-Sub),D-Sub 15 pines macho,,,,,,,,,,,,,,,Por verificar
-DA15-F,DA15-F,conector,Genérico (D-Sub),D-Sub 15 polos hembra,,,,,,,,,,,,,,,Por verificar
-DB25-M,DB25-M,conector,Genérico (D-Sub),D-Sub 25 pines macho,,,,,,,,,,,,,,,Por verificar
-DB25-F,DB25-F,conector,Genérico (D-Sub),D-Sub 25 polos hembra,,,,,,,,,,,,,,,Por verificar
-DC37-M,DC37-M,conector,Genérico (D-Sub),D-Sub 37 pines macho,,,,,,,,,,,,,,,Por verificar
-DC37-F,DC37-F,conector,Genérico (D-Sub),D-Sub 37 polos hembra,,,,,,,,,,,,,,,Por verificar
-DD50-M,DD50-M,conector,Genérico (D-Sub),D-Sub 50 pines macho,,,,,,,,,,,,,,,Por verificar
-DD50-F,DD50-F,conector,Genérico (D-Sub),D-Sub 50 polos hembra,,,,,,,,,,,,,,,Por verificar
-HD15-M,HD15-M,conector,Genérico (D-Sub),D-Sub 15 pines macho alta densidad (VGA),,,,,,,,,,,,,,,Por verificar
-HD15-F,HD15-F,conector,Genérico (D-Sub),D-Sub 15 polos hembra alta densidad (VGA),,,,,,,,,,,,,,,Por verificar
+numero_de_parte,carpeta,tipo,fabricante,descripcion,largo_cuerpo_mm,ancho_cuerpo_mm,alto_cuerpo_mm,awg_min,awg_max,aislamiento_min_mm,aislamiento_max_mm,cable_min_mm,cable_max_mm,contacto,plano,datasheet,foto,modelo,fuente,estado
+DB9-M,DB9-M,conector,Genérico (D-Sub),D-Sub 9 pines macho,,,,,,,,,,,,,,,,Por verificar
+DB9-F,DB9-F,conector,Genérico (D-Sub),D-Sub 9 polos hembra,,,,,,,,,,,,,,,,Por verificar
+DA15-M,DA15-M,conector,Genérico (D-Sub),D-Sub 15 pines macho,,,,,,,,,,,,,,,,Por verificar
+DA15-F,DA15-F,conector,Genérico (D-Sub),D-Sub 15 polos hembra,,,,,,,,,,,,,,,,Por verificar
+DB25-M,DB25-M,conector,Genérico (D-Sub),D-Sub 25 pines macho,,,,,,,,,,,,,,,,Por verificar
+DB25-F,DB25-F,conector,Genérico (D-Sub),D-Sub 25 polos hembra,,,,,,,,,,,,,,,,Por verificar
+DC37-M,DC37-M,conector,Genérico (D-Sub),D-Sub 37 pines macho,,,,,,,,,,,,,,,,Por verificar
+DC37-F,DC37-F,conector,Genérico (D-Sub),D-Sub 37 polos hembra,,,,,,,,,,,,,,,,Por verificar
+DD50-M,DD50-M,conector,Genérico (D-Sub),D-Sub 50 pines macho,,,,,,,,,,,,,,,,Por verificar
+DD50-F,DD50-F,conector,Genérico (D-Sub),D-Sub 50 polos hembra,,,,,,,,,,,,,,,,Por verificar
+HD15-M,HD15-M,conector,Genérico (D-Sub),D-Sub 15 pines macho alta densidad (VGA),,,,,,,,,,,,,,,,Por verificar
+HD15-F,HD15-F,conector,Genérico (D-Sub),D-Sub 15 polos hembra alta densidad (VGA),,,,,,,,,,,,,,,,Por verificar

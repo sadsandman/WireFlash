@@ -1,0 +1,33 @@
+{
+  "kind": "connector",
+  "sku": "BIN-0162",
+  "part_number": "99 0436 135 05",
+  "manufacturer": "Binder",
+  "description": "M12 codificación B 5 polos hembra, en ángulo, soldar, sin blindaje, cable 4–6 mm",
+  "category": "M12/B",
+  "color": "#546e7a",
+  "image": "",
+  "gender": "female",
+  "shape": "circular",
+  "coding": "B",
+  "interface": "M12-B-5",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta",
+    "Fuente": "binder-connector.com, ficha del producto"
+  },
+  "cable_fit": {
+    "cable_od_min": 4.0,
+    "cable_od_max": 6.0,
+    "source": "binder-connector.com, ficha del producto"
+  },
+  "url": "https://www.binder-connector.com/en/products/automation-technology-speciality-connectors/m12-b/99-0436-135-05-m12-b-female-angled-connector-contacts-5-40-60-mm-unshielded-solder-ip67",
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5"
+  ],
+  "mating": []
+}

@@ -30,5 +30,10 @@
     "width": 17.15,
     "height": 17.02,
     "source": "TE customer drawing DT04-2P-XXXX rev B3, figura 1 (sin tapa)"
+  },
+  "cable_fit": {
+    "wire_od_min": 2.24,
+    "wire_od_max": 3.68,
+    "source": "Catálogo TE DEUTSCH DT Family, Wire sealing range"
   }
 }

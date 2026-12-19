@@ -1,0 +1,27 @@
+{
+  "kind": "backshell",
+  "sku": "BKS-0036",
+  "part_number": "1011-268-0605",
+  "manufacturer": "TE / Deutsch",
+  "description": "Backshell en ángulo 90° para DT06-6S, con alivio de tracción para cable con chaqueta",
+  "category": "Backshells/DT",
+  "image": "",
+  "angle": 90,
+  "strain_relief": true,
+  "tubing_mm": [
+    8.5,
+    10.0,
+    13.0
+  ],
+  "fits": [
+    "DT06-6S",
+    "DT06-6S-C015",
+    "DT06-6S-CE06",
+    "DT06-6S-P012"
+  ],
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta",
+    "Fuente": "Catálogo TE DEUTSCH DT Family, Backshells"
+  }
+}

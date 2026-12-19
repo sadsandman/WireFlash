@@ -1,0 +1,23 @@
+{
+  "kind": "backshell",
+  "sku": "BKS-0042",
+  "part_number": "1028-021-0205",
+  "manufacturer": "TE / Deutsch",
+  "description": "Backshell recto para DTM04-2P",
+  "category": "Backshells/DTM",
+  "image": "",
+  "angle": 180,
+  "strain_relief": false,
+  "tubing_mm": [
+    7.5,
+    8.5
+  ],
+  "fits": [
+    "DTM04-2P"
+  ],
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta",
+    "Fuente": "Catálogo TE DEUTSCH DT Family, Backshells"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "kind": "backshell",
+  "sku": "BKS-0049",
+  "part_number": "1028-011-0605",
+  "manufacturer": "TE / Deutsch",
+  "description": "Backshell recto para DTM06-6S",
+  "category": "Backshells/DTM",
+  "image": "",
+  "angle": 180,
+  "strain_relief": false,
+  "tubing_mm": [
+    10.0,
+    13.0
+  ],
+  "fits": [
+    "DTM06-6S"
+  ],
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta",
+    "Fuente": "Catálogo TE DEUTSCH DT Family, Backshells"
+  }
+}

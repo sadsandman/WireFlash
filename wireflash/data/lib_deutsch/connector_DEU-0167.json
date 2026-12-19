@@ -1,0 +1,43 @@
+{
+  "kind": "connector",
+  "sku": "DEU-0167",
+  "part_number": "DT04-08PD-L012",
+  "manufacturer": "TE / Deutsch",
+  "description": "DT receptáculo 8 vías llave D (pines, contactos tamaño 16), con brida para panel",
+  "category": "DT",
+  "color": "#6d4c41",
+  "image": "",
+  "terminal": "0460-202-16141",
+  "compatible_terminals": [
+    "0460-202-16141"
+  ],
+  "mating": [
+    "DT06-08SD"
+  ],
+  "gender": "male",
+  "shape": "rect",
+  "interface": "DT-8D",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta",
+    "Fuente": "Catálogo TE DEUTSCH DT Family, Gaskets"
+  },
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8"
+  ],
+  "cable_fit": {
+    "wire_od_min": 2.24,
+    "wire_od_max": 3.68,
+    "source": "Catálogo TE DEUTSCH DT Family, Wire sealing range"
+  },
+  "footprint": {
+    "mount": "wall"
+  }
+}

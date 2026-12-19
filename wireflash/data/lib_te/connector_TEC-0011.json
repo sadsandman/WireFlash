@@ -1,0 +1,34 @@
+{
+  "kind": "connector",
+  "sku": "TEC-0011",
+  "part_number": "T4111001041-000",
+  "manufacturer": "TE Connectivity",
+  "description": "M12 codificación A 4 pines macho, recto, tornillo, prensaestopas PG7; descontinuación anunciada (oct 2026)",
+  "category": "M12",
+  "color": "#546e7a",
+  "image": "",
+  "gender": "male",
+  "shape": "circular",
+  "coding": "A",
+  "interface": "M12-A-4",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta",
+    "Fuente": "TE customer drawing T411100XXXX-000 rev B2"
+  },
+  "cable_fit": {
+    "cable_od_min": 4.0,
+    "cable_od_max": 6.0,
+    "source": "TE customer drawing T411100XXXX-000 rev B2"
+  },
+  "family": "T411100XXXX-000",
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4"
+  ],
+  "mating": [
+    "M12-A-4S"
+  ]
+}

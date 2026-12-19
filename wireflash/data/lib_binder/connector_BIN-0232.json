@@ -1,0 +1,33 @@
+{
+  "kind": "connector",
+  "sku": "BIN-0232",
+  "part_number": "99 3361 300 03",
+  "manufacturer": "Binder",
+  "description": "M8 codificación A 3 pines macho, recto, tornillo, blindable, cable 6–8 mm",
+  "category": "M8/A",
+  "color": "#546e7a",
+  "image": "",
+  "gender": "male",
+  "shape": "circular",
+  "coding": "A",
+  "interface": "M8-A-3",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta",
+    "Fuente": "binder-connector.com, ficha del producto"
+  },
+  "cable_fit": {
+    "cable_od_min": 6.0,
+    "cable_od_max": 8.0,
+    "source": "binder-connector.com, ficha del producto"
+  },
+  "url": "https://www.binder-connector.com/en/products/automation-technology/m8/99-3361-300-03-m8-male-cable-connector-contacts-3-60-80-mm-shieldable-screw-clamp-ip67-ul",
+  "pins": [
+    "1",
+    "2",
+    "3"
+  ],
+  "mating": [
+    "M8-A-3S"
+  ]
+}

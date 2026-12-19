@@ -1,0 +1,23 @@
+{
+  "kind": "backshell",
+  "sku": "BKS-0043",
+  "part_number": "1011-273-0205",
+  "manufacturer": "TE / Deutsch",
+  "description": "Backshell recto para DTM06-2S",
+  "category": "Backshells/DTM",
+  "image": "",
+  "angle": 180,
+  "strain_relief": false,
+  "tubing_mm": [
+    7.5,
+    8.5
+  ],
+  "fits": [
+    "DTM06-2S"
+  ],
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta",
+    "Fuente": "Catálogo TE DEUTSCH DT Family, Backshells"
+  }
+}

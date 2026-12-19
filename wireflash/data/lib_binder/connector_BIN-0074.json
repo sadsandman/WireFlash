@@ -1,0 +1,33 @@
+{
+  "kind": "connector",
+  "sku": "BIN-0074",
+  "part_number": "99 1436 991 05",
+  "manufacturer": "Binder",
+  "description": "M12 codificación A 5 polos hembra, recto, tornillo, blindable, cable 3–5.5 mm",
+  "category": "M12/A",
+  "color": "#546e7a",
+  "image": "",
+  "gender": "female",
+  "shape": "circular",
+  "coding": "A",
+  "interface": "M12-A-5",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta",
+    "Fuente": "binder-connector.com, ficha del producto"
+  },
+  "cable_fit": {
+    "cable_od_min": 3.0,
+    "cable_od_max": 5.5,
+    "source": "binder-connector.com, ficha del producto"
+  },
+  "url": "https://www.binder-connector.com/en/products/automation-technology/m12-a/99-1436-991-05-m12-a-female-cable-connector-contacts-5-30-55-mm-shieldable-screw-clamp-ip68-ip69k-ul-stainless-steel",
+  "pins": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5"
+  ],
+  "mating": []
+}

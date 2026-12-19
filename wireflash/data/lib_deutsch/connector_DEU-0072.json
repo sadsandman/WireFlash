@@ -1,0 +1,35 @@
+{
+  "kind": "connector",
+  "sku": "DEU-0072",
+  "part_number": "DT04-2P-CE01",
+  "manufacturer": "TE / Deutsch",
+  "description": "DT receptáculo 2 vías (pines, contactos tamaño 16), con tapa trasera y sello fino",
+  "category": "DT",
+  "color": "#455a64",
+  "image": "",
+  "terminal": "0460-202-16141",
+  "compatible_terminals": [
+    "0460-202-16141"
+  ],
+  "mating": [
+    "DT06-2S"
+  ],
+  "gender": "male",
+  "shape": "rect",
+  "interface": "DT-2",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta",
+    "Fuente": "Tabla DT Series Standard Products"
+  },
+  "pins": [
+    "1",
+    "2"
+  ],
+  "cable_fit": {
+    "wire_od_min": 1.35,
+    "wire_od_max": 3.05,
+    "source": "Catálogo TE DEUTSCH DT Family, Wire sealing range"
+  },
+  "family": "DT04-2P"
+}

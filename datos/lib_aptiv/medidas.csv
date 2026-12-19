@@ -1,5 +1,5 @@
-numero_de_parte,carpeta,tipo,fabricante,descripcion,largo_cuerpo_mm,ancho_cuerpo_mm,alto_cuerpo_mm,awg_min,awg_max,aislamiento_min_mm,aislamiento_max_mm,cable_max_mm,contacto,plano,datasheet,foto,modelo,fuente,estado
-12010973,12010973,conector,Aptiv (Delphi),Weather Pack shroud 2 vías (terminales macho),,,,,,,,,,,,,,,Por verificar
-12015792,12015792,conector,Aptiv (Delphi),Weather Pack tower 2 vías (terminales hembra),,,,,,,,,,,,,,,Por verificar
-12010717,12010717,conector,Aptiv (Delphi),Weather Pack shroud 3 vías (terminales macho),,,,,,,,,,,,,,,Por verificar
-12015793,12015793,conector,Aptiv (Delphi),Weather Pack tower 3 vías (terminales hembra),,,,,,,,,,,,,,,Por verificar
+numero_de_parte,carpeta,tipo,fabricante,descripcion,largo_cuerpo_mm,ancho_cuerpo_mm,alto_cuerpo_mm,awg_min,awg_max,aislamiento_min_mm,aislamiento_max_mm,cable_min_mm,cable_max_mm,contacto,plano,datasheet,foto,modelo,fuente,estado
+12010973,12010973,conector,Aptiv (Delphi),Weather Pack shroud 2 vías (terminales macho),,,,,,,,,,,,,,,,Por verificar
+12015792,12015792,conector,Aptiv (Delphi),Weather Pack tower 2 vías (terminales hembra),,,,,,,,,,,,,,,,Por verificar
+12010717,12010717,conector,Aptiv (Delphi),Weather Pack shroud 3 vías (terminales macho),,,,,,,,,,,,,,,,Por verificar
+12015793,12015793,conector,Aptiv (Delphi),Weather Pack tower 3 vías (terminales hembra),,,,,,,,,,,,,,,,Por verificar

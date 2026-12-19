@@ -1,0 +1,31 @@
+{
+  "kind": "connector",
+  "sku": "BIN-0218",
+  "part_number": "99 3400 00 03",
+  "manufacturer": "Binder",
+  "description": "M8 codificación A 3 polos hembra, recto, soldar, sin blindaje, cable 3.5–5 mm",
+  "category": "M8/A",
+  "color": "#546e7a",
+  "image": "",
+  "gender": "female",
+  "shape": "circular",
+  "coding": "A",
+  "interface": "M8-A-3",
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta",
+    "Fuente": "binder-connector.com, ficha del producto"
+  },
+  "cable_fit": {
+    "cable_od_min": 3.5,
+    "cable_od_max": 5.0,
+    "source": "binder-connector.com, ficha del producto"
+  },
+  "url": "https://www.binder-connector.com/en/products/automation-technology/m8/99-3400-00-03-m8-female-cable-connector-contacts-3-35-50-mm-unshielded-solder-ip67-ul",
+  "pins": [
+    "1",
+    "2",
+    "3"
+  ],
+  "mating": []
+}

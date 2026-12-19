@@ -1,0 +1,22 @@
+{
+  "kind": "backshell",
+  "sku": "BKS-0045",
+  "part_number": "1028-024-0305",
+  "manufacturer": "TE / Deutsch",
+  "description": "Backshell recto para DTM04-3P",
+  "category": "Backshells/DTM",
+  "image": "",
+  "angle": 180,
+  "strain_relief": false,
+  "tubing_mm": [
+    8.5
+  ],
+  "fits": [
+    "DTM04-3P"
+  ],
+  "params": {
+    "Estado": "Por verificar",
+    "Confianza PN": "alta",
+    "Fuente": "Catálogo TE DEUTSCH DT Family, Backshells"
+  }
+}

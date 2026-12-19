@@ -56,6 +56,7 @@ _EXTRA_BUILTINS = (("Cables", "lib_cables"),
                    ("Aptiv", "lib_aptiv"),
                    ("CEE / IEC 60309", "lib_cee"),
                    ("Circulares M8 / M12 / 7/8", "lib_circulares"),
+                   ("Binder", "lib_binder"),
                    ("D-Sub", "lib_dsub"),
                    ("Deutsch", "lib_deutsch"),
                    ("Harting", "lib_harting"),
@@ -364,14 +365,21 @@ class Part:
     # y source (plano y revisión); vacío = se dibuja con medidas típicas
     body: dict = field(default_factory=dict)
     # cable que entra en un conector aéreo, en mm (0 o vacío = sin dato):
-    # cable_od_max (el cable entero, por el capuchón o el prensaestopas del
-    # conector), wire_od_min / wire_od_max (cada conductor con su
+    # cable_od_min / cable_od_max (el cable entero, por el capuchón o el
+    # prensaestopas del conector), wire_od_min / wire_od_max (cada conductor con su
     # aislamiento, lo que sella el sello de cada vía) y source
     cable_fit: dict = field(default_factory=dict)
+    url: str = ""        # página del fabricante (plano, hoja de datos, 3D)
+    # carpeta de datos/ con el plano de toda la serie, si uno solo las cubre
+    family: str = ""
     source_path: str = ""                       # archivo del que proviene (para reescribir)
     library: str = ""                           # nickname de la librería (se asigna al cargar)
 
     kind = "connector"
+
+    def cable_od_min(self) -> float:
+        """Ø mínimo del cable entero que aprieta el prensaestopas."""
+        return max(0.0, _float((self.cable_fit or {}).get("cable_od_min")))
 
     def fit_mm(self) -> tuple[float, float, float]:
         """(Ø máx. del cable, Ø mín. y máx. de cada conductor); 0 = sin
@@ -488,6 +496,9 @@ class Part:
         fit = {k: v for k, v in (self.cable_fit or {}).items() if v}
         if fit:
             d["cable_fit"] = fit
+        for k in ("url", "family"):
+            if getattr(self, k):
+                d[k] = getattr(self, k)
         return d
 
     @classmethod
@@ -514,6 +525,8 @@ class Part:
             footprint=dict(d.get("footprint") or {}),
             body=dict(d.get("body") or {}),
             cable_fit=dict(d.get("cable_fit") or {}),
+            url=str(d.get("url", "") or ""),
+            family=str(d.get("family", "") or ""),
             source_path=source_path,
         )
 
@@ -729,6 +742,79 @@ class TerminalPart:
         )
 
 
+@dataclass
+class BackshellPart:
+    """Pieza que va detrás de un conector aéreo: backshell (para tubo
+    corrugado, con o sin alivio de tracción) o capuchón flexible."""
+
+    part_number: str
+    sku: str = ""
+    manufacturer: str = ""
+    description: str = ""
+    category: str = "Backshells"
+    image: str = ""
+    angle: int = 180              # salida del cable: 180 (recta) o 90
+    strain_relief: bool = False   # sujeta la chaqueta del cable
+    tubing_mm: list = field(default_factory=list)   # tubos que aloja (mm)
+    fits: list = field(default_factory=list)        # conectores en que calza
+    params: dict = field(default_factory=dict)
+    body: dict = field(default_factory=dict)
+    url: str = ""
+    family: str = ""
+    source_path: str = ""
+    library: str = ""
+
+    kind = "backshell"
+
+    @property
+    def pin_count(self) -> int:
+        return 0
+
+    def image_abs(self) -> str:
+        base = os.path.dirname(self.source_path) if self.source_path else ""
+        return resolve_image(self.image, base)
+
+    def to_dict(self) -> dict:
+        d = {"kind": self.kind, "sku": self.sku,
+             "part_number": self.part_number,
+             "manufacturer": self.manufacturer,
+             "description": self.description, "category": self.category,
+             "image": self.image, "angle": int(self.angle),
+             "strain_relief": bool(self.strain_relief),
+             "tubing_mm": list(self.tubing_mm), "fits": list(self.fits)}
+        for k in ("params", "body", "url", "family"):
+            if getattr(self, k):
+                d[k] = getattr(self, k)
+        return d
+
+    @classmethod
+    def from_dict(cls, d: dict, source_path: str = "") -> "BackshellPart":
+        return cls(
+            part_number=d["part_number"], sku=d.get("sku", ""),
+            manufacturer=d.get("manufacturer", ""),
+            description=d.get("description", ""),
+            category=d.get("category", "Backshells"),
+            image=d.get("image", ""), angle=_int(d.get("angle", 180), 180),
+            strain_relief=bool(d.get("strain_relief", False)),
+            tubing_mm=[_float(x) for x in d.get("tubing_mm") or []],
+            fits=[str(x) for x in d.get("fits") or [] if str(x).strip()],
+            params=dict(d.get("params") or {}),
+            body=dict(d.get("body") or {}),
+            url=str(d.get("url", "") or ""),
+            family=str(d.get("family", "") or ""), source_path=source_path)
+
+
+def backshells_for(part_number: str, libraries) -> list[BackshellPart]:
+    """Backshells y capuchones que calzan en ese conector."""
+    seen, out = set(), []
+    for lib in libraries:
+        for b in getattr(lib, "backshells", []):
+            if part_number in b.fits and b.part_number not in seen:
+                seen.add(b.part_number)
+                out.append(b)
+    return out
+
+
 # lados de un gabinete por donde pueden salir cables
 ENCLOSURE_SIDES = ("top", "bottom", "left", "right")
 
@@ -896,13 +982,15 @@ class ComponentLibrary:
         self.terminals: list[TerminalPart] = []
         self.enclosures: list[EnclosurePart] = []
         self.devices: list[DevicePart] = []
+        self.backshells: list[BackshellPart] = []
         # tabla de interfaces de la librería (excepciones de compatibilidad)
         self.interface_rules: list = []
 
     # ----- acceso -----------------------------------------------------
     def __len__(self) -> int:
         return (len(self.connectors) + len(self.cables) + len(self.terminals)
-                + len(self.enclosures) + len(self.devices))
+                + len(self.enclosures) + len(self.devices)
+                + len(self.backshells))
 
     def find_connector(self, part_number: str) -> Part | None:
         return next((p for p in self.connectors
@@ -924,6 +1012,10 @@ class ComponentLibrary:
         return next((e for e in self.devices
                      if e.part_number == part_number), None)
 
+    def find_backshell(self, part_number: str) -> BackshellPart | None:
+        return next((b for b in self.backshells
+                     if b.part_number == part_number), None)
+
     def connectors_by_category(self) -> dict[str, list[Part]]:
         out: dict[str, list[Part]] = {}
         for p in sorted(self.connectors, key=lambda x: x.part_number):
@@ -933,7 +1025,7 @@ class ComponentLibrary:
     def all_parts(self) -> list:
         return (list(self.connectors) + list(self.cables)
                 + list(self.terminals) + list(self.enclosures)
-                + list(self.devices))
+                + list(self.devices) + list(self.backshells))
 
     def find_part(self, kind: str, part_number: str):
         if kind == "connector":
@@ -944,6 +1036,8 @@ class ComponentLibrary:
             return self.find_enclosure(part_number)
         if kind == "fielddevice":
             return self.find_device(part_number)
+        if kind == "backshell":
+            return self.find_backshell(part_number)
         return self.find_terminal(part_number)
 
     # ----- imagenes internas -----------------------------------------
@@ -997,6 +1091,9 @@ class ComponentLibrary:
                 except (KeyError, TypeError):
                     continue
                 lib.devices.append(comp)
+            elif d.get("kind") == "backshell":
+                comp = BackshellPart.from_dict(d, path)
+                lib.backshells.append(comp)
             elif d.get("kind") in ("library", "interfaces"):
                 continue
             else:
@@ -1086,6 +1183,15 @@ class ComponentLibrary:
             self.terminals.append(tp)
         self.save_component(tp)
 
+    def add_backshell(self, bp: BackshellPart) -> None:
+        existing = self.find_backshell(bp.part_number)
+        if existing:
+            bp.source_path = existing.source_path
+            self.backshells[self.backshells.index(existing)] = bp
+        else:
+            self.backshells.append(bp)
+        self.save_component(bp)
+
     def remove_component(self, comp) -> None:
         """Quita el componente de la libreria y borra su archivo JSON."""
         if comp in self.connectors:
@@ -1098,6 +1204,8 @@ class ComponentLibrary:
             self.enclosures.remove(comp)
         elif comp in self.devices:
             self.devices.remove(comp)
+        elif comp in self.backshells:
+            self.backshells.remove(comp)
         if comp.source_path and os.path.exists(comp.source_path):
             try:
                 os.remove(comp.source_path)
@@ -1125,7 +1233,8 @@ class ComponentLibrary:
                "cable": self.cables,
                "terminal": self.terminals,
                "enclosure": self.enclosures,
-               "fielddevice": self.devices}[new_comp.kind]
+               "fielddevice": self.devices,
+               "backshell": self.backshells}[new_comp.kind]
         if old_comp in lst:
             lst[lst.index(old_comp)] = new_comp
         else:
