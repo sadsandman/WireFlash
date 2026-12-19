@@ -1315,8 +1315,33 @@ class MainWindow(DocumentActionsMixin, AssemblyActionsMixin,
                 self.tr("Enclosures and field devices go in the System view"),
                 4000)
             return
+        if comp is not None and comp.kind == "backshell":
+            self._drop_backshell(comp, pos)
+            return
         if comp:
             self.scene.add_component(comp, pos)
+
+    def _drop_backshell(self, shell, pos) -> None:
+        """Un backshell se suelta sobre el conector que lo lleva."""
+        conn = None
+        for it in self.scene.items(pos):
+            while it is not None and not hasattr(it, "connector"):
+                it = it.parentItem()
+            if it is not None:
+                conn = it.connector
+                break
+        if conn is None:
+            msg = self.tr("Drop the backshell on the connector that takes it")
+        elif conn.part_number not in shell.fits:
+            msg = self.tr("{0} does not fit {1}").format(
+                shell.part_number, conn.part_number)
+        else:
+            conn.backshell = shell.part_number
+            self.scene.changed_model.emit()
+            self.show_properties(conn)
+            msg = self.tr("{0}: backshell {1}").format(
+                conn.ref, shell.part_number)
+        self.statusBar().showMessage(msg, 6000)
 
     # ----- cajetin de ensamblaje --------------------------------------
     def add_assembly_note(self, pos=None) -> None:

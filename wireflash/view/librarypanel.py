@@ -317,7 +317,10 @@ def caption(comp, kind: str) -> str:
     if kind == "terminal":
         return comp.part_number
     if kind == "backshell":
-        return f"{comp.part_number}\n{comp.angle}°"
+        # el número se recorta al centro, justo donde se distinguen
+        fits = f" · {comp.fits[0]}" if comp.fits else ""
+        pn = comp.part_number.replace("1011-", "…").replace("1028-", "…")
+        return f"{pn}\n{comp.angle}°{fits}"
     n = len(getattr(comp, "pins", []) or [])
     return f"{comp.part_number}\n{n}p" if n else comp.part_number
 

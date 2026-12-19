@@ -256,8 +256,8 @@ class DiagramPropsMixin:
 
             def _set_shell(_=0, combo=combo):
                 c.backshell = combo.currentData() or ""
-                self.refresh_reports()
-                self._repaint()
+                self.scene.changed_model.emit()
+                self.scene.update()
 
             combo.activated.connect(_set_shell)
             form.addRow(QCoreApplication.translate("MainWindow", "Backshell"), combo)
