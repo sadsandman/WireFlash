@@ -538,7 +538,6 @@ def escribir_pendiente(destino: str, fila: dict, tipo: str,
     if familia:
         compartido = archivos_en(os.path.join(os.path.dirname(destino),
                                               carpeta_de(familia)))
-    url = (fila.get("_json") or {}).get("url", "")
     faltan = []
     lineas = [f"# {pn}", "",
               "Se puede llenar aquí mismo: la columna **Valor** de las "
@@ -548,8 +547,8 @@ def escribir_pendiente(destino: str, fila: dict, tipo: str,
               f"- Fabricante: {fila.get('fabricante') or '—'}",
               f"- Descripción: {fila.get('descripcion') or '—'}",
               f"- Tipo: {tipo.replace('_', ' ')}"]
-    if url:
-        lineas.append(f"- Página del fabricante: <{url}>")
+    for texto, url in enlaces(fila.get("_json") or {}):
+        lineas.append(f"- Bajar de: [{texto}]({url})")
     if familia:
         lineas.append(f"- Serie `{familia}`: un solo plano sirve para toda "
                       f"la serie; dejarlo en `../{carpeta_de(familia)}/`")
@@ -721,6 +720,32 @@ def escribir_series(base: str, filas: list) -> None:
                 + [f"- `{pn}`" for pn in pns] + [""]))
 
 
+TE_DOC = ("https://www.te.com/commerce/DocumentDelivery/DDEController"
+          "?Action=srchrtrv&DocNm={}&DocType={}&DocLang=English"
+          "&DocFormat={}&PartCntxt={}")
+
+
+def enlaces(j: dict) -> list:
+    """[(texto, dirección)] de dónde se bajan el plano y el STEP. TE los
+    sirve por número de parte; los demás, desde la página del producto."""
+    pn = j.get("part_number", "")
+    out = []
+    if j.get("url"):
+        out.append(("página", j["url"]))
+    if j.get("manufacturer") not in ("TE Connectivity", "TE / Deutsch"):
+        return out
+    out.append(("página", f"https://www.te.com/en/product-{pn}.html"))
+    m = re.match(r"(DTM?0[46])-(\d+)([PS])([A-D]?)", pn)
+    if m and not pn.endswith("-L012"):
+        # las llaves A a D comparten plano: DT06-08SX-XXXX
+        serie = f"{m[1]}-{m[2]}{m[3]}{'X' if m[4] else ''}-XXXX"
+        out.append(("plano", TE_DOC.format(serie, "Customer+Drawing",
+                                           "pdf", pn)))
+    out.append(("STEP", TE_DOC.format(f"CVM_{pn}", "Customer+View+Model",
+                                      "3d_stp.zip", pn)))
+    return out
+
+
 # librerías que van primero en POR_SUBIR.md
 PRIORIDAD = ("lib_deutsch", "lib_te", "lib_phoenix", "lib_binder")
 
@@ -732,7 +757,10 @@ def escribir_por_subir(todas: list) -> None:
               "Lo genera `actualizar.py`. Cada fila es una carpeta donde "
               "falta el plano (PDF) o el modelo 3D (STEP); el nombre del "
               "archivo no importa. Donde un plano cubre varios números de "
-              "parte, se sube una sola vez.", ""]
+              "parte, se sube una sola vez.", "",
+              "Los enlaces se abren en el navegador. Si el de plano o STEP "
+              "de TE no abre, los dos están en la página del producto. El "
+              "zip del STEP se puede dejar extraído en una subcarpeta.", ""]
     orden = {n: i for i, n in enumerate(PRIORIDAD)}
     for nombre, filas in sorted(todas, key=lambda x: (
             orden.get(x[0], len(orden)), x[0])):
@@ -745,10 +773,10 @@ def escribir_por_subir(todas: list) -> None:
                              or f["tipo"] == "backshell"):
                 continue
             c = carpeta_de(j.get("family") or f["numero_de_parte"])
-            g = grupos.setdefault(c, {"n": 0, "url": "", "desc": ""})
+            g = grupos.setdefault(c, {"n": 0, "url": [], "desc": ""})
             g["n"] += 1
             if c == f["carpeta"] or (c not in propias and not g["desc"]):
-                g["url"] = j.get("url", "")
+                g["url"] = enlaces(j)
                 g["desc"] = f.get("descripcion", "")
         tabla = []
         for c, g in grupos.items():
@@ -756,7 +784,7 @@ def escribir_por_subir(todas: list) -> None:
             plano = "plano" in hay or "datasheet" in hay
             if plano and "modelo" in hay:
                 continue
-            pagina = f"[página]({g['url']})" if g["url"] else ""
+            pagina = " · ".join(f"[{t}]({u})" for t, u in g["url"])
             tabla.append(f"| [{c}]({nombre}/{c}/) | {_celda(g['desc'])} | "
                          f"{g['n']} | {'sí' if plano else '**falta**'} | "
                          f"{'sí' if 'modelo' in hay else 'falta'} | "

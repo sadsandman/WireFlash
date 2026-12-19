@@ -1,95 +1,95 @@
 numero_de_parte,carpeta,tipo,fabricante,descripcion,largo_cuerpo_mm,ancho_cuerpo_mm,alto_cuerpo_mm,awg_min,awg_max,aislamiento_min_mm,aislamiento_max_mm,cable_min_mm,cable_max_mm,contacto,plano,datasheet,foto,modelo,fuente,estado
-99 0430 324 04,99_0430_324_04,conector,Binder,"M12 codificación A 4 polos hembra, en ángulo, tornillo, sin blindaje, cable 2.5–3.5 mm",,,,,,,,2.5,3.5,,,,,,,Por verificar
-99 0530 24 04,99_0530_24_04,conector,Binder,"M12 codificación A 4 polos hembra, en ángulo, crimpar (contactos aparte), sin blindaje, cable 4–6 mm",,,,,,,,4,6,,,,,,,Por verificar
-99 0524 24 04,99_0524_24_04,conector,Binder,"M12 codificación A 4 polos hembra, en ángulo, resorte, sin blindaje, cable 4–6 mm",,,,,,,,4,6,,plano-catalogo.pdf,,,,,Por verificar
-99 0430 24 04,99_0430_24_04,conector,Binder,"M12 codificación A 4 polos hembra, en ángulo, tornillo, sin blindaje, cable 4–6 mm",,,,,,,,4,6,,plano-catalogo.pdf,,,,,Por verificar
-99 1526 824 04,99_1526_824_04,conector,Binder,"M12 codificación A 4 polos hembra, en ángulo, resorte, blindable, cable 4–6 mm",,,,,,,,4,6,,,,,,,Por verificar
-99 1430 824 04,99_1430_824_04,conector,Binder,"M12 codificación A 4 polos hembra, en ángulo, tornillo, blindable, cable 4–6 mm",,,,,,,,4,6,,plano-catalogo.pdf,,,,,Por verificar
-99 1432 824 04,99_1432_824_04,conector,Binder,"M12 codificación A 4 polos hembra, en ángulo, tornillo, blindable, cable 5–8 mm",,,,,,,,5,8,,,,,,,Por verificar
-99 0530 52 04,99_0530_52_04,conector,Binder,"M12 codificación A 4 polos hembra, en ángulo, crimpar (contactos aparte), sin blindaje, cable 6–8 mm",,,,,,,,6,8,,,,,,,Por verificar
-99 0524 52 04,99_0524_52_04,conector,Binder,"M12 codificación A 4 polos hembra, en ángulo, resorte, sin blindaje, cable 6–8 mm",,,,,,,,6,8,,plano-catalogo.pdf,,,,,Por verificar
-99 0430 52 04,99_0430_52_04,conector,Binder,"M12 codificación A 4 polos hembra, en ángulo, tornillo, sin blindaje, cable 6–8 mm",,,,,,,,6,8,,plano-catalogo.pdf,,,,,Por verificar
-99 1434 824 04,99_1434_824_04,conector,Binder,"M12 codificación A 4 polos hembra, en ángulo, crimpar (contactos aparte), blindable, cable 6–8 mm",,,,,,,,6,8,,,,,,,Por verificar
-99 1526 822 04,99_1526_822_04,conector,Binder,"M12 codificación A 4 polos hembra, en ángulo, resorte, blindable, cable 6–8 mm",,,,,,,,6,8,,,,,,,Por verificar
-99 1430 822 04,99_1430_822_04,conector,Binder,"M12 codificación A 4 polos hembra, en ángulo, tornillo, blindable, cable 6–8 mm",,,,,,,,6,8,,plano-catalogo.pdf,,,,,Por verificar
-99 0430 314 04,99_0430_314_04,conector,Binder,"M12 codificación A 4 polos hembra, recto, tornillo, sin blindaje, cable 2.5–3.5 mm",,,,,,,,2.5,3.5,,,,,,,Por verificar
-99 1430 991 04,99_1430_991_04,conector,Binder,"M12 codificación A 4 polos hembra, recto, tornillo, blindable, cable 3–5.5 mm",,,,,,,,3,5.5,,,,,,,Por verificar
-99 0528 14 04,99_0528_14_04,conector,Binder,"M12 codificación A 4 polos hembra, recto, perforación (IDT), sin blindaje, cable 3.5–6 mm",,,,,,,,3.5,6,,plano-catalogo.pdf,,,,,Por verificar
-99 0530 14 04,99_0530_14_04,conector,Binder,"M12 codificación A 4 polos hembra, recto, crimpar (contactos aparte), sin blindaje, cable 4–6 mm",,,,,,,,4,6,,,,,,,Por verificar
-99 0524 14 04,99_0524_14_04,conector,Binder,"M12 codificación A 4 polos hembra, recto, resorte, sin blindaje, cable 4–6 mm",,,,,,,,4,6,,plano-catalogo.pdf,,,,,Por verificar
-99 0430 14 04,99_0430_14_04,conector,Binder,"M12 codificación A 4 polos hembra, recto, tornillo, sin blindaje, cable 4–6 mm",,,,,,,,4,6,,plano-catalogo.pdf,datasheet.pdf,,,,Por verificar
-99 1526 814 04,99_1526_814_04,conector,Binder,"M12 codificación A 4 polos hembra, recto, resorte, blindable, cable 4–6 mm",,,,,,,,4,6,,plano-catalogo.pdf,,,,,Por verificar
-99 1430 814 04,99_1430_814_04,conector,Binder,"M12 codificación A 4 polos hembra, recto, tornillo, blindable, cable 4–6 mm",,,,,,,,4,6,,plano-catalogo.pdf,,,,,Por verificar
-99 0430 684 04,99_0430_684_04,conector,Binder,"M12 codificación A 4 polos hembra, recto, tornillo, sin blindaje, cable 4–6.5 mm",,,,,,,,4,6.5,,,,,,,Por verificar
-99 0528 12 04,99_0528_12_04,conector,Binder,"M12 codificación A 4 polos hembra, recto, perforación (IDT), sin blindaje, cable 4–8 mm",,,,,,,,4,8,,plano-catalogo.pdf,,,,,Por verificar
-99 1434 814 04,99_1434_814_04,conector,Binder,"M12 codificación A 4 polos hembra, recto, crimpar (contactos aparte), blindable, cable 5–8 mm",,,,,,,,5,8,,,,,,,Por verificar
-99 1528 814 04,99_1528_814_04,conector,Binder,"M12 codificación A 4 polos hembra, recto, resorte, blindable, cable 5–8 mm",,,,,,,,5,8,,plano-catalogo.pdf,,,,,Por verificar
-99 1432 814 04,99_1432_814_04,conector,Binder,"M12 codificación A 4 polos hembra, recto, tornillo, blindable, cable 5–8 mm",,,,,,,,5,8,,plano-catalogo.pdf,,,,,Por verificar
-99 1430 992 04,99_1430_992_04,conector,Binder,"M12 codificación A 4 polos hembra, recto, tornillo, blindable, cable 5.5–8.6 mm",,,,,,,,5.5,8.6,,,,,,,Por verificar
-99 0530 12 04,99_0530_12_04,conector,Binder,"M12 codificación A 4 polos hembra, recto, crimpar (contactos aparte), sin blindaje, cable 6–8 mm",,,,,,,,6,8,,,,,,,Por verificar
-99 0524 12 04,99_0524_12_04,conector,Binder,"M12 codificación A 4 polos hembra, recto, resorte, sin blindaje, cable 6–8 mm",,,,,,,,6,8,,plano-catalogo.pdf,,,,,Por verificar
-99 0430 12 04,99_0430_12_04,conector,Binder,"M12 codificación A 4 polos hembra, recto, tornillo, sin blindaje, cable 6–8 mm",,,,,,,,6,8,,plano-catalogo.pdf,,,,,Por verificar
-99 1526 812 04,99_1526_812_04,conector,Binder,"M12 codificación A 4 polos hembra, recto, resorte, blindable, cable 6–8 mm",,,,,,,,6,8,,plano-catalogo.pdf,,,,,Por verificar
-99 1430 812 04,99_1430_812_04,conector,Binder,"M12 codificación A 4 polos hembra, recto, tornillo, blindable, cable 6–8 mm",,,,,,,,6,8,,plano-catalogo.pdf,,,,,Por verificar
-99 0429 324 04,99_0429_324_04,conector,Binder,"M12 codificación A 4 pines macho, en ángulo, tornillo, sin blindaje, cable 2.5–3.5 mm",,,,,,,,2.5,3.5,,,,,,,Por verificar
-99 0529 24 04,99_0529_24_04,conector,Binder,"M12 codificación A 4 pines macho, en ángulo, crimpar (contactos aparte), sin blindaje, cable 4–6 mm",,,,,,,,4,6,,,,,,,Por verificar
-99 0525 24 04,99_0525_24_04,conector,Binder,"M12 codificación A 4 pines macho, en ángulo, resorte, sin blindaje, cable 4–6 mm",,,,,,,,4,6,,plano-catalogo.pdf,,,,,Por verificar
-99 0429 24 04,99_0429_24_04,conector,Binder,"M12 codificación A 4 pines macho, en ángulo, tornillo, sin blindaje, cable 4–6 mm",,,,,,,,4,6,,plano-catalogo.pdf,,,,,Por verificar
-99 1525 824 04,99_1525_824_04,conector,Binder,"M12 codificación A 4 pines macho, en ángulo, resorte, blindable, cable 4–6 mm",,,,,,,,4,6,,,,,,,Por verificar
-99 1429 824 04,99_1429_824_04,conector,Binder,"M12 codificación A 4 pines macho, en ángulo, tornillo, blindable, cable 4–6 mm",,,,,,,,4,6,,plano-catalogo.pdf,,,,,Por verificar
-99 1433 824 04,99_1433_824_04,conector,Binder,"M12 codificación A 4 pines macho, en ángulo, crimpar (contactos aparte), blindable, cable 5–8 mm",,,,,,,,5,8,,,,,,,Por verificar
-99 1431 824 04,99_1431_824_04,conector,Binder,"M12 codificación A 4 pines macho, en ángulo, tornillo, blindable, cable 5–8 mm",,,,,,,,5,8,,,,,,,Por verificar
-99 0529 52 04,99_0529_52_04,conector,Binder,"M12 codificación A 4 pines macho, en ángulo, crimpar (contactos aparte), sin blindaje, cable 6–8 mm",,,,,,,,6,8,,,,,,,Por verificar
-99 0525 52 04,99_0525_52_04,conector,Binder,"M12 codificación A 4 pines macho, en ángulo, resorte, sin blindaje, cable 6–8 mm",,,,,,,,6,8,,plano-catalogo.pdf,,,,,Por verificar
-99 0429 52 04,99_0429_52_04,conector,Binder,"M12 codificación A 4 pines macho, en ángulo, tornillo, sin blindaje, cable 6–8 mm",,,,,,,,6,8,,plano-catalogo.pdf,,,,,Por verificar
-99 1525 822 04,99_1525_822_04,conector,Binder,"M12 codificación A 4 pines macho, en ángulo, resorte, blindable, cable 6–8 mm",,,,,,,,6,8,,,,,,,Por verificar
-99 1429 822 04,99_1429_822_04,conector,Binder,"M12 codificación A 4 pines macho, en ángulo, tornillo, blindable, cable 6–8 mm",,,,,,,,6,8,,plano-catalogo.pdf,,,,,Por verificar
-99 0429 314 04,99_0429_314_04,conector,Binder,"M12 codificación A 4 pines macho, recto, tornillo, sin blindaje, cable 2.5–3.5 mm",,,,,,,,2.5,3.5,,,,,,,Por verificar
-99 1429 991 04,99_1429_991_04,conector,Binder,"M12 codificación A 4 pines macho, recto, tornillo, blindable, cable 3–5.5 mm",,,,,,,,3,5.5,,,,,,,Por verificar
-99 0527 14 04,99_0527_14_04,conector,Binder,"M12 codificación A 4 pines macho, recto, perforación (IDT), sin blindaje, cable 3.5–6 mm",,,,,,,,3.5,6,,plano-catalogo.pdf,,,,,Por verificar
-99 0529 14 04,99_0529_14_04,conector,Binder,"M12 codificación A 4 pines macho, recto, crimpar (contactos aparte), sin blindaje, cable 4–6 mm",,,,,,,,4,6,,,,,,,Por verificar
-99 0525 14 04,99_0525_14_04,conector,Binder,"M12 codificación A 4 pines macho, recto, resorte, sin blindaje, cable 4–6 mm",,,,,,,,4,6,,plano-catalogo.pdf,,,,,Por verificar
-99 0429 14 04,99_0429_14_04,conector,Binder,"M12 codificación A 4 pines macho, recto, tornillo, sin blindaje, cable 4–6 mm",,,,,,,,4,6,,plano-catalogo.pdf,,,,,Por verificar
-99 1525 814 04,99_1525_814_04,conector,Binder,"M12 codificación A 4 pines macho, recto, resorte, blindable, cable 4–6 mm",,,,,,,,4,6,,plano-catalogo.pdf,,,,,Por verificar
-99 1429 814 04,99_1429_814_04,conector,Binder,"M12 codificación A 4 pines macho, recto, tornillo, blindable, cable 4–6 mm",,,,,,,,4,6,,plano-catalogo.pdf,,,,,Por verificar
-99 0429 684 04,99_0429_684_04,conector,Binder,"M12 codificación A 4 pines macho, recto, tornillo, sin blindaje, cable 4–6.5 mm",,,,,,,,4,6.5,,,,,,,Por verificar
-99 0527 12 04,99_0527_12_04,conector,Binder,"M12 codificación A 4 pines macho, recto, perforación (IDT), sin blindaje, cable 4–8 mm",,,,,,,,4,8,,plano-catalogo.pdf,,,,,Por verificar
-99 1433 814 04,99_1433_814_04,conector,Binder,"M12 codificación A 4 pines macho, recto, crimpar (contactos aparte), blindable, cable 5–8 mm",,,,,,,,5,8,,,,,,,Por verificar
-99 1527 814 04,99_1527_814_04,conector,Binder,"M12 codificación A 4 pines macho, recto, resorte, blindable, cable 5–8 mm",,,,,,,,5,8,,plano-catalogo.pdf,,,,,Por verificar
-99 1431 814 04,99_1431_814_04,conector,Binder,"M12 codificación A 4 pines macho, recto, tornillo, blindable, cable 5–8 mm",,,,,,,,5,8,,plano-catalogo.pdf,,,,,Por verificar
-99 1429 992 04,99_1429_992_04,conector,Binder,"M12 codificación A 4 pines macho, recto, tornillo, blindable, cable 5.5–8.6 mm",,,,,,,,5.5,8.6,,,,,,,Por verificar
-99 0529 12 04,99_0529_12_04,conector,Binder,"M12 codificación A 4 pines macho, recto, crimpar (contactos aparte), sin blindaje, cable 6–8 mm",,,,,,,,6,8,,,,,,,Por verificar
-99 0525 12 04,99_0525_12_04,conector,Binder,"M12 codificación A 4 pines macho, recto, resorte, sin blindaje, cable 6–8 mm",,,,,,,,6,8,,plano-catalogo.pdf,,,,,Por verificar
-99 0429 12 04,99_0429_12_04,conector,Binder,"M12 codificación A 4 pines macho, recto, tornillo, sin blindaje, cable 6–8 mm",,,,,,,,6,8,,plano-catalogo.pdf,,,,,Por verificar
-99 1525 812 04,99_1525_812_04,conector,Binder,"M12 codificación A 4 pines macho, recto, resorte, blindable, cable 6–8 mm",,,,,,,,6,8,,plano-catalogo.pdf,,,,,Por verificar
-99 1429 812 04,99_1429_812_04,conector,Binder,"M12 codificación A 4 pines macho, recto, tornillo, blindable, cable 6–8 mm",,,,,,,,6,8,,plano-catalogo.pdf,,,,,Por verificar
-99 0536 24 05,99_0536_24_05,conector,Binder,"M12 codificación A 5 polos hembra, en ángulo, resorte, sin blindaje, cable 4–6 mm",,,,,,,,4,6,,plano-catalogo.pdf,,,,,Por verificar
-99 0436 24 05,99_0436_24_05,conector,Binder,"M12 codificación A 5 polos hembra, en ángulo, tornillo, sin blindaje, cable 4–6 mm",,,,,,,,4,6,,plano-catalogo.pdf,,,,,Por verificar
-99 1538 824 05,99_1538_824_05,conector,Binder,"M12 codificación A 5 polos hembra, en ángulo, resorte, blindable, cable 4–6 mm",,,,,,,,4,6,,,,,,,Por verificar
-99 1436 824 05,99_1436_824_05,conector,Binder,"M12 codificación A 5 polos hembra, en ángulo, tornillo, blindable, cable 4–6 mm",,,,,,,,4,6,,plano-catalogo.pdf,,,,,Por verificar
-99 1438 824 05,99_1438_824_05,conector,Binder,"M12 codificación A 5 polos hembra, en ángulo, tornillo, blindable, cable 5–8 mm",,,,,,,,5,8,,,,,,,Por verificar
-99 0536 52 05,99_0536_52_05,conector,Binder,"M12 codificación A 5 polos hembra, en ángulo, resorte, sin blindaje, cable 6–8 mm",,,,,,,,6,8,,plano-catalogo.pdf,,,,,Por verificar
-99 0436 52 05,99_0436_52_05,conector,Binder,"M12 codificación A 5 polos hembra, en ángulo, tornillo, sin blindaje, cable 6–8 mm",,,,,,,,6,8,,plano-catalogo.pdf,,,,,Por verificar
-99 1538 822 05,99_1538_822_05,conector,Binder,"M12 codificación A 5 polos hembra, en ángulo, resorte, blindable, cable 6–8 mm",,,,,,,,6,8,,,,,,,Por verificar
-99 1436 822 05,99_1436_822_05,conector,Binder,"M12 codificación A 5 polos hembra, en ángulo, tornillo, blindable, cable 6–8 mm",,,,,,,,6,8,,plano-catalogo.pdf,,,,,Por verificar
-99 1436 991 05,99_1436_991_05,conector,Binder,"M12 codificación A 5 polos hembra, recto, tornillo, blindable, cable 3–5.5 mm",,,,,,,,3,5.5,,,,,,,Por verificar
-99 0536 14 05,99_0536_14_05,conector,Binder,"M12 codificación A 5 polos hembra, recto, resorte, sin blindaje, cable 4–6 mm",,,,,,,,4,6,,plano-catalogo.pdf,,,,,Por verificar
-99 0436 14 05,99_0436_14_05,conector,Binder,"M12 codificación A 5 polos hembra, recto, tornillo, sin blindaje, cable 4–6 mm",,,,,,,,4,6,,plano-catalogo.pdf,,,,,Por verificar
-99 1538 814 05,99_1538_814_05,conector,Binder,"M12 codificación A 5 polos hembra, recto, resorte, blindable, cable 4–6 mm",,,,,,,,4,6,,,,,,,Por verificar
-99 1436 814 05,99_1436_814_05,conector,Binder,"M12 codificación A 5 polos hembra, recto, tornillo, blindable, cable 4–6 mm",,,,,,,,4,6,,plano-catalogo.pdf,,,,,Por verificar
+99 0430 324 04,99_0430_324_04,conector,Binder,"M12 codificación A 4 polos hembra, en ángulo, tornillo, sin blindaje, cable 2.5–3.5 mm",,,,,,,,2.5,3.5,,plano-ficha.pdf,,,,,Por verificar
+99 0530 24 04,99_0530_24_04,conector,Binder,"M12 codificación A 4 polos hembra, en ángulo, crimpar (contactos aparte), sin blindaje, cable 4–6 mm",,,,,,,,4,6,,plano-ficha.pdf,,,,,Por verificar
+99 0524 24 04,99_0524_24_04,conector,Binder,"M12 codificación A 4 polos hembra, en ángulo, resorte, sin blindaje, cable 4–6 mm",,,,,,,,4,6,,plano-catalogo.pdf | plano-ficha.pdf,,,,,Por verificar
+99 0430 24 04,99_0430_24_04,conector,Binder,"M12 codificación A 4 polos hembra, en ángulo, tornillo, sin blindaje, cable 4–6 mm",,,,,,,,4,6,,plano-catalogo.pdf | plano-ficha.pdf,,,,,Por verificar
+99 1526 824 04,99_1526_824_04,conector,Binder,"M12 codificación A 4 polos hembra, en ángulo, resorte, blindable, cable 4–6 mm",,,,,,,,4,6,,plano-ficha.pdf,,,,,Por verificar
+99 1430 824 04,99_1430_824_04,conector,Binder,"M12 codificación A 4 polos hembra, en ángulo, tornillo, blindable, cable 4–6 mm",,,,,,,,4,6,,plano-catalogo.pdf | plano-ficha.pdf,,,,,Por verificar
+99 1432 824 04,99_1432_824_04,conector,Binder,"M12 codificación A 4 polos hembra, en ángulo, tornillo, blindable, cable 5–8 mm",,,,,,,,5,8,,plano-ficha.pdf,,,,,Por verificar
+99 0530 52 04,99_0530_52_04,conector,Binder,"M12 codificación A 4 polos hembra, en ángulo, crimpar (contactos aparte), sin blindaje, cable 6–8 mm",,,,,,,,6,8,,plano-ficha.pdf,,,,,Por verificar
+99 0524 52 04,99_0524_52_04,conector,Binder,"M12 codificación A 4 polos hembra, en ángulo, resorte, sin blindaje, cable 6–8 mm",,,,,,,,6,8,,plano-catalogo.pdf | plano-ficha.pdf,,,,,Por verificar
+99 0430 52 04,99_0430_52_04,conector,Binder,"M12 codificación A 4 polos hembra, en ángulo, tornillo, sin blindaje, cable 6–8 mm",,,,,,,,6,8,,plano-catalogo.pdf | plano-ficha.pdf,,,,,Por verificar
+99 1434 824 04,99_1434_824_04,conector,Binder,"M12 codificación A 4 polos hembra, en ángulo, crimpar (contactos aparte), blindable, cable 6–8 mm",,,,,,,,6,8,,plano-ficha.pdf,,,,,Por verificar
+99 1526 822 04,99_1526_822_04,conector,Binder,"M12 codificación A 4 polos hembra, en ángulo, resorte, blindable, cable 6–8 mm",,,,,,,,6,8,,plano-ficha.pdf,,,,,Por verificar
+99 1430 822 04,99_1430_822_04,conector,Binder,"M12 codificación A 4 polos hembra, en ángulo, tornillo, blindable, cable 6–8 mm",,,,,,,,6,8,,plano-catalogo.pdf | plano-ficha.pdf,,,,,Por verificar
+99 0430 314 04,99_0430_314_04,conector,Binder,"M12 codificación A 4 polos hembra, recto, tornillo, sin blindaje, cable 2.5–3.5 mm",,,,,,,,2.5,3.5,,plano-ficha.pdf,,,,,Por verificar
+99 1430 991 04,99_1430_991_04,conector,Binder,"M12 codificación A 4 polos hembra, recto, tornillo, blindable, cable 3–5.5 mm",,,,,,,,3,5.5,,plano-ficha.pdf,,,,,Por verificar
+99 0528 14 04,99_0528_14_04,conector,Binder,"M12 codificación A 4 polos hembra, recto, perforación (IDT), sin blindaje, cable 3.5–6 mm",,,,,,,,3.5,6,,plano-catalogo.pdf | plano-ficha.pdf,,,,,Por verificar
+99 0530 14 04,99_0530_14_04,conector,Binder,"M12 codificación A 4 polos hembra, recto, crimpar (contactos aparte), sin blindaje, cable 4–6 mm",,,,,,,,4,6,,plano-ficha.pdf,,,,,Por verificar
+99 0524 14 04,99_0524_14_04,conector,Binder,"M12 codificación A 4 polos hembra, recto, resorte, sin blindaje, cable 4–6 mm",,,,,,,,4,6,,plano-catalogo.pdf | plano-ficha.pdf,,,,,Por verificar
+99 0430 14 04,99_0430_14_04,conector,Binder,"M12 codificación A 4 polos hembra, recto, tornillo, sin blindaje, cable 4–6 mm",,,,,,,,4,6,,plano-catalogo.pdf | plano-ficha.pdf,datasheet.pdf,,,,Por verificar
+99 1526 814 04,99_1526_814_04,conector,Binder,"M12 codificación A 4 polos hembra, recto, resorte, blindable, cable 4–6 mm",,,,,,,,4,6,,plano-catalogo.pdf | plano-ficha.pdf,,,,,Por verificar
+99 1430 814 04,99_1430_814_04,conector,Binder,"M12 codificación A 4 polos hembra, recto, tornillo, blindable, cable 4–6 mm",,,,,,,,4,6,,plano-catalogo.pdf | plano-ficha.pdf,,,,,Por verificar
+99 0430 684 04,99_0430_684_04,conector,Binder,"M12 codificación A 4 polos hembra, recto, tornillo, sin blindaje, cable 4–6.5 mm",,,,,,,,4,6.5,,plano-ficha.pdf,,,,,Por verificar
+99 0528 12 04,99_0528_12_04,conector,Binder,"M12 codificación A 4 polos hembra, recto, perforación (IDT), sin blindaje, cable 4–8 mm",,,,,,,,4,8,,plano-catalogo.pdf | plano-ficha.pdf,,,,,Por verificar
+99 1434 814 04,99_1434_814_04,conector,Binder,"M12 codificación A 4 polos hembra, recto, crimpar (contactos aparte), blindable, cable 5–8 mm",,,,,,,,5,8,,plano-ficha.pdf,,,,,Por verificar
+99 1528 814 04,99_1528_814_04,conector,Binder,"M12 codificación A 4 polos hembra, recto, resorte, blindable, cable 5–8 mm",,,,,,,,5,8,,plano-catalogo.pdf | plano-ficha.pdf,,,,,Por verificar
+99 1432 814 04,99_1432_814_04,conector,Binder,"M12 codificación A 4 polos hembra, recto, tornillo, blindable, cable 5–8 mm",,,,,,,,5,8,,plano-catalogo.pdf | plano-ficha.pdf,,,,,Por verificar
+99 1430 992 04,99_1430_992_04,conector,Binder,"M12 codificación A 4 polos hembra, recto, tornillo, blindable, cable 5.5–8.6 mm",,,,,,,,5.5,8.6,,plano-ficha.pdf,,,,,Por verificar
+99 0530 12 04,99_0530_12_04,conector,Binder,"M12 codificación A 4 polos hembra, recto, crimpar (contactos aparte), sin blindaje, cable 6–8 mm",,,,,,,,6,8,,plano-ficha.pdf,,,,,Por verificar
+99 0524 12 04,99_0524_12_04,conector,Binder,"M12 codificación A 4 polos hembra, recto, resorte, sin blindaje, cable 6–8 mm",,,,,,,,6,8,,plano-catalogo.pdf | plano-ficha.pdf,,,,,Por verificar
+99 0430 12 04,99_0430_12_04,conector,Binder,"M12 codificación A 4 polos hembra, recto, tornillo, sin blindaje, cable 6–8 mm",,,,,,,,6,8,,plano-catalogo.pdf | plano-ficha.pdf,,,,,Por verificar
+99 1526 812 04,99_1526_812_04,conector,Binder,"M12 codificación A 4 polos hembra, recto, resorte, blindable, cable 6–8 mm",,,,,,,,6,8,,plano-catalogo.pdf | plano-ficha.pdf,,,,,Por verificar
+99 1430 812 04,99_1430_812_04,conector,Binder,"M12 codificación A 4 polos hembra, recto, tornillo, blindable, cable 6–8 mm",,,,,,,,6,8,,plano-catalogo.pdf | plano-ficha.pdf,,,,,Por verificar
+99 0429 324 04,99_0429_324_04,conector,Binder,"M12 codificación A 4 pines macho, en ángulo, tornillo, sin blindaje, cable 2.5–3.5 mm",,,,,,,,2.5,3.5,,plano-ficha.pdf,,,,,Por verificar
+99 0529 24 04,99_0529_24_04,conector,Binder,"M12 codificación A 4 pines macho, en ángulo, crimpar (contactos aparte), sin blindaje, cable 4–6 mm",,,,,,,,4,6,,plano-ficha.pdf,,,,,Por verificar
+99 0525 24 04,99_0525_24_04,conector,Binder,"M12 codificación A 4 pines macho, en ángulo, resorte, sin blindaje, cable 4–6 mm",,,,,,,,4,6,,plano-catalogo.pdf | plano-ficha.pdf,,,,,Por verificar
+99 0429 24 04,99_0429_24_04,conector,Binder,"M12 codificación A 4 pines macho, en ángulo, tornillo, sin blindaje, cable 4–6 mm",,,,,,,,4,6,,plano-catalogo.pdf | plano-ficha.pdf,,,,,Por verificar
+99 1525 824 04,99_1525_824_04,conector,Binder,"M12 codificación A 4 pines macho, en ángulo, resorte, blindable, cable 4–6 mm",,,,,,,,4,6,,plano-ficha.pdf,,,,,Por verificar
+99 1429 824 04,99_1429_824_04,conector,Binder,"M12 codificación A 4 pines macho, en ángulo, tornillo, blindable, cable 4–6 mm",,,,,,,,4,6,,plano-catalogo.pdf | plano-ficha.pdf,,,,,Por verificar
+99 1433 824 04,99_1433_824_04,conector,Binder,"M12 codificación A 4 pines macho, en ángulo, crimpar (contactos aparte), blindable, cable 5–8 mm",,,,,,,,5,8,,plano-ficha.pdf,,,,,Por verificar
+99 1431 824 04,99_1431_824_04,conector,Binder,"M12 codificación A 4 pines macho, en ángulo, tornillo, blindable, cable 5–8 mm",,,,,,,,5,8,,plano-ficha.pdf,,,,,Por verificar
+99 0529 52 04,99_0529_52_04,conector,Binder,"M12 codificación A 4 pines macho, en ángulo, crimpar (contactos aparte), sin blindaje, cable 6–8 mm",,,,,,,,6,8,,plano-ficha.pdf,,,,,Por verificar
+99 0525 52 04,99_0525_52_04,conector,Binder,"M12 codificación A 4 pines macho, en ángulo, resorte, sin blindaje, cable 6–8 mm",,,,,,,,6,8,,plano-catalogo.pdf | plano-ficha.pdf,,,,,Por verificar
+99 0429 52 04,99_0429_52_04,conector,Binder,"M12 codificación A 4 pines macho, en ángulo, tornillo, sin blindaje, cable 6–8 mm",,,,,,,,6,8,,plano-catalogo.pdf | plano-ficha.pdf,,,,,Por verificar
+99 1525 822 04,99_1525_822_04,conector,Binder,"M12 codificación A 4 pines macho, en ángulo, resorte, blindable, cable 6–8 mm",,,,,,,,6,8,,plano-ficha.pdf,,,,,Por verificar
+99 1429 822 04,99_1429_822_04,conector,Binder,"M12 codificación A 4 pines macho, en ángulo, tornillo, blindable, cable 6–8 mm",,,,,,,,6,8,,plano-catalogo.pdf | plano-ficha.pdf,,,,,Por verificar
+99 0429 314 04,99_0429_314_04,conector,Binder,"M12 codificación A 4 pines macho, recto, tornillo, sin blindaje, cable 2.5–3.5 mm",,,,,,,,2.5,3.5,,plano-ficha.pdf,,,,,Por verificar
+99 1429 991 04,99_1429_991_04,conector,Binder,"M12 codificación A 4 pines macho, recto, tornillo, blindable, cable 3–5.5 mm",,,,,,,,3,5.5,,plano-ficha.pdf,,,,,Por verificar
+99 0527 14 04,99_0527_14_04,conector,Binder,"M12 codificación A 4 pines macho, recto, perforación (IDT), sin blindaje, cable 3.5–6 mm",,,,,,,,3.5,6,,plano-catalogo.pdf | plano-ficha.pdf,,,,,Por verificar
+99 0529 14 04,99_0529_14_04,conector,Binder,"M12 codificación A 4 pines macho, recto, crimpar (contactos aparte), sin blindaje, cable 4–6 mm",,,,,,,,4,6,,plano-ficha.pdf,,,,,Por verificar
+99 0525 14 04,99_0525_14_04,conector,Binder,"M12 codificación A 4 pines macho, recto, resorte, sin blindaje, cable 4–6 mm",,,,,,,,4,6,,plano-catalogo.pdf | plano-ficha.pdf,,,,,Por verificar
+99 0429 14 04,99_0429_14_04,conector,Binder,"M12 codificación A 4 pines macho, recto, tornillo, sin blindaje, cable 4–6 mm",,,,,,,,4,6,,plano-catalogo.pdf | plano-ficha.pdf,,,,,Por verificar
+99 1525 814 04,99_1525_814_04,conector,Binder,"M12 codificación A 4 pines macho, recto, resorte, blindable, cable 4–6 mm",,,,,,,,4,6,,plano-catalogo.pdf | plano-ficha.pdf,,,,,Por verificar
+99 1429 814 04,99_1429_814_04,conector,Binder,"M12 codificación A 4 pines macho, recto, tornillo, blindable, cable 4–6 mm",,,,,,,,4,6,,plano-catalogo.pdf | plano-ficha.pdf,,,,,Por verificar
+99 0429 684 04,99_0429_684_04,conector,Binder,"M12 codificación A 4 pines macho, recto, tornillo, sin blindaje, cable 4–6.5 mm",,,,,,,,4,6.5,,plano-ficha.pdf,,,,,Por verificar
+99 0527 12 04,99_0527_12_04,conector,Binder,"M12 codificación A 4 pines macho, recto, perforación (IDT), sin blindaje, cable 4–8 mm",,,,,,,,4,8,,plano-catalogo.pdf | plano-ficha.pdf,,,,,Por verificar
+99 1433 814 04,99_1433_814_04,conector,Binder,"M12 codificación A 4 pines macho, recto, crimpar (contactos aparte), blindable, cable 5–8 mm",,,,,,,,5,8,,plano-ficha.pdf,,,,,Por verificar
+99 1527 814 04,99_1527_814_04,conector,Binder,"M12 codificación A 4 pines macho, recto, resorte, blindable, cable 5–8 mm",,,,,,,,5,8,,plano-catalogo.pdf | plano-ficha.pdf,,,,,Por verificar
+99 1431 814 04,99_1431_814_04,conector,Binder,"M12 codificación A 4 pines macho, recto, tornillo, blindable, cable 5–8 mm",,,,,,,,5,8,,plano-catalogo.pdf | plano-ficha.pdf,,,,,Por verificar
+99 1429 992 04,99_1429_992_04,conector,Binder,"M12 codificación A 4 pines macho, recto, tornillo, blindable, cable 5.5–8.6 mm",,,,,,,,5.5,8.6,,plano-ficha.pdf,,,,,Por verificar
+99 0529 12 04,99_0529_12_04,conector,Binder,"M12 codificación A 4 pines macho, recto, crimpar (contactos aparte), sin blindaje, cable 6–8 mm",,,,,,,,6,8,,plano-ficha.pdf,,,,,Por verificar
+99 0525 12 04,99_0525_12_04,conector,Binder,"M12 codificación A 4 pines macho, recto, resorte, sin blindaje, cable 6–8 mm",,,,,,,,6,8,,plano-catalogo.pdf | plano-ficha.pdf,,,,,Por verificar
+99 0429 12 04,99_0429_12_04,conector,Binder,"M12 codificación A 4 pines macho, recto, tornillo, sin blindaje, cable 6–8 mm",,,,,,,,6,8,,plano-catalogo.pdf | plano-ficha.pdf,,,,,Por verificar
+99 1525 812 04,99_1525_812_04,conector,Binder,"M12 codificación A 4 pines macho, recto, resorte, blindable, cable 6–8 mm",,,,,,,,6,8,,plano-catalogo.pdf | plano-ficha.pdf,,,,,Por verificar
+99 1429 812 04,99_1429_812_04,conector,Binder,"M12 codificación A 4 pines macho, recto, tornillo, blindable, cable 6–8 mm",,,,,,,,6,8,,plano-catalogo.pdf | plano-ficha.pdf,,,,,Por verificar
+99 0536 24 05,99_0536_24_05,conector,Binder,"M12 codificación A 5 polos hembra, en ángulo, resorte, sin blindaje, cable 4–6 mm",,,,,,,,4,6,,plano-catalogo.pdf | plano-ficha.pdf,,,,,Por verificar
+99 0436 24 05,99_0436_24_05,conector,Binder,"M12 codificación A 5 polos hembra, en ángulo, tornillo, sin blindaje, cable 4–6 mm",,,,,,,,4,6,,plano-catalogo.pdf | plano-ficha.pdf,,,,,Por verificar
+99 1538 824 05,99_1538_824_05,conector,Binder,"M12 codificación A 5 polos hembra, en ángulo, resorte, blindable, cable 4–6 mm",,,,,,,,4,6,,plano-ficha.pdf,,,,,Por verificar
+99 1436 824 05,99_1436_824_05,conector,Binder,"M12 codificación A 5 polos hembra, en ángulo, tornillo, blindable, cable 4–6 mm",,,,,,,,4,6,,plano-catalogo.pdf | plano-ficha.pdf,,,,,Por verificar
+99 1438 824 05,99_1438_824_05,conector,Binder,"M12 codificación A 5 polos hembra, en ángulo, tornillo, blindable, cable 5–8 mm",,,,,,,,5,8,,plano-ficha.pdf,,,,,Por verificar
+99 0536 52 05,99_0536_52_05,conector,Binder,"M12 codificación A 5 polos hembra, en ángulo, resorte, sin blindaje, cable 6–8 mm",,,,,,,,6,8,,plano-catalogo.pdf | plano-ficha.pdf,,,,,Por verificar
+99 0436 52 05,99_0436_52_05,conector,Binder,"M12 codificación A 5 polos hembra, en ángulo, tornillo, sin blindaje, cable 6–8 mm",,,,,,,,6,8,,plano-catalogo.pdf | plano-ficha.pdf,,,,,Por verificar
+99 1538 822 05,99_1538_822_05,conector,Binder,"M12 codificación A 5 polos hembra, en ángulo, resorte, blindable, cable 6–8 mm",,,,,,,,6,8,,plano-ficha.pdf,,,,,Por verificar
+99 1436 822 05,99_1436_822_05,conector,Binder,"M12 codificación A 5 polos hembra, en ángulo, tornillo, blindable, cable 6–8 mm",,,,,,,,6,8,,plano-catalogo.pdf | plano-ficha.pdf,,,,,Por verificar
+99 1436 991 05,99_1436_991_05,conector,Binder,"M12 codificación A 5 polos hembra, recto, tornillo, blindable, cable 3–5.5 mm",,,,,,,,3,5.5,,plano-ficha.pdf,,,,,Por verificar
+99 0536 14 05,99_0536_14_05,conector,Binder,"M12 codificación A 5 polos hembra, recto, resorte, sin blindaje, cable 4–6 mm",,,,,,,,4,6,,plano-catalogo.pdf | plano-ficha.pdf,,,,,Por verificar
+99 0436 14 05,99_0436_14_05,conector,Binder,"M12 codificación A 5 polos hembra, recto, tornillo, sin blindaje, cable 4–6 mm",,,,,,,,4,6,,plano-catalogo.pdf | plano-ficha.pdf,,,,,Por verificar
+99 1538 814 05,99_1538_814_05,conector,Binder,"M12 codificación A 5 polos hembra, recto, resorte, blindable, cable 4–6 mm",,,,,,,,4,6,,plano-ficha.pdf,,,,,Por verificar
+99 1436 814 05,99_1436_814_05,conector,Binder,"M12 codificación A 5 polos hembra, recto, tornillo, blindable, cable 4–6 mm",,,,,,,,4,6,,plano-catalogo.pdf | plano-ficha.pdf,,,,,Por verificar
 99 0436 684 05,99_0436_684_05,conector,Binder,"M12 codificación A 5 polos hembra, recto, tornillo, sin blindaje, cable 4–6.5 mm",,,,,,,,4,6.5,,,,,,,Por verificar
-99 1540 814 05,99_1540_814_05,conector,Binder,"M12 codificación A 5 polos hembra, recto, resorte, blindable, cable 5–8 mm",,,,,,,,5,8,,plano-catalogo.pdf,,,,,Por verificar
-99 1438 814 05,99_1438_814_05,conector,Binder,"M12 codificación A 5 polos hembra, recto, tornillo, blindable, cable 5–8 mm",,,,,,,,5,8,,plano-catalogo.pdf,,,,,Por verificar
-99 1436 992 05,99_1436_992_05,conector,Binder,"M12 codificación A 5 polos hembra, recto, tornillo, blindable, cable 5.5–8.6 mm",,,,,,,,5.5,8.6,,,,,,,Por verificar
-99 0536 12 05,99_0536_12_05,conector,Binder,"M12 codificación A 5 polos hembra, recto, resorte, sin blindaje, cable 6–8 mm",,,,,,,,6,8,,plano-catalogo.pdf,,,,,Por verificar
-99 0436 12 05,99_0436_12_05,conector,Binder,"M12 codificación A 5 polos hembra, recto, tornillo, sin blindaje, cable 6–8 mm",,,,,,,,6,8,,plano-catalogo.pdf,,,,,Por verificar
-99 1538 812 05,99_1538_812_05,conector,Binder,"M12 codificación A 5 polos hembra, recto, resorte, blindable, cable 6–8 mm",,,,,,,,6,8,,plano-catalogo.pdf,,,,,Por verificar
-99 1436 812 05,99_1436_812_05,conector,Binder,"M12 codificación A 5 polos hembra, recto, tornillo, blindable, cable 6–8 mm",,,,,,,,6,8,,plano-catalogo.pdf,,,,,Por verificar
+99 1540 814 05,99_1540_814_05,conector,Binder,"M12 codificación A 5 polos hembra, recto, resorte, blindable, cable 5–8 mm",,,,,,,,5,8,,plano-catalogo.pdf | plano-ficha.pdf,,,,,Por verificar
+99 1438 814 05,99_1438_814_05,conector,Binder,"M12 codificación A 5 polos hembra, recto, tornillo, blindable, cable 5–8 mm",,,,,,,,5,8,,plano-catalogo.pdf | plano-ficha.pdf,,,,,Por verificar
+99 1436 992 05,99_1436_992_05,conector,Binder,"M12 codificación A 5 polos hembra, recto, tornillo, blindable, cable 5.5–8.6 mm",,,,,,,,5.5,8.6,,plano-ficha.pdf,,,,,Por verificar
+99 0536 12 05,99_0536_12_05,conector,Binder,"M12 codificación A 5 polos hembra, recto, resorte, sin blindaje, cable 6–8 mm",,,,,,,,6,8,,plano-catalogo.pdf | plano-ficha.pdf,,,,,Por verificar
+99 0436 12 05,99_0436_12_05,conector,Binder,"M12 codificación A 5 polos hembra, recto, tornillo, sin blindaje, cable 6–8 mm",,,,,,,,6,8,,plano-catalogo.pdf | plano-ficha.pdf,,,,,Por verificar
+99 1538 812 05,99_1538_812_05,conector,Binder,"M12 codificación A 5 polos hembra, recto, resorte, blindable, cable 6–8 mm",,,,,,,,6,8,,plano-catalogo.pdf | plano-ficha.pdf,,,,,Por verificar
+99 1436 812 05,99_1436_812_05,conector,Binder,"M12 codificación A 5 polos hembra, recto, tornillo, blindable, cable 6–8 mm",,,,,,,,6,8,,plano-catalogo.pdf | plano-ficha.pdf,,,,,Por verificar
 99 1436 914 05,99_1436_914_05,conector,Binder,"M12 codificación A 5 polos hembra, recto, tornillo, blindable, cable 8–10 mm",,,,,,,,8,10,,,,,,,Por verificar
-99 0537 24 05,99_0537_24_05,conector,Binder,"M12 codificación A 5 pines macho, en ángulo, resorte, sin blindaje, cable 4–6 mm",,,,,,,,4,6,,plano-catalogo.pdf,,,,,Por verificar
-99 0437 24 05,99_0437_24_05,conector,Binder,"M12 codificación A 5 pines macho, en ángulo, tornillo, sin blindaje, cable 4–6 mm",,,,,,,,4,6,,plano-catalogo.pdf,,,,,Por verificar
-99 1537 824 05,99_1537_824_05,conector,Binder,"M12 codificación A 5 pines macho, en ángulo, resorte, blindable, cable 4–6 mm",,,,,,,,4,6,,,,,,,Por verificar
-99 1437 824 05,99_1437_824_05,conector,Binder,"M12 codificación A 5 pines macho, en ángulo, tornillo, blindable, cable 4–6 mm",,,,,,,,4,6,,plano-catalogo.pdf,,,,,Por verificar
+99 0537 24 05,99_0537_24_05,conector,Binder,"M12 codificación A 5 pines macho, en ángulo, resorte, sin blindaje, cable 4–6 mm",,,,,,,,4,6,,plano-catalogo.pdf | plano-ficha.pdf,,,,,Por verificar
+99 0437 24 05,99_0437_24_05,conector,Binder,"M12 codificación A 5 pines macho, en ángulo, tornillo, sin blindaje, cable 4–6 mm",,,,,,,,4,6,,plano-catalogo.pdf | plano-ficha.pdf,,,,,Por verificar
+99 1537 824 05,99_1537_824_05,conector,Binder,"M12 codificación A 5 pines macho, en ángulo, resorte, blindable, cable 4–6 mm",,,,,,,,4,6,,plano-ficha.pdf,,,,,Por verificar
+99 1437 824 05,99_1437_824_05,conector,Binder,"M12 codificación A 5 pines macho, en ángulo, tornillo, blindable, cable 4–6 mm",,,,,,,,4,6,,plano-catalogo.pdf | plano-ficha.pdf,,,,,Por verificar
 99 1439 824 05,99_1439_824_05,conector,Binder,"M12 codificación A 5 pines macho, en ángulo, tornillo, blindable, cable 5–8 mm",,,,,,,,5,8,,,,,,,Por verificar
 99 0537 52 05,99_0537_52_05,conector,Binder,"M12 codificación A 5 pines macho, en ángulo, resorte, sin blindaje, cable 6–8 mm",,,,,,,,6,8,,plano-catalogo.pdf,,,,,Por verificar
 99 0437 52 05,99_0437_52_05,conector,Binder,"M12 codificación A 5 pines macho, en ángulo, tornillo, sin blindaje, cable 6–8 mm",,,,,,,,6,8,,plano-catalogo.pdf,,,,,Por verificar

@@ -68,7 +68,7 @@ DT06-4S,DT06-4S,conector,TE / Deutsch,"DT plug 4 vías (sockets, contactos tama�
 DT04-6P,DT04-6P,conector,TE / Deutsch,"DT receptáculo 6 vías (pines, contactos tamaño 16)",,,,,,,,,,,2.24,3.68,,,,,,,,,Por verificar
 DT06-6S,DT06-6S,conector,TE / Deutsch,"DT plug 6 vías (sockets, contactos tamaño 16)",,,,,,30.94,18.19,22.89,,,2.24,3.68,,,,plano.pdf,,,,"TE customer drawing DT06-6S-XXXX rev A, figura 1 (sin tapa)",Verificado
 DT04-08PA,DT04-08PA,conector,TE / Deutsch,"DT receptáculo 8 vías (pines, contactos tamaño 16)",,,,,,,,,,,2.24,3.68,,,,,,,,,Por verificar
-DT06-08SA,DT06-08SA,conector,TE / Deutsch,"DT plug 8 vías (sockets, contactos tamaño 16)",,,,,,,,,,,2.24,3.68,,,,,,,,,Por verificar
+DT06-08SA,DT06-08SA,conector,TE / Deutsch,"DT plug 8 vías (sockets, contactos tamaño 16)",,,,,,30.91,19.71,37.21,,,2.24,3.68,,,,plano.pdf,,,,"TE customer drawing DT06-08SX-XXXX rev A, figura 1",Por verificar
 DT04-12PA,DT04-12PA,conector,TE / Deutsch,"DT receptáculo 12 vías (pines, contactos tamaño 16)",,,,,,,,,,,2.24,3.68,,,,,,,,,Por verificar
 DT06-12SA,DT06-12SA,conector,TE / Deutsch,"DT plug 12 vías (sockets, contactos tamaño 16)",,,,,,,,,,,2.24,3.68,,,,,,,,,Por verificar
 DTM04-2P,DTM04-2P,conector,TE / Deutsch,"DTM receptáculo 2 vías (pines, contactos tamaño 20)",,,,,,,,,,,1.35,3.05,,,,,,,,,Por verificar
@@ -98,9 +98,9 @@ HD16-9-1939S,HD16-9-1939S,conector,TE / Deutsch,HD16 plug circular 9 vías (diag
 DT04-08PB,DT04-08PB,conector,TE / Deutsch,"DT receptáculo 8 vías llave B (pines, contactos tamaño 16)",,,,,,,,,,,2.24,3.68,,,,,,,,,Por verificar
 DT04-08PC,DT04-08PC,conector,TE / Deutsch,"DT receptáculo 8 vías llave C (pines, contactos tamaño 16)",,,,,,,,,,,2.24,3.68,,,,,,,,,Por verificar
 DT04-08PD,DT04-08PD,conector,TE / Deutsch,"DT receptáculo 8 vías llave D (pines, contactos tamaño 16)",,,,,,,,,,,2.24,3.68,,,,,,,,,Por verificar
-DT06-08SB,DT06-08SB,conector,TE / Deutsch,"DT plug 8 vías llave B (sockets, contactos tamaño 16)",,,,,,,,,,,2.24,3.68,,,,,,,,,Por verificar
-DT06-08SC,DT06-08SC,conector,TE / Deutsch,"DT plug 8 vías llave C (sockets, contactos tamaño 16)",,,,,,,,,,,2.24,3.68,,,,,,,,,Por verificar
-DT06-08SD,DT06-08SD,conector,TE / Deutsch,"DT plug 8 vías llave D (sockets, contactos tamaño 16)",,,,,,,,,,,2.24,3.68,,,,,,,,,Por verificar
+DT06-08SB,DT06-08SB,conector,TE / Deutsch,"DT plug 8 vías llave B (sockets, contactos tamaño 16)",,,,,,30.91,19.71,37.21,,,2.24,3.68,,,,plano.pdf,,,,"TE customer drawing DT06-08SX-XXXX rev A, figura 1",Por verificar
+DT06-08SC,DT06-08SC,conector,TE / Deutsch,"DT plug 8 vías llave C (sockets, contactos tamaño 16)",,,,,,30.91,19.71,37.21,,,2.24,3.68,,,,plano.pdf,,,,"TE customer drawing DT06-08SX-XXXX rev A, figura 1",Por verificar
+DT06-08SD,DT06-08SD,conector,TE / Deutsch,"DT plug 8 vías llave D (sockets, contactos tamaño 16)",,,,,,30.91,19.71,37.21,,,2.24,3.68,,,,plano.pdf,,,,"TE customer drawing DT06-08SX-XXXX rev A, figura 1",Por verificar
 DT04-12PB,DT04-12PB,conector,TE / Deutsch,"DT receptáculo 12 vías llave B (pines, contactos tamaño 16)",,,,,,,,,,,2.24,3.68,,,,,,,,,Por verificar
 DT04-12PC,DT04-12PC,conector,TE / Deutsch,"DT receptáculo 12 vías llave C (pines, contactos tamaño 16)",,,,,,,,,,,2.24,3.68,,,,,,,,,Por verificar
 DT04-12PD,DT04-12PD,conector,TE / Deutsch,"DT receptáculo 12 vías llave D (pines, contactos tamaño 16)",,,,,,,,,,,2.24,3.68,,,,,,,,,Por verificar
@@ -175,20 +175,20 @@ DT04-6P-EP04,DT04-6P-EP04,conector,TE / Deutsch,"DT receptáculo 6 vías (pines,
 DT04-6P-CE01,DT04-6P-CE01,conector,TE / Deutsch,"DT receptáculo 6 vías (pines, contactos tamaño 16), con tapa trasera y sello fino",,,,,,,,,,,1.35,3.05,,,,,,,,,Por verificar
 DT04-6P-E005,DT04-6P-E005,conector,TE / Deutsch,"DT receptáculo 6 vías (pines, contactos tamaño 16), negro, con tapa trasera",,,,,,,,,,,2.24,3.68,,,,,,,,,Por verificar
 DT04-6P-CE03,DT04-6P-CE03,conector,TE / Deutsch,"DT receptáculo 6 vías (pines, contactos tamaño 16), negro, con tapa trasera y sello fino",,,,,,,,,,,1.35,3.05,,,,,,,,,Por verificar
-DT06-08SA-C015,DT06-08SA-C015,conector,TE / Deutsch,"DT plug 8 vías (sockets, contactos tamaño 16), sello para aislamiento fino (E-seal)",,,,,,,,,,,1.35,3.05,,,,,,,,,Por verificar
+DT06-08SA-C015,DT06-08SA-C015,conector,TE / Deutsch,"DT plug 8 vías (sockets, contactos tamaño 16), sello para aislamiento fino (E-seal)",,,,,,30.91,19.71,37.21,,,1.35,3.05,,,,,,,,"TE customer drawing DT06-08SX-XXXX rev A, figura 1",Por verificar
 DT04-08PA-C015,DT04-08PA-C015,conector,TE / Deutsch,"DT receptáculo 8 vías (pines, contactos tamaño 16), sello para aislamiento fino (E-seal)",,,,,,,,,,,1.35,3.05,,,,,,,,,Por verificar
-DT06-08SB-C015,DT06-08SB-C015,conector,TE / Deutsch,"DT plug 8 vías llave B (sockets, contactos tamaño 16), sello para aislamiento fino (E-seal)",,,,,,,,,,,1.35,3.05,,,,,,,,,Por verificar
+DT06-08SB-C015,DT06-08SB-C015,conector,TE / Deutsch,"DT plug 8 vías llave B (sockets, contactos tamaño 16), sello para aislamiento fino (E-seal)",,,,,,30.91,19.71,37.21,,,1.35,3.05,,,,,,,,"TE customer drawing DT06-08SX-XXXX rev A, figura 1",Por verificar
 DT04-08PB-C015,DT04-08PB-C015,conector,TE / Deutsch,"DT receptáculo 8 vías llave B (pines, contactos tamaño 16), sello para aislamiento fino (E-seal)",,,,,,,,,,,1.35,3.05,,,,,,,,,Por verificar
-DT06-08SC-C015,DT06-08SC-C015,conector,TE / Deutsch,"DT plug 8 vías llave C (sockets, contactos tamaño 16), sello para aislamiento fino (E-seal)",,,,,,,,,,,1.35,3.05,,,,,,,,,Por verificar
+DT06-08SC-C015,DT06-08SC-C015,conector,TE / Deutsch,"DT plug 8 vías llave C (sockets, contactos tamaño 16), sello para aislamiento fino (E-seal)",,,,,,30.91,19.71,37.21,,,1.35,3.05,,,,,,,,"TE customer drawing DT06-08SX-XXXX rev A, figura 1",Por verificar
 DT04-08PC-C015,DT04-08PC-C015,conector,TE / Deutsch,"DT receptáculo 8 vías llave C (pines, contactos tamaño 16), sello para aislamiento fino (E-seal)",,,,,,,,,,,1.35,3.05,,,,,,,,,Por verificar
-DT06-08SD-C015,DT06-08SD-C015,conector,TE / Deutsch,"DT plug 8 vías llave D (sockets, contactos tamaño 16), sello para aislamiento fino (E-seal)",,,,,,,,,,,1.35,3.05,,,,,,,,,Por verificar
+DT06-08SD-C015,DT06-08SD-C015,conector,TE / Deutsch,"DT plug 8 vías llave D (sockets, contactos tamaño 16), sello para aislamiento fino (E-seal)",,,,,,30.91,19.71,37.21,,,1.35,3.05,,,,,,,,"TE customer drawing DT06-08SX-XXXX rev A, figura 1",Por verificar
 DT04-08PD-C015,DT04-08PD-C015,conector,TE / Deutsch,"DT receptáculo 8 vías llave D (pines, contactos tamaño 16), sello para aislamiento fino (E-seal)",,,,,,,,,,,1.35,3.05,,,,,,,,,Por verificar
-DT06-08SA-EP07,DT06-08SA-EP07,conector,TE / Deutsch,"DT plug 8 vías (sockets, contactos tamaño 16), retención de sello reforzada (cuña P012)",,,,,,,,,,,2.24,3.68,,,,,,,,,Por verificar
-DT06-08SA-CE10,DT06-08SA-CE10,conector,TE / Deutsch,"DT plug 8 vías (sockets, contactos tamaño 16), retención reforzada y sello fino (cuña P012)",,,,,,,,,,,1.35,3.05,,,,,,,,,Por verificar
-DT06-08SA-EP04,DT06-08SA-EP04,conector,TE / Deutsch,"DT plug 8 vías (sockets, contactos tamaño 16), con tapa trasera",,,,,,,,,,,2.24,3.68,,,,,,,,,Por verificar
-DT06-08SA-CE01,DT06-08SA-CE01,conector,TE / Deutsch,"DT plug 8 vías (sockets, contactos tamaño 16), con tapa trasera y sello fino",,,,,,,,,,,1.35,3.05,,,,,,,,,Por verificar
-DT06-08SA-EP08,DT06-08SA-EP08,conector,TE / Deutsch,"DT plug 8 vías (sockets, contactos tamaño 16), retención reforzada y tapa trasera (cuña P012)",,,,,,,,,,,2.24,3.68,,,,,,,,,Por verificar
-DT06-08SA-CE11,DT06-08SA-CE11,conector,TE / Deutsch,"DT plug 8 vías (sockets, contactos tamaño 16), retención reforzada, tapa trasera y sello fino (cuña P012)",,,,,,,,,,,1.35,3.05,,,,,,,,,Por verificar
+DT06-08SA-EP07,DT06-08SA-EP07,conector,TE / Deutsch,"DT plug 8 vías (sockets, contactos tamaño 16), negro, retención de sello reforzada (cuña P012)",,,,,,30.91,19.71,37.21,,,2.24,3.68,,,,,,,,"TE customer drawing DT06-08SX-XXXX rev A, figura 1",Por verificar
+DT06-08SA-CE10,DT06-08SA-CE10,conector,TE / Deutsch,"DT plug 8 vías (sockets, contactos tamaño 16), negro, retención reforzada y sello fino (cuña P012)",,,,,,30.91,19.71,37.21,,,1.35,3.05,,,,,,,,"TE customer drawing DT06-08SX-XXXX rev A, figura 1",Por verificar
+DT06-08SA-EP04,DT06-08SA-EP04,conector,TE / Deutsch,"DT plug 8 vías (sockets, contactos tamaño 16), con tapa trasera",,,,,,32.44,22.15,37.21,,,2.24,3.68,,,,,,,,"TE customer drawing DT06-08SX-XXXX rev A, figura 2",Por verificar
+DT06-08SA-CE01,DT06-08SA-CE01,conector,TE / Deutsch,"DT plug 8 vías (sockets, contactos tamaño 16), con tapa trasera y sello fino",,,,,,32.44,22.15,37.21,,,1.35,3.05,,,,,,,,"TE customer drawing DT06-08SX-XXXX rev A, figura 2",Por verificar
+DT06-08SA-EP08,DT06-08SA-EP08,conector,TE / Deutsch,"DT plug 8 vías (sockets, contactos tamaño 16), negro, retención reforzada y tapa trasera (cuña P012)",,,,,,32.44,22.15,37.21,,,2.24,3.68,,,,plano.pdf,,,,"TE customer drawing DT06-08SX-XXXX rev A, figura 2",Por verificar
+DT06-08SA-CE11,DT06-08SA-CE11,conector,TE / Deutsch,"DT plug 8 vías (sockets, contactos tamaño 16), negro, retención reforzada, tapa trasera y sello fino (cuña P012)",,,,,,32.44,22.15,37.21,,,1.35,3.05,,,,,,,,"TE customer drawing DT06-08SX-XXXX rev A, figura 2",Por verificar
 DT04-08PA-E004,DT04-08PA-E004,conector,TE / Deutsch,"DT receptáculo 8 vías (pines, contactos tamaño 16), negro",,,,,,,,,,,2.24,3.68,,,,,,,,,Por verificar
 DT04-08PA-CE02,DT04-08PA-CE02,conector,TE / Deutsch,"DT receptáculo 8 vías (pines, contactos tamaño 16), negro, sello fino",,,,,,,,,,,1.35,3.05,,,,,,,,,Por verificar
 DT04-08PA-EP04,DT04-08PA-EP04,conector,TE / Deutsch,"DT receptáculo 8 vías (pines, contactos tamaño 16), con tapa trasera",,,,,,,,,,,2.24,3.68,,,,,,,,,Por verificar
@@ -203,12 +203,12 @@ DT06-12SC-C015,DT06-12SC-C015,conector,TE / Deutsch,"DT plug 12 vías llave C (s
 DT04-12PC-C015,DT04-12PC-C015,conector,TE / Deutsch,"DT receptáculo 12 vías llave C (pines, contactos tamaño 16), sello para aislamiento fino (E-seal)",,,,,,,,,,,1.35,3.05,,,,,,,,,Por verificar
 DT06-12SD-C015,DT06-12SD-C015,conector,TE / Deutsch,"DT plug 12 vías llave D (sockets, contactos tamaño 16), sello para aislamiento fino (E-seal)",,,,,,,,,,,1.35,3.05,,,,,,,,,Por verificar
 DT04-12PD-C015,DT04-12PD-C015,conector,TE / Deutsch,"DT receptáculo 12 vías llave D (pines, contactos tamaño 16), sello para aislamiento fino (E-seal)",,,,,,,,,,,1.35,3.05,,,,,,,,,Por verificar
-DT06-12SA-EP07,DT06-12SA-EP07,conector,TE / Deutsch,"DT plug 12 vías (sockets, contactos tamaño 16), retención de sello reforzada (cuña P012)",,,,,,,,,,,2.24,3.68,,,,,,,,,Por verificar
-DT06-12SA-CE10,DT06-12SA-CE10,conector,TE / Deutsch,"DT plug 12 vías (sockets, contactos tamaño 16), retención reforzada y sello fino (cuña P012)",,,,,,,,,,,1.35,3.05,,,,,,,,,Por verificar
+DT06-12SA-EP07,DT06-12SA-EP07,conector,TE / Deutsch,"DT plug 12 vías (sockets, contactos tamaño 16), negro, retención de sello reforzada (cuña P012)",,,,,,,,,,,2.24,3.68,,,,,,,,,Por verificar
+DT06-12SA-CE10,DT06-12SA-CE10,conector,TE / Deutsch,"DT plug 12 vías (sockets, contactos tamaño 16), negro, retención reforzada y sello fino (cuña P012)",,,,,,,,,,,1.35,3.05,,,,,,,,,Por verificar
 DT06-12SA-EP04,DT06-12SA-EP04,conector,TE / Deutsch,"DT plug 12 vías (sockets, contactos tamaño 16), con tapa trasera",,,,,,,,,,,2.24,3.68,,,,,,,,,Por verificar
 DT06-12SA-CE01,DT06-12SA-CE01,conector,TE / Deutsch,"DT plug 12 vías (sockets, contactos tamaño 16), con tapa trasera y sello fino",,,,,,,,,,,1.35,3.05,,,,,,,,,Por verificar
-DT06-12SA-EP08,DT06-12SA-EP08,conector,TE / Deutsch,"DT plug 12 vías (sockets, contactos tamaño 16), retención reforzada y tapa trasera (cuña P012)",,,,,,,,,,,2.24,3.68,,,,,,,,,Por verificar
-DT06-12SA-CE11,DT06-12SA-CE11,conector,TE / Deutsch,"DT plug 12 vías (sockets, contactos tamaño 16), retención reforzada, tapa trasera y sello fino (cuña P012)",,,,,,,,,,,1.35,3.05,,,,,,,,,Por verificar
+DT06-12SA-EP08,DT06-12SA-EP08,conector,TE / Deutsch,"DT plug 12 vías (sockets, contactos tamaño 16), negro, retención reforzada y tapa trasera (cuña P012)",,,,,,,,,,,2.24,3.68,,,,,,,,,Por verificar
+DT06-12SA-CE11,DT06-12SA-CE11,conector,TE / Deutsch,"DT plug 12 vías (sockets, contactos tamaño 16), negro, retención reforzada, tapa trasera y sello fino (cuña P012)",,,,,,,,,,,1.35,3.05,,,,,,,,,Por verificar
 DT04-12PA-E004,DT04-12PA-E004,conector,TE / Deutsch,"DT receptáculo 12 vías (pines, contactos tamaño 16), negro",,,,,,,,,,,2.24,3.68,,,,,,,,,Por verificar
 DT04-12PA-CE02,DT04-12PA-CE02,conector,TE / Deutsch,"DT receptáculo 12 vías (pines, contactos tamaño 16), negro, sello fino",,,,,,,,,,,1.35,3.05,,,,,,,,,Por verificar
 DT04-12PA-EP04,DT04-12PA-EP04,conector,TE / Deutsch,"DT receptáculo 12 vías (pines, contactos tamaño 16), con tapa trasera",,,,,,,,,,,2.24,3.68,,,,,,,,,Por verificar
