@@ -23,11 +23,15 @@
     "DT04-12PA-E004",
     "DT04-12PB-C015",
     "DT04-12PC-C015",
-    "DT04-12PD-C015"
+    "DT04-12PD-C015",
+    "DT04-12PA-CE01",
+    "DT04-12PA-CE03",
+    "DT04-12PA-E005",
+    "DT04-12PA-EP04"
   ],
   "params": {
     "Estado": "Por verificar",
     "Confianza PN": "alta",
-    "Fuente": "Catálogo TE DEUTSCH DT Family, Backshells"
+    "Fuente": "Plano TE C-1011-249-1205"
   }
 }

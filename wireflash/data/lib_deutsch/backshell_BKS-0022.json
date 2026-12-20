@@ -18,11 +18,15 @@
     "DT06-2S",
     "DT06-2S-C015",
     "DT06-2S-CE06",
-    "DT06-2S-P012"
+    "DT06-2S-P012",
+    "DT06-2S-CE01",
+    "DT06-2S-CE05",
+    "DT06-2S-EP04",
+    "DT06-2S-EP06"
   ],
   "params": {
     "Estado": "Por verificar",
     "Confianza PN": "alta",
-    "Fuente": "Catálogo TE DEUTSCH DT Family, Backshells"
+    "Fuente": "Plano TE C-1011-255-0205"
   }
 }

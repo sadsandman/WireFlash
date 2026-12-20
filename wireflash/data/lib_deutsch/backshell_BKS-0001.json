@@ -18,11 +18,15 @@
     "DT04-2P",
     "DT04-2P-C015",
     "DT04-2P-CE02",
-    "DT04-2P-E004"
+    "DT04-2P-E004",
+    "DT04-2P-CE01",
+    "DT04-2P-CE03",
+    "DT04-2P-E005",
+    "DT04-2P-EP04"
   ],
   "params": {
     "Estado": "Por verificar",
     "Confianza PN": "alta",
-    "Fuente": "Catálogo TE DEUTSCH DT Family, Backshells"
+    "Fuente": "Plano TE C-1011-229-0205"
   }
 }
