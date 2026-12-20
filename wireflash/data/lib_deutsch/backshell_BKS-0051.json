@@ -12,12 +12,6 @@
     13.0,
     17.0
   ],
-  "fits": [
-    "DTM04-12PA",
-    "DTM04-12PB",
-    "DTM04-12PC",
-    "DTM04-12PD"
-  ],
   "params": {
     "Estado": "Por verificar",
     "Confianza PN": "alta",

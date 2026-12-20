@@ -421,7 +421,7 @@ def check_harness(harness, find_terminal: TermLookup = None,
         shell = find_backshell(pn) if pn and find_backshell else None
         elbow = getattr(conn, "backshell_adapter", "")
         part = find_backshell(elbow) if elbow and find_backshell else None
-        if shell is not None and shell.over and not shell.fits:
+        if shell is not None and shell.is_adapter:
             add(WARNING, "backshell-fit",
                 "{0}: {1} is an adapter; it goes on a backshell, not on the "
                 "connector.", conn.ref, pn, targets=[("connector", conn.id)])
@@ -430,8 +430,11 @@ def check_harness(harness, find_terminal: TermLookup = None,
             add(WARNING, "backshell-fit",
                 "{0}: adapter {1} needs a backshell that takes it.",
                 conn.ref, elbow, targets=[("connector", conn.id)])
-        if shell is not None and shell.fits \
-                and conn.part_number not in shell.fits:
+        cpart = find_connector(conn) if find_connector else None
+        own = list(getattr(cpart, "compatible_backshells", []) or [])
+        if shell is not None and not shell.is_adapter \
+                and (own or shell.fits) \
+                and pn not in own and conn.part_number not in shell.fits:
             add(WARNING, "backshell-fit",
                 "{0}: backshell {1} is not made for {2}.", conn.ref, pn,
                 conn.part_number, targets=[("connector", conn.id)])

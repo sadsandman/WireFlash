@@ -13,16 +13,6 @@
     10.0,
     13.0
   ],
-  "fits": [
-    "DT04-6P",
-    "DT04-6P-C015",
-    "DT04-6P-CE02",
-    "DT04-6P-E004",
-    "DT04-6P-CE01",
-    "DT04-6P-CE03",
-    "DT04-6P-E005",
-    "DT04-6P-EP04"
-  ],
   "params": {
     "Estado": "Por verificar",
     "Confianza PN": "alta",

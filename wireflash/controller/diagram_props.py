@@ -8,10 +8,12 @@ proyecto.
 
 from __future__ import annotations
 
-from PySide6.QtCore import QCoreApplication, Qt, QT_TRANSLATE_NOOP
+from PySide6.QtCore import QCoreApplication, QSize, Qt, QT_TRANSLATE_NOOP
+from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
+    QDialog,
     QDockWidget,
     QDoubleSpinBox,
     QFormLayout,
@@ -44,6 +46,16 @@ def backshell_label(b) -> str:
     if b.strain_relief:
         bits.append(t("MainWindow", "strain relief"))
     return " · ".join(bits)
+
+
+def _all_backshells(libraries, adapters: bool) -> list:
+    seen, out = set(), []
+    for lib in libraries:
+        for b in getattr(lib, "backshells", []):
+            if b.is_adapter == adapters and b.part_number not in seen:
+                seen.add(b.part_number)
+                out.append(b)
+    return out
 
 
 class DiagramPropsMixin:
@@ -217,6 +229,66 @@ class DiagramPropsMixin:
             row.addWidget(btn)
         return wrap
 
+    # ----- backshell y adaptador del conector --------------------------
+    def _shell_button(self, c, pn: str, choose) -> QPushButton:
+        """Botón con la miniatura del backshell puesto; abre el selector."""
+        from ..view.librarypanel import thumbnail
+        part = next((b for lib in self.libraries
+                     for b in [lib.find_backshell(pn)] if b), None) \
+            if pn else None
+        btn = QPushButton(backshell_label(part) if part is not None
+                          else (pn or QCoreApplication.translate(
+                              "MainWindow", "None")))
+        if part is not None:
+            btn.setIcon(QIcon(thumbnail(part, "backshell", 32,
+                                        btn.devicePixelRatioF() or 1.0)))
+            btn.setIconSize(QSize(32, 32))
+        btn.setToolTip(QCoreApplication.translate("MainWindow", "Choose…"))
+        btn.setStyleSheet("text-align:left; padding:3px 6px;")
+        btn.clicked.connect(lambda: choose(c))
+        return btn
+
+    def _pick_shell(self, compatible, others, current: str, title: str):
+        """Selector visual; devuelve el PN elegido ("" = ninguno) o None."""
+        from ..model.library import connectors_for_backshell
+        from ..view.backshellpicker import BackshellPickerDialog
+        dlg = BackshellPickerDialog(
+            compatible, current, self, title, others,
+            lambda pn: connectors_for_backshell(pn, self.libraries))
+        return dlg.choice() if dlg.exec() == QDialog.Accepted else None
+
+    def _choose_backshell(self, c) -> None:
+        pn = self._pick_shell(
+            backshells_for(c.part_number, self.libraries),
+            _all_backshells(self.libraries, False), c.backshell,
+            QCoreApplication.translate("MainWindow", "Backshell of {0}").format(c.ref))
+        if pn is not None:
+            self._apply_backshell(c, pn)
+
+    def _choose_adapter(self, c) -> None:
+        pn = self._pick_shell(
+            adapters_for(c.backshell, self.libraries) if c.backshell else [],
+            _all_backshells(self.libraries, True), c.backshell_adapter,
+            QCoreApplication.translate("MainWindow", "Backshell adapter of {0}").format(c.ref))
+        if pn is not None:
+            self._apply_adapter(c, pn)
+
+    def _apply_backshell(self, c, pn: str) -> None:
+        c.backshell = pn
+        takes = [b.part_number for b in adapters_for(pn, self.libraries)]
+        if not pn or c.backshell_adapter not in takes:
+            c.backshell_adapter = ""
+        self._shell_changed(c)
+
+    def _apply_adapter(self, c, pn: str) -> None:
+        c.backshell_adapter = pn
+        self._shell_changed(c)
+
+    def _shell_changed(self, c) -> None:
+        self.scene.changed_model.emit()
+        self.scene.update()
+        self.show_properties(c)
+
     def _props_connector(self, c: Connector):
         self.props_layout.addWidget(QLabel(
             QCoreApplication.translate("MainWindow", "<b>Connector {0}</b>").format(c.ref)))
@@ -242,51 +314,15 @@ class DiagramPropsMixin:
             lbl = QLabel(t_info)
             lbl.setStyleSheet("color:#90a4ae;")
             form.addRow(QCoreApplication.translate("MainWindow", "Terminal (library)"), lbl)
-        shells = backshells_for(c.part_number, self.libraries)
-        if shells or c.backshell:
-            combo = QComboBox()
-            combo.addItem(QCoreApplication.translate("MainWindow", "None"), "")
-            for b in shells:
-                combo.addItem(backshell_label(b), b.part_number)
-            i = combo.findData(c.backshell)
-            if i < 0:
-                combo.addItem(QCoreApplication.translate("MainWindow", "{0}  (not made for this connector)").format(c.backshell), c.backshell)
-                i = combo.count() - 1
-            combo.setCurrentIndex(i)
-
-            def _set_shell(_=0, combo=combo):
-                c.backshell = combo.currentData() or ""
-                if c.backshell_adapter not in [
-                        b.part_number for b in adapters_for(
-                            c.backshell, self.libraries)]:
-                    c.backshell_adapter = ""
-                fill_elbow()
-                self.scene.changed_model.emit()
-                self.scene.update()
-
-            combo.activated.connect(_set_shell)
-            form.addRow(QCoreApplication.translate("MainWindow", "Backshell"), combo)
-            elbow = QComboBox()
-
-            def fill_elbow():
-                elbow.clear()
-                elbow.addItem(QCoreApplication.translate("MainWindow", "None"), "")
-                for b in (adapters_for(c.backshell, self.libraries)
-                          if c.backshell else []):
-                    elbow.addItem(backshell_label(b), b.part_number)
-                if elbow.findData(c.backshell_adapter) < 0:
-                    elbow.addItem(QCoreApplication.translate("MainWindow", "{0}  (not made for this backshell)").format(c.backshell_adapter), c.backshell_adapter)
-                elbow.setCurrentIndex(elbow.findData(c.backshell_adapter))
-                form.setRowVisible(elbow, elbow.count() > 1)
-
-            def _set_elbow(_=0):
-                c.backshell_adapter = elbow.currentData() or ""
-                self.scene.changed_model.emit()
-                self.scene.update()
-
-            elbow.activated.connect(_set_elbow)
-            form.addRow(QCoreApplication.translate("MainWindow", "Backshell adapter"), elbow)
-            fill_elbow()
+        if backshells_for(c.part_number, self.libraries) or c.backshell:
+            form.addRow(QCoreApplication.translate("MainWindow", "Backshell"),
+                        self._shell_button(c, c.backshell, self._choose_backshell))
+            if c.backshell_adapter or (c.backshell and adapters_for(
+                    c.backshell, self.libraries)):
+                form.addRow(
+                    QCoreApplication.translate("MainWindow", "Backshell adapter"),
+                    self._shell_button(c, c.backshell_adapter,
+                                       self._choose_adapter))
         form.addRow(QCoreApplication.translate("MainWindow", "Library"),
                     self._edit_in_library_row("connector", c.part_number))
         self._general_fields_rows(form, c)

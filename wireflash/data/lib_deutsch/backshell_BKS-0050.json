@@ -12,12 +12,6 @@
     10.0,
     13.0
   ],
-  "fits": [
-    "DTM06-08SA",
-    "DTM06-08SB",
-    "DTM06-08SC",
-    "DTM06-08SD"
-  ],
   "params": {
     "Estado": "Por verificar",
     "Confianza PN": "alta",

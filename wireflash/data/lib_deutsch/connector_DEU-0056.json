@@ -11,6 +11,9 @@
   "compatible_terminals": [
     "0460-202-20141"
   ],
+  "compatible_backshells": [
+    "1028-034-1205"
+  ],
   "mating": [
     "DTM06-12SC"
   ],

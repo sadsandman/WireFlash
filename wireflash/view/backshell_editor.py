@@ -5,10 +5,11 @@ from __future__ import annotations
 import re
 
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog,
-                               QDialogButtonBox, QFormLayout, QLineEdit,
-                               QPlainTextEdit)
+                               QDialogButtonBox, QFormLayout, QLabel,
+                               QLineEdit, QPlainTextEdit)
 
-from ..model.library import BackshellPart, ComponentLibrary
+from ..model.library import (BackshellPart, ComponentLibrary,
+                             connectors_for_backshell)
 
 
 class BackshellDialog(QDialog):
@@ -48,8 +49,15 @@ class BackshellDialog(QDialog):
         self.tubing = QLineEdit(" ".join(f"{x:g}" for x in c.tubing_mm))
         self.tubing.setPlaceholderText("6 7.5 8.5 10")
         f.addRow(self.tr("Tubing sizes (mm)"), self.tubing)
-        self.fits = QPlainTextEdit("\n".join(c.fits))
-        self.fits.setPlaceholderText(self.tr("One part number per line"))
+        # en qué conectores calza lo dice cada conector (pestaña Contactos)
+        users = [pn for pn in connectors_for_backshell(c.part_number,
+                                                       libraries)
+                 if pn not in c.over] if c.part_number else []
+        self.fits = QLabel(", ".join(users) or self.tr("none yet"))
+        self.fits.setWordWrap(True)
+        self.fits.setToolTip(self.tr(
+            "It is chosen in each connector: edit the connector, Contacts "
+            "tab, Backshells."))
         f.addRow(self.tr("Connectors it fits"), self.fits)
         self.over = QPlainTextEdit("\n".join(c.over))
         self.over.setPlaceholderText(self.tr("One part number per line"))
@@ -78,8 +86,6 @@ class BackshellDialog(QDialog):
             strain_relief=self.relief.isChecked(),
             tubing_mm=[float(x.replace(",", ".")) for x in re.findall(
                 r"\d+(?:[.,]\d+)?", self.tubing.text())],
-            fits=[x.strip() for x in self.fits.toPlainText().splitlines()
-                  if x.strip()],
             over=[x.strip() for x in self.over.toPlainText().splitlines()
                   if x.strip()])
         if self.original is None:

@@ -14,16 +14,6 @@
     8.5,
     10.0
   ],
-  "fits": [
-    "DT06-2S",
-    "DT06-2S-C015",
-    "DT06-2S-CE06",
-    "DT06-2S-P012",
-    "DT06-2S-CE01",
-    "DT06-2S-CE05",
-    "DT06-2S-EP04",
-    "DT06-2S-EP06"
-  ],
   "params": {
     "Estado": "Por verificar",
     "Confianza PN": "alta",

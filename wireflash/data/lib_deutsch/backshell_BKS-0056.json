@@ -9,10 +9,6 @@
   "angle": 180,
   "strain_relief": false,
   "tubing_mm": [],
-  "fits": [
-    "DTP06-2S",
-    "DTP06-2S-C015"
-  ],
   "params": {
     "Estado": "Por verificar",
     "Confianza PN": "alta",

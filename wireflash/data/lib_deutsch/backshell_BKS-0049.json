@@ -12,9 +12,6 @@
     10.0,
     13.0
   ],
-  "fits": [
-    "DTM06-6S"
-  ],
   "params": {
     "Estado": "Por verificar",
     "Confianza PN": "alta",

@@ -12,12 +12,6 @@
     13.0,
     17.0
   ],
-  "fits": [
-    "DTM06-12SA",
-    "DTM06-12SB",
-    "DTM06-12SC",
-    "DTM06-12SD"
-  ],
   "params": {
     "Estado": "Por verificar",
     "Confianza PN": "alta",

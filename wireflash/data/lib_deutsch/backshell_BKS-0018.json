@@ -13,22 +13,6 @@
     10.0,
     13.0
   ],
-  "fits": [
-    "DT04-08PA",
-    "DT04-08PB",
-    "DT04-08PC",
-    "DT04-08PD",
-    "DT04-08PA-C015",
-    "DT04-08PA-CE02",
-    "DT04-08PA-E004",
-    "DT04-08PB-C015",
-    "DT04-08PC-C015",
-    "DT04-08PD-C015",
-    "DT04-08PA-CE01",
-    "DT04-08PA-CE03",
-    "DT04-08PA-E005",
-    "DT04-08PA-EP04"
-  ],
   "params": {
     "Estado": "Por verificar",
     "Confianza PN": "alta",

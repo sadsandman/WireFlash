@@ -11,6 +11,12 @@
   "compatible_terminals": [
     "Deutsch 0462-201-16141"
   ],
+  "compatible_backshells": [
+    "1011-239-0605",
+    "1011-267-0605",
+    "1011-240-0605",
+    "1011-268-0605"
+  ],
   "gender": "female",
   "shape": "rect",
   "interface": "DT-6",

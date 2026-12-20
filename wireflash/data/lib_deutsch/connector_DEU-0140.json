@@ -11,6 +11,10 @@
   "compatible_terminals": [
     "0460-202-16141"
   ],
+  "compatible_backshells": [
+    "1011-249-1205",
+    "1011-250-1205"
+  ],
   "mating": [
     "DT06-12SB"
   ],

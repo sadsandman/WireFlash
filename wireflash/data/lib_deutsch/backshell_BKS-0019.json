@@ -13,22 +13,6 @@
     13.0,
     17.0
   ],
-  "fits": [
-    "DT04-12PA",
-    "DT04-12PB",
-    "DT04-12PC",
-    "DT04-12PD",
-    "DT04-12PA-C015",
-    "DT04-12PA-CE02",
-    "DT04-12PA-E004",
-    "DT04-12PB-C015",
-    "DT04-12PC-C015",
-    "DT04-12PD-C015",
-    "DT04-12PA-CE01",
-    "DT04-12PA-CE03",
-    "DT04-12PA-E005",
-    "DT04-12PA-EP04"
-  ],
   "params": {
     "Estado": "Por verificar",
     "Confianza PN": "alta",

@@ -11,6 +11,9 @@
   "compatible_terminals": [
     "0460-202-20141"
   ],
+  "compatible_backshells": [
+    "DTM6P-BT"
+  ],
   "mating": [
     "DTM06-6S"
   ],

@@ -11,6 +11,10 @@
   "compatible_terminals": [
     "Deutsch 0462-201-16141"
   ],
+  "compatible_backshells": [
+    "1011-243-0805",
+    "1011-244-0805"
+  ],
   "gender": "female",
   "shape": "rect",
   "interface": "DT-8B",

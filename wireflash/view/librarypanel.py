@@ -19,7 +19,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QHBoxLayout,
 from ..model.harness import color_hex
 from ..model.compat import (MOUNT_CABLE, MOUNT_PANEL, MOUNT_SURFACE,
                             mount_class)
-from ..model.library import BUILTIN_PANEL_DEVICES
+from ..model.library import BUILTIN_PANEL_DEVICES, connectors_for_backshell
 from .connface import draw_face, face_of, face_rect
 from .connside import side_pixmap
 
@@ -28,6 +28,7 @@ _COMP_ROLE = Qt.UserRole + 1
 _SPEC_ROLE = Qt.UserRole + 2
 _LIB_ROLE = Qt.UserRole + 3
 _KIND_ROLE = Qt.UserRole + 5
+_USES_ROLE = Qt.UserRole + 6
 
 # tipos que muestra el selector: (clave, texto, atributo de la librería)
 KINDS = (
@@ -307,7 +308,7 @@ def thumbnail(comp, kind: str, size: int = 72, ratio: float = 1.0) -> QPixmap:
     return pm
 
 
-def caption(comp, kind: str) -> str:
+def caption(comp, kind: str, uses=None) -> str:
     """Texto bajo la miniatura: número de parte y un dato clave."""
     if kind == "cable":
         return f"{comp.type_label()}\n{comp.part_number}"
@@ -318,7 +319,7 @@ def caption(comp, kind: str) -> str:
         return comp.part_number
     if kind == "backshell":
         # el número se recorta al centro, justo donde se distinguen
-        first = (comp.fits or comp.over)[:1]
+        first = list(uses if uses is not None else comp.fits + comp.over)[:1]
         fits = f" · {first[0]}" if first else ""
         pn = comp.part_number.replace("1011-", "…").replace("1028-", "…")
         return f"{pn}\n{comp.angle}°{fits}"
@@ -326,8 +327,9 @@ def caption(comp, kind: str) -> str:
     return f"{comp.part_number}\n{n}p" if n else comp.part_number
 
 
-def details(comp, kind: str) -> str:
-    """Ficha de la pieza elegida (HTML corto)."""
+def details(comp, kind: str, uses=None) -> str:
+    """Ficha de la pieza elegida (HTML corto). ``uses``: en qué conectores
+    calza un backshell (o sobre qué backshells va un adaptador)."""
     rows = [f"<b>{comp.part_number}</b>"]
     if getattr(comp, "description", ""):
         rows.append(comp.description)
@@ -340,10 +342,13 @@ def details(comp, kind: str) -> str:
             meta.append(f"Ø {comp.od_mm:g} mm")
     elif kind == "backshell":
         meta.append(f"{comp.angle}°")
+        if comp.strain_relief:
+            meta.append(QCoreApplication.translate("MainWindow",
+                                                   "strain relief"))
         if comp.tubing_mm:
             meta.append("Ø " + ", ".join(f"{x:g}" for x in comp.tubing_mm)
                         + " mm")
-        mates = comp.fits or comp.over
+        mates = list(uses if uses is not None else comp.fits + comp.over)
         if mates:
             meta.append("↔ " + ", ".join(mates[:3])
                         + ("…" if len(mates) > 3 else ""))
@@ -546,20 +551,23 @@ class LibraryPanel(QWidget):
         self.grid.setGridSize(QSize(s + 38, s + 54))
         ratio = self.devicePixelRatioF() or 1.0
         for lib, comp in items:
+            uses = (connectors_for_backshell(comp.part_number, self.libraries)
+                    if kind == "backshell" else None)
             it = QListWidgetItem(QIcon(thumbnail(comp, kind, s, ratio)),
-                                 caption(comp, kind))
+                                 caption(comp, kind, uses))
             it.setData(_COMP_ROLE, comp)
             it.setData(_LIB_ROLE, lib)
             it.setData(_KIND_ROLE, kind)
             it.setData(_SPEC_ROLE, f"{_drag_kind(kind)}|{comp.part_number}")
-            it.setToolTip(details(comp, kind))
+            it.setToolTip(details(comp, kind, uses))
+            it.setData(_USES_ROLE, uses)
             it.setTextAlignment(Qt.AlignHCenter | Qt.AlignTop)
             it.setData(Qt.UserRole + 4, " ".join(
                 str(x) for x in (comp.part_number,
                                  getattr(comp, "manufacturer", ""),
                                  getattr(comp, "description", ""),
                                  comp.category,
-                                 caption(comp, kind))).lower())
+                                 caption(comp, kind, uses))).lower())
             self.grid.addItem(it)
         self._apply_search(self.search.text())
         self._show_info(self.grid.currentItem())
@@ -582,7 +590,8 @@ class LibraryPanel(QWidget):
                 "double click to place it.</span>"))
             return
         self.info.setText(details(item.data(_COMP_ROLE),
-                                  item.data(_KIND_ROLE)))
+                                  item.data(_KIND_ROLE),
+                                  item.data(_USES_ROLE)))
 
     # ------------------------------------------------------------ acciones
     def _place(self, item) -> None:

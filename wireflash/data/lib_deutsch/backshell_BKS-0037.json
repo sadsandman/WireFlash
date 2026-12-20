@@ -13,22 +13,6 @@
     10.0,
     13.0
   ],
-  "fits": [
-    "DT06-08SA",
-    "DT06-08SB",
-    "DT06-08SC",
-    "DT06-08SD",
-    "DT06-08SA-C015",
-    "DT06-08SA-CE10",
-    "DT06-08SA-EP07",
-    "DT06-08SB-C015",
-    "DT06-08SC-C015",
-    "DT06-08SD-C015",
-    "DT06-08SA-CE01",
-    "DT06-08SA-CE11",
-    "DT06-08SA-EP04",
-    "DT06-08SA-EP08"
-  ],
   "params": {
     "Estado": "Por verificar",
     "Confianza PN": "alta",

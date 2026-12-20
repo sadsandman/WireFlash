@@ -9,10 +9,6 @@
   "angle": 180,
   "strain_relief": false,
   "tubing_mm": [],
-  "fits": [
-    "DTP04-4P",
-    "DTP04-4P-C015"
-  ],
   "params": {
     "Estado": "Por verificar",
     "Confianza PN": "alta",

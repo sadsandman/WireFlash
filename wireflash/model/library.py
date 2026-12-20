@@ -335,6 +335,9 @@ class Part:
     terminal: str = ""                          # PN del terminal/contacto por defecto
     terminal_desc: str = ""                     # descripcion (tubular, herradura, size 16…)
     compatible_terminals: list[str] = field(default_factory=list)  # PNs válidos para este conector
+    # backshells y capuchones que calzan en este conector (como los
+    # terminales: la lista es del conector)
+    compatible_backshells: list[str] = field(default_factory=list)
     # conectores pareja (p. ej. DT04-4P ↔ DT06-4S): el que lleva el cable
     # que se enchufa a éste
     mating: list[str] = field(default_factory=list)
@@ -478,6 +481,8 @@ class Part:
         }
         if self.compatible_terminals:
             d["compatible_terminals"] = list(self.compatible_terminals)
+        if self.compatible_backshells:
+            d["compatible_backshells"] = list(self.compatible_backshells)
         if self.mating:
             d["mating"] = list(self.mating)
         if self.contact_groups:
@@ -512,6 +517,9 @@ class Part:
             terminal=d.get("terminal", ""),
             terminal_desc=d.get("terminal_desc", ""),
             compatible_terminals=list(d.get("compatible_terminals", [])),
+            compatible_backshells=[
+                str(x) for x in d.get("compatible_backshells", [])
+                if str(x).strip()],
             mating=[str(x) for x in d.get("mating", []) if str(x).strip()],
             gender=d.get("gender", ""), shape=d.get("shape", ""),
             coding=d.get("coding", ""),
@@ -758,7 +766,9 @@ class BackshellPart:
     angle: int = 180              # salida del cable: 180 (recta) o 90
     strain_relief: bool = False   # sujeta la chaqueta del cable
     tubing_mm: list = field(default_factory=list)   # tubos que aloja (mm)
-    fits: list = field(default_factory=list)        # conectores en que calza
+    # conectores en que calza; es el dato antiguo: ahora la lista la lleva
+    # cada conector (compatible_backshells). Se sigue leyendo.
+    fits: list = field(default_factory=list)
     over: list = field(default_factory=list)        # backshells en que se monta
     params: dict = field(default_factory=dict)
     body: dict = field(default_factory=dict)
@@ -768,6 +778,10 @@ class BackshellPart:
     library: str = ""
 
     kind = "backshell"
+
+    @property
+    def is_adapter(self) -> bool:
+        return bool(self.over)
 
     @property
     def pin_count(self) -> int:
@@ -784,8 +798,8 @@ class BackshellPart:
              "description": self.description, "category": self.category,
              "image": self.image, "angle": int(self.angle),
              "strain_relief": bool(self.strain_relief),
-             "tubing_mm": list(self.tubing_mm), "fits": list(self.fits)}
-        for k in ("over", "params", "body", "url", "family"):
+             "tubing_mm": list(self.tubing_mm)}
+        for k in ("fits", "over", "params", "body", "url", "family"):
             if getattr(self, k):
                 d[k] = getattr(self, k)
         return d
@@ -809,8 +823,32 @@ class BackshellPart:
 
 
 def backshells_for(part_number: str, libraries) -> list[BackshellPart]:
-    """Backshells y capuchones que calzan en ese conector."""
-    return _backshells_where(lambda b: part_number in b.fits, libraries)
+    """Backshells y capuchones que calzan en ese conector: los de su lista
+    en la librería y, de librerías antiguas, los que lo nombran en ``fits``."""
+    own: list[str] = []
+    for lib in libraries:
+        for c in getattr(lib, "connectors", []):
+            if c.part_number == part_number:
+                own += [b for b in c.compatible_backshells if b not in own]
+    found = {b.part_number: b for b in _backshells_where(
+        lambda b: b.part_number in own or part_number in b.fits, libraries)}
+    return [found[pn] for pn in own if pn in found] + [
+        b for pn, b in found.items() if pn not in own]
+
+
+def connectors_for_backshell(backshell: str, libraries) -> list[str]:
+    """Conectores en que calza ese backshell (o, si es un adaptador, los
+    backshells sobre los que se monta)."""
+    out: list[str] = []
+    for lib in libraries:
+        for b in getattr(lib, "backshells", []):
+            if b.part_number == backshell:
+                out += [x for x in b.fits + b.over if x not in out]
+        for c in getattr(lib, "connectors", []):
+            if backshell in c.compatible_backshells \
+                    and c.part_number not in out:
+                out.append(c.part_number)
+    return out
 
 
 def adapters_for(backshell: str, libraries) -> list[BackshellPart]:

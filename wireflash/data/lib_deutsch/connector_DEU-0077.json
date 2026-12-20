@@ -11,6 +11,12 @@
   "compatible_terminals": [
     "Deutsch 0462-201-16141"
   ],
+  "compatible_backshells": [
+    "1011-231-0305",
+    "1011-259-0305",
+    "1011-232-0305",
+    "1011-260-0305"
+  ],
   "gender": "female",
   "shape": "rect",
   "interface": "DT-3",

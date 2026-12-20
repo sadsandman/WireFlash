@@ -11,6 +11,9 @@
   "compatible_terminals": [
     "0462-201-20141"
   ],
+  "compatible_backshells": [
+    "1028-015-1205"
+  ],
   "gender": "female",
   "shape": "rect",
   "interface": "DTM-12D",

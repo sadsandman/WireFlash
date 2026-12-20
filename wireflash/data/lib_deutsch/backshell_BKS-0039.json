@@ -13,22 +13,6 @@
     13.0,
     17.0
   ],
-  "fits": [
-    "DT06-12SA",
-    "DT06-12SB",
-    "DT06-12SC",
-    "DT06-12SD",
-    "DT06-12SA-C015",
-    "DT06-12SA-CE10",
-    "DT06-12SA-EP07",
-    "DT06-12SB-C015",
-    "DT06-12SC-C015",
-    "DT06-12SD-C015",
-    "DT06-12SA-CE01",
-    "DT06-12SA-CE11",
-    "DT06-12SA-EP04",
-    "DT06-12SA-EP08"
-  ],
   "params": {
     "Estado": "Por verificar",
     "Confianza PN": "alta",

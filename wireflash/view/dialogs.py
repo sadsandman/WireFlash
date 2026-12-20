@@ -1654,7 +1654,63 @@ class ComponentEditorDialog(QDialog):
         groups = component.groups() if isinstance(component, Part) else []
         for gr in groups or [{"pins": [], "terminals": [], "default": ""}]:
             self._add_group_row(gr)
+
+        # backshells: como los terminales, la lista es del conector
+        v.addWidget(QLabel("<b>" + self.tr("Backshells") + "</b>"))
+        self._backshells = list(getattr(component, "compatible_backshells",
+                                        []) or [])
+        self.shell_view = QListWidget()
+        self.shell_view.setMaximumHeight(110)
+        self.shell_view.setToolTip(self.tr(
+            "Backshells and boots that fit this connector; they are offered "
+            "when the connector is placed in the diagram."))
+        self.shell_view.itemDoubleClicked.connect(
+            lambda _it: self._pick_backshells())
+        v.addWidget(self.shell_view)
+        row = QHBoxLayout()
+        b_pick = QPushButton(self.tr("Choose backshells…"))
+        b_pick.clicked.connect(self._pick_backshells)
+        row.addWidget(b_pick)
+        row.addStretch(1)
+        v.addLayout(row)
+        self._refresh_shell_view()
         return w
+
+    def _backshell_parts(self) -> dict:
+        out: dict = {}
+        for lib in self.libraries:
+            for b in getattr(lib, "backshells", []):
+                if not b.is_adapter:
+                    out.setdefault(b.part_number, b)
+        return out
+
+    def _refresh_shell_view(self) -> None:
+        parts = self._backshell_parts()
+        self.shell_view.clear()
+        for pn in self._backshells:
+            b = parts.get(pn)
+            self.shell_view.addItem(f"{pn} — {b.description}"
+                                    if b is not None and b.description
+                                    else pn)
+
+    def _pick_backshells(self) -> None:
+        parts = self._backshell_parts()
+        choices = [(pn, f"{pn} — {b.description}" if b.description else pn)
+                   for pn, b in sorted(parts.items())]
+        choices += [(pn, pn) for pn in self._backshells if pn not in parts]
+        if not choices:
+            QMessageBox.information(
+                self, self.tr("No backshells"),
+                self.tr("There are no backshells in the loaded libraries."))
+            return
+        dlg = TerminalPickerDialog(
+            choices, set(self._backshells), self,
+            title=self.tr("Compatible backshells"),
+            hint=self.tr("Check the backshells and boots that fit this "
+                         "connector."))
+        if dlg.exec():
+            self._backshells = dlg.selected()
+            self._refresh_shell_view()
 
     def _pins_text(self, pins: list[str]) -> str:
         return " ".join(pins) if pins else self.tr("all the others")
@@ -1938,6 +1994,7 @@ class ComponentEditorDialog(QDialog):
                         terminal=def_term,
                         terminal_desc=self._term_desc.get(def_term, ""),
                         compatible_terminals=compat,
+                        compatible_backshells=list(self._backshells),
                         mating=list(self._mating),
                         gender=self.gender.currentData() or "",
                         shape=self.shape.currentData() or "",

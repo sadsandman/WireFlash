@@ -11,6 +11,9 @@
   "compatible_terminals": [
     "0460-204-12141"
   ],
+  "compatible_backshells": [
+    "DTP2P-BT"
+  ],
   "mating": [
     "DTP06-2S"
   ],

@@ -9,12 +9,6 @@
   "angle": 180,
   "strain_relief": false,
   "tubing_mm": [],
-  "fits": [
-    "DTM04-08PA",
-    "DTM04-08PB",
-    "DTM04-08PC",
-    "DTM04-08PD"
-  ],
   "params": {
     "Estado": "Por verificar",
     "Confianza PN": "alta",

@@ -11,6 +11,9 @@
   "compatible_terminals": [
     "0462-203-12141"
   ],
+  "compatible_backshells": [
+    "DTP2S-BT"
+  ],
   "gender": "female",
   "shape": "rect",
   "interface": "DTP-2",

@@ -11,9 +11,6 @@
   "tubing_mm": [
     8.5
   ],
-  "fits": [
-    "DTM04-3P"
-  ],
   "params": {
     "Estado": "Por verificar",
     "Confianza PN": "alta",

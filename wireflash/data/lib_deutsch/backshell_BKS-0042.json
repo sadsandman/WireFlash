@@ -12,9 +12,6 @@
     7.5,
     8.5
   ],
-  "fits": [
-    "DTM04-2P"
-  ],
   "params": {
     "Estado": "Por verificar",
     "Confianza PN": "alta",

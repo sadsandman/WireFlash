@@ -11,9 +11,6 @@
   "tubing_mm": [
     8.5
   ],
-  "fits": [
-    "DTM06-2S"
-  ],
   "params": {
     "Estado": "Por verificar",
     "Confianza PN": "alta",
