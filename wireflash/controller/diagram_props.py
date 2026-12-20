@@ -293,6 +293,9 @@ class DiagramPropsMixin:
                 port.backshell = c.backshell
                 port.backshell_adapter = c.backshell_adapter
                 c.origin_shell = f"{c.backshell}|{c.backshell_adapter}"
+        item = self.scene.node_items.get(c.id)
+        if item is not None and hasattr(item, "relayout"):
+            item.relayout()
         self.scene.changed_model.emit()
         self.scene.update()
         self.show_properties(c)

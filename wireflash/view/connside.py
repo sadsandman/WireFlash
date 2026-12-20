@@ -1188,10 +1188,11 @@ def mated_pixmap(dev_spec: FaceSpec | None, dev_pn: str,
                  cab_spec: FaceSpec | None, cab_pn: str, w: int = 280,
                  h: int = 70, ratio: float = 1.0,
                  dev_placeholder: bool = False,
-                 cab_placeholder: bool = False) -> QPixmap:
+                 cab_placeholder: bool = False, shell=None) -> QPixmap:
     """Vista previa de un puerto: la pared del equipo, su conector, el del
     cable enchufado y el cable saliendo (como se ve en el esquema). Si el
-    primero es aéreo no hay pared: sale de otro cable."""
+    primero es aéreo no hay pared: sale de otro cable. ``shell``: (ángulo,
+    capuchón) del backshell que lleva el de cable, o None."""
     pm = QPixmap(round(w * ratio), round(h * ratio))
     pm.setDevicePixelRatio(ratio)
     pm.fill(Qt.transparent)
@@ -1203,9 +1204,15 @@ def mated_pixmap(dev_spec: FaceSpec | None, dev_pn: str,
     tail = 18.0 if cab_pn else 0.0
     aerial = not dev_placeholder and is_aerial(dev_spec, dev_pn)
     wall = 18.0 if aerial else 6.0
-    total = wall + ld + lc + tail
-    k = min((w - 8) / total, (h - 8) / (max(hd, hc) * 1.5 + 4))
-    p.translate(4 + (w - 8 - total * k) / 2, h / 2)
+    along = side = 0.0
+    if shell is not None and cab_pn:
+        along, side = shell_extent(hc, *shell)
+        if side:
+            tail = 0.0
+    total = wall + ld + lc + along + tail
+    tall = max(max(hd, hc) * 1.5 + 4, side * 2 + hc)
+    k = min((w - 8) / total, (h - 8) / tall)
+    p.translate(4 + (w - 8 - total * k) / 2, h / 2 - side * k / 2)
     p.scale(k, k)
     if aerial:
         draw_cable_stub(p, 0, wall + 1, 6, "#6b6b6b")
@@ -1218,7 +1225,17 @@ def mated_pixmap(dev_spec: FaceSpec | None, dev_pn: str,
     back = draw_mated(p, QPointF(wall + ld, 0), (1.0, 0.0), dev_spec, dev_pn,
                       cab_spec, cab_pn, ld, lc, dev_placeholder,
                       cab_placeholder, used=bool(cab_pn))
-    if cab_pn:
+    if cab_pn and along:
+        out, (ox, oy) = draw_backshell(
+            p, QPointF(wall + ld + back - 0.5, 0), (1.0, 0.0), hc, *shell,
+            overlap=hc * 0.3)
+        p.save()
+        p.setCompositionMode(QPainter.CompositionMode_DestinationOver)
+        p.translate(out)
+        p.rotate(_angle((ox, oy)))
+        draw_cable_stub(p, -1, 18.0, 6, "#6b6b6b")
+        p.restore()
+    elif cab_pn:
         p.save()
         p.setCompositionMode(QPainter.CompositionMode_DestinationOver)
         draw_cable_stub(p, wall + ld + back - 1, wall + ld + lc + tail, 6,
@@ -1226,6 +1243,111 @@ def mated_pixmap(dev_spec: FaceSpec | None, dev_pn: str,
         p.restore()
     p.end()
     return pm
+
+
+# ---------------------------------------------------------------- backshells
+# Lo que va detrás del conector del cable: backshell rígido (nylon negro,
+# recto o a 90°, con la salida corrugada para el tubo) o capuchón flexible.
+# El dibujo es proporcional al alto ``h`` del conector.
+SHELL = QColor("#2f312f")
+BOOT = QColor("#8e9290")
+
+
+def shell_extent(h: float, angle: int = 180, boot: bool = False
+                 ) -> tuple[float, float]:
+    """(a lo largo del eje, hacia el costado) que ocupa, desde la parte de
+    atrás del conector hasta donde sale el cable."""
+    if boot:
+        return h * 1.0, 0.0
+    if angle == 90:
+        return h * 0.9, h * 0.95
+    return h * 1.25, 0.0
+
+
+def draw_backshell(p: QPainter, start: QPointF, d: tuple[float, float],
+                   h: float, angle: int = 180, boot: bool = False,
+                   turn: int = 1, overlap: float = 0.0):
+    """Dibuja el backshell con su base en ``start`` (la parte de atrás del
+    conector) y hacia ``d``; a 90° la salida dobla hacia ``turn`` (+1 o
+    -1, a la izquierda o la derecha de ``d``). ``overlap``: cuánto abraza
+    el cuerpo del conector. Devuelve (punto de salida del cable, dirección
+    de salida)."""
+    vx, vy = d
+    along, side = shell_extent(h, angle, boot)
+    p.save()
+    p.setRenderHint(QPainter.Antialiasing, True)
+    p.translate(start)
+    p.rotate(_angle(d))
+    if turn < 0:
+        p.scale(1, -1)
+    sp = _Shaded(p, h)
+    if boot:
+        # capuchón: goma que se angosta hasta abrazar el cable
+        sp.setPen(_pen(_mix(BOOT, QColor("#000000"), 0.45), 0.6))
+        sp.setBrush(BOOT)
+        path = QPainterPath(QPointF(-overlap, -h * 0.56))
+        path.lineTo(h * 0.35, -h * 0.56)
+        path.cubicTo(QPointF(h * 0.7, -h * 0.5), QPointF(h * 0.8, -h * 0.3),
+                     QPointF(along, -h * 0.26))
+        path.lineTo(along, h * 0.26)
+        path.cubicTo(QPointF(h * 0.8, h * 0.3), QPointF(h * 0.7, h * 0.5),
+                     QPointF(h * 0.35, h * 0.56))
+        path.lineTo(-overlap, h * 0.56)
+        path.closeSubpath()
+        sp.drawPath(path)
+        _ribs(p, h * 0.42, h * 0.78, -h * 0.4, h * 0.4, h * 0.12,
+              _mix(BOOT, QColor("#000000"), 0.3))
+        out = along
+        p.restore()
+        return QPointF(start.x() + vx * out, start.y() + vy * out), d
+    edge = _mix(SHELL, QColor("#000000"), 0.5)
+    rib = QColor("#151615")
+    sp.setPen(_pen(edge, 0.6))
+    sp.setBrush(SHELL)
+    tube = h * 0.58
+    if angle == 90:
+        # cuerpo que abraza el conector y el codo hacia el costado
+        body = h * 0.42
+        sp.drawRoundedRect(QRectF(-overlap, -h * 0.58, body + overlap,
+                                  h * 1.16), 2, 2)
+        r = along - body
+        path = QPainterPath(QPointF(body - 1, -h * 0.5))
+        path.lineTo(body + r * 0.2, -h * 0.5)
+        path.quadTo(QPointF(along + tube / 2, -h * 0.5),
+                    QPointF(along + tube / 2, h * 0.45))
+        path.lineTo(along + tube / 2, side - h * 0.2)
+        path.lineTo(along - tube / 2, side - h * 0.2)
+        path.lineTo(along - tube / 2, h * 0.5)
+        path.lineTo(body - 1, h * 0.5)
+        path.closeSubpath()
+        sp.drawPath(path)
+        # salida corrugada, hacia el costado
+        y0 = side - h * 0.3
+        sp.setBrush(SHELL)
+        sp.drawRoundedRect(QRectF(along - tube / 2 - 0.6, y0,
+                                  tube + 1.2, h * 0.3), 1, 1)
+        p.setPen(_pen(rib, 0.6))
+        y = y0 + h * 0.07
+        while y < side:
+            p.drawLine(QPointF(along - tube / 2, y),
+                       QPointF(along + tube / 2, y))
+            y += h * 0.09
+        p.restore()
+        sgn = 1 if turn >= 0 else -1
+        # perpendicular a d, del lado de ``turn``
+        nx, ny = -vy * sgn, vx * sgn
+        return (QPointF(start.x() + vx * along + nx * side,
+                        start.y() + vy * along + ny * side), (nx, ny))
+    body = h * 0.62
+    sp.drawRoundedRect(QRectF(-overlap, -h * 0.58, body + overlap, h * 1.16),
+                       2, 2)
+    _poly(sp, [(body - 0.5, -h * 0.5), (h * 0.85, -tube / 2),
+               (h * 0.85, tube / 2), (body - 0.5, h * 0.5)])
+    sp.drawRoundedRect(QRectF(h * 0.84, -tube / 2 - 0.6, along - h * 0.84,
+                              tube + 1.2), 1, 1)
+    _ribs(p, h * 0.86, along, -tube / 2, tube / 2, h * 0.09, rib)
+    p.restore()
+    return QPointF(start.x() + vx * along, start.y() + vy * along), d
 
 
 # ---------------------------------------------------------------- prensaestopas

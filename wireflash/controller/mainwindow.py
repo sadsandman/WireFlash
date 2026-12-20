@@ -375,6 +375,9 @@ class MainWindow(DocumentActionsMixin, AssemblyActionsMixin,
         # escala de gráficos (configurable, persistida)
         self._graphics_scale = theme.saved_scale()
         items.set_graphics_scale(self._graphics_scale)
+        items.set_shell_lookup(lambda pn: next(
+            (b for lib in self.libraries for b in [lib.find_backshell(pn)]
+             if b), None) if pn else None)
 
         # fuente general (vacío/0 = la del sistema) y paleta de colores del
         # diagrama, ambas configurables desde Preferencias

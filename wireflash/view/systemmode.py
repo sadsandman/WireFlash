@@ -66,8 +66,9 @@ from ..model.install import enclosure_outer, panel_preset, panel_presets
 from .deviceart import paint_device_art
 from .discard import discard_all
 from .connface import FEMALE, MALE, face_of
-from .connside import (CABLE, DEVICE, PLACEHOLDER_LEN, draw_gland_side,
-                       draw_mated,
+from .connside import (CABLE, DEVICE, PLACEHOLDER_LEN, dims,
+                       draw_backshell, draw_gland_side, draw_mated,
+                       shell_extent,
                        draw_side, gland_dims, gland_pixmap, mated_pixmap,
                        pair_coupling, side_length, side_pixmap,
                        thread_cover)
@@ -185,12 +186,42 @@ def cable_color(ln: SystemLink) -> QColor:
 
 # conector de la librería por número de parte (lo fija la ventana): de él
 # salen la familia y el tamaño del dibujo
-_lookup = {"find": lambda pn: None, "cache": {}}
+_lookup = {"find": lambda pn: None, "cache": {},
+           "shell": lambda pn: None}
 
 
-def set_part_lookup(find) -> None:
+def set_part_lookup(find, find_shell=None) -> None:
     _lookup["find"] = find or (lambda pn: None)
+    _lookup["shell"] = find_shell or (lambda pn: None)
     _lookup["cache"] = {}
+
+
+def shell_of(port):
+    """(ángulo, capuchón) del backshell del conector del cable en ese
+    puerto, o None. Con el codo puesto sale a 90°."""
+    pn = (getattr(port, "backshell", "") or "").strip()
+    if not pn or getattr(port, "kind", "") == PORT_GLAND:
+        return None
+    try:
+        part = _lookup["shell"](pn)
+    except Exception:
+        part = None
+    if getattr(port, "backshell_adapter", ""):
+        return 90, False
+    if part is None:
+        return 180, False
+    return (90 if part.angle == 90 else 180), not part.tubing_mm
+
+
+def shell_reach(port) -> float:
+    """Lo que alarga el backshell la salida del puerto, a lo largo del
+    eje."""
+    sh = shell_of(port)
+    if sh is None:
+        return 0.0
+    cpn = cable_pn(port)
+    h = dims(spec_for(cpn), cpn, CABLE, not cpn or is_placeholder(cpn))[1]
+    return shell_extent(h, *sh)[0]
 
 
 def spec_for(pn: str):
@@ -276,9 +307,9 @@ def port_stub(b: SystemBlock, p) -> float:
     if p.kind == PORT_GLAND:
         return gland_dims(p.part_number)[1] + 12.0
     if b.kind == BLOCK_FREE:
-        return conn_len(cable_pn(p)) + 12.0
+        return conn_len(cable_pn(p)) + shell_reach(p) + 12.0
     return (conn_len(p.part_number, DEVICE) + conn_len(cable_pn(p))
-            + 12.0)
+            + shell_reach(p) + 12.0)
 
 
 def port_body(b: SystemBlock, p) -> float:
@@ -294,6 +325,32 @@ def _ahead(c, s, v) -> bool:
     return (c[0] - s[0]) * v[0] + (c[1] - s[1]) * v[1] >= -0.01
 
 
+def shell_side(port) -> float:
+    """Cuánto se aparta hacia el costado la salida de un backshell a 90°
+    (0 si es recto o no hay)."""
+    sh = shell_of(port)
+    if sh is None or sh[0] != 90:
+        return 0.0
+    cpn = cable_pn(port)
+    h = dims(spec_for(cpn), cpn, CABLE, not cpn or is_placeholder(cpn))[1]
+    return shell_extent(h, *sh)[1]
+
+
+def elbow_turn(design: SystemDesign, b: SystemBlock, p) -> int:
+    """Hacia qué costado dobla el codo del puerto (+1 a la izquierda de su
+    salida, -1 a la derecha): hacia el otro extremo del cable."""
+    v = _side_vec(p.side)
+    x, y = port_anchor(b, p)
+    for ln in design.links_at(b.id, p.id):
+        mine = ln.a_block == b.id and ln.a_port == p.id
+        ob, op = design.endpoint(ln, "b" if mine else "a")
+        if ob is None or op is None:
+            continue
+        ox, oy = port_anchor(ob, op)
+        return -1 if (-v[1] * (ox - x) + v[0] * (oy - y)) < 0 else 1
+    return 1
+
+
 def link_path(design: SystemDesign, ln: SystemLink) -> list:
     """Recorrido en ángulo recto entre los dos puertos: sale perpendicular
     de cada bloque (pasando por sus conectores) y se une por el medio."""
@@ -306,18 +363,29 @@ def link_path(design: SystemDesign, ln: SystemLink) -> list:
         pos = port_anchor(b, p)
         v = _side_vec(p.side)
         st = port_stub(b, p)
+        bend = []
+        aside = shell_side(p)
+        if aside and b.kind != BLOCK_INLINE:
+            # codo a 90°: el cable sale de costado, hacia el otro extremo
+            t = elbow_turn(design, b, p)
+            reach = st - 12.0
+            bend = [(pos[0] + v[0] * reach, pos[1] + v[1] * reach)]
+            v = (-v[1] * t, v[0] * t)
+            pos2, st = bend[0], aside + 12.0
+        else:
+            pos2 = pos
         # el final del tramo de salida cae en la cuadrícula (hacia afuera),
         # así los cables se pueden alinear moviendo los bloques
-        sx, sy = pos[0] + v[0] * st, pos[1] + v[1] * st
+        sx, sy = pos2[0] + v[0] * st, pos2[1] + v[1] * st
         if v[0]:
             sx = (math.ceil(sx / GRID) if v[0] > 0
                   else math.floor(sx / GRID)) * GRID
         else:
             sy = (math.ceil(sy / GRID) if v[1] > 0
                   else math.floor(sy / GRID)) * GRID
-        ends.append((pos, (sx, sy), v))
-    (pa, sa, va), (pb, sb, vb) = ends
-    pts = [pa, sa]
+        ends.append((pos, (sx, sy), v, bend))
+    (pa, sa, va, ka), (pb, sb, vb, kb) = ends
+    pts = [pa, *ka, sa]
     if va[0] == 0 and vb[0] == 0:            # ambos verticales
         ym = _snap((sa[1] + sb[1]) / 2) if va != vb else (
             min(sa[1], sb[1]) if va[1] < 0 else max(sa[1], sb[1]))
@@ -346,7 +414,7 @@ def link_path(design: SystemDesign, ln: SystemLink) -> list:
         pts += [c1 if ok1 or not (_ahead(c2, sa, va)
                                   or _ahead(c2, sb, vb))
                 else c2]
-    pts += [sb, pb]
+    pts += [sb, *kb, pb]
     out = [pts[0]]
     for q in pts[1:]:
         if math.dist(q, out[-1]) > 0.01:
@@ -660,6 +728,8 @@ class BlockItem(QGraphicsItem):
         if b.kind == BLOCK_FREE:
             # extremo al aire: solo el conector del cable, sin equipo
             cpn = cable_pn(port)
+            self._paint_shell(p, port, QPointF(pos.x() + vx * conn_len(cpn),
+                                               pos.y() + vy * conn_len(cpn)))
             draw_side(p, pos, (vx, vy), self._spec(cpn), cpn,
                       is_placeholder(cpn) or not cpn, length=conn_len(cpn),
                       flip=vx < 0)
@@ -672,9 +742,33 @@ class BlockItem(QGraphicsItem):
         # el del cable, enchufado de frente (enroscado si es roscado); el
         # cable sale por detrás
         cpn = cable_pn(port)
-        draw_mated(p, front, (vx, vy), self._spec(pn), pn, self._spec(cpn),
-                   cpn, ld, conn_len(cpn), is_placeholder(pn) or not pn,
-                   is_placeholder(cpn) or not cpn, used=used)
+        back = draw_mated(p, front, (vx, vy), self._spec(pn), pn,
+                          self._spec(cpn), cpn, ld, conn_len(cpn),
+                          is_placeholder(pn) or not pn,
+                          is_placeholder(cpn) or not cpn, used=used)
+        if used:
+            self._paint_shell(p, port, QPointF(front.x() + vx * back,
+                                               front.y() + vy * back))
+
+    def _paint_shell(self, p, port, start: QPointF) -> None:
+        """Backshell detrás del conector del cable; el codo dobla hacia
+        donde sigue el cable."""
+        sh = shell_of(port)
+        if sh is None:
+            return
+        b = self.obj
+        vx, vy = _side_vec(port.side)
+        turn = elbow_turn(self.design, b, port) if sh[0] == 90 else 1
+        cpn = cable_pn(port)
+        h = dims(self._spec(cpn), cpn, CABLE, not cpn or is_placeholder(cpn))[1]
+        # donde lo espera el recorrido del cable; si el conector entra en
+        # el del equipo termina antes y el cuerpo lo abraza un poco más
+        x, y = b.port_pos(port)
+        base = port_body(b, port) - shell_reach(port)
+        at = QPointF(x - b.x + vx * base, y - b.y + vy * base)
+        gap = max(0.0, (at.x() - start.x()) * vx + (at.y() - start.y()) * vy)
+        draw_backshell(p, at, (vx, vy), h, *sh, turn=turn,
+                       overlap=h * 0.3 + gap)
 
     def _paint_port_labels(self, p, ink: QColor) -> None:
         """Nombre de cada puerto por dentro del bloque, junto a su salida;
@@ -1725,7 +1819,7 @@ class SystemModeWidget(QWidget):
     def _connect_scene(self) -> None:
         sc = self.scene
         sc.find_part = lambda pn: self.find_part(pn)
-        set_part_lookup(lambda pn: self.find_part(pn))
+        set_part_lookup(lambda pn: self.find_part(pn), self._find_shell)
         sc.changed.connect(self._on_changed)
         sc.selection_info.connect(self._show_props)
         sc.status.connect(self.status.emit)
@@ -2685,7 +2779,7 @@ class SystemModeWidget(QWidget):
             used = bool(self.design.links_at(b.id, port.id))
             pm = mated_pixmap(spec_for(dpn), dpn, spec_for(cpn),
                               cpn if used or port.mate else "",
-                              280, 70, ratio,
+                              280, 70, ratio, shell=shell_of(port),
                               dev_placeholder=is_placeholder(dpn) or not dpn,
                               cab_placeholder=is_placeholder(cpn) or not cpn)
             lines = []
@@ -2704,6 +2798,10 @@ class SystemModeWidget(QWidget):
         self.b_preview_text.setText(txt)
 
     # ----- backshell del conector del cable ---------------------------
+    def _find_shell(self, pn: str):
+        return next((x for lib in self.libraries()
+                     for x in [lib.find_backshell(pn)] if x), None)
+
     def _current_port(self):
         b = getattr(self, "_ports_block", None)
         r = self.b_ports.currentRow()
@@ -2779,6 +2877,7 @@ class SystemModeWidget(QWidget):
             takes = [x.part_number for x in adapters_for(pn, libs)]
             if not pn or port.backshell_adapter not in takes:
                 port.backshell_adapter = ""
+        self.scene.refresh_all()
         self._on_changed()
         self._update_port_preview()
 

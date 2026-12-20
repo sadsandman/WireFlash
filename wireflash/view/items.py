@@ -34,6 +34,56 @@ from .discard import discard
 # líneas) escala de forma uniforme.
 GRAPHICS_SCALE = 1.0
 
+# backshell de la librería por número de parte (lo fija la ventana): para
+# dibujarlo recto, a 90° o como capuchón junto al conector
+_SHELLS = {"find": lambda pn: None}
+SHELL_BAND = 24.0
+
+
+def set_shell_lookup(find) -> None:
+    _SHELLS["find"] = find or (lambda pn: None)
+
+
+def _shell_shape(c) -> tuple[int, bool]:
+    """(ángulo, capuchón) del backshell del conector; con codo, 90°."""
+    try:
+        part = _SHELLS["find"](c.backshell)
+    except Exception:
+        part = None
+    if c.backshell_adapter:
+        return 90, False
+    if part is None:
+        return 180, False
+    return (90 if part.angle == 90 else 180), not part.tubing_mm
+
+
+def _paint_shell_band(p, c, y: float, w: float) -> None:
+    """Debajo (o encima) de la caja: el backshell dibujado de lado y su
+    número de parte, y el del codo si lo lleva."""
+    from .connside import draw_backshell
+    angle, boot = _shell_shape(c)
+    h = 13.0
+    p.save()
+    p.setRenderHint(p.RenderHint.Antialiasing, True)
+    p.setPen(QPen(_c("outline"), 0.8))
+    cy = y + (7 if angle == 90 else 11)
+    p.drawLine(QPointF(4, cy), QPointF(10, cy))
+    draw_backshell(p, QPointF(10, cy), (1.0, 0.0), h, angle, boot,
+                   overlap=0.0)
+    f = QFont()
+    f.setPointSize(7)
+    f.setBold(PRINT_MODE)
+    p.setFont(f)
+    p.setPen(_c("text_muted"))
+    text = c.backshell
+    if c.backshell_adapter:
+        text += f" + {c.backshell_adapter}"
+    p.drawText(QRectF(42, y, max(10.0, w - 44), 22),
+               Qt.AlignVCenter | Qt.AlignLeft,
+               QFontMetrics(f).elidedText(text, Qt.ElideRight,
+                                          int(max(10.0, w - 44))))
+    p.restore()
+
 
 def set_graphics_scale(s: float) -> None:
     global GRAPHICS_SCALE
@@ -362,9 +412,23 @@ class ConnectorItem(_NodeMixin, QGraphicsObject):
             return self.content_top() + PIN_H + self._name_band_h()
         return self.content_top() + max(1, len(self.connector.pins)) * PIN_H
 
+    def _shell_y(self) -> float | None:
+        """Dónde va la banda del backshell: debajo de la caja, o encima si
+        los pines salen por abajo. None si no lleva."""
+        if not self.connector.backshell:
+            return None
+        if self.connector.side == "bottom":
+            return -SHELL_BAND - 2
+        return self.body_height() + 2
+
     def boundingRect(self):
         m = PIN_NUB_R + 2
-        return QRectF(-m, -m, self.body_width() + 2 * m, self.body_height() + 2 * m)
+        r = QRectF(-m, -m, self.body_width() + 2 * m,
+                   self.body_height() + 2 * m)
+        y = self._shell_y()
+        if y is not None:
+            r = r.united(QRectF(0, y - 6, self.body_width(), SHELL_BAND + 8))
+        return r
 
     def port_for(self, port_id: str):
         return next((p for p in self.ports if p.endpoint.port == port_id), None)
@@ -431,6 +495,9 @@ class ConnectorItem(_NodeMixin, QGraphicsObject):
             _draw_image_band(p, pm, QRectF(1, HEADER_H, w - 2, IMAGE_BAND))
 
         _paint_header(p, base, c.ref, c.part_number, c.sku, width=w)
+        sy = self._shell_y()
+        if sy is not None:
+            _paint_shell_band(p, c, sy, w)
 
         top = self.content_top()
         # en impresion el texto va en negrita para que se lea/imprima mejor
