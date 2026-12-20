@@ -745,7 +745,9 @@ class TerminalPart:
 @dataclass
 class BackshellPart:
     """Pieza que va detrás de un conector aéreo: backshell (para tubo
-    corrugado, con o sin alivio de tracción) o capuchón flexible."""
+    corrugado, con o sin alivio de tracción) o capuchón flexible. Un
+    adaptador (codo a 90°) no calza en el conector: va en la salida de otro
+    backshell, los de ``over``."""
 
     part_number: str
     sku: str = ""
@@ -757,6 +759,7 @@ class BackshellPart:
     strain_relief: bool = False   # sujeta la chaqueta del cable
     tubing_mm: list = field(default_factory=list)   # tubos que aloja (mm)
     fits: list = field(default_factory=list)        # conectores en que calza
+    over: list = field(default_factory=list)        # backshells en que se monta
     params: dict = field(default_factory=dict)
     body: dict = field(default_factory=dict)
     url: str = ""
@@ -782,7 +785,7 @@ class BackshellPart:
              "image": self.image, "angle": int(self.angle),
              "strain_relief": bool(self.strain_relief),
              "tubing_mm": list(self.tubing_mm), "fits": list(self.fits)}
-        for k in ("params", "body", "url", "family"):
+        for k in ("over", "params", "body", "url", "family"):
             if getattr(self, k):
                 d[k] = getattr(self, k)
         return d
@@ -798,6 +801,7 @@ class BackshellPart:
             strain_relief=bool(d.get("strain_relief", False)),
             tubing_mm=[_float(x) for x in d.get("tubing_mm") or []],
             fits=[str(x) for x in d.get("fits") or [] if str(x).strip()],
+            over=[str(x) for x in d.get("over") or [] if str(x).strip()],
             params=dict(d.get("params") or {}),
             body=dict(d.get("body") or {}),
             url=str(d.get("url", "") or ""),
@@ -806,10 +810,19 @@ class BackshellPart:
 
 def backshells_for(part_number: str, libraries) -> list[BackshellPart]:
     """Backshells y capuchones que calzan en ese conector."""
+    return _backshells_where(lambda b: part_number in b.fits, libraries)
+
+
+def adapters_for(backshell: str, libraries) -> list[BackshellPart]:
+    """Adaptadores que se montan en la salida de ese backshell."""
+    return _backshells_where(lambda b: backshell in b.over, libraries)
+
+
+def _backshells_where(test, libraries) -> list[BackshellPart]:
     seen, out = set(), []
     for lib in libraries:
         for b in getattr(lib, "backshells", []):
-            if part_number in b.fits and b.part_number not in seen:
+            if test(b) and b.part_number not in seen:
                 seen.add(b.part_number)
                 out.append(b)
     return out

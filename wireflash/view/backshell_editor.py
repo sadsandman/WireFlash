@@ -51,6 +51,11 @@ class BackshellDialog(QDialog):
         self.fits = QPlainTextEdit("\n".join(c.fits))
         self.fits.setPlaceholderText(self.tr("One part number per line"))
         f.addRow(self.tr("Connectors it fits"), self.fits)
+        self.over = QPlainTextEdit("\n".join(c.over))
+        self.over.setPlaceholderText(self.tr("One part number per line"))
+        self.over.setToolTip(self.tr(
+            "Only for adapters: the backshells they are mounted on"))
+        f.addRow(self.tr("Backshells it mounts on"), self.over)
         bb = QDialogButtonBox(QDialogButtonBox.Save | QDialogButtonBox.Cancel)
         bb.accepted.connect(self._save)
         bb.rejected.connect(self.reject)
@@ -74,6 +79,8 @@ class BackshellDialog(QDialog):
             tubing_mm=[float(x.replace(",", ".")) for x in re.findall(
                 r"\d+(?:[.,]\d+)?", self.tubing.text())],
             fits=[x.strip() for x in self.fits.toPlainText().splitlines()
+                  if x.strip()],
+            over=[x.strip() for x in self.over.toPlainText().splitlines()
                   if x.strip()])
         if self.original is None:
             d["sku"] = ""

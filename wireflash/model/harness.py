@@ -69,6 +69,7 @@ class Connector:
     terminal: str = ""                   # PN del terminal/contacto por defecto
     terminal_desc: str = ""              # descripcion (p.ej. "tubular size 16", "herradura")
     backshell: str = ""                  # PN del backshell o capuchón que lleva
+    backshell_adapter: str = ""          # PN del codo en la salida del backshell
     pins: list[Pin] = field(default_factory=list)
     params: dict = field(default_factory=dict)   # parámetros personalizados
     # dónde va, según el modo Sistema (caja o equipo y su pareja); es dato

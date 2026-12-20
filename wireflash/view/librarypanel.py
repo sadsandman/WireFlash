@@ -318,7 +318,8 @@ def caption(comp, kind: str) -> str:
         return comp.part_number
     if kind == "backshell":
         # el número se recorta al centro, justo donde se distinguen
-        fits = f" · {comp.fits[0]}" if comp.fits else ""
+        first = (comp.fits or comp.over)[:1]
+        fits = f" · {first[0]}" if first else ""
         pn = comp.part_number.replace("1011-", "…").replace("1028-", "…")
         return f"{pn}\n{comp.angle}°{fits}"
     n = len(getattr(comp, "pins", []) or [])
@@ -342,9 +343,10 @@ def details(comp, kind: str) -> str:
         if comp.tubing_mm:
             meta.append("Ø " + ", ".join(f"{x:g}" for x in comp.tubing_mm)
                         + " mm")
-        if comp.fits:
-            meta.append("↔ " + ", ".join(comp.fits[:3])
-                        + ("…" if len(comp.fits) > 3 else ""))
+        mates = comp.fits or comp.over
+        if mates:
+            meta.append("↔ " + ", ".join(mates[:3])
+                        + ("…" if len(mates) > 3 else ""))
     elif kind == "enclosure":
         if comp.width and comp.height:
             meta.append(f"{comp.width:g}×{comp.height:g} mm")

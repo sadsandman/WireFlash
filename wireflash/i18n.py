@@ -57,6 +57,7 @@ _MODEL_LABELS = (
 # PDF exportado, traducidas vía el helper _tr de reports.py / pdf_export.py.
 _REPORT_LABELS = (
     QT_TRANSLATE_NOOP("reports", "Backshell"),
+    QT_TRANSLATE_NOOP("reports", "Backshell adapter"),
     QT_TRANSLATE_NOOP("reports", "(no PN)"),
     QT_TRANSLATE_NOOP("reports", "(cable without PN)"),
     QT_TRANSLATE_NOOP("reports", "Connector"),
@@ -254,6 +255,10 @@ _DRC_LABELS = (
                       "needs at least {5} mm (it would not seal)."),
     QT_TRANSLATE_NOOP("drc", "Backshell not made for its connector"),
     QT_TRANSLATE_NOOP("drc", "{0}: backshell {1} is not made for {2}."),
+    QT_TRANSLATE_NOOP("drc", "{0}: {1} is an adapter; it goes on a "
+                      "backshell, not on the connector."),
+    QT_TRANSLATE_NOOP("drc", "{0}: adapter {1} needs a backshell that takes "
+                      "it."),
     QT_TRANSLATE_NOOP("drc", "Assemblies"),
     QT_TRANSLATE_NOOP("drc", "Panels (installation)"),
     QT_TRANSLATE_NOOP("drc", "Assembly not generated from any system cable"),

@@ -732,7 +732,7 @@ def enlaces(j: dict) -> list:
     out = []
     if j.get("url"):
         out.append(("página", j["url"]))
-    if j.get("manufacturer") not in ("TE Connectivity", "TE / Deutsch"):
+    if not str(j.get("manufacturer", "")).startswith("TE "):
         return out
     out.append(("página", f"https://www.te.com/en/product-{pn}.html"))
     m = re.match(r"(DTM?0[46])-(\d+)([PS])([A-D]?)", pn)

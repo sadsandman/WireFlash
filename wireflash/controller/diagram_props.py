@@ -25,7 +25,7 @@ from PySide6.QtWidgets import (
 )
 from ..model import AWG_SIZES, Cable, Connector, Note, Splice, TextNote, Wire
 from ..model.harness import WIRE_COLOR_CODES
-from ..model.library import backshells_for
+from ..model.library import adapters_for, backshells_for
 
 # etiquetas en el idioma fuente; se traducen al mostrarse (contexto MainWindow)
 SIDE_LABELS = [(QT_TRANSLATE_NOOP("MainWindow", "Right"), "right"),
@@ -256,11 +256,37 @@ class DiagramPropsMixin:
 
             def _set_shell(_=0, combo=combo):
                 c.backshell = combo.currentData() or ""
+                if c.backshell_adapter not in [
+                        b.part_number for b in adapters_for(
+                            c.backshell, self.libraries)]:
+                    c.backshell_adapter = ""
+                fill_elbow()
                 self.scene.changed_model.emit()
                 self.scene.update()
 
             combo.activated.connect(_set_shell)
             form.addRow(QCoreApplication.translate("MainWindow", "Backshell"), combo)
+            elbow = QComboBox()
+
+            def fill_elbow():
+                elbow.clear()
+                elbow.addItem(QCoreApplication.translate("MainWindow", "None"), "")
+                for b in (adapters_for(c.backshell, self.libraries)
+                          if c.backshell else []):
+                    elbow.addItem(backshell_label(b), b.part_number)
+                if elbow.findData(c.backshell_adapter) < 0:
+                    elbow.addItem(QCoreApplication.translate("MainWindow", "{0}  (not made for this backshell)").format(c.backshell_adapter), c.backshell_adapter)
+                elbow.setCurrentIndex(elbow.findData(c.backshell_adapter))
+                form.setRowVisible(elbow, elbow.count() > 1)
+
+            def _set_elbow(_=0):
+                c.backshell_adapter = elbow.currentData() or ""
+                self.scene.changed_model.emit()
+                self.scene.update()
+
+            elbow.activated.connect(_set_elbow)
+            form.addRow(QCoreApplication.translate("MainWindow", "Backshell adapter"), elbow)
+            fill_elbow()
         form.addRow(QCoreApplication.translate("MainWindow", "Library"),
                     self._edit_in_library_row("connector", c.part_number))
         self._general_fields_rows(form, c)

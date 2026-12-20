@@ -63,6 +63,7 @@ from ..view.dialogs import (
     TextNoteDialog,
 )
 from ..model.library import (
+    adapters_for,
     BUILTIN_PANEL_DEVICES,
     ComponentLibrary,
     app_icon_path,
@@ -1332,11 +1333,25 @@ class MainWindow(DocumentActionsMixin, AssemblyActionsMixin,
                 break
         if conn is None:
             msg = self.tr("Drop the backshell on the connector that takes it")
+        elif shell.over and conn.backshell in shell.over:
+            conn.backshell_adapter = shell.part_number
+            self.scene.changed_model.emit()
+            self.show_properties(conn)
+            msg = self.tr("{0}: adapter {1} on {2}").format(
+                conn.ref, shell.part_number, conn.backshell)
+        elif shell.over and not shell.fits:
+            msg = self.tr("{0} is an adapter: first give {1} one of these "
+                          "backshells: {2}").format(
+                shell.part_number, conn.ref, ", ".join(shell.over))
         elif conn.part_number not in shell.fits:
             msg = self.tr("{0} does not fit {1}").format(
                 shell.part_number, conn.part_number)
         else:
             conn.backshell = shell.part_number
+            if conn.backshell_adapter not in [
+                    b.part_number for b in adapters_for(
+                        conn.backshell, self.libraries)]:
+                conn.backshell_adapter = ""
             self.scene.changed_model.emit()
             self.show_properties(conn)
             msg = self.tr("{0}: backshell {1}").format(

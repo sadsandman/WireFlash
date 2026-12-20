@@ -1,58 +1,58 @@
 numero_de_parte,carpeta,tipo,fabricante,descripcion,largo_mm,ancho_mm,alto_mm,cable_min_mm,cable_max_mm,largo_cuerpo_mm,ancho_cuerpo_mm,alto_cuerpo_mm,awg_min,awg_max,aislamiento_min_mm,aislamiento_max_mm,contacto,recorte_panel,fondo_detras_mm,plano,datasheet,foto,modelo,fuente,estado
-1011-229-0205,1011-229-0205,backshell,TE / Deutsch,Backshell recto para DT04-2P,,,,,,,,,,,,,,,,,,,,,Por verificar
-1011-257-0205,1011-257-0205,backshell,TE / Deutsch,"Backshell recto para DT04-2P, con alivio de tracción para cable con chaqueta",,,,,,,,,,,,,,,,,,,,,Por verificar
-1011-230-0205,1011-230-0205,backshell,TE / Deutsch,Backshell en ángulo 90° para DT04-2P,,,,,,,,,,,,,,,,,,,,,Por verificar
-1011-258-0205,1011-258-0205,backshell,TE / Deutsch,"Backshell en ángulo 90° para DT04-2P, con alivio de tracción para cable con chaqueta",,,,,,,,,,,,,,,,,,,,,Por verificar
-1011-233-0305,1011-233-0305,backshell,TE / Deutsch,Backshell recto para DT04-3P,,,,,,,,,,,,,,,,,,,,,Por verificar
-1011-261-0305,1011-261-0305,backshell,TE / Deutsch,"Backshell recto para DT04-3P, con alivio de tracción para cable con chaqueta",,,,,,,,,,,,,,,,,,,,,Por verificar
-1011-234-0305,1011-234-0305,backshell,TE / Deutsch,Backshell en ángulo 90° para DT04-3P,,,,,,,,,,,,,,,,,,,,,Por verificar
-1011-262-0305,1011-262-0305,backshell,TE / Deutsch,"Backshell en ángulo 90° para DT04-3P, con alivio de tracción para cable con chaqueta",,,,,,,,,,,,,,,,,,,,,Por verificar
-1011-237-0405,1011-237-0405,backshell,TE / Deutsch,Backshell recto para DT04-4P,,,,,,,,,,,,,,,,,,,,,Por verificar
-1011-265-0405,1011-265-0405,backshell,TE / Deutsch,"Backshell recto para DT04-4P, con alivio de tracción para cable con chaqueta",,,,,,,,,,,,,,,,,,,,,Por verificar
-1011-238-0405,1011-238-0405,backshell,TE / Deutsch,Backshell en ángulo 90° para DT04-4P,,,,,,,,,,,,,,,,,,,,,Por verificar
-1011-266-0405,1011-266-0405,backshell,TE / Deutsch,"Backshell en ángulo 90° para DT04-4P, con alivio de tracción para cable con chaqueta",,,,,,,,,,,,,,,,,,,,,Por verificar
-1011-241-0605,1011-241-0605,backshell,TE / Deutsch,Backshell recto para DT04-6P,,,,,,,,,,,,,,,,,,,,,Por verificar
-1011-269-0605,1011-269-0605,backshell,TE / Deutsch,"Backshell recto para DT04-6P, con alivio de tracción para cable con chaqueta",,,,,,,,,,,,,,,,,,,,,Por verificar
-1011-242-0605,1011-242-0605,backshell,TE / Deutsch,Backshell en ángulo 90° para DT04-6P,,,,,,,,,,,,,,,,,,,,,Por verificar
-1011-270-0605,1011-270-0605,backshell,TE / Deutsch,"Backshell en ángulo 90° para DT04-6P, con alivio de tracción para cable con chaqueta",,,,,,,,,,,,,,,,,,,,,Por verificar
-1011-245-0805,1011-245-0805,backshell,TE / Deutsch,Backshell recto para DT04-08P*,,,,,,,,,,,,,,,,,,,,,Por verificar
-1011-246-0805,1011-246-0805,backshell,TE / Deutsch,Backshell en ángulo 90° para DT04-08P*,,,,,,,,,,,,,,,,,,,,,Por verificar
-1011-249-1205,1011-249-1205,backshell,TE / Deutsch,Backshell recto para DT04-12P*,,,,,,,,,,,,,,,,,,,,,Por verificar
-1011-250-1205,1011-250-1205,backshell,TE / Deutsch,Backshell en ángulo 90° para DT04-12P*,,,,,,,,,,,,,,,,,,,,,Por verificar
-1011-227-0205,1011-227-0205,backshell,TE / Deutsch,Backshell recto para DT06-2S,,,,,,,,,,,,,,,,,,,,,Por verificar
-1011-255-0205,1011-255-0205,backshell,TE / Deutsch,"Backshell recto para DT06-2S, con alivio de tracción para cable con chaqueta",,,,,,,,,,,,,,,,,,,,,Por verificar
-1011-228-0205,1011-228-0205,backshell,TE / Deutsch,Backshell en ángulo 90° para DT06-2S,,,,,,,,,,,,,,,,,,,,,Por verificar
-1011-256-0205,1011-256-0205,backshell,TE / Deutsch,"Backshell en ángulo 90° para DT06-2S, con alivio de tracción para cable con chaqueta",,,,,,,,,,,,,,,,,,,,,Por verificar
-1011-231-0305,1011-231-0305,backshell,TE / Deutsch,Backshell recto para DT06-3S,,,,,,,,,,,,,,,,,,,,,Por verificar
-1011-259-0305,1011-259-0305,backshell,TE / Deutsch,"Backshell recto para DT06-3S, con alivio de tracción para cable con chaqueta",,,,,,,,,,,,,,,,,,,,,Por verificar
-1011-232-0305,1011-232-0305,backshell,TE / Deutsch,Backshell en ángulo 90° para DT06-3S,,,,,,,,,,,,,,,,,,,,,Por verificar
-1011-260-0305,1011-260-0305,backshell,TE / Deutsch,"Backshell en ángulo 90° para DT06-3S, con alivio de tracción para cable con chaqueta",,,,,,,,,,,,,,,,,,,,,Por verificar
-1011-235-0405,1011-235-0405,backshell,TE / Deutsch,Backshell recto para DT06-4S,,,,,,,,,,,,,,,,,,,,,Por verificar
-1011-263-0405,1011-263-0405,backshell,TE / Deutsch,"Backshell recto para DT06-4S, con alivio de tracción para cable con chaqueta",,,,,,,,,,,,,,,,,,,,,Por verificar
-1011-236-0405,1011-236-0405,backshell,TE / Deutsch,Backshell en ángulo 90° para DT06-4S,,,,,,,,,,,,,,,,,,,,,Por verificar
-1011-264-0405,1011-264-0405,backshell,TE / Deutsch,"Backshell en ángulo 90° para DT06-4S, con alivio de tracción para cable con chaqueta",,,,,,,,,,,,,,,,,,,,,Por verificar
-1011-239-0605,1011-239-0605,backshell,TE / Deutsch,Backshell recto para DT06-6S,,,,,,,,,,,,,,,,,,,,,Por verificar
-1011-267-0605,1011-267-0605,backshell,TE / Deutsch,"Backshell recto para DT06-6S, con alivio de tracción para cable con chaqueta",,,,,,,,,,,,,,,,,,,,,Por verificar
-1011-240-0605,1011-240-0605,backshell,TE / Deutsch,Backshell en ángulo 90° para DT06-6S,,,,,,,,,,,,,,,,,,,,,Por verificar
-1011-268-0605,1011-268-0605,backshell,TE / Deutsch,"Backshell en ángulo 90° para DT06-6S, con alivio de tracción para cable con chaqueta",,,,,,,,,,,,,,,,,,,,,Por verificar
-1011-243-0805,1011-243-0805,backshell,TE / Deutsch,Backshell recto para DT06-08S*,,,,,,,,,,,,,,,,,,,,,Por verificar
-1011-244-0805,1011-244-0805,backshell,TE / Deutsch,Backshell en ángulo 90° para DT06-08S*,,,,,,,,,,,,,,,,,,,,,Por verificar
-1011-247-1205,1011-247-1205,backshell,TE / Deutsch,Backshell recto para DT06-12S*,,,,,,,,,,,,,,,,,,,,,Por verificar
-1011-248-1205,1011-248-1205,backshell,TE / Deutsch,Backshell en ángulo 90° para DT06-12S*,,,,,,,,,,,,,,,,,,,,,Por verificar
-1028-043-1205,1028-043-1205,backshell,TE / Deutsch,Backshell recto para DT06-12S* con tapa trasera,,,,,,,,,,,,,,,,,,,,,Por verificar
-1028-021-0205,1028-021-0205,backshell,TE / Deutsch,Backshell recto para DTM04-2P,,,,,,,,,,,,,,,,,,,,,Por verificar
-1011-273-0205,1011-273-0205,backshell,TE / Deutsch,Backshell recto para DTM06-2S,,,,,,,,,,,,,,,,,,,,,Por verificar
-1028-041-0205,1028-041-0205,backshell,TE / Deutsch,Backshell recto para DTM06-2S,,,,,,,,,,,,,,,,,,,,,Por verificar
-1028-024-0305,1028-024-0305,backshell,TE / Deutsch,Backshell recto para DTM04-3P,,,,,,,,,,,,,,,,,,,,,Por verificar
-1028-005-0305,1028-005-0305,backshell,TE / Deutsch,Backshell recto para DTM06-3S,,,,,,,,,,,,,,,,,,,,,Por verificar
-1028-027-0405,1028-027-0405,backshell,TE / Deutsch,Backshell recto para DTM04-4P,,,,,,,,,,,,,,,,,,,,,Por verificar
-1028-008-0405,1028-008-0405,backshell,TE / Deutsch,Backshell recto para DTM06-4S,,,,,,,,,,,,,,,,,,,,,Por verificar
-1028-011-0605,1028-011-0605,backshell,TE / Deutsch,Backshell recto para DTM06-6S,,,,,,,,,,,,,,,,,,,,,Por verificar
-1028-013-0805,1028-013-0805,backshell,TE / Deutsch,Backshell recto para DTM06-08S*,,,,,,,,,,,,,,,,,,,,,Por verificar
-1028-034-1205,1028-034-1205,backshell,TE / Deutsch,Backshell recto para DTM04-12P*,,,,,,,,,,,,,,,,,,,,,Por verificar
-1028-015-1205,1028-015-1205,backshell,TE / Deutsch,Backshell recto para DTM06-12S*,,,,,,,,,,,,,,,,,,,,,Por verificar
-1028-016-0005,1028-016-0005,backshell,TE / Deutsch,"Adaptador a 90° para los backshells rectos DTM de 2, 3 y 4 vías",,,,,,,,,,,,,,,,,,,,,Por verificar
-1028-017-0005,1028-017-0005,backshell,TE / Deutsch,Adaptador a 90° para los backshells rectos DTM de 6 y 8 vías,,,,,,,,,,,,,,,,,,,,,Por verificar
+1011-229-0205,1011-229-0205,backshell,TE / Deutsch,Backshell recto para DT04-2P,,,,,,,,,,,,,,,,plano.pdf,,foto.png,modelo.stp,,Por verificar
+1011-257-0205,1011-257-0205,backshell,TE / Deutsch,"Backshell recto para DT04-2P, con alivio de tracción para cable con chaqueta",,,,,,,,,,,,,,,,plano.pdf,,foto.png,modelo.stp,,Por verificar
+1011-230-0205,1011-230-0205,backshell,TE / Deutsch,Backshell en ángulo 90° para DT04-2P,,,,,,,,,,,,,,,,plano.pdf,,foto.png,modelo.stp,,Por verificar
+1011-258-0205,1011-258-0205,backshell,TE / Deutsch,"Backshell en ángulo 90° para DT04-2P, con alivio de tracción para cable con chaqueta",,,,,,,,,,,,,,,,plano.pdf,,foto.png,modelo.stp,,Por verificar
+1011-233-0305,1011-233-0305,backshell,TE / Deutsch,Backshell recto para DT04-3P,,,,,,,,,,,,,,,,plano.pdf,,foto.png,modelo.stp,,Por verificar
+1011-261-0305,1011-261-0305,backshell,TE / Deutsch,"Backshell recto para DT04-3P, con alivio de tracción para cable con chaqueta",,,,,,,,,,,,,,,,plano.pdf,,foto.png,modelo.stp,,Por verificar
+1011-234-0305,1011-234-0305,backshell,TE / Deutsch,Backshell en ángulo 90° para DT04-3P,,,,,,,,,,,,,,,,plano.pdf,,foto.png,modelo.stp,,Por verificar
+1011-262-0305,1011-262-0305,backshell,TE / Deutsch,"Backshell en ángulo 90° para DT04-3P, con alivio de tracción para cable con chaqueta",,,,,,,,,,,,,,,,plano.pdf,,foto.png,modelo.stp,,Por verificar
+1011-237-0405,1011-237-0405,backshell,TE / Deutsch,Backshell recto para DT04-4P,,,,,,,,,,,,,,,,plano.pdf,,foto.png,modelo.stp,,Por verificar
+1011-265-0405,1011-265-0405,backshell,TE / Deutsch,"Backshell recto para DT04-4P, con alivio de tracción para cable con chaqueta",,,,,,,,,,,,,,,,plano.pdf,,foto.png,modelo.stp,,Por verificar
+1011-238-0405,1011-238-0405,backshell,TE / Deutsch,Backshell en ángulo 90° para DT04-4P,,,,,,,,,,,,,,,,plano.pdf,,foto.png,modelo.stp,,Por verificar
+1011-266-0405,1011-266-0405,backshell,TE / Deutsch,"Backshell en ángulo 90° para DT04-4P, con alivio de tracción para cable con chaqueta",,,,,,,,,,,,,,,,plano.pdf,,foto.png,modelo.stp,,Por verificar
+1011-241-0605,1011-241-0605,backshell,TE / Deutsch,Backshell recto para DT04-6P,,,,,,,,,,,,,,,,plano.pdf,,foto.png,modelo.stp,,Por verificar
+1011-269-0605,1011-269-0605,backshell,TE / Deutsch,"Backshell recto para DT04-6P, con alivio de tracción para cable con chaqueta",,,,,,,,,,,,,,,,plano.pdf,,foto.png,modelo.stp,,Por verificar
+1011-242-0605,1011-242-0605,backshell,TE / Deutsch,Backshell en ángulo 90° para DT04-6P,,,,,,,,,,,,,,,,plano.pdf,,foto.png,modelo.stp,,Por verificar
+1011-270-0605,1011-270-0605,backshell,TE / Deutsch,"Backshell en ángulo 90° para DT04-6P, con alivio de tracción para cable con chaqueta",,,,,,,,,,,,,,,,plano.pdf,,foto.png,modelo.stp,,Por verificar
+1011-245-0805,1011-245-0805,backshell,TE / Deutsch,Backshell recto para DT04-08P*,,,,,,,,,,,,,,,,plano.pdf,,foto.png,modelo.stp,,Por verificar
+1011-246-0805,1011-246-0805,backshell,TE / Deutsch,Backshell en ángulo 90° para DT04-08P*,,,,,,,,,,,,,,,,plano.pdf,,foto.png,modelo.stp,,Por verificar
+1011-249-1205,1011-249-1205,backshell,TE / Deutsch,Backshell recto para DT04-12P*,,,,,,,,,,,,,,,,plano.pdf,,foto.png,modelo.stp,,Por verificar
+1011-250-1205,1011-250-1205,backshell,TE / Deutsch,Backshell en ángulo 90° para DT04-12P*,,,,,,,,,,,,,,,,plano.pdf,,foto.png,modelo.stp,,Por verificar
+1011-227-0205,1011-227-0205,backshell,TE / Deutsch,Backshell recto para DT06-2S,,,,,,,,,,,,,,,,plano.pdf,,foto.png,modelo.stp,,Por verificar
+1011-255-0205,1011-255-0205,backshell,TE / Deutsch,"Backshell recto para DT06-2S, con alivio de tracción para cable con chaqueta",,,,,,,,,,,,,,,,plano.pdf,,foto.png,modelo.stp,,Por verificar
+1011-228-0205,1011-228-0205,backshell,TE / Deutsch,Backshell en ángulo 90° para DT06-2S,,,,,,,,,,,,,,,,plano.pdf,,foto.png,modelo.stp,,Por verificar
+1011-256-0205,1011-256-0205,backshell,TE / Deutsch,"Backshell en ángulo 90° para DT06-2S, con alivio de tracción para cable con chaqueta",,,,,,,,,,,,,,,,plano.pdf,,foto.png,modelo.stp,,Por verificar
+1011-231-0305,1011-231-0305,backshell,TE / Deutsch,Backshell recto para DT06-3S,,,,,,,,,,,,,,,,plano.pdf,,foto.png,modelo.stp,,Por verificar
+1011-259-0305,1011-259-0305,backshell,TE / Deutsch,"Backshell recto para DT06-3S, con alivio de tracción para cable con chaqueta",,,,,,,,,,,,,,,,plano.pdf,,foto.png,modelo.stp,,Por verificar
+1011-232-0305,1011-232-0305,backshell,TE / Deutsch,Backshell en ángulo 90° para DT06-3S,,,,,,,,,,,,,,,,plano.pdf,,foto.png,modelo.stp,,Por verificar
+1011-260-0305,1011-260-0305,backshell,TE / Deutsch,"Backshell en ángulo 90° para DT06-3S, con alivio de tracción para cable con chaqueta",,,,,,,,,,,,,,,,plano.pdf,,foto.png,modelo.stp,,Por verificar
+1011-235-0405,1011-235-0405,backshell,TE / Deutsch,Backshell recto para DT06-4S,,,,,,,,,,,,,,,,plano.pdf,,foto.png,modelo.stp,,Por verificar
+1011-263-0405,1011-263-0405,backshell,TE / Deutsch,"Backshell recto para DT06-4S, con alivio de tracción para cable con chaqueta",,,,,,,,,,,,,,,,plano.pdf,,foto.png,modelo.stp,,Por verificar
+1011-236-0405,1011-236-0405,backshell,TE / Deutsch,Backshell en ángulo 90° para DT06-4S,,,,,,,,,,,,,,,,plano.pdf,,foto.png,modelo.stp,,Por verificar
+1011-264-0405,1011-264-0405,backshell,TE / Deutsch,"Backshell en ángulo 90° para DT06-4S, con alivio de tracción para cable con chaqueta",,,,,,,,,,,,,,,,plano.pdf,,foto.png,modelo.stp,,Por verificar
+1011-239-0605,1011-239-0605,backshell,TE / Deutsch,Backshell recto para DT06-6S,,,,,,,,,,,,,,,,plano.pdf,,foto.png,modelo.stp,,Por verificar
+1011-267-0605,1011-267-0605,backshell,TE / Deutsch,"Backshell recto para DT06-6S, con alivio de tracción para cable con chaqueta",,,,,,,,,,,,,,,,plano.pdf,,foto.png,modelo.stp,,Por verificar
+1011-240-0605,1011-240-0605,backshell,TE / Deutsch,Backshell en ángulo 90° para DT06-6S,,,,,,,,,,,,,,,,plano.pdf,,foto.png,modelo.stp,,Por verificar
+1011-268-0605,1011-268-0605,backshell,TE / Deutsch,"Backshell en ángulo 90° para DT06-6S, con alivio de tracción para cable con chaqueta",,,,,,,,,,,,,,,,plano.pdf,,foto.png,modelo.stp,,Por verificar
+1011-243-0805,1011-243-0805,backshell,TE / Deutsch,Backshell recto para DT06-08S*,,,,,,,,,,,,,,,,plano.pdf,,foto.png,modelo.stp,,Por verificar
+1011-244-0805,1011-244-0805,backshell,TE / Deutsch,Backshell en ángulo 90° para DT06-08S*,,,,,,,,,,,,,,,,plano.pdf,,foto.png,modelo.stp,,Por verificar
+1011-247-1205,1011-247-1205,backshell,TE / Deutsch,Backshell recto para DT06-12S*,,,,,,,,,,,,,,,,plano.pdf,,foto.png,modelo.stp,,Por verificar
+1011-248-1205,1011-248-1205,backshell,TE / Deutsch,Backshell en ángulo 90° para DT06-12S*,,,,,,,,,,,,,,,,plano.pdf,,foto.png,modelo.stp,,Por verificar
+1028-043-1205,1028-043-1205,backshell,TE / Deutsch,Backshell recto para DT06-12S* sin tapa trasera,,,,,,,,,,,,,,,,plano.pdf,,foto.png,modelo.stp,,Por verificar
+1028-021-0205,1028-021-0205,backshell,TE / Deutsch,Backshell recto para DTM04-2P,,,,,,,,,,,,,,,,plano.pdf,,foto.png,modelo.stp,,Por verificar
+1011-273-0205,1011-273-0205,backshell,TE / Deutsch,Backshell recto para DTM06-2S,,,,,,,,,,,,,,,,plano.pdf,,foto.png,modelo.stp,,Por verificar
+1028-041-0205,1028-041-0205,backshell,TE / Deutsch,Backshell recto para DTM06-2S,,,,,,,,,,,,,,,,plano.pdf,,foto.png,modelo.stp,,Por verificar
+1028-024-0305,1028-024-0305,backshell,TE / Deutsch,Backshell recto para DTM04-3P,,,,,,,,,,,,,,,,plano.pdf,,foto.png,modelo.stp,,Por verificar
+1028-005-0305,1028-005-0305,backshell,TE / Deutsch,Backshell recto para DTM06-3S,,,,,,,,,,,,,,,,plano.pdf,,foto.png,modelo.stp,,Por verificar
+1028-027-0405,1028-027-0405,backshell,TE / Deutsch,Backshell recto para DTM04-4P,,,,,,,,,,,,,,,,plano.pdf,,foto.png,modelo.stp,,Por verificar
+1028-008-0405,1028-008-0405,backshell,TE / Deutsch,Backshell recto para DTM06-4S,,,,,,,,,,,,,,,,plano.pdf,,foto.png,modelo.stp,,Por verificar
+1028-011-0605,1028-011-0605,backshell,TE / Deutsch,Backshell recto para DTM06-6S,,,,,,,,,,,,,,,,plano.pdf,,foto.png,modelo.stp,,Por verificar
+1028-013-0805,1028-013-0805,backshell,TE / Deutsch,Backshell recto para DTM06-08S*,,,,,,,,,,,,,,,,plano.pdf,,foto.png,modelo.stp,,Por verificar
+1028-034-1205,1028-034-1205,backshell,TE / Deutsch,Backshell recto para DTM04-12P*,,,,,,,,,,,,,,,,plano.pdf,,foto.png,modelo.stp,,Por verificar
+1028-015-1205,1028-015-1205,backshell,TE / Deutsch,Backshell recto para DTM06-12S*,,,,,,,,,,,,,,,,plano.pdf,,foto.png,modelo.stp,,Por verificar
+1028-016-0005,1028-016-0005,backshell,TE / Deutsch,"Adaptador a 90° para los backshells rectos de los plugs DTM06 de 2, 3 y 4 vías",,,,,,,,,,,,,,,,plano.pdf,,foto.png,modelo.stp,,Por verificar
+1028-017-0005,1028-017-0005,backshell,TE / Deutsch,Adaptador a 90° para los backshells rectos DTM de 6 y 8 vías,,,,,,,,,,,,,,,,plano.pdf,,foto.png,modelo.stp,,Por verificar
 DTP2P-BT,DTP2P-BT,backshell,TE / Deutsch (LADD),Capuchón flexible gris para DTP04-2P (la serie no trae backshell rígido en el catálogo),,,,,,,,,,,,,,,,,,,,,Por verificar
 DTP2S-BT,DTP2S-BT,backshell,TE / Deutsch (LADD),Capuchón flexible gris para DTP06-2S (la serie no trae backshell rígido en el catálogo),,,,,,,,,,,,,,,,,,,,,Por verificar
 DTP4P-BT,DTP4P-BT,backshell,TE / Deutsch (LADD),Capuchón flexible gris para DTP04-4P (la serie no trae backshell rígido en el catálogo),,,,,,,,,,,,,,,,,,,,,Por verificar

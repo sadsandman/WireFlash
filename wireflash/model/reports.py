@@ -49,6 +49,10 @@ def bill_of_materials(h: Harness) -> list[BomRow]:
         if c.backshell:
             rows.append(BomRow("  ↳ " + _tr("Backshell"), "", c.backshell, "",
                                1, _tr("pc"), level=1))
+        if c.backshell_adapter:
+            rows.append(BomRow("  ↳ " + _tr("Backshell adapter"), "",
+                               c.backshell_adapter, "", 1, _tr("pc"),
+                               level=1))
         term_sub: dict[tuple[str, str], int] = defaultdict(int)
         for p in c.pins:
             term = c.pin_terminal(p)
@@ -153,6 +157,13 @@ def purchase_bom(h: Harness) -> list[BomRow]:
             shells[c.backshell] += 1
     for pn, qty in sorted(shells.items()):
         rows.append(BomRow(_tr("Backshell"), "", pn, "", qty, _tr("pc")))
+    adapters: dict[str, int] = defaultdict(int)
+    for c in h.connectors:
+        if c.backshell_adapter:
+            adapters[c.backshell_adapter] += 1
+    for pn, qty in sorted(adapters.items()):
+        rows.append(BomRow(_tr("Backshell adapter"), "", pn, "", qty,
+                           _tr("pc")))
 
     # terminales totalizados por PN (de los pines de los conectores)
     term_qty: dict[str, int] = defaultdict(int)
@@ -187,6 +198,10 @@ def assembly_block_rows(h: Harness) -> list[dict]:
         if c.backshell:
             out.append({"item": f"↳ {c.backshell}", "sku": "", "pn": "",
                         "desc": _tr("Backshell"), "cant": 1, "level": 1})
+        if c.backshell_adapter:
+            out.append({"item": f"↳ {c.backshell_adapter}", "sku": "",
+                        "pn": "", "desc": _tr("Backshell adapter"),
+                        "cant": 1, "level": 1})
         tq: dict[str, int] = defaultdict(int)
         td: dict[str, str] = {}
         for p in c.pins:
