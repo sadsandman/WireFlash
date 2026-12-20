@@ -881,9 +881,49 @@ def _sync_project(project, find_connector, find_cable) -> list[str]:
                     and main.name not in touched):
                 touched.append(main.name)
     touched += sync_panel_connectors(project, find_connector)
+    touched += sync_panel_cables(project)
     if not project.assemblies:
         project.add_assembly(Harness("Ensamblaje 1"))
     return list(dict.fromkeys(touched))
+
+
+def sync_panel_cables(project) -> list[str]:
+    """Los cables ya jalados a una plancha siguen a su cable del
+    ensamblaje: conductores, tipo, calibre, pantalla y largo. Los extremos
+    de conductores que ya no existen se sueltan; los demás se conservan.
+    Devuelve los nombres de las planchas que cambiaron."""
+    by_name = {a.name: a for a in project.assemblies}
+    touched: list[str] = []
+    for pl in project.panels:
+        for pc in all_items(pl, "cables"):
+            h = by_name.get(pc.assembly) if pc.assembly else None
+            cab = h.cable_by_id(pc.source_id) if h is not None else None
+            if cab is None:
+                continue
+            new = {"part_number": cab.part_number,
+                   "cable_type": cab.type_label(), "gauge": cab.gauge,
+                   "conductor_colors": list(cab.conductor_colors),
+                   "shield": getattr(cab, "shield", ""),
+                   "twist": getattr(cab, "twist", 0),
+                   "length_mm": cab.length_mm}
+            if all(getattr(pc, k) == v for k, v in new.items()):
+                continue
+            for k, v in new.items():
+                setattr(pc, k, v)
+            n = len(pc.conductor_colors)
+
+            def alive(key: str) -> bool:
+                head = str(key).split(":")[0]
+                return not head.isdigit() or int(head) < n
+            pc.ends = {k: v for k, v in pc.ends.items() if alive(k)}
+            pc.auto_ends = [k for k in pc.auto_ends if alive(k)]
+            pc.end_terminals = {k: v for k, v in pc.end_terminals.items()
+                                if alive(k)}
+            pc.end_points = {k: v for k, v in pc.end_points.items()
+                             if alive(k)}
+            if pl.name not in touched:
+                touched.append(pl.name)
+    return touched
 
 
 def sync_panel_connectors(project, find_connector: Callable | None = None
