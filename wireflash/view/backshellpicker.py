@@ -1,5 +1,6 @@
-"""Elección visual del backshell (o del adaptador a 90°) de un conector:
-los que calzan, con su miniatura, buscador y filtro por categoría."""
+"""Elección visual de una pieza de la librería: el backshell (o el
+adaptador a 90°) de un conector, o un terminal. Los que calzan, con su
+miniatura, buscador y filtro por categoría."""
 
 from __future__ import annotations
 
@@ -35,9 +36,13 @@ class BackshellPickerDialog(QDialog):
     ("" = ninguno)."""
 
     def __init__(self, compatible, current: str = "", parent=None,
-                 title: str = "", others=(), uses=None) -> None:
+                 title: str = "", others=(), uses=None,
+                 kind: str = "backshell") -> None:
         super().__init__(parent)
-        self.setWindowTitle(title or self.tr("Choose backshell"))
+        self._kind = kind
+        self.setWindowTitle(title or (
+            self.tr("Choose terminal") if kind == "terminal"
+            else self.tr("Choose backshell")))
         self.resize(820, 560)
         self._choice = current
         self._uses = uses or (lambda pn: [])
@@ -46,8 +51,10 @@ class BackshellPickerDialog(QDialog):
                                     if b.part_number not in ok_pns]
 
         self.search = QLineEdit()
-        self.search.setPlaceholderText(self.tr(
-            "Search by part number, description, angle…"))
+        self.search.setPlaceholderText(
+            self.tr("Search by part number, description, type, AWG…")
+            if kind == "terminal" else
+            self.tr("Search by part number, description, angle…"))
         self.search.setClearButtonEnabled(True)
         self.show_all = QCheckBox(self.tr("Show the ones that do not fit"))
         self.show_all.setVisible(len(parts) > len(compatible))
@@ -77,10 +84,8 @@ class BackshellPickerDialog(QDialog):
         select = none
         ratio = self.devicePixelRatioF() or 1.0
         for b in parts:
-            angle = (self.tr("90° adapter") if b.is_adapter
-                     else f"{b.angle}°")
-            it = QListWidgetItem(QIcon(thumbnail(b, "backshell", ICON, ratio)),
-                                 f"{b.part_number}\n{angle}")
+            it = QListWidgetItem(QIcon(thumbnail(b, kind, ICON, ratio)),
+                                 f"{b.part_number}\n{self._sub(b)}")
             it.setData(Qt.UserRole, b)
             it.setData(Qt.UserRole + 1, b.part_number in ok_pns)
             it.setToolTip(b.description or b.part_number)
@@ -129,6 +134,14 @@ class BackshellPickerDialog(QDialog):
         self._show_info(self.grid.currentItem())
         self.search.setFocus()
 
+    def _sub(self, b) -> str:
+        """Dato clave bajo el número de parte."""
+        if self._kind == "terminal":
+            awg = "–".join(x for x in (b.awg_from, b.awg_to) if x)
+            return " · ".join(x for x in (
+                b.term_type, f"{awg} AWG" if awg else "", b.stud) if x)
+        return self.tr("90° adapter") if b.is_adapter else f"{b.angle}°"
+
     def _part(self, item):
         if item is None:
             return None
@@ -147,7 +160,8 @@ class BackshellPickerDialog(QDialog):
                 hide = bool(words) or bool(cat)
             else:
                 hay = " ".join((b.part_number, b.description, b.manufacturer,
-                                b.category, f"{b.angle}°")).lower()
+                                b.category, self._sub(b),
+                                getattr(b, "term_color", ""))).lower()
                 hide = (not every and not it.data(Qt.UserRole + 1)) \
                     or bool(cat and b.category != cat) \
                     or any(w not in hay for w in words)
@@ -166,11 +180,14 @@ class BackshellPickerDialog(QDialog):
             self.info.setText("")
             return
         if b is None:
-            self.info.setText("<b>" + self.tr("None") + "</b><br>"
-                              + self.tr("The connector goes without a "
-                                        "backshell."))
+            self.info.setText("<b>" + self.tr("None") + "</b><br>" + (
+                self.tr("Bare wire end, without a terminal.")
+                if self._kind == "terminal" else
+                self.tr("The connector goes without a backshell.")))
             return
-        text = details(b, "backshell", self._uses(b.part_number))
+        text = details(b, self._kind, self._uses(b.part_number))
+        if self._kind == "terminal":
+            text += "<br>" + self._sub(b)
         if not item.data(Qt.UserRole + 1):
             text += "<br><span style='color:#e65100'>" + self.tr(
                 "Not made for this connector.") + "</span>"

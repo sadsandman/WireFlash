@@ -71,6 +71,34 @@ from .install_steps import InstallStepsMixin
 from .install_widgets import (ITEM_ROLE, StepDelegate, combo_value,
                               fill_color_combo, term_value)
 
+
+class _TermCombo(QComboBox):
+    """Se puede escribir el número de parte, pero la flecha abre el
+    selector visual de terminales (con buscador) en vez de la lista."""
+
+    def __init__(self, owner) -> None:
+        super().__init__()
+        self._owner = owner
+
+    def showPopup(self) -> None:
+        from .backshellpicker import BackshellPickerDialog
+        lister = getattr(self._owner, "list_terminals", None)
+        parts = sorted(lister() if lister else [],
+                       key=lambda t: t.part_number)
+        dlg = BackshellPickerDialog(parts, term_value(self), self,
+                                    kind="terminal")
+        if dlg.exec() != QDialog.Accepted:
+            return
+        pn = dlg.choice()
+        if pn == term_value(self):
+            return
+        i = self.findData(pn)
+        if i >= 0:
+            self.setCurrentIndex(i)
+        else:
+            self.setEditText(pn)
+        self.activated.emit(self.currentIndex())
+
 class InstallModeWidget(InstallPropsMixin, InstallStepsMixin, QWidget):
     """Modo Instalación. El proyecto lo fija ``set_project``; las búsquedas
     en librerías se inyectan con ``find_component`` (spec del árbol) y
@@ -215,7 +243,7 @@ class InstallModeWidget(InstallPropsMixin, InstallStepsMixin, QWidget):
                 self.act_del_panel, None, self.act_drc]
 
     def _term_combo(self) -> QComboBox:
-        cb = QComboBox()
+        cb = _TermCombo(self)
         cb.setEditable(True)
         cb.setInsertPolicy(QComboBox.NoInsert)
         self._fill_terms(cb)
