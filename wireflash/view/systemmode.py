@@ -50,6 +50,7 @@ from PySide6.QtWidgets import (
     QSplitter,
     QStackedWidget,
     QTableWidget,
+    QTableWidgetItem,
     QToolBar,
     QVBoxLayout,
     QWidget,
@@ -68,7 +69,7 @@ from .discard import discard_all
 from .connface import FEMALE, MALE, face_of
 from .connside import (CABLE, DEVICE, PLACEHOLDER_LEN, dims,
                        draw_backshell, draw_gland_side, draw_mated,
-                       shell_extent,
+                       shell_extent, shell_grip,
                        draw_side, gland_dims, gland_pixmap, mated_pixmap,
                        pair_coupling, side_length, side_pixmap,
                        thread_cover)
@@ -197,8 +198,8 @@ def set_part_lookup(find, find_shell=None) -> None:
 
 
 def shell_of(port):
-    """(ángulo, capuchón) del backshell del conector del cable en ese
-    puerto, o None. Con el codo puesto sale a 90°."""
+    """(ángulo, capuchón, medidas del plano) del backshell del conector del
+    cable en ese puerto, o None. Con el codo puesto sale a 90°."""
     pn = (getattr(port, "backshell", "") or "").strip()
     if not pn or getattr(port, "kind", "") == PORT_GLAND:
         return None
@@ -206,11 +207,20 @@ def shell_of(port):
         part = _lookup["shell"](pn)
     except Exception:
         part = None
+    body = dict(getattr(part, "body", {}) or {}) if part else {}
     if getattr(port, "backshell_adapter", ""):
-        return 90, False
+        return 90, False, {}
     if part is None:
-        return 180, False
-    return (90 if part.angle == 90 else 180), not part.tubing_mm
+        return 180, False, {}
+    return (90 if part.angle == 90 else 180), not part.tubing_mm, body
+
+
+def _shell_dims(port):
+    """(alto del conector del cable, cuánto de él abraza el backshell)."""
+    cpn = cable_pn(port)
+    ph = not cpn or is_placeholder(cpn)
+    L, h = dims(spec_for(cpn), cpn, CABLE, ph)
+    return h, shell_grip(L)
 
 
 def shell_reach(port) -> float:
@@ -219,9 +229,8 @@ def shell_reach(port) -> float:
     sh = shell_of(port)
     if sh is None:
         return 0.0
-    cpn = cable_pn(port)
-    h = dims(spec_for(cpn), cpn, CABLE, not cpn or is_placeholder(cpn))[1]
-    return shell_extent(h, *sh)[0]
+    h, grip = _shell_dims(port)
+    return shell_extent(h, *sh, grip=grip)[0]
 
 
 def spec_for(pn: str):
@@ -331,9 +340,8 @@ def shell_side(port) -> float:
     sh = shell_of(port)
     if sh is None or sh[0] != 90:
         return 0.0
-    cpn = cable_pn(port)
-    h = dims(spec_for(cpn), cpn, CABLE, not cpn or is_placeholder(cpn))[1]
-    return shell_extent(h, *sh)[1]
+    h, grip = _shell_dims(port)
+    return shell_extent(h, *sh, grip=grip)[1]
 
 
 def elbow_turn(design: SystemDesign, b: SystemBlock, p) -> int:
@@ -728,11 +736,12 @@ class BlockItem(QGraphicsItem):
         if b.kind == BLOCK_FREE:
             # extremo al aire: solo el conector del cable, sin equipo
             cpn = cable_pn(port)
-            self._paint_shell(p, port, QPointF(pos.x() + vx * conn_len(cpn),
-                                               pos.y() + vy * conn_len(cpn)))
             draw_side(p, pos, (vx, vy), self._spec(cpn), cpn,
                       is_placeholder(cpn) or not cpn, length=conn_len(cpn),
                       flip=vx < 0)
+            # encima del conector: lo abraza por detrás
+            self._paint_shell(p, port, QPointF(pos.x() + vx * conn_len(cpn),
+                                               pos.y() + vy * conn_len(cpn)))
             return
         used = self.design.port_used(b.id, port.id)
         # conector del equipo: atrás contra el bloque, el frente afuera
@@ -759,16 +768,16 @@ class BlockItem(QGraphicsItem):
         b = self.obj
         vx, vy = _side_vec(port.side)
         turn = elbow_turn(self.design, b, port) if sh[0] == 90 else 1
-        cpn = cable_pn(port)
-        h = dims(self._spec(cpn), cpn, CABLE, not cpn or is_placeholder(cpn))[1]
+        h, grip = _shell_dims(port)
+        angle, boot, body = sh
         # donde lo espera el recorrido del cable; si el conector entra en
         # el del equipo termina antes y el cuerpo lo abraza un poco más
         x, y = b.port_pos(port)
         base = port_body(b, port) - shell_reach(port)
         at = QPointF(x - b.x + vx * base, y - b.y + vy * base)
         gap = max(0.0, (at.x() - start.x()) * vx + (at.y() - start.y()) * vy)
-        draw_backshell(p, at, (vx, vy), h, *sh, turn=turn,
-                       overlap=h * 0.3 + gap)
+        draw_backshell(p, at, (vx, vy), h, angle, boot, turn=turn,
+                       overlap=grip + gap, body=body)
 
     def _paint_port_labels(self, p, ink: QColor) -> None:
         """Nombre de cada puerto por dentro del bloque, junto a su salida;
@@ -1684,11 +1693,17 @@ class SystemModeWidget(QWidget):
         f.addRow(self.tr("Block height"), self.b_h)
         v.addLayout(f)
         v.addWidget(QLabel(self.tr("Ports:")))
-        self.b_ports = QTableWidget(0, 5)
-        self.b_ports.setHorizontalHeaderLabels(
-            [self.tr("Name"), self.tr("Type"), self.tr("On the block"),
-             self.tr("Cable gets"), self.tr("Side")])
-        self.b_ports.setToolTip(self.tr(
+        # lista de puertos y, debajo, los datos del elegido uno sobre otro
+        # (el panel es angosto: una tabla ancha no se alcanza a leer)
+        self.b_ports = QTableWidget(0, 1)
+        self.b_ports.horizontalHeader().setVisible(False)
+        self.b_ports.setEditTriggers(QTableWidget.NoEditTriggers)
+        self.b_ports.setSelectionBehavior(QTableWidget.SelectRows)
+        self.b_ports.setSelectionMode(QTableWidget.SingleSelection)
+        self.b_port_form = QWidget()
+        self.b_port_rows = QFormLayout(self.b_port_form)
+        self.b_port_rows.setContentsMargins(0, 0, 0, 0)
+        self.b_port_form.setToolTip(self.tr(
             "On the block: gland size or connector of the device. Cable "
             "gets: the mating connector crimped on the cable (taken from "
             "the library, e.g. DT06-4S for a DT04-4P). On a gland it is the "
@@ -1696,8 +1711,9 @@ class SystemModeWidget(QWidget):
             "loose conductors landed on terminals."))
         self.b_ports.verticalHeader().setVisible(False)
         self.b_ports.horizontalHeader().setSectionResizeMode(
-            2, QHeaderView.Stretch)
-        v.addWidget(self.b_ports, 1)
+            0, QHeaderView.Stretch)
+        v.addWidget(self.b_ports)
+        v.addWidget(self.b_port_form)
         # vista previa del puerto elegido: el conector, no su pinout
         self.b_preview = QLabel()
         self.b_preview.setAlignment(Qt.AlignCenter)
@@ -2659,54 +2675,92 @@ class SystemModeWidget(QWidget):
         self.b_open.setText(self.tr("Open panel of {0} ▸").format(b.ref))
         self._load_ports(b)
 
+    def _port_kinds(self):
+        return ((self.tr("Cable gland"), PORT_GLAND),
+                (self.tr("Bulkhead connector"), PORT_BULKHEAD),
+                (self.tr("Device connector"), PORT_CONNECTOR))
+
+    def _port_caption(self, p) -> str:
+        kind = dict((v, k) for k, v in self._port_kinds()).get(p.kind, "")
+        pn = "" if is_placeholder(p.part_number) else p.part_number
+        return " · ".join(x for x in (p.name, kind, pn) if x)
+
     def _load_ports(self, b: SystemBlock) -> None:
         self._ports_block = b
         t = self.b_ports
+        keep = t.currentRow()
+        t.blockSignals(True)
         t.setRowCount(len(b.ports))
-        kinds = ((self.tr("Cable gland"), PORT_GLAND),
-                 (self.tr("Bulkhead connector"), PORT_BULKHEAD),
-                 (self.tr("Device connector"), PORT_CONNECTOR))
+        for r, p in enumerate(b.ports):
+            t.setItem(r, 0, QTableWidgetItem(self._port_caption(p)))
+        if b.ports:
+            t.setCurrentCell(min(max(keep, 0), len(b.ports) - 1), 0)
+        t.blockSignals(False)
+        # alto justo para sus filas (hasta 5; luego se desplaza)
+        rows = min(max(len(b.ports), 1), 5)
+        t.setFixedHeight(rows * t.verticalHeader().defaultSectionSize()
+                         + 2 * t.frameWidth())
+        self._update_port_preview()
+
+    def port_field(self, name: str):
+        """El control de un dato del puerto elegido: "name", "kind",
+        "part_number", "mate" o "side"."""
+        return getattr(self, "_port_fields", {}).get(name)
+
+    def _fill_port_form(self, b, p) -> None:
+        """Los datos del puerto elegido, uno debajo del otro."""
+        f = self.b_port_rows
+        while f.rowCount():
+            f.removeRow(0)
+        self._port_fields = {}
+        if p is None:
+            self.b_port_form.hide()
+            return
+        self.b_port_form.show()
+        row = self.b_ports.currentRow()
+        name = QLineEdit(p.name)
+
+        def renamed(p=p, w=name, row=row):
+            self._set_port(p, name=w.text().strip())
+            it = self.b_ports.item(row, 0)
+            if it is not None:
+                it.setText(self._port_caption(p))
+        name.editingFinished.connect(renamed)
+        kc = QComboBox()
+        for label, val in self._port_kinds():
+            kc.addItem(label, val)
+        kc.setCurrentIndex(max(0, kc.findData(p.kind)))
+        kc.currentIndexChanged.connect(
+            lambda _=0, p=p, w=kc: self._set_port(p, kind=w.currentData()))
+        if p.kind == PORT_GLAND:
+            pc = QComboBox()
+            pc.setEditable(True)
+            self._fill_glands(pc)
+            pc.setEditText(p.part_number)
+            pc.activated.connect(
+                lambda _=0, p=p, w=pc: self._set_port(
+                    p, part_number=w.currentText().strip()))
+            pc.lineEdit().editingFinished.connect(
+                lambda p=p, w=pc: self._set_port(
+                    p, part_number=self.combo_pn(w)))
+        else:
+            pc = self._connector_button(b, p, "part_number")
+        mate = self._connector_button(b, p, "mate")
         side_labels = {"left": self.tr("Left"), "right": self.tr("Right"),
                        "top": self.tr("Top"), "bottom": self.tr("Bottom")}
-        for r, p in enumerate(b.ports):
-            name = QLineEdit(p.name)
-            name.editingFinished.connect(
-                lambda p=p, w=name: self._set_port(p, name=w.text().strip()))
-            t.setCellWidget(r, 0, name)
-            kc = QComboBox()
-            for label, val in kinds:
-                kc.addItem(label, val)
-            kc.setCurrentIndex(max(0, kc.findData(p.kind)))
-            kc.currentIndexChanged.connect(
-                lambda _=0, p=p, w=kc: self._set_port(p, kind=w.currentData()))
-            t.setCellWidget(r, 1, kc)
-            if p.kind == PORT_GLAND:
-                pc = QComboBox()
-                pc.setEditable(True)
-                self._fill_glands(pc)
-                pc.setEditText(p.part_number)
-                pc.activated.connect(
-                    lambda _=0, p=p, w=pc: self._set_port(
-                        p, part_number=w.currentText().strip()))
-                pc.lineEdit().editingFinished.connect(
-                    lambda p=p, w=pc: self._set_port(
-                        p, part_number=self.combo_pn(w)))
-            else:
-                pc = self._connector_button(b, p, "part_number")
-            t.setCellWidget(r, 2, pc)
-            t.setCellWidget(r, 3, self._connector_button(b, p, "mate"))
-            sc = QComboBox()
-            for s in SIDES:
-                sc.addItem(side_labels[s], s)
-            sc.setCurrentIndex(max(0, sc.findData(p.side)))
-            sc.currentIndexChanged.connect(
-                lambda _=0, p=p, w=sc: self._set_port(p, side=w.currentData()))
-            t.setCellWidget(r, 4, sc)
-        t.resizeColumnsToContents()
-        t.horizontalHeader().setSectionResizeMode(2, QHeaderView.Stretch)
-        if b.ports and t.currentRow() < 0:
-            t.setCurrentCell(0, 0)
-        self._update_port_preview()
+        sc = QComboBox()
+        for side in SIDES:
+            sc.addItem(side_labels[side], side)
+        sc.setCurrentIndex(max(0, sc.findData(p.side)))
+        sc.currentIndexChanged.connect(
+            lambda _=0, p=p, w=sc: self._set_port(p, side=w.currentData()))
+        for key, label, w in (("name", self.tr("Name"), name),
+                              ("kind", self.tr("Type"), kc),
+                              ("part_number", self.tr("On the block"), pc),
+                              ("mate", self.tr("Cable gets"), mate),
+                              ("side", self.tr("Side"), sc)):
+            self._port_fields[key] = w
+            f.addRow(label, w)
 
     def _connector_button(self, b: SystemBlock, p, field: str):
         """Botón con el dibujo y el PN del conector: abre el selector
@@ -2762,8 +2816,10 @@ class SystemModeWidget(QWidget):
             self.b_preview_text.clear()
             self.b_inner_box.hide()
             self.b_shell_box.hide()
+            self._fill_port_form(None, None)
             return
         port = b.ports[r]
+        self._fill_port_form(b, port)
         self._show_inner_connector(b, port)
         self._show_port_shell(port)
         ratio = self.devicePixelRatioF() or 1.0

@@ -6511,649 +6511,649 @@ Aquí puedes añadir carpetas EXTERNAS adicionales (cada carpeta es una librerí
 <context>
     <name>SystemModeWidget</name>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1577"/>
+        <location filename="../wireflash/view/systemmode.py" line="1586"/>
         <source>Select</source>
         <translation>Seleccionar</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1579"/>
+        <location filename="../wireflash/view/systemmode.py" line="1588"/>
         <source>Select and move (S)</source>
         <translation>Seleccionar y mover (S)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1581"/>
-        <location filename="../wireflash/view/systemmode.py" line="1777"/>
+        <location filename="../wireflash/view/systemmode.py" line="1590"/>
+        <location filename="../wireflash/view/systemmode.py" line="1793"/>
         <source>Cable</source>
         <translation>Cable</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1583"/>
+        <location filename="../wireflash/view/systemmode.py" line="1592"/>
         <source>Join two ports with a cable (C)</source>
         <translation>Unir dos puertos con un cable (C)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1591"/>
+        <location filename="../wireflash/view/systemmode.py" line="1600"/>
         <source>Add an enclosure / panel (it gets its own plate in Installation mode)</source>
         <translation>Agregar una caja / tablero (tendrá su propia plancha en el modo Instalación)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1594"/>
-        <location filename="../wireflash/view/systemmode.py" line="2591"/>
-        <location filename="../wireflash/view/systemmode.py" line="2627"/>
+        <location filename="../wireflash/view/systemmode.py" line="1603"/>
+        <location filename="../wireflash/view/systemmode.py" line="2607"/>
+        <location filename="../wireflash/view/systemmode.py" line="2643"/>
         <source>Field device</source>
         <translation>Equipo de campo</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1595"/>
+        <location filename="../wireflash/view/systemmode.py" line="1604"/>
         <source>Add a device outside the enclosures (motor, sensor, another machine…)</source>
         <translation>Agregar un equipo fuera de las cajas (motor, sensor, otra máquina…)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1598"/>
-        <location filename="../wireflash/view/systemmode.py" line="1995"/>
-        <location filename="../wireflash/view/systemmode.py" line="2626"/>
+        <location filename="../wireflash/view/systemmode.py" line="1607"/>
+        <location filename="../wireflash/view/systemmode.py" line="2011"/>
+        <location filename="../wireflash/view/systemmode.py" line="2642"/>
         <source>Inline joint</source>
         <translation>Unión en línea</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1599"/>
+        <location filename="../wireflash/view/systemmode.py" line="1608"/>
         <source>Connector pair between two cables (e.g. a Deutsch DT04 plugged into a DT06): each cable gets its half</source>
         <translation>Par de conectores entre dos cables (p. ej. un Deutsch DT04 enchufado a un DT06): cada cable lleva su mitad</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1603"/>
+        <location filename="../wireflash/view/systemmode.py" line="1612"/>
         <source>Port</source>
         <translation>Puerto</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1604"/>
+        <location filename="../wireflash/view/systemmode.py" line="1613"/>
         <source>Add a port to the selected block: cable gland, bulkhead connector or device connector</source>
         <translation>Agregar un puerto al bloque seleccionado: prensaestopas, conector pasamuros o conector del equipo</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1612"/>
-        <location filename="../wireflash/view/systemmode.py" line="2588"/>
+        <location filename="../wireflash/view/systemmode.py" line="1621"/>
+        <location filename="../wireflash/view/systemmode.py" line="2604"/>
         <source>Delete</source>
         <translation>Eliminar</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1614"/>
+        <location filename="../wireflash/view/systemmode.py" line="1623"/>
         <source>Delete selection</source>
         <translation>Borrar selección</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1617"/>
+        <location filename="../wireflash/view/systemmode.py" line="1626"/>
         <source>Fit</source>
         <translation>Ajustar</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1618"/>
+        <location filename="../wireflash/view/systemmode.py" line="1627"/>
         <source>Fit the system in the view</source>
         <translation>Ajustar el sistema a la vista</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1622"/>
+        <location filename="../wireflash/view/systemmode.py" line="1631"/>
         <source>Open ▸</source>
         <translation>Abrir ▸</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1623"/>
+        <location filename="../wireflash/view/systemmode.py" line="1632"/>
         <source>Go down: enclosure → its panel (Installation); cable → its assembly (Diagram)</source>
         <translation>Bajar: caja → su plancha (Instalación); cable → su ensamblaje (Diagrama)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1627"/>
+        <location filename="../wireflash/view/systemmode.py" line="1636"/>
         <source>Generate</source>
         <translation>Generar</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1628"/>
+        <location filename="../wireflash/view/systemmode.py" line="1637"/>
         <source>Generate panels and assemblies: a panel for each enclosure and an assembly for each cable, updating the ones that changed here (it also runs when you leave this mode)</source>
         <translation>Generar planchas y ensamblajes: una plancha por caja y un ensamblaje por cable, actualizando los que cambiaron aquí (también corre al salir de este modo)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1637"/>
+        <location filename="../wireflash/view/systemmode.py" line="1646"/>
         <source>DRC</source>
         <translation>DRC</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1638"/>
+        <location filename="../wireflash/view/systemmode.py" line="1647"/>
         <source>Design Rules Checker: auxiliary connectors not replaced, pins vs conductors, mates… (Ctrl+Shift+D)</source>
         <translation>Verificador de reglas: conectores auxiliares sin reemplazar, pines frente a conductores, parejas… (Ctrl+Shift+D)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1655"/>
-        <location filename="../wireflash/view/systemmode.py" line="2620"/>
+        <location filename="../wireflash/view/systemmode.py" line="1664"/>
+        <location filename="../wireflash/view/systemmode.py" line="2636"/>
         <source>Select a block or a cable.</source>
         <translation>Selecciona un bloque o un cable.</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1679"/>
-        <location filename="../wireflash/view/systemmode.py" line="1776"/>
+        <location filename="../wireflash/view/systemmode.py" line="1688"/>
+        <location filename="../wireflash/view/systemmode.py" line="1792"/>
         <source>Reference</source>
         <translation>Referencia</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1680"/>
         <location filename="../wireflash/view/systemmode.py" line="1689"/>
+        <location filename="../wireflash/view/systemmode.py" line="2757"/>
         <source>Name</source>
         <translation>Nombre</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1590"/>
-        <location filename="../wireflash/view/systemmode.py" line="1681"/>
-        <location filename="../wireflash/view/systemmode.py" line="2590"/>
-        <location filename="../wireflash/view/systemmode.py" line="2633"/>
+        <location filename="../wireflash/view/systemmode.py" line="1599"/>
+        <location filename="../wireflash/view/systemmode.py" line="1690"/>
+        <location filename="../wireflash/view/systemmode.py" line="2606"/>
+        <location filename="../wireflash/view/systemmode.py" line="2649"/>
         <source>Enclosure</source>
         <translation>Gabinete</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1537"/>
+        <location filename="../wireflash/view/systemmode.py" line="1546"/>
         <source>&lt;h3&gt;System&lt;/h3&gt;Start the design here: add the enclosures (NEMA or IP cabinet, junction box, or just a mounting plate inside a machine) and the field devices, give them ports (cable glands, bulkhead or device connectors) and join them with cables: &lt;b&gt;drag from a port&lt;/b&gt; to another port, onto a block (it gets a new port) or to empty space (a cable end in the air). Connectors and cables can also be dragged from the library onto a block, a port or a cable.&lt;br&gt;&lt;br&gt;Connectors start as the auxiliary &lt;b&gt;AUX-CONN&lt;/b&gt; so you can sketch everything first; replace it with the real part (the DRC flags it until you do).&lt;br&gt;&lt;br&gt;The panel of each enclosure and the assembly of each cable are generated from here, and updated when you change them here. Double click an enclosure to lay out its panel; double click a cable to draw its assembly.</source>
         <translation>&lt;h3&gt;Sistema&lt;/h3&gt;Empieza el diseño aquí: agrega las cajas (gabinete NEMA o IP, caja de paso o solo una plancha dentro de una máquina) y los equipos de campo, dales puertos (prensaestopas, conectores pasamuros o del equipo) y únelos con cables: &lt;b&gt;arrastra desde un puerto&lt;/b&gt; a otro puerto, sobre un bloque (se le agrega un puerto) o al vacío (un extremo de cable al aire). También puedes arrastrar conectores y cables desde la librería sobre un bloque, un puerto o un cable.&lt;br&gt;&lt;br&gt;Los conectores empiezan como el auxiliar &lt;b&gt;AUX-CONN&lt;/b&gt; para que puedas bosquejar todo primero; reemplázalo por la pieza real (el DRC lo marca hasta que lo hagas).&lt;br&gt;&lt;br&gt;La plancha de cada caja y el ensamblaje de cada cable se generan desde aquí, y se actualizan cuando los cambias aquí. Doble clic en una caja para armar su plancha; doble clic en un cable para dibujar su ensamblaje.</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1608"/>
+        <location filename="../wireflash/view/systemmode.py" line="1617"/>
         <source>Rotate</source>
         <translation>Girar</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1609"/>
+        <location filename="../wireflash/view/systemmode.py" line="1618"/>
         <source>Rotate the selected blocks 90° (R): enclosures, devices, cable ends and inline joints, with their ports</source>
         <translation>Girar 90° los bloques seleccionados (R): cajas, equipos, extremos de cable y uniones en línea, con sus puertos</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1683"/>
+        <location filename="../wireflash/view/systemmode.py" line="1692"/>
         <source>Block width</source>
         <translation>Ancho del bloque</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1684"/>
+        <location filename="../wireflash/view/systemmode.py" line="1693"/>
         <source>Block height</source>
         <translation>Alto del bloque</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1686"/>
+        <location filename="../wireflash/view/systemmode.py" line="1695"/>
         <source>Ports:</source>
         <translation>Puertos:</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1689"/>
+        <location filename="../wireflash/view/systemmode.py" line="2758"/>
         <source>Type</source>
         <translation>Tipo</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1689"/>
-        <location filename="../wireflash/view/systemmode.py" line="2786"/>
+        <location filename="../wireflash/view/systemmode.py" line="2759"/>
+        <location filename="../wireflash/view/systemmode.py" line="2842"/>
         <source>On the block</source>
         <translation>En el bloque</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1690"/>
+        <location filename="../wireflash/view/systemmode.py" line="2761"/>
         <source>Side</source>
         <translation>Lado</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1690"/>
-        <location filename="../wireflash/view/systemmode.py" line="2787"/>
+        <location filename="../wireflash/view/systemmode.py" line="2760"/>
+        <location filename="../wireflash/view/systemmode.py" line="2843"/>
         <source>Cable gets</source>
         <translation>El cable lleva</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1721"/>
+        <location filename="../wireflash/view/systemmode.py" line="1737"/>
         <source>Backshell</source>
         <translation>Backshell</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1722"/>
+        <location filename="../wireflash/view/systemmode.py" line="1738"/>
         <source>Backshell adapter</source>
         <translation>Adaptador de backshell</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1731"/>
+        <location filename="../wireflash/view/systemmode.py" line="1747"/>
         <source>Connector crimped on the cable inside the enclosure:</source>
         <translation>Conector crimpado al cable adentro del gabinete:</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1733"/>
+        <location filename="../wireflash/view/systemmode.py" line="1749"/>
         <source>Choose connector…</source>
         <translation>Elegir conector…</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1741"/>
+        <location filename="../wireflash/view/systemmode.py" line="1757"/>
         <source>+ Port</source>
         <translation>+ Puerto</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1743"/>
+        <location filename="../wireflash/view/systemmode.py" line="1759"/>
         <source>Remove port</source>
         <translation>Quitar puerto</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1768"/>
+        <location filename="../wireflash/view/systemmode.py" line="1784"/>
         <source>Choose the cable from the libraries (also with right click on the cable)</source>
         <translation>Elegir el cable de las librerías (también con clic derecho sobre el cable)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1775"/>
-        <location filename="../wireflash/view/systemmode.py" line="1783"/>
+        <location filename="../wireflash/view/systemmode.py" line="1791"/>
+        <location filename="../wireflash/view/systemmode.py" line="1799"/>
         <source>not set</source>
         <translation>sin definir</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1778"/>
+        <location filename="../wireflash/view/systemmode.py" line="1794"/>
         <source>Length</source>
         <translation>Longitud</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1788"/>
+        <location filename="../wireflash/view/systemmode.py" line="1804"/>
         <source>Outer Ø</source>
         <translation>Ø exterior</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1793"/>
-        <location filename="../wireflash/view/systemmode.py" line="2585"/>
-        <location filename="../wireflash/view/systemmode.py" line="3145"/>
+        <location filename="../wireflash/view/systemmode.py" line="1809"/>
+        <location filename="../wireflash/view/systemmode.py" line="2601"/>
+        <location filename="../wireflash/view/systemmode.py" line="3201"/>
         <source>Open cable assembly ▸</source>
         <translation>Abrir ensamblaje del cable ▸</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1902"/>
+        <location filename="../wireflash/view/systemmode.py" line="1918"/>
         <source>{0} items copied</source>
         <translation>{0} elementos copiados</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1951"/>
+        <location filename="../wireflash/view/systemmode.py" line="1967"/>
         <source>{0} items pasted</source>
         <translation>{0} elementos pegados</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1977"/>
-        <location filename="../wireflash/view/systemmode.py" line="2349"/>
+        <location filename="../wireflash/view/systemmode.py" line="1993"/>
+        <location filename="../wireflash/view/systemmode.py" line="2365"/>
         <source>Control panel</source>
         <translation>Tablero de control</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1986"/>
+        <location filename="../wireflash/view/systemmode.py" line="2002"/>
         <source>Device</source>
         <translation>Equipo</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2007"/>
+        <location filename="../wireflash/view/systemmode.py" line="2023"/>
         <source>Connector of the first cable and its mate on the second cable:</source>
         <translation>Conector del primer cable y su pareja en el segundo cable:</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2009"/>
+        <location filename="../wireflash/view/systemmode.py" line="2025"/>
         <source>Pair</source>
         <translation>Pareja</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2046"/>
+        <location filename="../wireflash/view/systemmode.py" line="2062"/>
         <source>Select an enclosure or a device first</source>
         <translation>Selecciona primero una caja o un equipo</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2094"/>
+        <location filename="../wireflash/view/systemmode.py" line="2110"/>
         <source>{0}: the cable gets {1} inside the enclosure, plugged into {2}:{3}</source>
         <translation>{0}: el cable lleva {1} adentro del gabinete, enchufado en {2}:{3}</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2131"/>
-        <location filename="../wireflash/view/systemmode.py" line="2167"/>
+        <location filename="../wireflash/view/systemmode.py" line="2147"/>
+        <location filename="../wireflash/view/systemmode.py" line="2183"/>
         <source>That gland already has a cable: a new one was added to the enclosure</source>
         <translation>Ese prensaestopas ya tiene un cable: se agregó otro a la caja</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2139"/>
+        <location filename="../wireflash/view/systemmode.py" line="2155"/>
         <source>Cable {0}: {1}</source>
         <translation>Cable {0}: {1}</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2143"/>
+        <location filename="../wireflash/view/systemmode.py" line="2159"/>
         <source>Two cables meet there: the cable end is now the inline joint {0}</source>
         <translation>Ahí se juntan dos cables: el extremo de cable ahora es la unión en línea {0}</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2158"/>
+        <location filename="../wireflash/view/systemmode.py" line="2174"/>
         <source>{0} can&apos;t be taken to {1}:{2}</source>
         <translation>{0} no se puede llevar a {1}:{2}</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2164"/>
+        <location filename="../wireflash/view/systemmode.py" line="2180"/>
         <source>Cable {0} now ends at {1}:{2}</source>
         <translation>El cable {0} ahora termina en {1}:{2}</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2178"/>
+        <location filename="../wireflash/view/systemmode.py" line="2194"/>
         <source>Only two cable ends with one cable each can be plugged together</source>
         <translation>Solo se pueden enchufar entre sí dos extremos de cable con un cable cada uno</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2189"/>
+        <location filename="../wireflash/view/systemmode.py" line="2205"/>
         <source>{0} and {1} plugged together: inline joint {2} ({3} ↔ {4})</source>
         <translation>{0} y {1} enchufados entre sí: unión en línea {2} ({3} ↔ {4})</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2192"/>
+        <location filename="../wireflash/view/systemmode.py" line="2208"/>
         <source>warning: {0} and {1} are not a mating pair</source>
         <translation>aviso: {0} y {1} no son pareja</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2226"/>
-        <location filename="../wireflash/view/systemmode.py" line="2280"/>
-        <location filename="../wireflash/view/systemmode.py" line="2625"/>
+        <location filename="../wireflash/view/systemmode.py" line="2242"/>
+        <location filename="../wireflash/view/systemmode.py" line="2296"/>
+        <location filename="../wireflash/view/systemmode.py" line="2641"/>
         <source>Cable end</source>
         <translation>Extremo de cable</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2247"/>
+        <location filename="../wireflash/view/systemmode.py" line="2263"/>
         <source>Drop the cable on a cable of the system (to join two ports, drag from one port to the other)</source>
         <translation>Suelta el cable sobre un cable del sistema (para unir dos puertos, arrastra de uno al otro)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2267"/>
+        <location filename="../wireflash/view/systemmode.py" line="2283"/>
         <source>{0} is a panel device: it goes on the plate of an enclosure (Installation mode)</source>
         <translation>{0} es un equipo de tablero: va en la plancha de una caja (modo Instalación)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2298"/>
-        <location filename="../wireflash/view/systemmode.py" line="2315"/>
+        <location filename="../wireflash/view/systemmode.py" line="2314"/>
+        <location filename="../wireflash/view/systemmode.py" line="2331"/>
         <source>{0} is a cable connector: the wall of an enclosure takes a panel one</source>
         <translation>{0} es un conector de cable: la pared de una caja lleva uno de panel</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2318"/>
+        <location filename="../wireflash/view/systemmode.py" line="2334"/>
         <source>{0} is a fixed (surface-mounted) connector: it goes on a device, not on a cable</source>
         <translation>{0} es un conector fijo (de superficie): va en un equipo, no en un cable</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2321"/>
+        <location filename="../wireflash/view/systemmode.py" line="2337"/>
         <source>{0} is a panel connector: it goes on the wall of an enclosure or on a device, not on a cable</source>
         <translation>{0} es un conector de panel: va en la pared de una caja o en un equipo, no en un cable</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2332"/>
+        <location filename="../wireflash/view/systemmode.py" line="2348"/>
         <source>Connector {0} ({1}): drag from its port to where the cable goes</source>
         <translation>Conector {0} ({1}): jala el cable desde su puerto hasta donde va</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2335"/>
+        <location filename="../wireflash/view/systemmode.py" line="2351"/>
         <source>{0}:{1} → {2}</source>
         <translation>{0}:{1} → {2}</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2344"/>
+        <location filename="../wireflash/view/systemmode.py" line="2360"/>
         <source>Drop the enclosure on an enclosure or on empty space</source>
         <translation>Suelta el gabinete sobre un gabinete o en un espacio vacío</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2364"/>
-        <location filename="../wireflash/view/systemmode.py" line="2381"/>
-        <location filename="../wireflash/view/systemmode.py" line="2451"/>
+        <location filename="../wireflash/view/systemmode.py" line="2380"/>
+        <location filename="../wireflash/view/systemmode.py" line="2397"/>
+        <location filename="../wireflash/view/systemmode.py" line="2467"/>
         <source>{0}: {1}</source>
         <translation>{0}: {1}</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2416"/>
+        <location filename="../wireflash/view/systemmode.py" line="2432"/>
         <source>Connector of the cable inside the enclosure ({0})</source>
         <translation>Conector del cable adentro de la caja ({0})</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2417"/>
+        <location filename="../wireflash/view/systemmode.py" line="2433"/>
         <source>Loose conductors</source>
         <translation>Conductores sueltos</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2422"/>
+        <location filename="../wireflash/view/systemmode.py" line="2438"/>
         <source>Connector of cable {0} at {1}</source>
         <translation>Conector del cable {0} en {1}</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2426"/>
+        <location filename="../wireflash/view/systemmode.py" line="2442"/>
         <source>Connector of {0}</source>
         <translation>Conector de {0}</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2428"/>
+        <location filename="../wireflash/view/systemmode.py" line="2444"/>
         <source>Connector {0} of {1}</source>
         <translation>Conector {0} de {1}</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2556"/>
+        <location filename="../wireflash/view/systemmode.py" line="2572"/>
         <source>Open panel ▸</source>
         <translation>Abrir plancha ▸</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2557"/>
+        <location filename="../wireflash/view/systemmode.py" line="2573"/>
         <source>Add port</source>
         <translation>Agregar puerto</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2565"/>
-        <location filename="../wireflash/view/systemmode.py" line="2722"/>
+        <location filename="../wireflash/view/systemmode.py" line="2581"/>
+        <location filename="../wireflash/view/systemmode.py" line="2776"/>
         <source>auxiliary</source>
         <translation>auxiliar</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2567"/>
+        <location filename="../wireflash/view/systemmode.py" line="2583"/>
         <source>Change connector ({0})…</source>
         <translation>Cambiar conector ({0})…</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2574"/>
+        <location filename="../wireflash/view/systemmode.py" line="2590"/>
         <source>Rotate 90°</source>
         <translation>Girar 90°</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2578"/>
+        <location filename="../wireflash/view/systemmode.py" line="2594"/>
         <source>Plug the two cable ends together</source>
         <translation>Enchufar los dos extremos de cable entre sí</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2582"/>
+        <location filename="../wireflash/view/systemmode.py" line="2598"/>
         <source>Assign cable…</source>
         <translation>Asignar cable…</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2617"/>
+        <location filename="../wireflash/view/systemmode.py" line="2633"/>
         <source>System</source>
         <translation>Sistema</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2618"/>
+        <location filename="../wireflash/view/systemmode.py" line="2634"/>
         <source>{0} enclosures · {1} devices · {2} cables ({3:.1f} m)</source>
         <translation>{0} cajas · {1} equipos · {2} cables ({3:.1f} m)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2624"/>
+        <location filename="../wireflash/view/systemmode.py" line="2640"/>
         <source>Enclosure / panel</source>
         <translation>Gabinete / tablero</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2634"/>
+        <location filename="../wireflash/view/systemmode.py" line="2650"/>
         <source>Custom size / no enclosure</source>
         <translation>A medida / sin gabinete</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2644"/>
+        <location filename="../wireflash/view/systemmode.py" line="2660"/>
         <source>Part number</source>
         <translation>Número de parte</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2659"/>
+        <location filename="../wireflash/view/systemmode.py" line="2675"/>
         <source>Open panel of {0} ▸</source>
         <translation>Abrir plancha de {0} ▸</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2666"/>
+        <location filename="../wireflash/view/systemmode.py" line="2679"/>
         <source>Cable gland</source>
         <translation>Prensaestopas</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2667"/>
+        <location filename="../wireflash/view/systemmode.py" line="2680"/>
         <source>Bulkhead connector</source>
         <translation>Conector pasamuros</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2668"/>
+        <location filename="../wireflash/view/systemmode.py" line="2681"/>
         <source>Device connector</source>
         <translation>Conector del equipo</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2669"/>
+        <location filename="../wireflash/view/systemmode.py" line="2749"/>
         <source>Left</source>
         <translation>Izquierda</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2669"/>
+        <location filename="../wireflash/view/systemmode.py" line="2749"/>
         <source>Right</source>
         <translation>Derecha</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2670"/>
+        <location filename="../wireflash/view/systemmode.py" line="2750"/>
         <source>Top</source>
         <translation>Arriba</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2670"/>
+        <location filename="../wireflash/view/systemmode.py" line="2750"/>
         <source>Bottom</source>
         <translation>Abajo</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2724"/>
-        <location filename="../wireflash/view/systemmode.py" line="2901"/>
+        <location filename="../wireflash/view/systemmode.py" line="2778"/>
+        <location filename="../wireflash/view/systemmode.py" line="2957"/>
         <source>loose conductors</source>
         <translation>conductores sueltos</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2736"/>
+        <location filename="../wireflash/view/systemmode.py" line="2790"/>
         <source>Click to choose the connector</source>
         <translation>Clic para elegir el conector</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2745"/>
+        <location filename="../wireflash/view/systemmode.py" line="2799"/>
         <source>Connector of the cable at {0}:{1}</source>
         <translation>Conector del cable en {0}:{1}</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2819"/>
+        <location filename="../wireflash/view/systemmode.py" line="2875"/>
         <source>None</source>
         <translation>Ninguno</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2865"/>
+        <location filename="../wireflash/view/systemmode.py" line="2921"/>
         <source>Backshell adapter of {0}</source>
         <translation>Adaptador de backshell de {0}</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2870"/>
+        <location filename="../wireflash/view/systemmode.py" line="2926"/>
         <source>Backshell of {0}</source>
         <translation>Backshell de {0}</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2903"/>
+        <location filename="../wireflash/view/systemmode.py" line="2959"/>
         <source>Connector crimped on the cable inside the enclosure (empty = loose conductors landed on terminals)</source>
         <translation>Conector crimpado al cable adentro del gabinete (vacío = conductores sueltos aterrizados en bornes)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2932"/>
+        <location filename="../wireflash/view/systemmode.py" line="2988"/>
         <source>{0}: the cable gets {1} inside the enclosure</source>
         <translation>{0}: el cable lleva {1} adentro del gabinete</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2934"/>
+        <location filename="../wireflash/view/systemmode.py" line="2990"/>
         <source>{0}: loose conductors inside the enclosure</source>
         <translation>{0}: conductores sueltos adentro del gabinete</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2984"/>
+        <location filename="../wireflash/view/systemmode.py" line="3040"/>
         <source>Search by part number or name…</source>
         <translation>Buscar por número de parte o nombre…</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="3017"/>
+        <location filename="../wireflash/view/systemmode.py" line="3073"/>
         <source>PG thread (DIN 40430)</source>
         <translation>Rosca PG (DIN 40430)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="3018"/>
+        <location filename="../wireflash/view/systemmode.py" line="3074"/>
         <source>Metric thread (EN 62444)</source>
         <translation>Rosca métrica (EN 62444)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="3019"/>
+        <location filename="../wireflash/view/systemmode.py" line="3075"/>
         <source>NPT thread (conduit)</source>
         <translation>Rosca NPT (conduit)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2775"/>
-        <location filename="../wireflash/view/systemmode.py" line="3030"/>
+        <location filename="../wireflash/view/systemmode.py" line="2831"/>
+        <location filename="../wireflash/view/systemmode.py" line="3086"/>
         <source>Clamps cables of {0}–{1} mm</source>
         <translation>Sujeta cables de {0} a {1} mm</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1692"/>
+        <location filename="../wireflash/view/systemmode.py" line="1707"/>
         <source>On the block: gland size or connector of the device. Cable gets: the mating connector crimped on the cable (taken from the library, e.g. DT06-4S for a DT04-4P). On a gland it is the connector crimped on the cable inside the enclosure; empty = loose conductors landed on terminals.</source>
         <translation>En el bloque: tamaño del prensaestopas o conector del equipo. El cable lleva: el conector pareja crimpado al cable (tomado de la librería, p. ej. DT06-4S para un DT04-4P). En un prensaestopas es el conector crimpado al cable adentro del gabinete; vacío = conductores sueltos aterrizados en bornes.</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="1784"/>
+        <location filename="../wireflash/view/systemmode.py" line="1800"/>
         <source>Outer diameter of the cable: it is drawn to scale with it and checked against the clamping range of the glands it goes through.</source>
         <translation>Diámetro exterior del cable: se dibuja a escala con él y se compara con el rango de apriete de los prensaestopas por donde pasa.</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2233"/>
+        <location filename="../wireflash/view/systemmode.py" line="2249"/>
         <source>Cable end {0}: choose its connector in the ports table, or drop one from the library on it; drag from its connector to another cable end to plug them together</source>
         <translation>Extremo de cable {0}: elige su conector en la tabla de puertos o suelta uno de la librería encima; arrastra desde su conector a otro extremo de cable para enchufarlos entre sí</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2479"/>
+        <location filename="../wireflash/view/systemmode.py" line="2495"/>
         <source>Assign cable to {0}</source>
         <translation>Asignar cable a {0}</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2481"/>
+        <location filename="../wireflash/view/systemmode.py" line="2497"/>
         <source>Assign cable to {0} cables</source>
         <translation>Asignar cable a {0} cables</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2497"/>
+        <location filename="../wireflash/view/systemmode.py" line="2513"/>
         <source>{0}: cable {1}</source>
         <translation>{0}: cable {1}</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2500"/>
+        <location filename="../wireflash/view/systemmode.py" line="2516"/>
         <source>{0}: cable not defined yet</source>
         <translation>{0}: cable sin definir</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="2656"/>
+        <location filename="../wireflash/view/systemmode.py" line="2672"/>
         <source>Real size: it comes from the library or from its panel</source>
         <translation>Tamaño real: sale de la librería o de su plancha</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="3138"/>
+        <location filename="../wireflash/view/systemmode.py" line="3194"/>
         <source>Not defined yet — assign…</source>
         <translation>Sin definir — asignar…</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="3140"/>
+        <location filename="../wireflash/view/systemmode.py" line="3196"/>
         <source>≈ {0} mm (estimated)</source>
         <translation>≈ {0} mm (estimado)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="3144"/>
+        <location filename="../wireflash/view/systemmode.py" line="3200"/>
         <source>Assembly: {0}</source>
         <translation>Ensamblaje: {0}</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="3148"/>
+        <location filename="../wireflash/view/systemmode.py" line="3204"/>
         <source>No assembly yet: it is created with the cable and the connectors of each end when you open it.</source>
         <translation>Todavía sin ensamblaje: se crea al abrirlo, con el cable y los conectores de cada extremo.</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/systemmode.py" line="3150"/>
+        <location filename="../wireflash/view/systemmode.py" line="3206"/>
         <source>Create and open assembly ▸</source>
         <translation>Crear y abrir ensamblaje ▸</translation>
     </message>
