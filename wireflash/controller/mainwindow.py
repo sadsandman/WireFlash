@@ -63,7 +63,6 @@ from ..view.dialogs import (
     TextNoteDialog,
 )
 from ..model.library import (
-    adapters_for,
     backshells_for,
     BUILTIN_PANEL_DEVICES,
     ComponentLibrary,
@@ -435,6 +434,7 @@ class MainWindow(DocumentActionsMixin, AssemblyActionsMixin,
         self.system_widget.list_connectors = lambda: [
             c for lib in self.libraries for c in lib.connectors
             if lib.name != BUILTIN_PANEL_DEVICES]
+        self.system_widget.libraries = lambda: self.libraries
         self.system_widget.find_part = (
             lambda pn: self._find_part_for("connector", "", pn))
         self.system_widget.find_mates = (
@@ -1335,9 +1335,7 @@ class MainWindow(DocumentActionsMixin, AssemblyActionsMixin,
         if conn is None:
             msg = self.tr("Drop the backshell on the connector that takes it")
         elif shell.is_adapter and conn.backshell in shell.over:
-            conn.backshell_adapter = shell.part_number
-            self.scene.changed_model.emit()
-            self.show_properties(conn)
+            self._apply_adapter(conn, shell.part_number)
             msg = self.tr("{0}: adapter {1} on {2}").format(
                 conn.ref, shell.part_number, conn.backshell)
         elif shell.is_adapter:
@@ -1349,13 +1347,7 @@ class MainWindow(DocumentActionsMixin, AssemblyActionsMixin,
             msg = self.tr("{0} does not fit {1}").format(
                 shell.part_number, conn.part_number)
         else:
-            conn.backshell = shell.part_number
-            if conn.backshell_adapter not in [
-                    b.part_number for b in adapters_for(
-                        conn.backshell, self.libraries)]:
-                conn.backshell_adapter = ""
-            self.scene.changed_model.emit()
-            self.show_properties(conn)
+            self._apply_backshell(conn, shell.part_number)
             msg = self.tr("{0}: backshell {1}").format(
                 conn.ref, shell.part_number)
         self.statusBar().showMessage(msg, 6000)

@@ -75,7 +75,18 @@ def _table_html(sheet: reports.BuildSheet) -> str:
             cells.append(html.escape(r.origin))
         cells.append(f"{r.length_mm:g}")
         body.append("<tr>" + "".join(f"<td>{c}</td>" for c in cells) + "</tr>")
-    return ("<table border='1' cellspacing='0' cellpadding='3' width='100%'>"
+    shells = ""
+    if sheet.shells:
+        parts = []
+        for ref, shell, elbow in sheet.shells:
+            txt = f"<b>{html.escape(ref)}</b>: {html.escape(shell)}"
+            if elbow:
+                txt += " + " + html.escape(_tr("adapter {0}").format(elbow))
+            parts.append(txt)
+        shells = ("<p>" + html.escape(_tr("Backshells")) + ": "
+                  + " · ".join(parts) + "</p>")
+    return (shells
+            + "<table border='1' cellspacing='0' cellpadding='3' width='100%'>"
             + head + "".join(body) + "</table>")
 
 

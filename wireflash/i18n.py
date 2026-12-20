@@ -152,6 +152,8 @@ _INSTALLSCENE_LABELS = (
 _BUILDSHEET_LABELS = (
     QT_TRANSLATE_NOOP("buildsheet", "Jumpers / loose wires"),
     QT_TRANSLATE_NOOP("buildsheet", "Cable {0}"),
+    QT_TRANSLATE_NOOP("buildsheet", "Backshells"),
+    QT_TRANSLATE_NOOP("buildsheet", "adapter {0}"),
     QT_TRANSLATE_NOOP("buildsheet", "Color"),
     QT_TRANSLATE_NOOP("buildsheet", "From"),
     QT_TRANSLATE_NOOP("buildsheet", "Term."),

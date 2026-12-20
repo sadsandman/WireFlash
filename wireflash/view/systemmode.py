@@ -57,7 +57,9 @@ from PySide6.QtWidgets import (
 
 from ..model.history import SnapshotHistory
 from ..model.harness import new_id
-from ..model.library import (BUILTIN_PANEL_DEVICES, all_devices, find_device,
+from ..model.library import (BUILTIN_PANEL_DEVICES, adapters_for,
+                             all_devices, backshells_for,
+                             connectors_for_backshell, find_device,
                              find_enclosure)
 from ..model.cablesize import cable_od, estimated_od
 from ..model.install import enclosure_outer, panel_preset, panel_presets
@@ -76,6 +78,7 @@ from ..model.system import (
     BLOCK_INLINE,
     BLOCK_FREE,
     adopt_panels,
+    cable_connector_pn,
     apply_device,
     apply_enclosure,
     free_to_joint,
@@ -1408,6 +1411,7 @@ class SystemModeWidget(QWidget):
         # el host inyecta: listas de partes de las librerías
         self.list_cables = lambda: []            # [CablePart]
         self.list_connectors = lambda: []        # [Part]
+        self.libraries = lambda: []              # [ComponentLibrary]
         self.find_part = lambda pn: None         # conector por PN
         self.find_mates = lambda pn: []          # parejas de un PN
         self.find_component = lambda spec: None  # pieza arrastrada
@@ -1609,6 +1613,21 @@ class SystemModeWidget(QWidget):
         self.b_preview_text.setAlignment(Qt.AlignCenter)
         v.addWidget(self.b_preview)
         v.addWidget(self.b_preview_text)
+        # backshell del conector del cable y el codo que va sobre él
+        self.b_shell_box = QWidget()
+        sf = QFormLayout(self.b_shell_box)
+        sf.setContentsMargins(0, 0, 0, 0)
+        self.b_shell_btn = QPushButton()
+        self.b_shell_btn.clicked.connect(lambda: self._choose_port_shell())
+        self.b_elbow_btn = QPushButton()
+        self.b_elbow_btn.clicked.connect(
+            lambda: self._choose_port_shell(adapter=True))
+        for btn in (self.b_shell_btn, self.b_elbow_btn):
+            btn.setStyleSheet("text-align:left; padding:3px 6px;")
+        sf.addRow(self.tr("Backshell"), self.b_shell_btn)
+        sf.addRow(self.tr("Backshell adapter"), self.b_elbow_btn)
+        self.b_shell_box.hide()
+        v.addWidget(self.b_shell_box)
         # prensaestopas elegido: el conector que se le crimpa al cable
         # adentro de la caja (la columna de la tabla suele quedar oculta)
         self.b_inner_box = QWidget()
@@ -2648,9 +2667,11 @@ class SystemModeWidget(QWidget):
             self.b_preview.clear()
             self.b_preview_text.clear()
             self.b_inner_box.hide()
+            self.b_shell_box.hide()
             return
         port = b.ports[r]
         self._show_inner_connector(b, port)
+        self._show_port_shell(port)
         ratio = self.devicePixelRatioF() or 1.0
         if port.kind == PORT_GLAND:
             pm = gland_pixmap(port.part_number, gland_family(
@@ -2681,6 +2702,85 @@ class SystemModeWidget(QWidget):
             txt = "<br>".join(lines)
         self.b_preview.setPixmap(pm)
         self.b_preview_text.setText(txt)
+
+    # ----- backshell del conector del cable ---------------------------
+    def _current_port(self):
+        b = getattr(self, "_ports_block", None)
+        r = self.b_ports.currentRow()
+        if isinstance(b, SystemBlock) and 0 <= r < len(b.ports):
+            return b.ports[r]
+        return None
+
+    def _set_shell_button(self, btn: QPushButton, pn: str) -> None:
+        from .librarypanel import thumbnail
+        part = next((x for lib in self.libraries()
+                     for x in [lib.find_backshell(pn)] if x), None) \
+            if pn else None
+        btn.setIcon(QIcon())
+        if part is None:
+            btn.setText(pn or self.tr("None"))
+            return
+        btn.setText(f"{part.part_number} · {part.angle}°")
+        btn.setIcon(QIcon(thumbnail(part, "backshell", 32,
+                                    btn.devicePixelRatioF() or 1.0)))
+        btn.setIconSize(QSize(32, 32))
+        btn.setToolTip(part.description)
+
+    def _show_port_shell(self, port) -> None:
+        """Botones del backshell y del codo, si el conector del cable lleva
+        alguno."""
+        libs = self.libraries()
+        pn = cable_connector_pn(port)
+        ok = backshells_for(pn, libs) if pn and not is_placeholder(pn) \
+            else []
+        show = bool(ok or port.backshell)
+        self.b_shell_box.setVisible(show)
+        if not show:
+            return
+        self._set_shell_button(self.b_shell_btn, port.backshell)
+        elbows = adapters_for(port.backshell, libs) if port.backshell else []
+        lay = self.b_shell_box.layout()
+        lay.setRowVisible(self.b_elbow_btn,
+                          bool(elbows or port.backshell_adapter))
+        self._set_shell_button(self.b_elbow_btn, port.backshell_adapter)
+
+    def _pick_port_shell(self, compatible, others, current, title):
+        """Selector visual; el PN elegido ("" = ninguno) o None."""
+        from .backshellpicker import BackshellPickerDialog
+        libs = self.libraries()
+        dlg = BackshellPickerDialog(
+            compatible, current, self, title, others,
+            lambda pn: connectors_for_backshell(pn, libs))
+        return dlg.choice() if dlg.exec() == QDialog.Accepted else None
+
+    def _choose_port_shell(self, adapter: bool = False) -> None:
+        port = self._current_port()
+        if port is None:
+            return
+        libs = self.libraries()
+        every = [x for lib in libs for x in getattr(lib, "backshells", [])
+                 if x.is_adapter == adapter]
+        if adapter:
+            pn = self._pick_port_shell(
+                adapters_for(port.backshell, libs) if port.backshell else [],
+                every, port.backshell_adapter,
+                self.tr("Backshell adapter of {0}").format(port.name))
+        else:
+            pn = self._pick_port_shell(
+                backshells_for(cable_connector_pn(port), libs), every,
+                port.backshell,
+                self.tr("Backshell of {0}").format(port.name))
+        if pn is None:
+            return
+        if adapter:
+            port.backshell_adapter = pn
+        else:
+            port.backshell = pn
+            takes = [x.part_number for x in adapters_for(pn, libs)]
+            if not pn or port.backshell_adapter not in takes:
+                port.backshell_adapter = ""
+        self._on_changed()
+        self._update_port_preview()
 
     def _show_inner_connector(self, b: SystemBlock, port) -> None:
         """Campo del conector crimpado adentro, solo para un prensaestopas

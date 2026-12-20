@@ -285,6 +285,14 @@ class DiagramPropsMixin:
         self._shell_changed(c)
 
     def _shell_changed(self, c) -> None:
+        # conector generado del sistema: el puerto queda igual
+        system = getattr(getattr(self, "project", None), "system", None)
+        if system is not None and (c.origin or "").startswith("port:"):
+            _, port = system.port_by_tag(c.origin)
+            if port is not None:
+                port.backshell = c.backshell
+                port.backshell_adapter = c.backshell_adapter
+                c.origin_shell = f"{c.backshell}|{c.backshell_adapter}"
         self.scene.changed_model.emit()
         self.scene.update()
         self.show_properties(c)

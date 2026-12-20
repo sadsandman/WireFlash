@@ -115,6 +115,10 @@ class SystemPort:
     # prensaestopas: puerto (``port_tag``) del equipo de adentro de la caja
     # donde se enchufa ese conector de adentro
     inner: str = ""
+    # backshell del conector del cable en este puerto y el codo a 90° que
+    # va sobre él; pasan al ensamblaje y vuelven si se cambian allá
+    backshell: str = ""
+    backshell_adapter: str = ""
     side: str = "bottom"
     # posición fija a lo largo de su lado (0…1, desde la izquierda o desde
     # arriba), tomada del gabinete de la librería; < 0 = repartida
@@ -586,6 +590,36 @@ def _end_ref(design: SystemDesign, ln: SystemLink, side: str) -> str:
     return p.name
 
 
+def _sync_backshell(port: SystemPort, con, new_pn: str,
+                    find_connector: Callable | None) -> bool:
+    """Backshell y codo: los dos lados se pueden cambiar. Gana el que
+    cambió desde la última vez (``con.origin_shell``); si el conector del
+    cable cambió por uno en que no calza, se quita. True si cambió algo."""
+    if new_pn and port.backshell and find_connector:
+        part = find_connector("", new_pn)
+        own = list(getattr(part, "compatible_backshells", []) or [])
+        if own and port.backshell not in own:
+            port.backshell = port.backshell_adapter = ""
+    sys_v = f"{port.backshell}|{port.backshell_adapter}"
+    con_v = f"{con.backshell}|{con.backshell_adapter}"
+    changed = False
+    if sys_v != con_v:
+        last = con.origin_shell
+        if last == sys_v or (not last and sys_v == "|"):
+            # cambió en el ensamblaje (o se puso ahí antes de existir esto)
+            port.backshell = con.backshell
+            port.backshell_adapter = con.backshell_adapter
+        else:
+            con.backshell = port.backshell
+            con.backshell_adapter = port.backshell_adapter
+        changed = True
+    now = f"{con.backshell}|{con.backshell_adapter}"
+    if con.origin_shell != now:
+        con.origin_shell = now
+        changed = True
+    return changed
+
+
 def sync_assembly(design: SystemDesign, ln: SystemLink, h: Harness,
                   find_connector: Callable | None = None,
                   find_cable: Callable | None = None) -> bool:
@@ -725,6 +759,9 @@ def sync_assembly(design: SystemDesign, ln: SystemLink, h: Harness,
             where += f" · ↔ {p.part_number}"
         if where and con.location != where:
             con.location = where
+            changed = True
+        if _sync_backshell(p, con, pn if old_pn != pn and con.origin_sig
+                           else "", find_connector):
             changed = True
         if not fresh:
             continue

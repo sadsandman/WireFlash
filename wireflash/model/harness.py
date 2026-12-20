@@ -79,6 +79,8 @@ class Connector:
     # que puso la última sincronización (para no pisar cambios locales)
     origin: str = ""
     origin_sig: str = ""
+    # backshell|adaptador de la última sincronización con el sistema
+    origin_shell: str = ""
     id: str = field(default_factory=new_id)
 
     def pin_by_id(self, pin_id: str) -> Optional[Pin]:

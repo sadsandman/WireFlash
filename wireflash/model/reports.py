@@ -372,6 +372,9 @@ class BuildSheet:
     rows: list[BuildRow] = field(default_factory=list)
     shield: str = ""         # pantalla del cable ("", "foil", "braid"…)
     twist: int = 0           # conductores por grupo trenzado
+    # backshell (y codo) de cada conector al que llega el cable:
+    # [(ref, backshell, adaptador)]
+    shells: list = field(default_factory=list)
 
 
 def _end_info(h: Harness, ep) -> BuildEnd:
@@ -407,10 +410,18 @@ def build_sheets(h: Harness) -> list[BuildSheet]:
                 signal=signal, length_mm=cab.length_mm,
                 a=_end_info(h, left), b=_end_info(h, right)))
         if connected:
+            ids = [ep.node for i in range(cab.conductor_count)
+                   for side in ("L", "R")
+                   for ep in [h.counterpart(cab.id, f"{i}:{side}")]
+                   if ep is not None and ep.kind == "conn"]
+            shells = [(c.ref, c.backshell, c.backshell_adapter)
+                      for cid in dict.fromkeys(ids)
+                      for c in [h.connector_by_id(cid)]
+                      if c is not None and c.backshell]
             sheets.append(BuildSheet(
                 kind="cable", ref=cab.ref, cable_type=cab.cable_type,
                 gauge=cab.gauge, length_mm=cab.length_mm, rows=rows,
-                shield=cab.shield, twist=cab.twist))
+                shield=cab.shield, twist=cab.twist, shells=shells))
 
     loose: list[BuildRow] = []
     for w in h.wires:
