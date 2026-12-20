@@ -1300,15 +1300,19 @@ def shell_extent(h: float, angle: int = 180, boot: bool = False,
 def draw_backshell(p: QPainter, start: QPointF, d: tuple[float, float],
                    h: float, angle: int = 180, boot: bool = False,
                    turn: int = 1, overlap: float = 0.0,
-                   body: dict | None = None):
+                   body: dict | None = None, grip: float | None = None):
     """Dibuja el backshell encima de la parte de atrás del conector:
     ``start`` es donde termina el conector y ``overlap`` cuánto de él queda
     adentro; sale hacia ``d`` y, a 90°, dobla hacia ``turn`` (+1 o -1, a la
     izquierda o la derecha de ``d``). ``h`` es el alto del conector; las
-    medidas son las del plano (``body``) si están. Devuelve (punto de
-    salida del cable, dirección de salida)."""
+    medidas son las del plano (``body``) si están. ``grip``: cuánto del
+    conector abraza según el recorrido del cable (por omisión
+    ``overlap``); lo que sobre de ``overlap`` solo alarga el cuerpo hacia
+    atrás y no corre la salida. Devuelve (punto de salida del cable,
+    dirección de salida)."""
     vx, vy = d
-    along, side = shell_extent(h, angle, boot, body, overlap)
+    along, side = shell_extent(h, angle, boot, body,
+                               overlap if grip is None else grip)
     hh = shell_size(h, angle, boot, body)[1]      # alto del backshell
     x0 = -overlap
     p.save()

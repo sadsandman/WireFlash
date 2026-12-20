@@ -777,7 +777,7 @@ class BlockItem(QGraphicsItem):
         at = QPointF(x - b.x + vx * base, y - b.y + vy * base)
         gap = max(0.0, (at.x() - start.x()) * vx + (at.y() - start.y()) * vy)
         draw_backshell(p, at, (vx, vy), h, angle, boot, turn=turn,
-                       overlap=grip + gap, body=body)
+                       overlap=grip + gap, body=body, grip=grip)
 
     def _paint_port_labels(self, p, ink: QColor) -> None:
         """Nombre de cada puerto por dentro del bloque, junto a su salida;
