@@ -72,21 +72,57 @@ from .install_widgets import (ITEM_ROLE, StepDelegate, combo_value,
                               fill_color_combo, term_value)
 
 
+def _awg_num(v) -> float | None:
+    """AWG como número para comparar: 1/0 = 0, 2/0 = -1…; None si no
+    se entiende."""
+    s = str(v or "").strip().upper().replace("AWG", "").strip()
+    if not s:
+        return None
+    if s.endswith("/0"):
+        try:
+            return 1.0 - float(s[:-2])
+        except ValueError:
+            return None
+    try:
+        return float(s)
+    except ValueError:
+        return None
+
+
+def fits_gauge(term, awg: str) -> bool:
+    """¿El terminal admite ese calibre? Sin calibre o sin rango, sí."""
+    g = _awg_num(awg)
+    a, b = _awg_num(term.awg_from), _awg_num(term.awg_to)
+    if g is None or (a is None and b is None):
+        return True
+    ends = [x for x in (a, b) if x is not None]
+    return min(ends) - 1e-6 <= g <= max(ends) + 1e-6
+
+
 class _TermCombo(QComboBox):
     """Se puede escribir el número de parte, pero la flecha abre el
     selector visual de terminales (con buscador) en vez de la lista."""
 
-    def __init__(self, owner) -> None:
+    def __init__(self, owner, gauge=None) -> None:
         super().__init__()
         self._owner = owner
+        self._gauge = gauge or (lambda: "")
 
     def showPopup(self) -> None:
         from .backshellpicker import BackshellPickerDialog
         lister = getattr(self._owner, "list_terminals", None)
         parts = sorted(lister() if lister else [],
                        key=lambda t: t.part_number)
-        dlg = BackshellPickerDialog(parts, term_value(self), self,
-                                    kind="terminal")
+        try:
+            awg = str(self._gauge() or "").strip()
+        except Exception:
+            awg = ""
+        fit = [t for t in parts if fits_gauge(t, awg)]
+        rest = [t for t in parts if not fits_gauge(t, awg)]
+        dlg = BackshellPickerDialog(
+            fit, term_value(self), self, kind="terminal", others=rest,
+            title=self.tr("Choose terminal for {0} AWG").format(awg)
+            if awg else "")
         if dlg.exec() != QDialog.Accepted:
             return
         pn = dlg.choice()
@@ -242,8 +278,10 @@ class InstallModeWidget(InstallPropsMixin, InstallStepsMixin, QWidget):
                 self.act_delete, self.act_fit, None, self.act_new_panel,
                 self.act_del_panel, None, self.act_drc]
 
-    def _term_combo(self) -> QComboBox:
-        cb = _TermCombo(self)
+    def _term_combo(self, gauge=None) -> QComboBox:
+        """``gauge``: da el calibre (AWG) del hilo, para ofrecer primero
+        los terminales que le calzan."""
+        cb = _TermCombo(self, gauge)
         cb.setEditable(True)
         cb.setInsertPolicy(QComboBox.NoInsert)
         self._fill_terms(cb)
@@ -288,7 +326,8 @@ class InstallModeWidget(InstallPropsMixin, InstallStepsMixin, QWidget):
         self.def_gauge.setToolTip(self.tr("AWG of new wires"))
         tb.addWidget(self.def_gauge)
         tb.addWidget(QLabel(" " + self.tr("Terminal:") + " "))
-        self.def_term = self._term_combo()
+        self.def_term = self._term_combo(
+            lambda: self.def_gauge.currentText())
         self.def_term.setMinimumWidth(150)
         self.def_term.setToolTip(self.tr("Terminal crimped on both ends of "
                                          "new wires (from the libraries or "

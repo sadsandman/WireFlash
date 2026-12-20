@@ -56,7 +56,10 @@ class BackshellPickerDialog(QDialog):
             if kind == "terminal" else
             self.tr("Search by part number, description, angle…"))
         self.search.setClearButtonEnabled(True)
-        self.show_all = QCheckBox(self.tr("Show the ones that do not fit"))
+        self.show_all = QCheckBox(
+            self.tr("Show the ones for other wire gauges")
+            if kind == "terminal" else
+            self.tr("Show the ones that do not fit"))
         self.show_all.setVisible(len(parts) > len(compatible))
 
         self.cats = QListWidget()
@@ -189,8 +192,10 @@ class BackshellPickerDialog(QDialog):
         if self._kind == "terminal":
             text += "<br>" + self._sub(b)
         if not item.data(Qt.UserRole + 1):
-            text += "<br><span style='color:#e65100'>" + self.tr(
-                "Not made for this connector.") + "</span>"
+            text += "<br><span style='color:#e65100'>" + (
+                self.tr("Not made for this wire gauge.")
+                if self._kind == "terminal" else
+                self.tr("Not made for this connector.")) + "</span>"
         self.info.setText(text)
 
     def _accept(self) -> None:

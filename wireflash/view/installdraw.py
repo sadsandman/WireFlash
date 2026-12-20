@@ -1115,17 +1115,58 @@ def paint_jumper(p: QPainter, panel: Panel, j, *, state: str = STATE_FULL,
 
 
 def _ferrule(p: QPainter, at, toward, color: QColor, width: float) -> None:
-    """Terminal (tubular) en la punta del hilo, orientado hacia el hilo."""
+    """Puntera vista de lado, con la boca hacia el hilo: el tubo de cobre
+    estañado que entra en el borne (con las marcas del crimpado) y el
+    collar de plástico de color que se abre hacia el aislante."""
     ax, ay = at
     tx, ty = toward
     ang = math.degrees(math.atan2(ty - ay, tx - ax))
     p.save()
     p.translate(ax, ay)
     p.rotate(ang)
-    p.setPen(QPen(color.darker(160), 0.4))
-    p.setBrush(color)
-    L, W = 5.0, width + 1.6
-    p.drawRoundedRect(QRectF(0.5, -W / 2, L, W), 1.2, 1.2)
+    tube = max(0.9, width * 0.62)          # el cobre, más fino que el hilo
+    col_w = width + 1.6                    # el collar abraza el aislante
+    t0, t1 = -0.6, 4.2                     # tubo: de la punta al collar
+    c1 = t1 + 4.6                          # fin del collar
+    # tubo metálico, sombreado como cilindro
+    g = QLinearGradient(0, -tube / 2, 0, tube / 2)
+    g.setColorAt(0.0, QColor("#8d9499"))
+    g.setColorAt(0.35, QColor("#f1f3f4"))
+    g.setColorAt(0.6, QColor("#c9ced2"))
+    g.setColorAt(1.0, QColor("#6f767b"))
+    p.setPen(QPen(QColor("#5b6266"), 0.25))
+    p.setBrush(g)
+    p.drawRoundedRect(QRectF(t0, -tube / 2, t1 - t0 + 0.4, tube), 0.35, 0.35)
+    # marcas del crimpado
+    p.setPen(QPen(QColor(70, 76, 80, 150), 0.22))
+    for k in range(3):
+        x = t0 + 0.9 + k * 0.95
+        p.drawLine(QPointF(x, -tube / 2 + 0.12), QPointF(x, tube / 2 - 0.12))
+    # collar de plástico: cuello angosto, se ensancha y termina en un labio
+    neck = tube + 0.7
+    path = QPainterPath(QPointF(t1, -neck / 2))
+    path.lineTo(t1 + 1.2, -neck / 2)
+    path.cubicTo(QPointF(t1 + 2.2, -neck / 2), QPointF(t1 + 2.6, -col_w / 2),
+                 QPointF(t1 + 3.4, -col_w / 2))
+    path.lineTo(c1, -col_w / 2)
+    path.lineTo(c1, col_w / 2)
+    path.lineTo(t1 + 3.4, col_w / 2)
+    path.cubicTo(QPointF(t1 + 2.6, col_w / 2), QPointF(t1 + 2.2, neck / 2),
+                 QPointF(t1 + 1.2, neck / 2))
+    path.lineTo(t1, neck / 2)
+    path.closeSubpath()
+    g = QLinearGradient(0, -col_w / 2, 0, col_w / 2)
+    g.setColorAt(0.0, color.darker(150))
+    g.setColorAt(0.3, color.lighter(135))
+    g.setColorAt(0.55, color)
+    g.setColorAt(1.0, color.darker(170))
+    p.setPen(QPen(color.darker(190), 0.25))
+    p.setBrush(g)
+    p.drawPath(path)
+    # labio de la boca
+    p.setPen(QPen(color.darker(210), 0.3))
+    p.drawLine(QPointF(c1 - 0.5, -col_w / 2 + 0.15),
+               QPointF(c1 - 0.5, col_w / 2 - 0.15))
     p.restore()
 
 

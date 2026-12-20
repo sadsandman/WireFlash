@@ -126,8 +126,8 @@ class InstallPropsMixin:
         fill_color_combo(self.w_color)
         self.w_gauge = QComboBox()
         self.w_gauge.addItems(AWG_SIZES)
-        self.w_term_a = self._term_combo()
-        self.w_term_b = self._term_combo()
+        self.w_term_a = self._term_combo(lambda: self.w_gauge.currentText())
+        self.w_term_b = self._term_combo(lambda: self.w_gauge.currentText())
         self.w_term_hint = QLabel()
         self.w_term_hint.setWordWrap(True)
         self.w_signal = QLineEdit()
@@ -250,7 +250,8 @@ class InstallPropsMixin:
         self.c_step = QComboBox()
         self.c_len = self._cm_spin(0, 10000)
         self.c_len.setSpecialValueText(QCoreApplication.translate("InstallModeWidget", "Auto"))
-        self.c_term = self._term_combo()
+        self.c_term = self._term_combo(
+            lambda: getattr(getattr(self, "_sel", None), "gauge", ""))
         self.c_term.setToolTip(QCoreApplication.translate("InstallModeWidget", "Terminal of the conductors landed on "
                                        "the panel"))
         cf.addRow(QCoreApplication.translate("InstallModeWidget", "Step"), self.c_step)
