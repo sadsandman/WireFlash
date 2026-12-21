@@ -14,6 +14,7 @@ from PySide6.QtCore import QCoreApplication
 from PySide6.QtWidgets import QFileDialog, QInputDialog, QMessageBox
 from ..view import theme
 from ..view import installdraw
+from ..view import items
 from ..view.component_editor import ComponentEditorDialog
 from ..model.library import (
     ComponentLibrary,
@@ -86,6 +87,7 @@ class LibraryActionsMixin:
         self.libraries = libs
         register_libraries(libs)   # mapa nickname->carpeta para resolver imágenes
         installdraw.set_terminal_lookup(self._terminal_spec)
+        items.forget_parts()
         if hasattr(self, "install_widget"):
             self.install_widget.refresh_terminals()
         if hasattr(self, "part_tree"):

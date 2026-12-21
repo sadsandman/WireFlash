@@ -101,6 +101,8 @@ class MainWindow(MenusMixin, CanvasCommandsMixin, ClipboardActionsMixin,
         # escala de gráficos (configurable, persistida)
         self._graphics_scale = theme.saved_scale()
         items.set_graphics_scale(self._graphics_scale)
+        items.set_part_lookup(
+            lambda pn: self.find_component(f"connector|{pn}"))
         items.set_shell_lookup(lambda pn: next(
             (b for lib in self.libraries for b in [lib.find_backshell(pn)]
              if b), None) if pn else None)

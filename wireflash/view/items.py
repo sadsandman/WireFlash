@@ -44,6 +44,40 @@ def set_shell_lookup(find) -> None:
     _SHELLS["find"] = find or (lambda pn: None)
 
 
+# pieza de librería de un conector (para dibujar su cara con los pines)
+_PARTS = {"find": lambda pn: None, "cache": {}}
+
+
+def set_part_lookup(find) -> None:
+    _PARTS["find"] = find or (lambda pn: None)
+    _PARTS["cache"] = {}
+
+
+def forget_parts() -> None:
+    """Al recargar las librerías: se vuelven a buscar las piezas."""
+    _PARTS["cache"] = {}
+
+
+def connector_pinout(c):
+    """(cara, género) comprobada del conector para la banda de imagen, o
+    None: entonces se muestra la foto."""
+    from . import pinout
+    cache = _PARTS["cache"]
+    pn = c.part_number or ""
+    if pn not in cache:
+        try:
+            cache[pn] = _PARTS["find"](pn) if pn else None
+        except Exception:
+            cache[pn] = None
+    part = cache[pn]
+    if part is None:
+        return None
+    gender = getattr(part, "gender", "") or ""
+    po = pinout.layout(getattr(part, "interface", "") or "", gender,
+                       len(c.pins), [q.number for q in c.pins])
+    return (po, gender) if po is not None else None
+
+
 def _shell_shape(c) -> tuple[int, bool]:
     """(ángulo, capuchón) del backshell del conector; con codo, 90°."""
     try:
@@ -342,7 +376,9 @@ class ConnectorItem(_NodeMixin, QGraphicsObject):
         self._place_ports()
 
     def content_top(self):
-        return HEADER_H + _band_h(_inst_pixmap(self.connector))
+        c = self.connector
+        has = connector_pinout(c) is not None or _inst_pixmap(c) is not None
+        return HEADER_H + (IMAGE_BAND if has else 0.0)
 
     def _horizontal(self) -> bool:
         """True si los pines salen por arriba/abajo (se disponen en columnas)."""
@@ -490,9 +526,17 @@ class ConnectorItem(_NodeMixin, QGraphicsObject):
         p.setBrush(QBrush(_c("body") if PRINT_MODE else base.darker(115)))
         p.drawRoundedRect(body, 6, 6)
 
-        pm = _inst_pixmap(c)
-        if pm:
-            _draw_image_band(p, pm, QRectF(1, HEADER_H, w - 2, IMAGE_BAND))
+        face = connector_pinout(c)
+        if face is not None:
+            # cara de contacto con los números de pin, como en las hojas de
+            # datos; sin disposición comprobada, la foto
+            from . import pinout
+            pinout.draw(p, QRectF(1, HEADER_H, w - 2, IMAGE_BAND), *face)
+        else:
+            pm = _inst_pixmap(c)
+            if pm:
+                _draw_image_band(p, pm,
+                                 QRectF(1, HEADER_H, w - 2, IMAGE_BAND))
 
         _paint_header(p, base, c.ref, c.part_number, c.sku, width=w)
         sy = self._shell_y()
