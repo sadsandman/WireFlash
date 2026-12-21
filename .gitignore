@@ -17,3 +17,7 @@ __pycache__/
 # documentos del fabricante; se guardan las planillas y los .md
 /datos/*/*/*
 !/datos/*/*/*.md
+
+# notas de trabajo: fuera del repositorio (solo el README general)
+*.md
+!/README.md
