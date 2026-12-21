@@ -1,266 +1,278 @@
 # WireFlash
 
-Editor local y **100% offline** de **arneses de cableado** (wiring harness):
-lienzo gráfico, librerías de conectores/cables/terminales, netlist, reportes
-(BOM y tabla de corte) y exportación a **PDF** con plantilla de hoja y cajetín.
-Construido con Python + PySide6 (Qt).
+Diseño de **sistemas de cableado**, **gabinetes** y **arneses** en una sola
+herramienta de escritorio, **100 % offline**. Del esquema del sistema salen
+las planchas de cada gabinete y el ensamblaje de cada cable, con sus hojas de
+fabricación, lista de materiales y exportación a PDF.
 
-## Funcionalidades
+Hecho en Python con PySide6 (Qt 6). Funciona en Linux y Windows.
 
-- **Editor gráfico** drag-and-drop: conectores y cables (estilo WireViz, el cable
-  es un componente de paso), zoom/paneo, snap a rejilla.
-- **Librerías estilo KiCad**: cada subcarpeta de `librerias/` es una librería
-  compartible (conectores, cables, **terminales**). Edición con sincronización en
-  vivo hacia las instancias colocadas.
-- **Terminales** por conector y por pin (elegidos de la librería); marca visual en
-  el lienzo del pin con terminal asignado.
-- **Proyectos con varios ensamblajes**: un proyecto agrupa varios cables armados;
-  **librería de ensamblajes** reutilizables entre proyectos.
-- **Reportes en vivo**: BOM, tabla de corte y netlist; exportables a CSV.
-- **Exportar PDF** (BOM + diagrama) por proyecto o por ensamblaje, en A4/A3/A2/A1
-  vertical u horizontal, con **plantilla de hoja** (marco + cajetín) genérica o
-  importada desde **SVG**.
-- **Cinco modos** sobre el mismo proyecto, de arriba hacia abajo:
-  **Sistema** (F4, esquema de cajas, equipos y cables; aquí se abre la
-  aplicación), **Instalación** (F5, la plancha de cada caja con cableado por
-  pasos), **Diagrama** (F6, el ensamblaje de cada cable), **Armado** (F7, una
-  hoja de fabricación por cable) y **Crimpado** (F8, una hoja por red con
-  imágenes de terminales). *Actualizar desde librerías* pasa a Ctrl+F5.
-- **Librería visual** (panel a la derecha): listas para elegir **tipo**
-  (conectores, cables, gabinetes, equipos de tablero, terminales),
-  **librería** y **categoría**, buscador y una grilla de miniaturas: la cara
-  y el perfil de cada conector, el corte del cable con los colores de sus
-  conductores, el dibujo del gabinete con sus salidas. Debajo, la ficha de la
-  pieza elegida. Se arrastra al lienzo o se coloca con doble clic; clic
-  derecho para editar, duplicar o quitar, y *+ Nuevo…* crea una pieza del
-  tipo elegido. El tipo cambia solo con el modo (Instalación muestra los
-  equipos de tablero). El árbol de antes sigue en *Ver ▸ Paneles ▸ Árbol de
-  componentes*.
-- **Barras y menús por modo**: las herramientas de Sistema e Instalación con
-  icono y nombre; el menú *Colocar* muestra las del modo en que se está, y
-  las del diagrama (empalme, texto, cajetín, girar) solo se activan en el
-  Diagrama. *Ver ▸ Paneles* muestra u oculta cada panel. En Sistema e
-  Instalación los paneles del diagrama se retiran para dejar más lienzo.
-- **Multiidioma** (inglés / español) con Qt Linguist.
-- **Temas** claro/oscuro y más.
+---
 
-## Modo Sistema (punto de partida)
+## Instalación
 
-La aplicación abre en **Sistema** (F4), y del esquema se genera el resto:
-cajas (gabinete NEMA o IP, caja de paso o una plancha dentro de una máquina)
-y equipos de campo unidos por cables que salen por **puertos**
-(prensaestopas PG / métrico / NPT, conector pasamuros o conector del
-equipo, p. ej. Deutsch).
+### Opción 1: ejecutable listo (recomendado)
 
-- **Cables**: se arrastran desde cualquier puerto (o clic en el puerto y
-  clic en el otro extremo). Al soltar sobre otro puerto se unen; sobre un
-  bloque, se le agrega un puerto en el lado más cercano; en el vacío, el
-  cable queda **al aire** en un *extremo de cable* (X-1, X-2…) con el
-  conector auxiliar, para elegir su conector después. Un extremo de cable
-  termina un solo cable: si le llega un segundo, se vuelve una **unión en
-  línea** (UL-1…), los dos conectores de los cables enchufados de frente.
-  Un prensaestopas lleva un solo
-  cable: si ya tiene uno, la caja recibe otro igual.
-- **Desde la librería**: un conector soltado sobre un puerto lo cambia (y
-  propone su pareja para el cable); sobre un bloque, le agrega un puerto con
-  ese conector; en el vacío, crea un equipo con él. Un cable soltado sobre
-  un cable del sistema define su tipo.
-- Los bloques se mueven arrastrándolos por el cuerpo.
+Descarga el archivo de la última versión en la página **Releases** del
+repositorio:
 
-- **Conector auxiliar `AUX-CONN`** (librería *Genéricos*): todo puerto de
-  conector nuevo empieza con él, para bosquejar el sistema sin elegir piezas
-  todavía. En el ensamblaje toma tantos pines como conductores tenga el
-  cable. El DRC lo marca como **error** (regla *placeholder*), en el sistema
-  y en el ensamblaje, hasta que se reemplaza por el conector real.
-- **Un ensamblaje por arnés**: los cables que llegan al mismo conector son
-  una sola pieza y van en la misma hoja (p. ej. *W1+W4 UL-1:A*: el conector
-  de UL-1:A con los dos cables). Los conductores del segundo cable toman los
-  pines libres del conector. Una unión en línea separa arneses (A y B son
-  conectores distintos), igual que un prensaestopas. Los proyectos de antes,
-  con una hoja por cable, se juntan al generar sin perder lo hecho a mano en
-  cada hoja, y si un cable deja el conector vuelve a su propia hoja.
-- **Todo a escala dentro del gabinete**: Instalación dibuja el interior del
-  gabinete con su medida exterior de la librería y la plancha centrada; la
-  pared queda a la distancia real. Los prensaestopas y conectores de panel
-  van **en la pared**, en su lado y posición del Sistema, con su medida (la
-  rosca del prensaestopas, la brida del conector) y el conector del cable
-  enchufado afuera. Un cable jalado entra por su salida.
-- **Conectores de panel**: un puerto de conector en un gabinete es un
-  conector de panel (pasamuros). Al generar, su parte trasera se pone en la
-  pared, a escala y sin ocupar plancha, con sus pines listos para cablear con
-  *Hilo*. Sigue al puerto del Sistema (se mueve allá); si cambia de conector
-  se actualiza y si se borra sale de la pared. El DRC no lo cuenta como
-  fuera de la plancha ni encimado.
-- **Definirlos desde Instalación**: un conector de panel de la librería
-  soltado en la pared (o en el hueco entre la plancha y la pared) se agrega
-  como salida del gabinete también en el Sistema, en la pared más cercana y
-  en un lugar libre, con su pareja propuesta para el cable.
-- **Generar planchas y ensamblajes**: botón de la barra del Sistema, y
-  automático al salir del modo. Crea la plancha de cada caja y el ensamblaje
-  de cada arnés, y **actualiza** los que cambiaron en el sistema: tipo de
-  cable y conductores, largo, conector de cada extremo (se reemplaza en su
-  lugar y los hilos siguen enganchados) y nombre del puerto. Lo que se cambió
-  solo en el ensamblaje (posiciones, terminales, hilos quitados a mano) se
-  conserva.
-- Doble clic en una **caja** abre su plancha en Instalación; doble clic en un
-  **cable**, su ensamblaje en el Diagrama. Al jalar en la caja un cable del
-  sistema, entra por el borde del lado de su prensaestopas.
-- Un ensamblaje que no sale de ningún cable del sistema aparece en el DRC
-  como información (*sys-asm-orphan*).
-- Los proyectos de antes, sin sistema, abren en el Diagrama.
+| Sistema | Archivo | Cómo se usa |
+|---|---|---|
+| Linux | `WireFlash-x86_64.AppImage` | `chmod +x WireFlash-x86_64.AppImage` y ejecutarlo |
+| Windows | `WireFlash.exe` | doble clic; no necesita instalación |
 
-## Conectores de panel
+Los dos son un solo archivo portable. Las librerías y proyectos propios se
+guardan junto al ejecutable; si esa carpeta no se puede escribir (por
+ejemplo, el AppImage en una carpeta de solo lectura), en
+`~/.local/share/WireFlash/`.
 
-La librería **Conectores de panel** trae, genéricos, las versiones de panel
-que se enchufan con los conectores de cable de las otras librerías: bases
-CEE (IEC 60309) empotrables, receptáculos Deutsch DT con brida, M12 y 7/8"
-de montaje frontal, heavy duty con módulo RJ45, RJ45 y USB IP67 pasamuros.
-Cada uno declara su pareja, que se propone sola para el cable, y trae una
-huella de pared aproximada (brida y fondo en mm, *por verificar*). Los números
-de parte son genéricos (`PNL-…`): para el pedido, se reemplazan por los del
-fabricante que se use.
+### Opción 2: desde el código
 
-## Gabinetes en la librería
-
-Los gabinetes son piezas de librería, como los conectores. Los de fábrica
-están en la librería **Gabinetes**, cada uno con su dibujo: NEMA, cajas de
-paso, IEC, policarbonato con tapa transparente, acero inoxidable y armarios
-de piso (medidas genéricas de referencia); los
-propios se guardan en una librería tuya (*Librería ▸ Nuevo gabinete (SVG de
-Inkscape)…* o clic derecho en tu librería ▸ *Nuevo gabinete aquí…*).
-
-- **Medidas**: exterior (ancho, alto, profundidad) y de la plancha de montaje.
-  La plancha da el tamaño de la plancha en Instalación.
-- **Dibujo**: un SVG hecho en Inkscape. Al importarlo se leen:
-  - la **página** = medida exterior del gabinete (*Documento ▸ Ajustar página
-    al dibujo*, unidades en mm);
-  - un rectángulo con etiqueta `plancha` = plancha de montaje;
-  - círculos en una capa `puertos` con etiquetas como `PG1 PG13.5` o
-    `X1 DT04-4P` = salidas de cable (prensaestopas o pasamuros). El lado y la
-    posición salen del borde más cercano.
-
-  El dibujo se guarda en `images/` de la librería sin la capa de puertos, y
-  así se ve el gabinete en el esquema del Sistema.
-- **Salidas de cable**: en el editor se agregan con un clic en el borde del
-  dibujo y se mueven arrastrándolas; en la tabla se cambia nombre, tipo,
-  pieza, lado y posición en mm.
-- En el Sistema, un gabinete soltado desde la librería en el vacío crea una
-  caja con sus salidas en su lugar; soltado sobre una caja (o elegido en su
-  panel) le cambia el tipo: las salidas con el mismo nombre conservan sus
-  cables.
-- Una librería puede ordenar sus piezas en subcarpetas (`enclosures/`,
-  `connectors/`…); se leen todas.
-
-## Modo Instalación (caja NEMA / tablero)
-
-Representa la plancha de montaje en milímetros reales y genera un **manual de
-fabricación paso a paso**, como los de un gabinete de control:
-
-1. **Plancha**: *Nueva plancha* (tamaño, color, imagen de fondo opcional) y
-   rieles **DIN 35 mm** o **canaletas**.
-2. **Equipos**: se arrastran desde el panel de componentes (conectores de
-   librería). Cada componente puede tener una **huella física** (editor de
-   componentes ▸ pestaña *Física (instalación)*): tamaño, imagen frontal,
-   posición de cada borne y **puentes internos** (p. ej. entrada/salida de una
-   bornera). Sin huella propia se usa una genérica. Se enganchan solos al riel
-   DIN; `R` rota.
-3. **Hilos**: herramienta *Hilo* (`W`): clic en un borne, quiebres en ángulo
-   recto sobre la plancha (`Mayús` = libre) y clic en otro borne. La longitud
-   de corte se mide sobre la ruta + holgura y se redondea al centímetro (o se
-   fija a mano). Color, AWG, **terminal en cada extremo** (puntera, ojo,
-   horquilla, pin, faston) y señal por hilo; si el terminal no corresponde al
-   calibre se avisa al momento.
-   **Puentes**: herramienta *Puente* (`J`): primer y último borne de la fila.
-4. **Jalar del diagrama**: los cables de los ensamblajes se traen a la plancha
-   con *Jalar a la plancha*; sus conductores se **aterrizan solos** en los
-   equipos enlazados al conector del diagrama (misma referencia o campo
-   *Enlace al diagrama*), por número de pin. Los extremos se pueden reasignar.
-5. **Pasos**: *Agrupar por conexiones* propone un paso por cada grupo de hilos
-   unidos por bornes en común (incluidos los puentes internos) y un paso por
-   cable. Se pueden renombrar, ordenar, anotar y reasignar. Al elegir un paso,
-   lo anterior se ve atenuado y lo nuevo a color con su longitud.
-6. **DRC** (*Inspeccionar ▸ Verificador de reglas*, `Ctrl+Mayús+D`), al
-   estilo de KiCad: terminal vs calibre, tipo de terminal vs borne (tornillo,
-   resorte, perno, lengüeta), perno, entradas por borne, terminales dobles y
-   triples, compatibilidad con el conector del diagrama, equipos fuera o
-   solapados y elementos sin paso. Clic para ir al problema, exclusiones,
-   severidad por regla e informe `.rpt`.
-7. **Exportar ▸ Manual de instalación** (PDF, SVG o vista previa): hoja general
-   con la lista de materiales y una hoja por paso con su figura y tabla.
-
-Librerías de fábrica separadas: **Estándar** (arnés), **Gabinete** (equipos
-genéricos de riel DIN: borneras de 1, 2 y 3 pisos, PE, resorte, interruptor,
-fuente, relé, barra de tierra) y **Terminales** (punteras simples, dobles y
-triples, ojos, horquillas, pines y faston). Los equipos propios se crean como
-componentes de una librería.
-
-**Eje del riel DIN**: en la huella del equipo (editor de huella, junto a
-*Montaje*) se indica a qué distancia del borde de arriba va el eje del riel.
-Muchos equipos no van centrados en el riel (las fuentes de 24 V, por
-ejemplo); con ese dato encajan en el riel a su altura real y el DRC los
-reconoce montados. En 0 va centrado. El editor muestra la franja de 35 mm del
-riel sobre el dibujo.
-
-Manual gráfico de uso: [`docs/Manual_Modo_Instalacion.pdf`](docs/Manual_Modo_Instalacion.pdf).
-
-## Ejecutar (desarrollo)
+Requisitos: **Python 3.10 o superior** y `git`.
 
 ```bash
-./run.sh            # crea .venv e instala PySide6 la primera vez
-# o manualmente:
-python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+git clone git@github.com:sadsandman/WireFlash.git
+cd WireFlash
+./run.sh
+```
+
+`run.sh` crea el entorno `.venv` e instala PySide6 la primera vez; después
+solo abre el programa. A mano:
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
 .venv/bin/python main.py
 ```
 
-## Empaquetar
-
-### Windows (.exe)
+En Windows:
 
 ```bat
-build.bat
+python -m venv .venv
+.venv\Scripts\pip install -r requirements.txt
+.venv\Scripts\python main.py
 ```
-Genera `dist\WireFlash.exe`: **un solo archivo** portable. Cópialo a cualquier PC
-con Windows; las carpetas de datos se crean junto al `.exe` al primer uso.
 
-### Linux (AppImage)
+> En Ubuntu/Debian, si Qt no arranca por falta de una biblioteca de X11:
+> `sudo apt install libxcb-cursor0`.
 
-```bash
-./build-appimage.sh
-```
-Genera `WireFlash-x86_64.AppImage`: un solo archivo portable. Requiere conexión la
-primera vez (descarga `appimagetool`). Como el AppImage se monta en solo lectura,
-las librerías/proyectos del usuario se guardan en `~/.local/share/WireFlash/`.
+### Compilar el ejecutable
 
-> PyInstaller compila para el SO en el que se ejecuta: el `.exe` se construye en
-> Windows y el AppImage en Linux.
+| Sistema | Comando | Resultado |
+|---|---|---|
+| Linux | `./build-appimage.sh` | `WireFlash-x86_64.AppImage` |
+| Windows | `build.bat` | `dist\WireFlash.exe` |
 
-## Plantilla de hoja SVG (PDF)
+Cada uno se compila en su propio sistema operativo. El AppImage descarga
+`appimagetool` la primera vez. Al subir un tag `v*` a GitHub, el flujo
+`.github/workflows/release.yml` compila los dos y los adjunta al release.
 
-La plantilla SVG admite estos *placeholders* de texto, que el programa
-**sobrescribe** con los datos del proyecto al exportar:
+---
 
-| Placeholder | Valor |
+## Vistas
+
+El mismo proyecto se trabaja en cinco vistas, de lo general a lo particular.
+Se cambia con la barra de arriba o con las teclas de función.
+
+| Vista | Tecla | Para qué |
+|---|---|---|
+| **Sistema** | F4 | Esquema de gabinetes, cajas de paso y equipos de campo unidos por cables. Es donde abre el programa. |
+| **Instalación** | F5 | La plancha de cada gabinete a escala: rieles DIN, canaletas, equipos, hilos y manual de armado paso a paso. |
+| **Diagrama** | F6 | El ensamblaje de cada arnés: conectores con la cara y el número de cada pin, cables, empalmes, terminales y cajetín. |
+| **Armado** | F7 | Una hoja de fabricación por arnés. |
+| **Crimpado** | F8 | Una hoja por red, con la imagen de cada terminal. |
+
+**Generar** (barra del Sistema, o al salir de él) crea y actualiza las
+planchas y los ensamblajes a partir del esquema, y conserva lo editado a mano
+en cada uno. Doble clic en un gabinete abre su plancha; doble clic en un
+cable, su ensamblaje.
+
+### Paneles
+
+Se muestran u ocultan en **Ver ▸ Paneles**.
+
+| Panel | Contenido |
 |---|---|
-| `{{project}}`  | nombre del proyecto |
-| `{{assembly}}` | nombre del ensamblaje |
-| `{{author}}`   | autor del proyecto |
-| `{{version}}`  | versión del proyecto |
-| `{{date}}`     | fecha de exportación |
-| `{{page}}` / `{{pages}}` | nº de hoja / total |
+| **Librería** | Grilla de piezas por tipo, librería y categoría, con buscador. Cada conector se nombra por lo que es (p. ej. *Deutsch DTM 4P Male*). Se arrastra al lienzo o se coloca con doble clic. |
+| **Árbol de componentes** | Las mismas piezas en árbol. |
+| **Propiedades** | Los datos de lo seleccionado, incluidos los campos de usuario. |
+| **Reportes** | Lista de materiales, tabla de corte y netlist, en vivo. |
+| **Vista previa PDF** | La hoja tal como se exportará. |
+| **Proyecto** | Los ensamblajes y planchas del proyecto. |
 
-Un `<rect id="content" .../>` (invisible) define la zona donde se dibuja el BOM o
-el diagrama. Ejemplo completo en `plantillas/generica.svg`.
+### Menús
+
+| Menú | Contenido |
+|---|---|
+| **Archivo** | Proyecto, información y variables de texto, hoja, exportar (PDF, SVG, CSV). |
+| **Editar** | Deshacer, portapapeles, duplicar, mover, rotar, espejo y alinear. |
+| **Colocar** | Lo que se agrega en la vista actual (cajetín, texto, empalme; o las herramientas de Sistema e Instalación). |
+| **Ensamblaje** | Nuevo, renombrar, duplicar, revisiones y librería de ensamblajes. |
+| **Inspeccionar** | Verificador de reglas (DRC). |
+| **Herramientas** | Tabla de campos, campos de componentes, actualizar desde librerías. |
+| **Librería** | Gestor de librerías y creación de piezas, gabinetes y equipos. |
+| **Ver**, **Preferencias**, **Ayuda** | Vistas y zoom; tema, idioma y escala; paleta de comandos y atajos. |
+
+---
+
+## Funciones principales
+
+- **Librerías tipo KiCad.** Cada carpeta es una librería compartible:
+  conectores, cables, terminales, backshells, gabinetes y equipos de campo.
+  Trae librerías de fábrica (Deutsch, Amphenol, Binder, Phoenix Contact,
+  Molex, JST, TE, Harting, Neutrik, Aptiv, Anderson, D-Sub, M8/M12/7/8",
+  CEE) y se pueden crear propias. *Herramientas ▸ Actualizar desde
+  librerías* (Ctrl+F5) pasa los cambios a lo ya colocado.
+- **Cara de contacto numerada.** En el Diagrama, los conectores con
+  numeración verificada se dibujan por su lado de contacto con el número o
+  letra de cada pin; los demás muestran su imagen.
+- **Terminales y backshells** compatibles por pieza, elegidos en un selector
+  visual con buscador. El DRC avisa si un terminal no corresponde al calibre
+  o al borne.
+- **Campos de usuario.** Precio, proveedor o cualquier dato propio:
+  globales (todos los proyectos) o del proyecto, en *Herramientas ▸ Campos
+  de componentes*. La **tabla de campos** los edita en masa como una
+  planilla (pegar desde Excel, agrupar por número de parte) y salen como
+  columnas en la lista de materiales.
+- **Variables de texto.** `${PROJECT}`, `${ASSEMBLY}`, `${DATE}`, las
+  propias del proyecto y `${X1:Precio}` en notas, cajetines y campos.
+- **Búsqueda por campo.** `Precio<10`, `Proveedor=ACME`, `Precio?` (con
+  valor), `!Precio` (vacío), combinables con palabras.
+- **DRC** al estilo de KiCad, con severidad por regla, exclusiones e
+  informe.
+- **Exportación** a PDF y SVG (diagrama, hojas, manual de instalación,
+  proyecto completo) con plantilla de hoja propia, y a CSV (listas de
+  materiales, tabla de corte, netlist).
+- **Español e inglés**, temas claro y oscuro.
+
+## Atajos
+
+| Tecla | Acción |
+|---|---|
+| Ctrl+Mayús+A | Paleta de comandos |
+| Ctrl+F1 | Lista de atajos |
+| M / G | Mover lo seleccionado |
+| R | Rotar |
+| X / Y | Espejo horizontal / vertical |
+| Ctrl+D | Duplicar la selección |
+| Flechas (Mayús = ×10) | Desplazar un paso de rejilla |
+| Inicio · F1 · F2 · Espacio | Ajustar · acercar · alejar · ajustar la hoja |
+| Ctrl+L | Alinear por los pines conectados |
+| Ctrl+B · Ctrl+T · Ctrl+J | Cajetín · texto · empalme |
+| W · J | Hilo · puente (Instalación) |
+| Ctrl+Mayús+D | DRC |
+| Ctrl+P | Vista previa del PDF |
+| Ctrl+F5 | Actualizar desde librerías |
+
+---
+
+## Plantilla de hoja SVG
+
+Una plantilla SVG propia puede llevar estos textos, que se reemplazan al
+exportar:
+
+| Texto | Valor |
+|---|---|
+| `{{project}}` · `{{assembly}}` | proyecto · ensamblaje |
+| `{{author}}` · `{{version}}` | autor · versión |
+| `{{date}}` | fecha de exportación |
+| `{{page}}` · `{{pages}}` | hoja · total de hojas |
+
+Un `<rect id="content" …/>` invisible marca la zona donde va el contenido.
+Ejemplo en `plantillas/generica.svg`.
 
 ## Estructura
 
-| Ruta | Rol |
+| Ruta | Contenido |
 |---|---|
-| `wireflash/model/` | modelo: `harness.py` (proyecto, ensamblajes, netlist), `system.py` (modo Sistema), `install.py` (planchas del modo Instalación), `terminals.py` y `drc.py` (terminales y verificador de reglas), `library.py`, `reports.py`, `templates.py` |
-| `wireflash/view/` | lienzo del diagrama (`scene.py`, `items.py`, `canvas.py`), modos Armado/Crimpado (`buildsheet.py`, `crimpsheet.py`), modo Sistema (`systemmode.py`), modo Instalación (`installmode.py`, `installscene.py`, `installdraw.py`), diálogos y editor de huella (`dialogs.py`, `footprint_editor.py`), DRC (`drcdialog.py`), `theme.py`, `icons.py` |
-| `wireflash/controller/` | `mainwindow.py` (ventana, menús, modos) y `pdf_export.py` (PDF/SVG y manual de instalación) |
-| `wireflash/i18n.py`, `i18n/wireflash_es.ts` | idiomas (fuente `.ts`; compilado en `wireflash/data/i18n/`) |
-| `wireflash/data/components/`, `lib_cables/`, `lib_terminales/`, `lib_tablero/` | librerías de fábrica Genéricos, Cables, Terminales y Equipos de tablero (un JSON por componente) |
-| `wireflash/data/lib_<fabricante>/` | conectores comerciales por fabricante o familia (Deutsch, Amphenol, Molex, JST, TE, Aptiv, Harting, Neutrik, Phoenix Contact, Anderson, circulares M8/M12/7/8, D-Sub, CEE); lista de revisión en `docs/Revision_conectores.csv` |
-| `docs/` | manual gráfico (Sistema e Instalación) |
-| `librerias/`, `plantillas/`, `ejemplo_arnes.json` | datos de ejemplo |
-| `WireFlash.spec`, `build.bat`, `build-appimage.sh`, `packaging/` | empaquetado |
+| `wireflash/model/` | Modelo sin interfaz: arnés, sistema, instalación, librerías, reportes, DRC, campos y variables de texto. |
+| `wireflash/view/` | Lienzos, piezas dibujadas, diálogos y editores. |
+| `wireflash/controller/` | Ventana principal, menús, acciones y exportación PDF/SVG. |
+| `wireflash/data/` | Librerías de fábrica (un JSON por pieza) y traducción compilada. |
+| `i18n/` | Fuente de la traducción (`.ts`). |
+| `librerias/` | Librerías propias (no viene en el repositorio: el programa la crea al primer uso). |
+| `plantillas/` | Plantilla de hoja de ejemplo. |
+| `docs/` | Manual gráfico del modo Instalación y lista de revisión de conectores. |
+| `datos/` | Herramienta para reunir medidas de cada pieza (`actualizar.py`). |
+| `packaging/`, `WireFlash.spec`, `build-appimage.sh`, `build.bat` | Empaquetado. |
+
+## Cambios
+
+Lo más nuevo primero.
+
+### 3.0.0 (2026-12-20)
+
+**Vistas nuevas**
+- **Sistema** (F4): esquema de gabinetes, cajas de paso y equipos de campo
+  unidos por cables; prensaestopas por rosca, conectores pasamuros, extremos
+  de cable al aire y uniones en línea. Desde aquí se generan las planchas y
+  los ensamblajes, y se actualizan sin perder lo editado a mano.
+- **Instalación** (F5): plancha del gabinete a escala 1:1 con rieles DIN,
+  canaletas, equipos con huella física, hilos con terminal en cada extremo,
+  puentes, enrutado automático y pasos de armado; manual de instalación en
+  PDF/SVG.
+- **Armado** (F7) y **Crimpado** (F8): hojas de fabricación por arnés y por
+  red.
+
+**Librerías**
+- Conectores comerciales por fabricante (Deutsch, Amphenol, Binder, Phoenix
+  Contact, Molex, JST, TE, Harting, Neutrik, Aptiv, Anderson, D-Sub,
+  M8/M12/7/8", CEE), conectores de panel y de cable por separado, y
+  compatibilidad por interfaz y género.
+- Gabinetes y equipos de campo como piezas de librería (desde un SVG de
+  Inkscape o una imagen), cables apantallados y trenzados, terminales y
+  backshells compatibles con selector visual.
+- Conectores dibujados con las medidas del plano del fabricante y, en el
+  Diagrama, su cara de contacto con el número de cada pin.
+- Se nombran por su tipo (*M12 5P Male A*, *Deutsch DTM 4P Male*) en el
+  panel, el árbol y el selector.
+- Sin SKU: solo existe el número de parte.
+
+**Datos y reportes**
+- Campos de usuario como en KiCad (globales y del proyecto), tabla de campos
+  para editarlos en masa y columnas en la lista de materiales.
+- Variables de texto (`${PROJECT}`, `${X1:Precio}`…) y búsqueda por campo
+  (`Precio<10`, `Proveedor=ACME`).
+- Revisiones A/B/C, largo de pelado por terminal y configuraciones de
+  plancha y de ensamblaje.
+- Exportar a PDF y SVG lo de cada vista.
+
+**Uso**
+- Paleta de comandos y atajos tipo KiCad (mover, rotar, duplicar, ajustar,
+  zoom), barras por vista y menú reorganizado con *Herramientas*.
+- DRC al estilo de KiCad: severidades, exclusiones con comentario e informe.
+- Español e inglés, registro local de cierres inesperados.
+
+**Interno**
+- Código separado por responsabilidad (modelo, vistas y controlador en
+  módulos pequeños).
+
+### 2.1.0 (2026-07-01)
+- Vista previa del PDF en un panel, con páginas y guardado directo.
+- Autoguardado y recuperación tras un cierre inesperado.
+- Tamaño de letra de la lista de materiales en el PDF y plantilla de hoja
+  genérica mejorada.
+
+### 2.0.0 (2026-06-30)
+- Tabla de librerías con apodo (global y por proyecto), *Actualizar desde
+  librerías* y empaquetado de imágenes en el proyecto.
+- Exportación a PDF por ensamblaje o proyecto con vista previa.
+- Pines resincronizados al cambiar el conector y limpieza de hilos sueltos.
+
+### Sin número (2026-06-28)
+- Reorganización en modelo, vista y controlador; barra de herramientas,
+  deshacer y rehacer, cajetín de ensamblaje, parámetros de componente,
+  atajos de selección y mejoras de impresión.
+- Elegir la carpeta donde se guarda una librería.
+
+### 1.1.0 (2026-06-26)
+- Preferencias con escala de gráficos, gestor de librerías, ícono de la
+  aplicación, marco de hoja con tamaño y orientación, copiar y cortar.
+
+### Primera versión (2026-06-25)
+- Editor de arneses con conectores, cables y librerías, reportes y
+  empaquetado para Windows y Linux.
+
+## Licencias de terceros
+
+WireFlash usa **Qt for Python (PySide6)**, distribuido bajo LGPL v3.
