@@ -274,7 +274,7 @@ def connector_metrics(dev_pn: str, cab_pn: str = "") -> tuple[float, float]:
     está en mm."""
     from ..model.system import is_placeholder
     from .connside import DEVICE, mated_reach
-    from .systemmode import conn_len, spec_for
+    from .systemscene import conn_len, spec_for
     ld, lc = conn_len(dev_pn, DEVICE), conn_len(cab_pn)
     unknown = not dev_pn or is_placeholder(dev_pn) or is_placeholder(cab_pn)
     return ld, mated_reach(spec_for(dev_pn), dev_pn, spec_for(cab_pn),
@@ -306,7 +306,7 @@ def _paint_field_device(p: QPainter, dev: PanelDevice, mates: dict,
     conectores saliendo de él, con el del cable si está enchufado."""
     from ..model.system import is_placeholder
     from .connside import DEVICE, draw_mated
-    from .systemmode import conn_len, spec_for
+    from .systemscene import conn_len, spec_for
     w, h = dev.size()
     p.save()
     p.translate(dev.x, dev.y)
@@ -825,11 +825,8 @@ def crimp_size(pn: str) -> tuple[float, float]:
     dibujo de lado, que ya están en mm."""
     from ..model.system import is_placeholder
     from .connside import CABLE, dims
-    from .systemmode import _lookup, spec_for
-    try:
-        part = _lookup["find"](pn) if pn else None
-    except Exception:
-        part = None
+    from .systemscene import find_part, spec_for
+    part = find_part(pn)
     body = part.body_mm() if hasattr(part, "body_mm") else None
     if body:
         return body[0], body[2]
@@ -851,7 +848,7 @@ def paint_crimped(p: QPainter, end, prev, pn: str,
     toma (``end``) y la parte de atrás hacia el cable."""
     from ..model.system import is_placeholder
     from .connside import CABLE, dims, draw_side
-    from .systemmode import spec_for
+    from .systemscene import spec_for
     vx, vy = end[0] - prev[0], end[1] - prev[1]
     n = math.hypot(vx, vy) or 1.0
     vx, vy = vx / n, vy / n

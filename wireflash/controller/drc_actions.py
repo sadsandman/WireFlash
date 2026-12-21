@@ -107,7 +107,7 @@ class DrcActionsMixin:
                     out.append((sw.scene, QPointF(*b.port_pos(p))))
             if out:
                 return out
-            from ..view.systemmode import link_path
+            from ..view.systemscene import link_path
             for k, t in ids:
                 if k == "link":
                     ln = next((x for x in d.links if x.id == t), None)

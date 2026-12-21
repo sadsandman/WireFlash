@@ -142,7 +142,7 @@ class ExitItem(QGraphicsItem):
         from .connside import (DEVICE, draw_cable_stub, draw_gland_side,
                                draw_mated)
         from ..model.system import PORT_GLAND, gland_family, is_placeholder
-        from .systemmode import cable_pn, conn_len, spec_for
+        from .systemscene import cable_pn, conn_len, spec_for
         p.setRenderHint(QPainter.Antialiasing, True)
         e = self.exit
         base, (vx, vy) = self._geom()
@@ -1210,6 +1210,7 @@ class DrcOverlay(QGraphicsItem):
 
 
 class InstallScene(QGraphicsScene):
+    grid_step = GRID                   # paso de las flechas (mm)
     changed = Signal()                 # cambio del modelo (para guardar/undo)
     selection_info = Signal(object)    # objeto del modelo seleccionado o None
     status = Signal(str)               # mensajes para la barra de estado

@@ -556,7 +556,7 @@ def export_system(design, path: str, fields_base: dict, *, svg: bool = False,
                   template: FrameTemplate | None = None,
                   title_scale: float = 1.0, **_other_opts) -> None:
     """Esquema del modo Sistema en una hoja, PDF o SVG, todo vectorial."""
-    from ..view.systemmode import SystemScene
+    from ..view.systemscene import SystemScene
     from ..view.templates import page_size_mm
 
     template = template or FrameTemplate.generic(fields_base.get("logo", ""))

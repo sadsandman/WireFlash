@@ -13,7 +13,7 @@ from . import pdf_export as pdfexport
 from .modes import Mode
 from ..model import reports
 from ..view import theme
-from ..view.dialogs import PdfExportDialog
+from ..view.project_dialogs import PdfExportDialog
 from ..view.templates import FrameTemplate
 
 

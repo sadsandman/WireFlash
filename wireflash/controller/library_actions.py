@@ -14,7 +14,7 @@ from PySide6.QtCore import QCoreApplication
 from PySide6.QtWidgets import QFileDialog, QInputDialog, QMessageBox
 from ..view import theme
 from ..view import installdraw
-from ..view.dialogs import ComponentEditorDialog
+from ..view.component_editor import ComponentEditorDialog
 from ..model.library import (
     ComponentLibrary,
     discover_libraries,

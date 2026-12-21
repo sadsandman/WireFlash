@@ -12,16 +12,24 @@ import io
 from collections import defaultdict
 from dataclasses import dataclass, field
 
-from PySide6.QtCore import QCoreApplication
-
 from .harness import ASSEMBLY_FIELDS, Endpoint, Harness
 from .library import strip_length
+
+
+# el modelo no depende de Qt: la interfaz le pasa su traductor
+# (i18n.py, con QCoreApplication.translate); sin él, los textos en inglés
+_translate = {"fn": lambda context, text: text}
+
+
+def set_translator(fn) -> None:
+    """``fn(contexto, texto) -> texto traducido``; None = sin traducir."""
+    _translate["fn"] = fn or (lambda context, text: text)
 
 
 def _tr(text: str) -> str:
     """Traduce una etiqueta de reporte (contexto "reports"; los marcadores
     para lupdate viven en i18n.py)."""
-    return QCoreApplication.translate("reports", text)
+    return _translate["fn"]("reports", text)
 
 
 @dataclass

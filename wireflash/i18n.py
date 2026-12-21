@@ -12,7 +12,10 @@ import os
 import sys
 
 from PySide6.QtCore import (
-    QLibraryInfo, QLocale, QSettings, QTranslator, QT_TRANSLATE_NOOP)
+    QCoreApplication, QLibraryInfo, QLocale, QSettings, QTranslator,
+    QT_TRANSLATE_NOOP)
+
+from .model import reports as _reports
 
 _FROZEN = getattr(sys, "frozen", False)
 _PKG_DIR = os.path.dirname(__file__)
@@ -272,6 +275,9 @@ _DRC_LABELS = (
 
 # referencias vivas: Qt no retiene los QTranslator instalados
 _translators: list[QTranslator] = []
+
+# los reportes (capa de modelo, sin Qt) traducen con Qt a través de esto
+_reports.set_translator(QCoreApplication.translate)
 
 
 def install_translators(app) -> None:

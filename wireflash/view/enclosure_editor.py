@@ -41,7 +41,7 @@ _KINDS = ("gland", "bulkhead")
 MARK_R = 7.0
 
 
-def _nearest_edge(w: float, h: float, x: float, y: float):
+def nearest_edge(w: float, h: float, x: float, y: float):
     """(lado, posición en mm) del borde más cercano a (x, y)."""
     d = {"left": abs(x), "right": abs(w - x), "top": abs(y),
          "bottom": abs(h - y)}
@@ -51,12 +51,12 @@ def _nearest_edge(w: float, h: float, x: float, y: float):
     return side, max(0.0, min(h, y))
 
 
-def _edge_point(w: float, h: float, side: str, pos: float) -> QPointF:
+def edge_point(w: float, h: float, side: str, pos: float) -> QPointF:
     return {"top": QPointF(pos, 0), "bottom": QPointF(pos, h),
             "left": QPointF(0, pos), "right": QPointF(w, pos)}[side]
 
 
-class _Mark(QGraphicsEllipseItem):
+class EdgeMark(QGraphicsEllipseItem):
     """Salida de cable en el borde: se arrastra por el contorno."""
 
     def __init__(self, editor: "EnclosureEditorDialog", index: int) -> None:
@@ -72,13 +72,13 @@ class _Mark(QGraphicsEllipseItem):
     def itemChange(self, change, value):
         if change == QGraphicsItem.ItemPositionChange and self.editor:
             w, h = self.editor.dims()
-            side, pos = _nearest_edge(w, h, value.x(), value.y())
+            side, pos = nearest_edge(w, h, value.x(), value.y())
             self.editor.mark_moved(self.index, side, pos)
-            return _edge_point(w, h, side, pos)
+            return edge_point(w, h, side, pos)
         return super().itemChange(change, value)
 
 
-class _Preview(QGraphicsView):
+class EdgePreview(QGraphicsView):
     clicked = Signal(QPointF)
     picked = Signal(int)                   # clic sobre una marca
 
@@ -91,7 +91,7 @@ class _Preview(QGraphicsView):
         self.setFocus(Qt.MouseFocusReason)         # para la tecla Supr
         # la marca puede tener encima su propio nombre
         mark = next((it for it in self.items(e.position().toPoint())
-                     if isinstance(it, _Mark)), None)
+                     if isinstance(it, EdgeMark)), None)
         if e.button() == Qt.LeftButton:
             if mark is not None:
                 self.picked.emit(mark.index)
@@ -162,7 +162,7 @@ class PortRows:
             self.table.clearSelection()
         self._b_del.setEnabled(self.current >= 0)
         for m in self.scene.items():
-            if isinstance(m, _Mark):
+            if isinstance(m, EdgeMark):
                 if not hasattr(m, "base_pen"):
                     m.base_pen = m.pen()
                 m.setPen(QPen(QColor("#d500f9"), 3.0)
@@ -284,7 +284,7 @@ class EnclosureEditorDialog(PortRows, QDialog):
         right = QWidget()
         v = QVBoxLayout(right)
         self.scene = QGraphicsScene(self)
-        self.view = _Preview(self.scene)
+        self.view = EdgePreview(self.scene)
         self.view.clicked.connect(self._click_edge)
         v.addWidget(QLabel(self.tr(
             "Click on the edge to add a cable exit; drag it to move it.")))
@@ -370,13 +370,13 @@ class EnclosureEditorDialog(PortRows, QDialog):
             pr.setBrush(Qt.NoBrush)
             self.scene.addItem(pr)
         for i, p in enumerate(self.ports):
-            m = _Mark(self, i)
+            m = EdgeMark(self, i)
             gl = p.get("kind") == "gland"
             m.setBrush(QBrush(QColor("#f1f1ec" if gl else "#37474f")))
             m.setPen(QPen(QColor("#ff6f00"), 2.0))
             m.setToolTip(f"{p.get('name')} {p.get('part_number')}")
             self._busy = True
-            m.setPos(_edge_point(w, h, p["side"], p["pos"]))
+            m.setPos(edge_point(w, h, p["side"], p["pos"]))
             self._busy = False
             self.scene.addItem(m)
             t = self.scene.addSimpleText(p.get("name", ""))
@@ -394,8 +394,8 @@ class EnclosureEditorDialog(PortRows, QDialog):
 
     def _click_edge(self, pt: QPointF) -> None:
         w, h = self.dims()
-        side, pos = _nearest_edge(w, h, pt.x(), pt.y())
-        edge = _edge_point(w, h, side, pos)
+        side, pos = nearest_edge(w, h, pt.x(), pt.y())
+        edge = edge_point(w, h, side, pos)
         # solo cerca del borde (no en medio del gabinete)
         if (edge - pt).manhattanLength() > max(w, h) * 0.08:
             return

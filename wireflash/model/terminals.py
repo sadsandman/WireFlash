@@ -85,6 +85,12 @@ def awg_in_range(gauge, rng: tuple[float, float] | None) -> bool | None:
     return thick - 1e-9 <= g <= thin + 1e-9
 
 
+def fits_gauge(term, gauge) -> bool:
+    """¿El terminal admite ese calibre? Sin calibre o sin rango, sí."""
+    return awg_in_range(gauge, awg_range(term.awg_from,
+                                         term.awg_to)) is not False
+
+
 def fmt_awg_range(a, b) -> str:
     rng = awg_range(a, b)
     if rng is None:

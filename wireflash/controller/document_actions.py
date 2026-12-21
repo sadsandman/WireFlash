@@ -12,7 +12,7 @@ import os
 from PySide6.QtCore import QCoreApplication
 from PySide6.QtWidgets import QFileDialog, QMessageBox
 from ..view import theme
-from ..view.dialogs import FieldTemplatesDialog, ProjectInfoDialog
+from ..view.project_dialogs import FieldTemplatesDialog, ProjectInfoDialog
 from ..model.library import recovery_file_path, set_project_dir
 from ..model import ASSEMBLY_EXT, Harness, Project, PROJECT_EXT
 from .modes import Mode

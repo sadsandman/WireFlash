@@ -12,8 +12,6 @@ Los demás (X/Y, Supr, E, W, J…) ya los tiene cada lienzo."""
 
 from __future__ import annotations
 
-import sys
-
 from PySide6.QtCore import (QCoreApplication, QEvent, QObject, QPointF,
                             Qt, QT_TRANSLATE_NOOP)
 from PySide6.QtGui import QCursor
@@ -21,12 +19,8 @@ from PySide6.QtWidgets import QGraphicsItem, QGraphicsView
 
 
 def grid_step(scene) -> float:
-    """El paso de rejilla del lienzo (el que usa su ``_snap``)."""
-    mod = sys.modules.get(type(scene).__module__)
-    try:
-        return float(getattr(mod, "GRID", 10.0))
-    except (TypeError, ValueError):
-        return 10.0
+    """El paso de rejilla del lienzo: cada escena declara ``grid_step``."""
+    return float(getattr(scene, "grid_step", 10.0))
 
 
 def movable_selection(scene) -> list:

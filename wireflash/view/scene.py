@@ -7,7 +7,7 @@ from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import QGraphicsScene
 
 from .items import (
-    CableItem, ConnectorItem, NoteItem, PortItem, SpliceItem, TextItem,
+    GRID, CableItem, ConnectorItem, NoteItem, PortItem, SpliceItem, TextItem,
     WireItem)
 from ..model.library import CablePart, Part, TerminalPart
 from ..model import Endpoint, Harness, Splice, Wire
@@ -19,6 +19,7 @@ PX_PER_MM = 96.0 / 25.4
 
 
 class HarnessScene(QGraphicsScene):
+    grid_step = GRID                # paso de las flechas (rejilla de nodos)
     changed_model = Signal()
     selection_info = Signal(object)
     dirtied = Signal()              # cualquier cambio (incluye mover nodos) -> undo

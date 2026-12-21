@@ -64,6 +64,7 @@ from ..model.install import (
     pull_cable,
     sync_cable_ends,
 )
+from ..model.terminals import fits_gauge
 from . import icons
 from . import theme
 from .installscene import InstallScene, InstallView
@@ -71,33 +72,6 @@ from .install_props import InstallPropsMixin
 from .install_steps import InstallStepsMixin
 from .install_widgets import (ITEM_ROLE, StepDelegate, combo_value,
                               fill_color_combo, term_value)
-
-
-def _awg_num(v) -> float | None:
-    """AWG como número para comparar: 1/0 = 0, 2/0 = -1…; None si no
-    se entiende."""
-    s = str(v or "").strip().upper().replace("AWG", "").strip()
-    if not s:
-        return None
-    if s.endswith("/0"):
-        try:
-            return 1.0 - float(s[:-2])
-        except ValueError:
-            return None
-    try:
-        return float(s)
-    except ValueError:
-        return None
-
-
-def fits_gauge(term, awg: str) -> bool:
-    """¿El terminal admite ese calibre? Sin calibre o sin rango, sí."""
-    g = _awg_num(awg)
-    a, b = _awg_num(term.awg_from), _awg_num(term.awg_to)
-    if g is None or (a is None and b is None):
-        return True
-    ends = [x for x in (a, b) if x is not None]
-    return min(ends) - 1e-6 <= g <= max(ends) + 1e-6
 
 
 class _TermCombo(QComboBox):
@@ -629,7 +603,7 @@ class InstallModeWidget(InstallPropsMixin, InstallStepsMixin, QWidget):
         self.project.panels.append(p)
         # también en Sistema, para poder conectarle cables
         from ..model.system import adopt_panels
-        from .systemmode import enclosure_block_size
+        from .systemscene import enclosure_block_size
         adopt_panels(self.project, enclosure_block_size)
         self.reload_panels(len(self.project.panels) - 1)
         self.changed.emit()

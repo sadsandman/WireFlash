@@ -39,9 +39,9 @@ from ..model.svgenclosure import parse_enclosure_svg, strip_port_marks
 from ..model.system import PLACEHOLDER_PN, is_placeholder
 from .connside import DEVICE, draw_side
 from .deviceart import content_crop, image_size, load_image, rendered
-from .enclosure_editor import (PortRows, _edge_point, _Mark, _nearest_edge,
-                               _Preview)
-from .systemmode import _side_vec, conn_len, spec_for
+from .enclosure_editor import (PortRows, edge_point, EdgeMark, nearest_edge,
+                               EdgePreview)
+from .systemscene import side_vec, conn_len, spec_for
 
 IMAGE_FILTER = "*.svg *.png *.jpg *.jpeg *.webp *.bmp"
 PLUG_HALF = 18.0           # mm: medio ancho del conector para el clic
@@ -54,7 +54,7 @@ class _Plug(QGraphicsItem):
 
     def __init__(self, pn: str, side: str, at: QPointF) -> None:
         super().__init__()
-        self.pn, self.v = pn, _side_vec(side)
+        self.pn, self.v = pn, side_vec(side)
         self.setPos(at)
         self.setZValue(5)
 
@@ -218,7 +218,7 @@ class DeviceEditorDialog(PortRows, QDialog):
         self.hint.setWordWrap(True)
         v.addWidget(self.hint)
         self.scene = QGraphicsScene(self)
-        self.view = _Preview(self.scene)
+        self.view = EdgePreview(self.scene)
         self.view.clicked.connect(self._clicked)
         v.addWidget(self.view, 1)
         self.table = QTableWidget(0, 5)
@@ -352,10 +352,10 @@ class DeviceEditorDialog(PortRows, QDialog):
         unit = max(w, h) / 100.0           # marcas legibles a toda escala
         for i, port in enumerate(self.ports):
             pn = port.get("part_number", "")
-            at = _edge_point(w, h, port["side"], port["pos"])
+            at = edge_point(w, h, port["side"], port["pos"])
             self.scene.addItem(_Plug(pn, port["side"], at))
             reach = max(reach, conn_len(pn, DEVICE) + 5)
-            m = _Mark(self, i)
+            m = EdgeMark(self, i)
             m.setScale(unit / 5.0)
             m.setBrush(QBrush(QColor("#ff6f00")))
             m.setPen(QPen(QColor("#ffffff"), 1.5))
@@ -368,7 +368,7 @@ class DeviceEditorDialog(PortRows, QDialog):
             t.setBrush(QColor("#b71c1c"))
             t.setScale(unit / 3.0)
             t.setZValue(11)
-            vx, vy = _side_vec(port["side"])
+            vx, vy = side_vec(port["side"])
             t.setPos(at + QPointF(unit * (2 - 10 * max(vx, 0)),
                                   unit * (2 if vy < 0 else -7)))
         if self._first is not None:
@@ -451,8 +451,8 @@ class DeviceEditorDialog(PortRows, QDialog):
         w, h = self.dims()
         best, near = -1, PLUG_HALF
         for i, p in enumerate(self.ports):
-            vx, vy = _side_vec(p["side"])
-            d = pt - _edge_point(w, h, p["side"], p["pos"])
+            vx, vy = side_vec(p["side"])
+            d = pt - edge_point(w, h, p["side"], p["pos"])
             out = d.x() * vx + d.y() * vy
             across = abs(d.x() * vy - d.y() * vx)
             if max(w, h) / 50 < out <= conn_len(p["part_number"], DEVICE) \
@@ -462,8 +462,8 @@ class DeviceEditorDialog(PortRows, QDialog):
 
     def _add_port(self, pt: QPointF) -> None:
         w, h = self.dims()
-        side, pos = _nearest_edge(w, h, pt.x(), pt.y())
-        edge = _edge_point(w, h, side, pos)
+        side, pos = nearest_edge(w, h, pt.x(), pt.y())
+        edge = edge_point(w, h, side, pos)
         if (edge - pt).manhattanLength() > max(w, h) * 0.08:
             return
         used = {p["name"] for p in self.ports}
