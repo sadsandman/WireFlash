@@ -24,7 +24,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 from . import pdf_export as pdfexport
-from ..model import reports
+from ..model import fields, reports
 from ..view import theme
 from ..view.templates import FrameTemplate
 from .modes import Mode
@@ -246,15 +246,19 @@ class ReportsDockMixin:
         table.resizeRowsToContents()
 
     def _fill_bom(self, table, rows):
+        # campos de usuario (precio, proveedor…) como columnas extra
+        keys = reports.bom_field_names(
+            rows, fields.templates(getattr(self, "project", None)))
         headers = [QCoreApplication.translate("MainWindow", "Category"), QCoreApplication.translate("MainWindow", "Item"),
-                   QCoreApplication.translate("MainWindow", "Description"), QCoreApplication.translate("MainWindow", "Qty"), QCoreApplication.translate("MainWindow", "Unit")]
+                   QCoreApplication.translate("MainWindow", "Description"), QCoreApplication.translate("MainWindow", "Qty"), QCoreApplication.translate("MainWindow", "Unit")] + keys
         table.setColumnCount(len(headers))
         table.setHorizontalHeaderLabels(headers)
         table.setRowCount(len(rows))
         sub_fg = QBrush(QColor("#78909c"))
         sub_bg = QBrush(QColor(255, 255, 255, 8))
         for i, r in enumerate(rows):
-            data = [r.category, r.item, r.description, str(r.qty), r.unit]
+            data = [r.category, r.item, r.description, str(r.qty), r.unit] \
+                + [r.fields.get(k, "") for k in keys]
             for j, val in enumerate(data):
                 it = QTableWidgetItem(val)
                 if r.level == 1:

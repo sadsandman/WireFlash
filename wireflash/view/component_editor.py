@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (QColorDialog, QComboBox, QDialog,
                                QHeaderView, QMessageBox, QPushButton,
                                QTableWidget, QTableWidgetItem, QTabWidget,
                                QVBoxLayout, QWidget)
+from ..model import fields
 from ..model.harness import AWG_SIZES
 from ..model.library import CablePart, ComponentLibrary, Part, TerminalPart
 from ..model.terminals import (STUD_TERMS, TERM_BARE, TERM_BLADE, TERM_CONTACT,
@@ -362,8 +363,13 @@ class ComponentEditorDialog(QDialog):
             name = flabels.get(key, self.tr(deflabel))
             value = getattr(component, key, "") if component else ""
             self._add_field_row(name, value, key=key)
-        for k, v in (getattr(component, "params", {}) or {}).items():
+        own = dict(getattr(component, "params", {}) or {})
+        for k, v in own.items():
             self._add_field_row(k, str(v), key="")
+        # campos globales (estilo KiCad): aparecen vacíos para rellenarlos
+        for k in fields.global_templates():
+            if k not in own:
+                self._add_field_row(k, "", key="")
 
         # pestañas: datos generales | huella física (solo conectores)
         self.tabs = QTabWidget()
@@ -1163,8 +1169,8 @@ class ComponentEditorDialog(QDialog):
                 builtin[key] = val
                 if name and name != defmap.get(key):
                     field_labels[key] = name
-            elif name:                    # parámetro personalizado
-                params[name] = val
+            elif name and (val or name not in fields.global_templates()):
+                params[name] = val        # parámetro personalizado
         return builtin, params, field_labels
 
     def _on_save(self):

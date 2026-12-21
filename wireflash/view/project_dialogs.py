@@ -121,46 +121,67 @@ class PdfExportDialog(QDialog):
 
 
 class FieldTemplatesDialog(QDialog):
-    """Campos generales del proyecto (estilo KiCad «field name templates»):
-    nombres de campo que existen en TODOS los componentes colocados, vacíos
-    por defecto. El valor se rellena por instancia en el panel Propiedades y
-    puede usarse como columna del cajetín."""
+    """Campos de usuario de los componentes (estilo KiCad «field name
+    templates»): nombres de campo que existen en TODOS los componentes,
+    vacíos por defecto. Los **globales** valen para todos los proyectos y
+    las librerías; los **del proyecto**, solo para este. El valor se
+    rellena en Propiedades o en la tabla de campos, y puede usarse como
+    columna del cajetín y de la lista de materiales."""
 
-    def __init__(self, fields: list[str], parent=None) -> None:
+    def __init__(self, fields: list[str], parent=None,
+                 global_fields: list[str] | None = None) -> None:
         super().__init__(parent)
-        self.setWindowTitle(self.tr("General component fields"))
-        self.resize(460, 360)
+        self.setWindowTitle(self.tr("Component fields"))
+        self.resize(480, 400)
         self.renames: dict[str, str] = {}   # nombre_viejo -> nombre_nuevo
         lay = QVBoxLayout(self)
 
         info = QLabel(self.tr(
-            "Every name on this list appears as a field (empty by default) on "
-            "ALL connectors and cables of the project, in addition to the "
-            "fields each component brings from its library. They are filled "
-            "per instance in Properties and can be used as title block "
-            "columns."))
+            "Every name on these lists appears as a field (empty by default) "
+            "on ALL components, in addition to the fields each component "
+            "brings from its library. They are filled in Properties or in "
+            "the fields table, and can be used as title block and bill of "
+            "materials columns."))
         info.setWordWrap(True); info.setStyleSheet("color:#90a4ae;")
         lay.addWidget(info)
 
-        self.list = QListWidget()
-        for name in fields:
-            self.list.addItem(QListWidgetItem(name))
-        lay.addWidget(self.list, 1)
-
-        row = QHBoxLayout()
-        add = QPushButton(self.tr("Add…")); add.clicked.connect(self._add)
-        ren = QPushButton(self.tr("Rename…")); ren.clicked.connect(self._rename)
-        rem = QPushButton(self.tr("Remove")); rem.clicked.connect(self._remove)
-        row.addWidget(add); row.addWidget(ren); row.addWidget(rem)
-        row.addStretch(1)
-        lay.addLayout(row)
+        from PySide6.QtWidgets import QTabWidget
+        self.tabs = QTabWidget()
+        self.list = self._page(fields, self.tr("This project"))
+        self.global_list = self._page(
+            global_fields or [], self.tr("All projects"))
+        lay.addWidget(self.tabs, 1)
 
         bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         bb.accepted.connect(self.accept); bb.rejected.connect(self.reject)
         lay.addWidget(bb)
 
+    def _page(self, names: list[str], title: str) -> QListWidget:
+        w = QWidget()
+        v = QVBoxLayout(w)
+        lst = QListWidget()
+        for name in names:
+            lst.addItem(QListWidgetItem(name))
+        v.addWidget(lst, 1)
+        row = QHBoxLayout()
+        add = QPushButton(self.tr("Add…"))
+        add.clicked.connect(lambda: self._add(lst))
+        ren = QPushButton(self.tr("Rename…"))
+        ren.clicked.connect(lambda: self._rename(lst))
+        rem = QPushButton(self.tr("Remove"))
+        rem.clicked.connect(lambda: self._remove(lst))
+        row.addWidget(add); row.addWidget(ren); row.addWidget(rem)
+        row.addStretch(1)
+        v.addLayout(row)
+        self.tabs.addTab(w, title)
+        return lst
+
+    @staticmethod
+    def _names_of(lst: QListWidget) -> list[str]:
+        return [lst.item(i).text() for i in range(lst.count())]
+
     def _names(self) -> list[str]:
-        return [self.list.item(i).text() for i in range(self.list.count())]
+        return self._names_of(self.list)
 
     def _ask_name(self, title: str, current: str = "") -> str:
         from PySide6.QtWidgets import QInputDialog
@@ -170,30 +191,36 @@ class FieldTemplatesDialog(QDialog):
             text=current)
         return text.strip() if ok else ""
 
-    def _add(self) -> None:
+    def _add(self, lst: QListWidget | None = None) -> None:
+        lst = lst if lst is not None else self.list
         name = self._ask_name(self.tr("Add general field"))
-        if name and name not in self._names():
-            self.list.addItem(QListWidgetItem(name))
+        if name and name not in self._names_of(lst):
+            lst.addItem(QListWidgetItem(name))
 
-    def _rename(self) -> None:
-        it = self.list.currentItem()
+    def _rename(self, lst: QListWidget | None = None) -> None:
+        lst = lst if lst is not None else self.list
+        it = lst.currentItem()
         if it is None:
             return
         old = it.text()
         name = self._ask_name(self.tr("Rename field"), old)
-        if not name or name == old or name in self._names():
+        if not name or name == old or name in self._names_of(lst):
             return
         it.setText(name)
         # encadena renombres previos (a->b, b->c => a->c)
         orig = next((k for k, v in self.renames.items() if v == old), old)
         self.renames[orig] = name
 
-    def _remove(self) -> None:
-        for it in self.list.selectedItems():
-            self.list.takeItem(self.list.row(it))
+    def _remove(self, lst: QListWidget | None = None) -> None:
+        lst = lst if lst is not None else self.list
+        for it in lst.selectedItems():
+            lst.takeItem(lst.row(it))
 
     def result_fields(self) -> list[str]:
         return self._names()
+
+    def result_global(self) -> list[str]:
+        return self._names_of(self.global_list)
 
 
 class TextNoteDialog(QDialog):

@@ -12,7 +12,7 @@ from PySide6.QtGui import QAction, QActionGroup, QKeySequence
 from PySide6.QtWidgets import (QComboBox, QDockWidget, QLabel, QMenu, QToolBar,
                                QToolButton)
 from ..crashlog import log
-from ..model import reports
+from ..model import fields, reports
 from ..view import canvaskeys
 from ..view import icons
 from ..view import theme
@@ -194,8 +194,10 @@ class MenusMixin:
         m.addSeparator()
         self._act(m, QCoreApplication.translate("MainWindow", "Project information (author, version, logo)…"),
                   None, self.edit_project_info)
-        self._act(m, QCoreApplication.translate("MainWindow", "General component fields…"), None,
+        self._act(m, QCoreApplication.translate("MainWindow", "Component fields…"), None,
                   self.edit_field_templates)
+        self._act(m, QCoreApplication.translate("MainWindow", "Fields table…"), None,
+                  self.open_fields_table)
         # configuración de hoja (documento/impresión)
         hoja = m.addMenu(QCoreApplication.translate("MainWindow", "Sheet setup"))
         self._frame_act = QAction(QCoreApplication.translate("MainWindow", "Show frame and title block"), self,
@@ -255,9 +257,11 @@ class MenusMixin:
         self._act(inst, QCoreApplication.translate("MainWindow", "SVG (vector)…"), None, self.export_install_svg)
         csv = ex.addMenu(QCoreApplication.translate("MainWindow", "CSV"))
         self._act(csv, QCoreApplication.translate("MainWindow", "Purchasing BOM (totals)…"), None,
-                  lambda: self._export(reports.purchase_bom_to_csv, "bom_compras"))
+                  lambda: self._export(lambda h: reports.purchase_bom_to_csv(
+                      h, fields.templates(self.project)), "bom_compras"))
         self._act(csv, QCoreApplication.translate("MainWindow", "Assembly BOM (what goes with what)…"), None,
-                  lambda: self._export(reports.bom_to_csv, "bom_armado"))
+                  lambda: self._export(lambda h: reports.bom_to_csv(
+                      h, fields.templates(self.project)), "bom_armado"))
         self._act(csv, QCoreApplication.translate("MainWindow", "Cut list…"), None,
                   lambda: self._export(reports.cut_list_to_csv, "cutlist"))
         self._act(csv, QCoreApplication.translate("MainWindow", "Netlist…"), None,

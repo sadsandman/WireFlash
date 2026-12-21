@@ -12,6 +12,7 @@ import io
 from collections import defaultdict
 from dataclasses import dataclass, field
 
+from . import fields as _fields
 from .harness import ASSEMBLY_FIELDS, Endpoint, Harness
 from .library import strip_length
 
@@ -41,6 +42,23 @@ class BomRow:
     qty: float
     unit: str
     level: int = 0   # 0 = fila normal, 1 = subitem (indentado)
+    fields: dict = field(default_factory=dict)   # campos de usuario
+
+
+def _params(comp) -> dict:
+    return {str(k): str(v) for k, v in
+            (getattr(comp, "params", None) or {}).items()}
+
+
+def _lib(kind: str, pn: str) -> dict:
+    return {str(k): str(v) for k, v in
+            _fields.library_params(kind, pn).items()}
+
+
+def bom_field_names(rows: list[BomRow], names=()) -> list[str]:
+    """Columnas de campos de usuario de una lista de materiales: las
+    plantillas en su orden y luego las que traigan las filas."""
+    return _fields.names_from((r.fields for r in rows), names)
 
 
 def bill_of_materials(h: Harness) -> list[BomRow]:
@@ -53,14 +71,16 @@ def bill_of_materials(h: Harness) -> list[BomRow]:
         desc = " · ".join(x for x in (c.manufacturer, c.description,
                                       c.location) if x)
         rows.append(BomRow(_tr("Connector"), c.sku, item_label, desc, 1,
-                           _tr("pc"), level=0))
+                           _tr("pc"), level=0, fields=_params(c)))
         if c.backshell:
             rows.append(BomRow("  ↳ " + _tr("Backshell"), "", c.backshell, "",
-                               1, _tr("pc"), level=1))
+                               1, _tr("pc"), level=1,
+                               fields=_lib("backshell", c.backshell)))
         if c.backshell_adapter:
             rows.append(BomRow("  ↳ " + _tr("Backshell adapter"), "",
                                c.backshell_adapter, "", 1, _tr("pc"),
-                               level=1))
+                               level=1, fields=_lib("backshell",
+                                                    c.backshell_adapter)))
         term_sub: dict[tuple[str, str], int] = defaultdict(int)
         for p in c.pins:
             term = c.pin_terminal(p)
@@ -70,7 +90,8 @@ def bill_of_materials(h: Harness) -> list[BomRow]:
                 term_sub[(term, tdesc)] += 1
         for (term, tdesc), qty in sorted(term_sub.items()):
             rows.append(BomRow("  ↳ " + _tr("Terminal"), "", term, tdesc, qty,
-                               _tr("pc"), level=1))
+                               _tr("pc"), level=1,
+                               fields=_lib("terminal", term)))
 
     rows += _cable_wire_rows(h)
     return rows
@@ -83,8 +104,10 @@ def _cable_wire_rows(h: Harness) -> list[BomRow]:
     cab_qty: dict[tuple, int] = defaultdict(int)
     cab_len: dict[tuple, float] = defaultdict(float)
     cab_desc: dict[tuple, str] = {}
+    cab_fields: dict[tuple, dict] = {}
     for c in h.cables:
         key = (c.sku, c.part_number or _tr("(cable without PN)"))
+        cab_fields.setdefault(key, _params(c))
         cab_qty[key] += 1
         cab_len[key] += c.length_mm
         cab_desc[key] = _tr("{0} wires AWG{1} · {2}").format(
@@ -93,7 +116,8 @@ def _cable_wire_rows(h: Harness) -> list[BomRow]:
         length = cab_len[(sku, pn)]
         desc = f"{qty}x · {cab_desc.get((sku, pn), '')}".strip()
         rows.append(BomRow(_tr("Cable"), sku, pn, desc,
-                           round(length / 1000.0, 3), "m"))
+                           round(length / 1000.0, 3), "m",
+                           fields=cab_fields.get((sku, pn), {})))
 
     # hilos sueltos / puenteos
     #   - con cable de origen: se acumula la longitud consumida de ese cable
@@ -135,7 +159,7 @@ def _cable_wire_rows(h: Harness) -> list[BomRow]:
             _tr("Cable (to cut)"), "", src,
             _tr("{0} cut(s) · {1} conductors").format(
                 src_cuts[src], src_conductors[src]),
-            round(length / 1000.0, 3), "m"))
+            round(length / 1000.0, 3), "m", fields=_lib("cable", src)))
     for (g, col), length in sorted(loose_len.items()):
         rows.append(BomRow(_tr("Loose wire"), "", f"AWG {g} {col}",
                            _tr("{0} piece(s)").format(loose_qty[(g, col)]),
@@ -151,27 +175,30 @@ def purchase_bom(h: Harness) -> list[BomRow]:
     # conectores sumados por (sku, PN)
     conn_qty: dict[tuple, int] = defaultdict(int)
     conn_desc: dict[tuple, str] = {}
+    conn_fields: dict[tuple, dict] = {}
     for c in h.connectors:
         key = (c.sku, c.part_number or _tr("(no PN)"))
+        conn_fields.setdefault(key, _params(c))
         conn_qty[key] += 1
         conn_desc[key] = " · ".join(x for x in (c.manufacturer, c.description) if x)
     for (sku, pn), qty in sorted(conn_qty.items()):
         rows.append(BomRow(_tr("Connector"), sku, pn, conn_desc[(sku, pn)],
-                           qty, _tr("pc")))
+                           qty, _tr("pc"), fields=conn_fields[(sku, pn)]))
 
     shells: dict[str, int] = defaultdict(int)
     for c in h.connectors:
         if c.backshell:
             shells[c.backshell] += 1
     for pn, qty in sorted(shells.items()):
-        rows.append(BomRow(_tr("Backshell"), "", pn, "", qty, _tr("pc")))
+        rows.append(BomRow(_tr("Backshell"), "", pn, "", qty, _tr("pc"),
+                           fields=_lib("backshell", pn)))
     adapters: dict[str, int] = defaultdict(int)
     for c in h.connectors:
         if c.backshell_adapter:
             adapters[c.backshell_adapter] += 1
     for pn, qty in sorted(adapters.items()):
         rows.append(BomRow(_tr("Backshell adapter"), "", pn, "", qty,
-                           _tr("pc")))
+                           _tr("pc"), fields=_lib("backshell", pn)))
 
     # terminales totalizados por PN (de los pines de los conectores)
     term_qty: dict[str, int] = defaultdict(int)
@@ -186,7 +213,7 @@ def purchase_bom(h: Harness) -> list[BomRow]:
                 term_desc[term] = c.terminal_desc
     for pn, qty in sorted(term_qty.items()):
         rows.append(BomRow(_tr("Terminal"), "", pn, term_desc.get(pn, ""),
-                           qty, _tr("pc")))
+                           qty, _tr("pc"), fields=_lib("terminal", pn)))
 
     rows += _cable_wire_rows(h)
     return rows
@@ -633,23 +660,26 @@ def crimp_sheets(h: Harness) -> list[CrimpSheet]:
 
 # ----- exportadores CSV ------------------------------------------------
 
-def bom_to_csv(h: Harness) -> str:
-    buf = io.StringIO()
-    w = csv.writer(buf)
-    w.writerow([_tr("Category"), _tr("Item"), _tr("Description"),
-                _tr("Quantity"), _tr("Unit")])
-    for r in bill_of_materials(h):
-        w.writerow([r.category, r.item, r.description, r.qty, r.unit])
-    return buf.getvalue()
+def bom_to_csv(h: Harness, names=None) -> str:
+    """``names``: campos de usuario que van como columnas aunque estén
+    vacíos (por defecto, los globales)."""
+    return _bom_csv(bill_of_materials(h), _tr("Item"), names)
 
 
-def purchase_bom_to_csv(h: Harness) -> str:
+def purchase_bom_to_csv(h: Harness, names=None) -> str:
+    return _bom_csv(purchase_bom(h), "PartNumber", names)
+
+
+def _bom_csv(rows: list[BomRow], item_head: str, names) -> str:
+    keys = bom_field_names(rows, _fields.global_templates()
+                           if names is None else names)
     buf = io.StringIO()
     w = csv.writer(buf)
-    w.writerow([_tr("Category"), "PartNumber", _tr("Description"),
-                _tr("Quantity"), _tr("Unit")])
-    for r in purchase_bom(h):
-        w.writerow([r.category, r.item, r.description, r.qty, r.unit])
+    w.writerow([_tr("Category"), item_head, _tr("Description"),
+                _tr("Quantity"), _tr("Unit")] + keys)
+    for r in rows:
+        w.writerow([r.category, r.item, r.description, r.qty, r.unit]
+                   + [r.fields.get(k, "") for k in keys])
     return buf.getvalue()
 
 

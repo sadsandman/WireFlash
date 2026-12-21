@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 from ..model import AWG_SIZES, Cable, Connector, Note, Splice, TextNote, Wire
+from ..model import fields as _fields
 from ..model.harness import WIRE_COLOR_CODES
 from ..model.library import adapters_for, backshells_for
 
@@ -407,10 +408,10 @@ class DiagramPropsMixin:
     def _general_fields_rows(self, form, comp) -> None:
         """Filas editables de los campos generales del proyecto (vacíos por
         defecto); el valor por instancia se guarda en ``comp.params``."""
-        fields = self.project.field_templates
-        if not fields:
+        names = _fields.templates(self.project)
+        if not names:
             return
-        for name in fields:
+        for name in names:
             edit = QLineEdit((comp.params or {}).get(name, ""))
             edit.setPlaceholderText("—")
             edit.editingFinished.connect(

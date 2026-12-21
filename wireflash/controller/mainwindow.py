@@ -15,8 +15,8 @@ from PySide6.QtWidgets import (QApplication, QDockWidget, QHBoxLayout, QLabel,
 
 from .. import i18n
 from ..crashlog import log, log_dir
-from ..model import reports
-from ..view import items
+from ..model import fields, reports
+from ..view import fields_table, items
 from ..view import theme
 from ..view.buildsheet import BuildModeWidget
 from ..view.crimpsheet import CrimpModeWidget
@@ -103,6 +103,8 @@ class MainWindow(MenusMixin, CanvasCommandsMixin, ClipboardActionsMixin,
         items.set_graphics_scale(self._graphics_scale)
         items.set_part_lookup(
             lambda pn: self.find_component(f"connector|{pn}"))
+        fields_table.load_global_templates()
+        fields.set_part_lookup(self._library_part)
         items.set_shell_lookup(lambda pn: next(
             (b for lib in self.libraries for b in [lib.find_backshell(pn)]
              if b), None) if pn else None)
@@ -219,6 +221,16 @@ class MainWindow(MenusMixin, CanvasCommandsMixin, ClipboardActionsMixin,
             self.scene.changed_model.connect(self.config_tree.refresh)
 
     # ----- deshacer / rehacer ----------------------------------------
+    def _library_part(self, kind: str, pn: str):
+        """Pieza de librería por tipo y número de parte (para los campos de
+        usuario en los reportes)."""
+        attr = dict(fields.KINDS).get(kind)
+        if not attr or not pn:
+            return None
+        return next((p for lib in self.libraries
+                     for p in getattr(lib, attr, []) or []
+                     if p.part_number == pn), None)
+
     def _schedule_snapshot(self) -> None:
         if not self._restoring:
             self._snap_timer.start(350)
@@ -643,8 +655,8 @@ class MainWindow(MenusMixin, CanvasCommandsMixin, ClipboardActionsMixin,
     # ----- cajetin de ensamblaje --------------------------------------
     def add_assembly_note(self, pos=None) -> None:
         note = Note()
-        opts = reports.assembly_field_options(self.harness,
-                                              self.project.field_templates)
+        opts = reports.assembly_field_options(
+            self.harness, fields.templates(self.project))
         dlg = AssemblyBlockDialog(note, opts, self)
         if not dlg.exec():
             return
@@ -658,8 +670,8 @@ class MainWindow(MenusMixin, CanvasCommandsMixin, ClipboardActionsMixin,
                     "to edit"), 5000)
 
     def edit_note(self, note) -> None:
-        opts = reports.assembly_field_options(self.harness,
-                                              self.project.field_templates)
+        opts = reports.assembly_field_options(
+            self.harness, fields.templates(self.project))
         dlg = AssemblyBlockDialog(note, opts, self)
         if not dlg.exec():
             return

@@ -12,6 +12,8 @@ import os
 from PySide6.QtCore import QCoreApplication
 from PySide6.QtWidgets import QFileDialog, QMessageBox
 from ..view import theme
+from ..model import fields
+from ..view.fields_table import save_global_templates
 from ..view.project_dialogs import FieldTemplatesDialog, ProjectInfoDialog
 from ..model.library import recovery_file_path, set_project_dir
 from ..model import ASSEMBLY_EXT, Harness, Project, PROJECT_EXT
@@ -276,10 +278,12 @@ class DocumentActionsMixin:
     def edit_field_templates(self):
         """Campos generales de componentes del proyecto (estilo KiCad):
         aparecen vacíos en TODOS los conectores/cables colocados."""
-        dlg = FieldTemplatesDialog(list(self.project.field_templates), self)
+        dlg = FieldTemplatesDialog(list(self.project.field_templates), self,
+                                   global_fields=fields.global_templates())
         if not dlg.exec():
             return
         self.project.field_templates = dlg.result_fields()
+        save_global_templates(dlg.result_global())
         # migra los valores (params) y las columnas/etiquetas de los cajetines
         # de los campos renombrados, en TODO el proyecto
         for old, new in dlg.renames.items():
@@ -293,4 +297,22 @@ class DocumentActionsMixin:
                         note.labels[new] = note.labels.pop(old)
         self._mark_dirty()
         self.scene.update()          # los cajetines releen sus columnas
+        self.refresh_reports()
         self.show_properties(None)   # fuerza re-selección para ver los campos
+
+    def open_fields_table(self) -> None:
+        """Tabla de campos (como la de KiCad): los campos de usuario de todo
+        el proyecto o de una librería, editables como una planilla."""
+        from ..model.library import ComponentLibrary
+        from ..view.fields_table import FieldsTableDialog
+        dlg = FieldsTableDialog(self.project, self.libraries,
+                                ComponentLibrary.builtin_names(), self)
+        dlg.applied.connect(self._fields_applied)
+        dlg.exec()
+
+    def _fields_applied(self) -> None:
+        self._mark_dirty()
+        self._schedule_snapshot()
+        self.scene.update()
+        self.refresh_reports()
+        self.show_properties(None)
