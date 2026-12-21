@@ -1,6 +1,5 @@
 {
   "kind": "connector",
-  "sku": "CN-1110",
   "part_number": "DIN-ETH-SW5",
   "manufacturer": "Genérico",
   "description": "Switch Ethernet no gestionado 5 puertos RJ45, riel DIN, 24 VDC (genérico)",

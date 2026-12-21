@@ -96,6 +96,11 @@ class LibraryActionsMixin:
 
     def _refresh_library_views(self) -> None:
         """Árbol de componentes y selector visual, tras cambiar librerías."""
+        # las caras de pines salen de la pieza de librería (género, pines):
+        # tras editarla se recalculan
+        items.forget_parts()
+        if getattr(self, "scene", None) is not None:
+            self.scene.update()
         self.part_tree.libraries = self.libraries
         self.part_tree.populate()
         panel = getattr(self, "library_panel", None)

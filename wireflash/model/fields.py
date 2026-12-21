@@ -103,11 +103,13 @@ def names_from(dicts: Iterable[dict], names: Iterable[str] = ()) -> list[str]:
 
 
 def rename(comps: Iterable, old: str, new: str) -> int:
-    """Renombra el campo en los componentes; devuelve cuántos cambiaron."""
+    """Renombra el campo en los componentes; devuelve cuántos cambiaron.
+    Si un componente ya tiene un campo con el nombre nuevo no se toca
+    (nunca se pisa un valor)."""
     n = 0
     for c in comps:
         params = getattr(c, "params", None) or {}
-        if old in params and old != new:
+        if old in params and old != new and new not in params:
             params[new] = params.pop(old)
             c.params = params
             n += 1

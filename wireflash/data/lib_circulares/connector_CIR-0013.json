@@ -1,6 +1,5 @@
 {
   "kind": "connector",
-  "sku": "CIR-0013",
   "part_number": "M12-D-4P",
   "manufacturer": "Genérico (IEC 61076-2-101/104)",
   "description": "M12 codificación D 4 pines macho (Ethernet 100M)",

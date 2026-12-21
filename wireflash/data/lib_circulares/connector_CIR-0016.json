@@ -1,6 +1,5 @@
 {
   "kind": "connector",
-  "sku": "CIR-0016",
   "part_number": "M12-X-8S",
   "manufacturer": "Genérico (IEC 61076-2-101/104)",
   "description": "M12 codificación X 8 polos hembra (Ethernet 10G)",

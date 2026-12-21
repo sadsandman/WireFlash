@@ -94,6 +94,7 @@ class FieldsTableDialog(QDialog):
         self._fixed_n = 0
         self._dirty = False
         self._loading = False
+        self._shown = None            # librería de las filas (None = proyecto)
 
         lay = QVBoxLayout(self)
         top = QHBoxLayout()
@@ -152,13 +153,15 @@ class FieldsTableDialog(QDialog):
         lay.addWidget(self.buttons)
 
         self.source.currentIndexChanged.connect(self._on_source)
-        self.group.toggled.connect(lambda _=None: self._reload(ask=True))
+        self.group.toggled.connect(self._on_group)
         self._prev_source = 0
         self._reload()
 
     # ----- fuente -----------------------------------------------------
     def _lib(self):
-        return self.source.currentData()
+        """La fuente de las filas que se ven (no la del selector, que ya
+        puede haber cambiado mientras se pregunta qué hacer con lo editado)."""
+        return self._shown
 
     def _editable(self) -> bool:
         lib = self._lib()
@@ -172,6 +175,18 @@ class FieldsTableDialog(QDialog):
             return
         self._prev_source = self.source.currentIndex()
         self._reload()
+
+    def _on_group(self, on: bool) -> None:
+        if not self._settle():
+            self.group.blockSignals(True)
+            self.group.setChecked(not on)
+            self.group.blockSignals(False)
+            return
+        self._reload()
+
+    def reject(self) -> None:
+        if self._settle():
+            super().reject()
 
     def _settle(self) -> bool:
         """Con cambios sin aplicar pregunta qué hacer; False = cancelar."""
@@ -227,9 +242,8 @@ class FieldsTableDialog(QDialog):
         return [self.tr("Type"), self.tr("Part number"),
                 self.tr("Description")]
 
-    def _reload(self, ask: bool = False) -> None:
-        if ask and not self._settle():
-            return
+    def _reload(self) -> None:
+        self._shown = self.source.currentData()
         self._rows = self._collect()
         comps = [c for r in self._rows for c in r.comps]
         # plantillas + los agregados aquí + los que ya tengan las piezas
@@ -326,8 +340,9 @@ class FieldsTableDialog(QDialog):
 
     def _set_cell(self, row: int, col: int, text: str) -> None:
         it = self.table.item(row, col)
-        if it is not None and it.data(_EDIT):
-            it.setText(text)
+        if it is None or not it.data(_EDIT) or text == self.tr("<various>"):
+            return
+        it.setText(text)
 
     def eventFilter(self, obj, ev):
         if obj is self.table and ev.type() == QEvent.KeyPress \
@@ -377,9 +392,17 @@ class FieldsTableDialog(QDialog):
             cells = []
             for c in range(rg.leftColumn(), rg.rightColumn() + 1):
                 it = self.table.item(r, c)
-                cells.append(it.text() if it else "")
+                cells.append(self._cell_text(it))
             lines.append("\t".join(cells))
         QApplication.clipboard().setText("\n".join(lines))
+
+    def _various(self, it) -> bool:
+        """Celda agrupada con valores distintos y sin tocar."""
+        return it is not None and it.data(_ORIG) is None \
+            and it.font().italic()
+
+    def _cell_text(self, it) -> str:
+        return "" if it is None or self._various(it) else it.text()
 
     def _add_field(self) -> None:
         name, ok = QInputDialog.getText(
@@ -421,9 +444,10 @@ class FieldsTableDialog(QDialog):
                 if it is None or not it.data(_EDIT):
                     continue
                 orig = it.data(_ORIG)
-                if orig is None and it.font().italic():
+                if self._various(it):
                     continue          # «varios» sin tocar
-                if it.text() != (orig or ""):
+                # una celda «varios» editada cambia aunque quede vacía
+                if orig is None or it.text() != orig:
                     out.append((r, name, it.text()))
         return out
 
@@ -463,5 +487,5 @@ class FieldsTableDialog(QDialog):
             w.writerow([t.horizontalHeaderItem(c).text()
                         for c in range(t.columnCount())])
             for r in range(t.rowCount()):
-                w.writerow([(t.item(r, c).text() if t.item(r, c) else "")
+                w.writerow([self._cell_text(t.item(r, c))
                             for c in range(t.columnCount())])

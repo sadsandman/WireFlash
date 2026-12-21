@@ -3,7 +3,6 @@
   "connectors": [
     {
       "ref": "X1",
-      "sku": "CN-1003",
       "part_number": "DT04-6P",
       "manufacturer": "TE / Deutsch",
       "description": "DT Receptacle 6-way",
@@ -48,7 +47,6 @@
     },
     {
       "ref": "X2",
-      "sku": "CN-1002",
       "part_number": "DTM04-4P",
       "manufacturer": "TE / Deutsch",
       "description": "DTM Receptacle 4-way",
@@ -85,7 +83,6 @@
   "cables": [
     {
       "ref": "W1",
-      "sku": "CB-2002",
       "part_number": "Tensility 30-00425",
       "manufacturer": "Tensility",
       "description": "Cable multiconductor AWG22 4 hilos",

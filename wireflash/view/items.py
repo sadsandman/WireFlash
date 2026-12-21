@@ -538,7 +538,7 @@ class ConnectorItem(_NodeMixin, QGraphicsObject):
                 _draw_image_band(p, pm,
                                  QRectF(1, HEADER_H, w - 2, IMAGE_BAND))
 
-        _paint_header(p, base, c.ref, c.part_number, c.sku, width=w)
+        _paint_header(p, base, c.ref, c.part_number, width=w)
         sy = self._shell_y()
         if sy is not None:
             _paint_shell_band(p, c, sy, w)
@@ -682,7 +682,7 @@ class CableItem(_NodeMixin, QGraphicsObject):
 
         # cabecera: ref + longitud (apartado) en linea 1, AWG/hilos en linea 2
         _paint_header(p, _c("header"), f"⎓ {cab.ref}",
-                      cab.part_number, cab.sku,
+                      cab.part_number,
                       subtitle=_fmt_len(cab.length_mm),
                       subtitle2=cab.type_label(), width=w)
 
@@ -828,7 +828,7 @@ class NoteItem(_NodeMixin, QGraphicsObject):
         keys = ["item"]
         keys += [k for k, _ in ASSEMBLY_FIELDS if k in sel]
         keys += [k for k in sel if k not in builtin
-                 and k not in ("item", "sku")]
+                 and k != "item"]
         return [(k, self._label(k)) for k in keys]
 
     def _rows(self):
@@ -1077,7 +1077,7 @@ def _fmt_len(mm: float) -> str:
     return f"{mm:.0f} mm"
 
 
-def _paint_header(p, base, ref, part_number, sku, subtitle="", subtitle2="",
+def _paint_header(p, base, ref, part_number, subtitle="", subtitle2="",
                   width=BOX_WIDTH):
     header = QRectF(0, 0, width, HEADER_H)
     # en impresion el encabezado va con fondo claro (tinte del color del
@@ -1107,7 +1107,7 @@ def _paint_header(p, base, ref, part_number, sku, subtitle="", subtitle2="",
         p.setPen(sub_col)
         p.drawText(QRectF(6, 1, width - 12, 15),
                    Qt.AlignVCenter | Qt.AlignRight, subtitle)
-    line2 = part_number or ""            # (el SKU no se muestra por ahora)
+    line2 = part_number or ""
     p.setPen(line2_col)
     p.drawText(QRectF(6, 14, width - 12, 14),
                Qt.AlignVCenter | Qt.AlignLeft, line2)

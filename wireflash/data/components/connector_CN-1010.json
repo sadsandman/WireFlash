@@ -7,6 +7,5 @@
   "pins": [
     "1"
   ],
-  "kind": "connector",
-  "sku": "CN-1010"
+  "kind": "connector"
 }

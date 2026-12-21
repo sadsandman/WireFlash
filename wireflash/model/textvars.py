@@ -19,20 +19,22 @@ from __future__ import annotations
 import re
 
 _VAR = re.compile(r"\$\{([^{}]+)\}")
-_DEPTH = 4          # variables que contienen variables (sin ciclos)
-# lo pone la interfaz: () -> (variables del proyecto, ensamblaje actual)
-_CONTEXT = {"fn": lambda: ({}, None)}
+_MAX_SUBS = 500     # reemplazos por texto (variables dentro de variables)
+_MAX_LEN = 4000     # largo máximo del resultado
+# lo pone la interfaz: (ensamblaje o None) -> (variables del proyecto para
+# ese ensamblaje, ensamblaje); None = el activo
+_CONTEXT = {"fn": lambda h=None: ({}, h)}
 
 
 def set_context(fn) -> None:
-    _CONTEXT["fn"] = fn or (lambda: ({}, None))
+    _CONTEXT["fn"] = fn or (lambda h=None: ({}, h))
 
 
-def context() -> tuple[dict, object]:
+def context(harness=None) -> tuple[dict, object]:
     try:
-        return _CONTEXT["fn"]()
+        return _CONTEXT["fn"](harness)
     except Exception:
-        return {}, None
+        return {}, harness
 
 
 def _norm(key: str) -> str:
@@ -75,44 +77,53 @@ def _components(harness) -> dict:
 
 
 def expand(text: str, variables: dict | None = None, harness=None,
-           comp=None, _depth: int = 0) -> str:
+           comp=None) -> str:
     """Reemplaza las variables de ``text``. ``variables`` son las del
     proyecto; ``harness`` permite ${REF:CAMPO}; ``comp`` es el componente
-    dueño del texto (para ${REF}, ${PN}, ${Campo})."""
-    if not text or "${" not in text or _depth > _DEPTH:
+    dueño del texto (para ${REF}, ${PN}, ${Campo}).
+
+    Un campo que se nombra a sí mismo (directa o indirectamente) queda
+    escrito tal cual, y hay un tope de reemplazos y de largo para que un
+    valor mal armado nunca cuelgue el programa."""
+    if not text or "${" not in text:
         return text or ""
     if variables is None or harness is None:
-        cv, ch = context()
+        cv, ch = context(harness)
         variables = cv if variables is None else variables
         harness = ch if harness is None else harness
     vars_ = {_norm(k): v for k, v in (variables or {}).items()}
-    own = component_vars(comp) if comp is not None else {}
-    comps = None
+    comps = _components(harness)
+    budget = [_MAX_SUBS]
 
-    def one(m) -> str:
-        nonlocal comps
-        key = m.group(1)
-        if ":" in key:
-            ref, _, name = key.partition(":")
-            if comps is None:
-                comps = _components(harness)
-            c = comps.get(ref.strip())
-            if c is not None:
-                v = component_vars(c).get(_norm(name))
-                if v is not None:
-                    return expand(v, variables, harness, c, _depth + 1)
+    def run(txt: str, owner, stack: frozenset) -> str:
+        own = component_vars(owner) if owner is not None else {}
+
+        def one(m) -> str:
+            if budget[0] <= 0:
+                return m.group(0)
+            budget[0] -= 1
+            key = m.group(1)
+            if ":" in key:
+                ref, _, name = key.partition(":")
+                c = comps.get(ref.strip())
+                v = component_vars(c).get(_norm(name)) if c else None
+                tag = (id(c), _norm(name))
+                if v is None or tag in stack:
+                    return m.group(0)
+                return run(v, c, stack | {tag})
+            k = _norm(key)
+            if k in own:
+                tag = (id(owner), k)
+                if tag in stack:
+                    return m.group(0)
+                return run(own[k], owner, stack | {tag})
+            if k in vars_:
+                return vars_[k]
             return m.group(0)
-        k = _norm(key)
-        if k in own:
-            return own[k]
-        if k in vars_:
-            return vars_[k]
-        return m.group(0)
 
-    for _ in range(_DEPTH):
-        new = _VAR.sub(one, text)
-        if new == text:
-            break
-        text = new
-    return text
+        if "${" not in txt:
+            return txt
+        out = _VAR.sub(one, txt)
+        return out if len(out) <= _MAX_LEN else out[:_MAX_LEN] + "…"
 
+    return run(text, comp, frozenset())

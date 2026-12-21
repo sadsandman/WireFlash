@@ -1,6 +1,5 @@
 {
   "kind": "connector",
-  "sku": "CIR-0010",
   "part_number": "M12-A-8S",
   "manufacturer": "Genérico (IEC 61076-2-101/104)",
   "description": "M12 codificación A 8 polos hembra (sensores/actuadores)",

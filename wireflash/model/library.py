@@ -5,8 +5,8 @@ una carpeta de libreria. Asi, editar un componente (p.ej. su imagen) es
 permanente y se comparte con todas las instancias que se creen despues.
 
 Formato de archivo (un objeto por archivo):
-  { "kind": "connector", "sku": "...", "part_number": "...", "pins": [...] , ... }
-  { "kind": "cable",     "sku": "...", "part_number": "...", "conductor_colors": [...] }
+  { "kind": "connector", "part_number": "...", "pins": [...] , ... }
+  { "kind": "cable",     "part_number": "...", "conductor_colors": [...] }
 """
 
 from __future__ import annotations
@@ -326,7 +326,6 @@ class Part:
     """Plantilla de conector."""
 
     part_number: str
-    sku: str = ""
     manufacturer: str = ""
     description: str = ""
     category: str = "General"
@@ -460,7 +459,7 @@ class Part:
 
     def instantiate(self, ref: str, x=0.0, y=0.0) -> Connector:
         return Connector(
-            ref=ref, sku=self.sku, part_number=self.part_number,
+            ref=ref, part_number=self.part_number,
             manufacturer=self.manufacturer, description=self.description,
             color=self.color, image=self.image, library=self.library, x=x, y=y,
             terminal=self.terminal, terminal_desc=self.terminal_desc,
@@ -472,7 +471,7 @@ class Part:
 
     def to_dict(self) -> dict:
         d = {
-            "kind": "connector", "sku": self.sku,
+            "kind": "connector",
             "part_number": self.part_number, "manufacturer": self.manufacturer,
             "description": self.description, "category": self.category,
             "color": self.color, "image": self.image,
@@ -509,7 +508,7 @@ class Part:
     @classmethod
     def from_dict(cls, d: dict, source_path: str = "") -> "Part":
         return cls(
-            part_number=d["part_number"], sku=d.get("sku", ""),
+            part_number=d["part_number"],
             manufacturer=d.get("manufacturer", ""),
             description=d.get("description", ""),
             category=d.get("category", "General"),
@@ -587,7 +586,6 @@ class CablePart:
     """Plantilla de cable multiconductor."""
 
     part_number: str
-    sku: str = ""
     manufacturer: str = ""
     description: str = ""
     category: str = "Cables"
@@ -624,7 +622,7 @@ class CablePart:
 
     def instantiate(self, ref: str, length_mm=0.0, x=0.0, y=0.0) -> Cable:
         return Cable(
-            ref=ref, sku=self.sku, part_number=self.part_number,
+            ref=ref, part_number=self.part_number,
             manufacturer=self.manufacturer, description=self.description,
             cable_type=self.cable_type, gauge=self.gauge,
             conductor_colors=list(self.conductor_colors),
@@ -635,7 +633,7 @@ class CablePart:
 
     def to_dict(self) -> dict:
         d = {
-            "kind": "cable", "sku": self.sku,
+            "kind": "cable",
             "part_number": self.part_number, "manufacturer": self.manufacturer,
             "description": self.description, "category": self.category,
             "cable_type": self.cable_type, "gauge": self.gauge,
@@ -658,7 +656,7 @@ class CablePart:
     @classmethod
     def from_dict(cls, d: dict, source_path: str = "") -> "CablePart":
         return cls(
-            part_number=d["part_number"], sku=d.get("sku", ""),
+            part_number=d["part_number"],
             manufacturer=d.get("manufacturer", ""),
             description=d.get("description", ""),
             category=d.get("category", "Cables"),
@@ -679,7 +677,6 @@ class TerminalPart:
     """Plantilla de terminal/contacto crimpado para la libreria."""
 
     part_number: str
-    sku: str = ""
     manufacturer: str = ""
     description: str = ""
     category: str = "Terminales"
@@ -710,7 +707,7 @@ class TerminalPart:
 
     def to_dict(self) -> dict:
         d = {
-            "kind": "terminal", "sku": self.sku,
+            "kind": "terminal",
             "part_number": self.part_number, "manufacturer": self.manufacturer,
             "description": self.description, "category": self.category,
             "image": self.image, "orientation": self.orientation,
@@ -731,7 +728,7 @@ class TerminalPart:
     @classmethod
     def from_dict(cls, d: dict, source_path: str = "") -> "TerminalPart":
         return cls(
-            part_number=d["part_number"], sku=d.get("sku", ""),
+            part_number=d["part_number"],
             manufacturer=d.get("manufacturer", ""),
             description=d.get("description", ""),
             category=d.get("category", "Terminales"),
@@ -758,7 +755,6 @@ class BackshellPart:
     backshell, los de ``over``."""
 
     part_number: str
-    sku: str = ""
     manufacturer: str = ""
     description: str = ""
     category: str = "Backshells"
@@ -792,7 +788,7 @@ class BackshellPart:
         return resolve_image(self.image, base)
 
     def to_dict(self) -> dict:
-        d = {"kind": self.kind, "sku": self.sku,
+        d = {"kind": self.kind,
              "part_number": self.part_number,
              "manufacturer": self.manufacturer,
              "description": self.description, "category": self.category,
@@ -807,7 +803,7 @@ class BackshellPart:
     @classmethod
     def from_dict(cls, d: dict, source_path: str = "") -> "BackshellPart":
         return cls(
-            part_number=d["part_number"], sku=d.get("sku", ""),
+            part_number=d["part_number"],
             manufacturer=d.get("manufacturer", ""),
             description=d.get("description", ""),
             category=d.get("category", "Backshells"),
@@ -878,7 +874,6 @@ class EnclosurePart:
     (desde la izquierda en arriba/abajo, desde arriba en los costados)."""
 
     part_number: str
-    sku: str = ""
     manufacturer: str = ""
     description: str = ""
     category: str = "Gabinetes"
@@ -913,7 +908,7 @@ class EnclosurePart:
         return self.width if side in ("top", "bottom") else self.height
 
     def to_dict(self) -> dict:
-        d = {"kind": self.kind, "sku": self.sku,
+        d = {"kind": self.kind,
              "part_number": self.part_number,
              "manufacturer": self.manufacturer,
              "description": self.description, "category": self.category,
@@ -949,7 +944,7 @@ class EnclosurePart:
                           "side": side if side in ENCLOSURE_SIDES
                           else "bottom",
                           "pos": pos})
-        return cls(part_number=d["part_number"], sku=d.get("sku", ""),
+        return cls(part_number=d["part_number"],
                    manufacturer=d.get("manufacturer", ""),
                    description=d.get("description", ""),
                    category=d.get("category", cls.category),
@@ -1176,7 +1171,7 @@ class ComponentLibrary:
                 | set(LEGACY_LIBRARY_NAMES))
 
     def _path_for(self, comp) -> str:
-        base = slug(comp.sku or comp.part_number)
+        base = slug(comp.part_number)
         return os.path.join(self.directory, f"{comp.kind}_{base}.json")
 
     def save_component(self, comp) -> str:
@@ -1266,7 +1261,7 @@ class ComponentLibrary:
     def update_component(self, old_comp, new_comp) -> None:
         """Reemplaza ``old_comp`` por ``new_comp`` (modo edicion).
 
-        Si el archivo destino cambia (porque cambio el SKU/part number que da
+        Si el archivo destino cambia (porque cambió el part number que da
         nombre al JSON), borra el archivo viejo para no dejar huerfanos.
         """
         new_comp.source_path = old_comp.source_path or self._path_for(new_comp)

@@ -105,8 +105,11 @@ class MainWindow(MenusMixin, CanvasCommandsMixin, ClipboardActionsMixin,
             lambda pn: self.find_component(f"connector|{pn}"))
         fields_table.load_global_templates()
         fields.set_part_lookup(self._library_part)
-        textvars.set_context(lambda: (textvars.project_vars(
-            self.project, self.harness, self._frame_fields()), self.harness))
+        # variables de texto del ensamblaje que se dibuja (en un PDF de
+        # varios ensamblajes, cada hoja el suyo); None = el activo
+        textvars.set_context(lambda h=None: (textvars.project_vars(
+            self.project, h or self.harness,
+            self._frame_fields(h or self.harness)), h or self.harness))
         items.set_shell_lookup(lambda pn: next(
             (b for lib in self.libraries for b in [lib.find_backshell(pn)]
              if b), None) if pn else None)
@@ -438,16 +441,17 @@ class MainWindow(MenusMixin, CanvasCommandsMixin, ClipboardActionsMixin,
         theme.save_theme(name)
 
     # ----- marco de hoja (plantilla en el lienzo) --------------------
-    def _frame_fields(self) -> dict:
+    def _frame_fields(self, h=None) -> dict:
         from datetime import date
+        h = h or self.harness
         return {
             "project": self.project.name,
-            "assembly": display_name(self.harness),
+            "assembly": display_name(h),
             "author": self.project.author,
             "version": self.project.version,
             "logo": self.project.logo,
             "date": date.today().isoformat(),
-            **revision_fields(self.harness),
+            **revision_fields(h),
         }
 
     def _apply_page_to_scene(self) -> None:

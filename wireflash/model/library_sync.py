@@ -45,7 +45,6 @@ def find_part_for(libraries, kind: str, library: str, part_number: str):
 
 
 def _catalog(inst, part) -> None:
-    inst.sku = part.sku
     inst.manufacturer = part.manufacturer
     inst.description = part.description
     inst.image = part.image          # relativa a la librería (portable)

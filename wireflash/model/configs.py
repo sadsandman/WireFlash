@@ -31,7 +31,7 @@ _HARNESS_KINDS = ("connectors", "splices", "cables", "wires")
 PANEL_SELF_KEYS = ("enclosure", "width", "height")
 DEVICE_PART_KEYS = ("part_number", "library", "description", "color",
                     "pins", "footprint")
-CONNECTOR_PART_KEYS = ("sku", "part_number", "manufacturer", "description",
+CONNECTOR_PART_KEYS = ("part_number", "manufacturer", "description",
                        "color", "image", "library", "terminal",
                        "terminal_desc")
 CABLE_LENGTH_KEYS = ("length_mm",)

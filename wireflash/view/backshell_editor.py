@@ -88,8 +88,6 @@ class BackshellDialog(QDialog):
                 r"\d+(?:[.,]\d+)?", self.tubing.text())],
             over=[x.strip() for x in self.over.toPlainText().splitlines()
                   if x.strip()])
-        if self.original is None:
-            d["sku"] = ""
         return BackshellPart.from_dict(d)
 
     def _save(self) -> None:

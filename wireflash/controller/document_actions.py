@@ -290,16 +290,29 @@ class DocumentActionsMixin:
         self.project.field_templates = dlg.result_fields()
         save_global_templates(dlg.result_global())
         # migra los valores (params) y las columnas/etiquetas de los cajetines
-        # de los campos renombrados, en TODO el proyecto
-        for old, new in dlg.renames.items():
+        # de los campos renombrados, en TODO el proyecto (sin pisar valores)
+        renames = {**dlg.renames, **dlg.global_renames}
+        for old, new in renames.items():
             for h in self.project.assemblies:
-                for comp in list(h.connectors) + list(h.cables):
-                    if old in (comp.params or {}):
-                        comp.params[new] = comp.params.pop(old)
+                fields.rename(list(h.connectors) + list(h.cables), old, new)
                 for note in h.notes:
                     note.fields = [new if k == old else k for k in note.fields]
                     if old in note.labels:
                         note.labels[new] = note.labels.pop(old)
+        # los globales también en las piezas de tus librerías (las de
+        # fábrica no se tocan); otros proyectos lo harán al abrirse con
+        # «Actualizar desde librerías»
+        if dlg.global_renames:
+            from ..model.library import ComponentLibrary
+            factory = ComponentLibrary.builtin_names()
+            for lib in self.libraries:
+                if lib.name in factory or not lib.directory:
+                    continue
+                for _kind, part in fields.library_parts(lib):
+                    # sum y no any: se aplican todos los renombres
+                    if sum(fields.rename([part], o, n)
+                           for o, n in dlg.global_renames.items()):
+                        lib.save_component(part)
         self._mark_dirty()
         self.scene.update()          # los cajetines releen sus columnas
         self.refresh_reports()
@@ -314,6 +327,8 @@ class DocumentActionsMixin:
                                 ComponentLibrary.builtin_names(), self)
         dlg.applied.connect(self._fields_applied)
         dlg.exec()
+        # los campos de las librerías entran en la búsqueda de los paneles
+        self._refresh_library_views()
 
     def _fields_applied(self) -> None:
         self._mark_dirty()

@@ -1,6 +1,5 @@
 {
   "kind": "connector",
-  "sku": "CIR-0002",
   "part_number": "M8-A-3S",
   "manufacturer": "Genérico (IEC 61076-2-101/104)",
   "description": "M8 codificación A 3 polos hembra (sensores/actuadores)",

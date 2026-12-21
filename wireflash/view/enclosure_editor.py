@@ -230,9 +230,6 @@ class EnclosureEditorDialog(PortRows, QDialog):
         form.addRow(self.tr("Description"), self.desc)
         self.manu = QLineEdit(c.manufacturer if c else "")
         form.addRow(self.tr("Manufacturer"), self.manu)
-        self.sku = QLineEdit(c.sku if c else "")
-        # el SKU no se muestra por ahora: se conserva el que tenía
-        self.sku.hide()
         self.cat = QLineEdit(c.category if c else "Gabinetes")
         self.cat.setPlaceholderText(
             self.tr('Use "/" for subcategories: Molex/MicroFit'))
@@ -547,7 +544,7 @@ class EnclosureEditorDialog(PortRows, QDialog):
                 shutil.copyfile(self._svg_src, dst)
             image = os.path.join("images", os.path.basename(dst))
         e = EnclosurePart(
-            part_number=pn, sku=self.sku.text().strip(),
+            part_number=pn,
             manufacturer=self.manu.text().strip(),
             description=self.desc.text().strip(),
             category=self.cat.text().strip() or "Gabinetes", image=image,

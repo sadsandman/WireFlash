@@ -37,7 +37,7 @@ class _PalettePreview(QWidget):
         from .items import CableItem, ConnectorItem
         sc = QGraphicsScene()
         conn = Connector(
-            ref="X1", sku="MX-4P", part_number="CN-1001", terminal="TM-3001",
+            ref="X1", part_number="CN-1001", terminal="TM-3001",
             pins=[Pin("1", "VCC"), Pin("2", "GND"),
                   Pin("3", "DATA", terminal="TM-3002"), Pin("4", terminal="-")])
         cab = Cable(ref="W1", part_number="CB-2001", length_mm=250,

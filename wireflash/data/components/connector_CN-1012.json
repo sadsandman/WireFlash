@@ -13,6 +13,5 @@
   "mating": [
     "AUX-CONN"
   ],
-  "kind": "connector",
-  "sku": "CN-1012"
+  "kind": "connector"
 }

@@ -16,7 +16,6 @@
   ],
   "kind": "cable",
   "category": "Ethernet",
-  "sku": "CB-2008",
   "params": {
     "Estado": "Por verificar",
     "Confianza PN": "genérico",

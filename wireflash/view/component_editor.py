@@ -335,7 +335,7 @@ class ComponentEditorDialog(QDialog):
             component if isinstance(component, TerminalPart) else None)
 
         # --- tabla de campos (estilo KiCad): nombre + valor editables ---
-        # Filas fijas (SKU/Fabricante/Descripción): se puede renombrar su nombre
+        # Filas fijas (Fabricante/Descripción): se puede renombrar su nombre
         # (se recuerda en field_labels) y editar su valor. Botón «+ Fila» agrega
         # parámetros personalizados. PN* y Categoría siguen como campos aparte
         # (son estructurales: identidad y agrupación del árbol).
@@ -437,7 +437,7 @@ class ComponentEditorDialog(QDialog):
         self.tabs.setTabVisible(self.fp_tab, is_conn)
         self.tabs.setTabVisible(self.mating_tab, is_conn)
         self.tabs.setTabVisible(self.contacts_tab, is_conn)
-        # la tabla de campos (SKU/Fabricante/Descripción + personalizados) aplica
+        # la tabla de campos (Fabricante/Descripción + personalizados) aplica
         # a todos los tipos, así que siempre visible.
         # al crear un terminal nuevo, sugiere su categoría propia
         if is_term and not self.editing and self.cat.text().strip() in ("", "General"):
@@ -1134,7 +1134,7 @@ class ComponentEditorDialog(QDialog):
 
     def _add_field_row(self, name: str = "", value: str = "", key: str = "") -> None:
         """Agrega una fila a la tabla de campos. ``key`` no vacío = campo fijo
-        (sku/manufacturer/description), cuyo nombre es renombrable; vacío =
+        (manufacturer/description), cuyo nombre es renombrable; vacío =
         parámetro personalizado (su nombre ES la clave)."""
         r = self.fields_table.rowCount()
         self.fields_table.insertRow(r)
@@ -1153,9 +1153,7 @@ class ComponentEditorDialog(QDialog):
 
     def _collect_fields(self):
         """Devuelve (builtin, params, field_labels) leyendo la tabla de campos."""
-        # el SKU no se muestra por ahora: se conserva el que tenía
-        builtin = {"sku": getattr(self.original, "sku", "") or "",
-                   "manufacturer": "", "description": ""}
+        builtin = {"manufacturer": "", "description": ""}
         params: dict = {}
         field_labels: dict = {}
         defmap = {k: self.tr(lbl) for k, lbl in _FIELD_DEFS}
@@ -1187,7 +1185,7 @@ class ComponentEditorDialog(QDialog):
         # copia la imagen DENTRO de la librería (relativa, sin referencias externas)
         image = lib.import_image(self.image.text().strip())
         builtin, params, field_labels = self._collect_fields()
-        common = dict(part_number=pn, sku=builtin["sku"],
+        common = dict(part_number=pn,
                       manufacturer=builtin["manufacturer"],
                       description=builtin["description"],
                       category=self.cat.text().strip() or "General",

@@ -188,6 +188,7 @@ class FieldTemplatesDialog(QDialog):
         self.setWindowTitle(self.tr("Component fields"))
         self.resize(480, 400)
         self.renames: dict[str, str] = {}   # nombre_viejo -> nombre_nuevo
+        self.global_renames: dict[str, str] = {}
         lay = QVBoxLayout(self)
 
         info = QLabel(self.tr(
@@ -245,10 +246,16 @@ class FieldTemplatesDialog(QDialog):
             text=current)
         return text.strip() if ok else ""
 
+    def _taken(self) -> set[str]:
+        """Nombres usados en cualquiera de las dos listas: un campo del
+        proyecto no puede llamarse igual que uno global (y al revés)."""
+        return set(self._names_of(self.list)) | set(
+            self._names_of(self.global_list))
+
     def _add(self, lst: QListWidget | None = None) -> None:
         lst = lst if lst is not None else self.list
         name = self._ask_name(self.tr("Add general field"))
-        if name and name not in self._names_of(lst):
+        if name and name not in self._taken():
             lst.addItem(QListWidgetItem(name))
 
     def _rename(self, lst: QListWidget | None = None) -> None:
@@ -258,12 +265,14 @@ class FieldTemplatesDialog(QDialog):
             return
         old = it.text()
         name = self._ask_name(self.tr("Rename field"), old)
-        if not name or name == old or name in self._names_of(lst):
+        if not name or name == old or name in self._taken():
             return
         it.setText(name)
         # encadena renombres previos (a->b, b->c => a->c)
-        orig = next((k for k, v in self.renames.items() if v == old), old)
-        self.renames[orig] = name
+        ren = self.global_renames if lst is self.global_list \
+            else self.renames
+        orig = next((k for k, v in ren.items() if v == old), old)
+        ren[orig] = name
 
     def _remove(self, lst: QListWidget | None = None) -> None:
         lst = lst if lst is not None else self.list

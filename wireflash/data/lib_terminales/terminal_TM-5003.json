@@ -5,7 +5,6 @@
   "kind": "terminal",
   "category": "Contactos de conector",
   "orientation": "h",
-  "sku": "TM-5003",
   "term_type": "contact",
   "awg_from": "24",
   "awg_to": "20",

@@ -5,7 +5,6 @@
   "kind": "terminal",
   "category": "Ojos",
   "orientation": "h",
-  "sku": "TM-3002",
   "term_type": "ring",
   "awg_from": "22",
   "awg_to": "16",

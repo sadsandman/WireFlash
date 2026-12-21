@@ -9,6 +9,5 @@
     "2",
     "3"
   ],
-  "kind": "connector",
-  "sku": "CN-1011"
+  "kind": "connector"
 }

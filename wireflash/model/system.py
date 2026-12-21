@@ -567,7 +567,6 @@ def _new_connector(pn: str, ref: str, n: int, x: float, y: float,
                         pins=[Pin(str(i + 1)) for i in range(max(n, 1))])
         if part is not None:
             con.library = part.library
-            con.sku = part.sku
         return con
     if part is not None:
         return part.instantiate(ref, x, y)
@@ -674,7 +673,7 @@ def sync_assembly(design: SystemDesign, ln: SystemLink, h: Harness,
     elif cab.origin_sig != sig:
         new = _new_cable(ln, find_cable)
         for attr in ("ref", "part_number", "cable_type", "gauge",
-                     "conductor_colors", "length_mm", "library", "sku",
+                     "conductor_colors", "length_mm", "library",
                      "manufacturer", "description", "image", "shield",
                      "twist"):
             setattr(cab, attr, getattr(new, attr))

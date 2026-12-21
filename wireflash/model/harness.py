@@ -56,7 +56,6 @@ class Connector:
     """Instancia de un conector colocada en el arnes."""
 
     ref: str
-    sku: str = ""
     part_number: str = ""
     manufacturer: str = ""
     description: str = ""
@@ -181,7 +180,6 @@ class Cable:
     """Instancia de cable multiconductor, dibujada en el lienzo."""
 
     ref: str
-    sku: str = ""
     part_number: str = ""
     manufacturer: str = ""
     description: str = ""
@@ -252,7 +250,6 @@ class Splice:
 # columna "Ítem" (conector / terminal indentado / cable) va siempre primero.
 # etiquetas en el idioma fuente (inglés); la vista las traduce al mostrarlas
 # con el contexto "model" (ver items.py / dialogs.py)
-# (el SKU quedó fuera por ahora: el dato se conserva en los archivos)
 ASSEMBLY_FIELDS = [
     ("pn", "PN"),
     ("desc", "Description"),
@@ -401,9 +398,9 @@ class Wire:
 # al abrir se rehidratan desde las librerías cargadas. La topología (pines,
 # conductores) y los datos propios (ref, posición, señales, params, longitud)
 # SÍ viajan en el archivo.
-CONNECTOR_CATALOG_FIELDS = ("sku", "manufacturer", "description", "color",
+CONNECTOR_CATALOG_FIELDS = ("manufacturer", "description", "color",
                             "image", "terminal", "terminal_desc")
-CABLE_CATALOG_FIELDS = ("sku", "manufacturer", "description", "image",
+CABLE_CATALOG_FIELDS = ("manufacturer", "description", "image",
                         "cable_type", "gauge")
 
 

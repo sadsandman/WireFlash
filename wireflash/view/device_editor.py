@@ -641,7 +641,7 @@ class DeviceEditorDialog(PortRows, QDialog):
             image = self._copy_image(lib, pn)
         c = self.component
         e = DevicePart(
-            part_number=pn, sku=c.sku if c else "",
+            part_number=pn,
             manufacturer=self.manu.text().strip(),
             description=self.desc.text().strip(),
             category=self.cat.text().strip() or DevicePart.category,
