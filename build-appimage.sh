@@ -35,10 +35,13 @@ cp packaging/WireFlash.desktop "$APPDIR/WireFlash.desktop"
 cp packaging/wireflash.svg "$APPDIR/wireflash.svg"
 
 # icono raíz (.DirIcon): PNG si hay convertidor, si no el SVG
-if command -v rsvg-convert >/dev/null 2>&1; then
-    rsvg-convert -w 256 -h 256 packaging/wireflash.svg -o "$APPDIR/.DirIcon"
-elif command -v convert >/dev/null 2>&1; then
-    convert -background none -resize 256x256 packaging/wireflash.svg "$APPDIR/.DirIcon"
+# (si el convertidor no sabe leer SVG, se usa el SVG tal cual)
+if command -v rsvg-convert >/dev/null 2>&1 &&
+        rsvg-convert -w 256 -h 256 packaging/wireflash.svg -o "$APPDIR/.DirIcon"; then
+    :
+elif command -v convert >/dev/null 2>&1 &&
+        convert -background none -resize 256x256 packaging/wireflash.svg "$APPDIR/.DirIcon"; then
+    :
 else
     cp packaging/wireflash.svg "$APPDIR/.DirIcon"
 fi
