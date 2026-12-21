@@ -81,6 +81,24 @@ class HarnessScene(QGraphicsScene):
         if changed:
             self.changed_model.emit()
 
+    def rotate_selected(self) -> int:
+        """Gira 90° (antihorario, como R en KiCad) el lado de salida de los
+        nodos elegidos: derecha → arriba → izquierda → abajo."""
+        nxt = {"right": "top", "top": "left", "left": "bottom",
+               "bottom": "right"}
+        n = 0
+        for it in self.selectedItems():
+            model = getattr(it, "model", None)
+            side = getattr(model, "side", None)
+            if side in nxt:
+                model.side = nxt[side]
+                if hasattr(it, "relayout"):
+                    it.relayout()
+                n += 1
+        if n:
+            self.changed_model.emit()
+        return n
+
     # ----- alineado ----------------------------------------------------
     def align_connected(self) -> int:
         """Alinea en Y los nodos seleccionados usando sus hilos: el nodo más

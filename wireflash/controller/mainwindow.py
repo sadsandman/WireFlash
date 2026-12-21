@@ -50,6 +50,7 @@ from PySide6.QtWidgets import (
 from .. import i18n
 from ..crashlog import log, log_dir
 from ..model import reports
+from ..view import canvaskeys
 from ..view import icons
 from ..view import items
 from ..view import theme
@@ -466,6 +467,7 @@ class MainWindow(DocumentActionsMixin, AssemblyActionsMixin,
         self._arrange_docks()
         self._build_toolbar()
         self._build_menu()
+        self._setup_canvas_keys()
         self.statusBar().showMessage(
             self.tr("Drag connectors and cables onto the canvas · click one "
                     "port and then another to connect · Del deletes · "
@@ -984,6 +986,14 @@ class MainWindow(DocumentActionsMixin, AssemblyActionsMixin,
         e.addSeparator()
         self._act(e, self.tr("Cancel connection (Esc)"), None,
                   lambda: self.scene.cancel_pending())
+        # comandos de los lienzos (las teclas las atiende cada lienzo)
+        e.addSeparator()
+        self._act(e, self.tr("Move (M)"), None, self.canvas_move)
+        self._act(e, self.tr("Rotate (R)"), None, self.canvas_rotate)
+        self._act(e, self.tr("Duplicate selection (Ctrl+D)"), None,
+                  self.duplicate_selection)
+        self._act(e, self.tr("Select all (Ctrl+A)"), None,
+                  self.canvas_select_all)
 
         e.addSeparator()
         alinear = e.addMenu(self.tr("Align"))
@@ -1061,6 +1071,12 @@ class MainWindow(DocumentActionsMixin, AssemblyActionsMixin,
         v.addSeparator()
         self._fit_page_action = self._act(
             v, self.tr("Fit sheet in view (Space)"), None, self.fit_page)
+        self._act(v, self.tr("Fit view (Home)"), None,
+                  lambda: self._canvas_call(canvaskeys.fit))
+        self._act(v, self.tr("Zoom in (F1)"), None,
+                  lambda: self._canvas_call(canvaskeys.zoom, 1.25))
+        self._act(v, self.tr("Zoom out (F2)"), None,
+                  lambda: self._canvas_call(canvaskeys.zoom, 1 / 1.25))
         v.addSeparator()
         panels = v.addMenu(self.tr("Panels"))
         for d in (getattr(self, "_lib_dock", None),
@@ -1080,7 +1096,91 @@ class MainWindow(DocumentActionsMixin, AssemblyActionsMixin,
         self._act(pr, self.tr("Preferences…"), QKeySequence("Ctrl+,"),
                   lambda: self.open_settings())
         hp = self.menuBar().addMenu(self.tr("&Help"))
+        self._act(hp, self.tr("Command palette…"), QKeySequence("Ctrl+Shift+A"),
+                  self.open_command_palette)
+        self._act(hp, self.tr("Keyboard shortcuts…"), QKeySequence("Ctrl+F1"),
+                  self.open_shortcuts)
+        hp.addSeparator()
         self._act(hp, self.tr("Open log folder"), None, self.open_log_folder)
+
+    # ----- comandos de los lienzos y paleta -------------------------------
+    def _setup_canvas_keys(self) -> None:
+        """Teclas de KiCad en los tres lienzos (mover, flechas, zoom…)."""
+        show = lambda text: self.statusBar().showMessage(text, 6000)  # noqa
+        self._canvas_keys = {}
+        for v in (self.view, self.system_widget.view,
+                  self.install_widget.view):
+            self._canvas_keys[id(v)] = canvaskeys.CanvasKeys(
+                v, duplicate=self.duplicate_selection, status=show)
+
+    def _current_view(self):
+        mode = self._mode()
+        if mode is Mode.SYSTEM:
+            return self.system_widget.view
+        if mode is Mode.INSTALL:
+            return self.install_widget.view
+        if mode is Mode.DIAGRAM:
+            return self.view
+        return None
+
+    def _canvas_call(self, fn, *args):
+        v = self._current_view()
+        if v is None:
+            self.statusBar().showMessage(
+                self.tr("Not available in this mode"), 4000)
+            return None
+        return fn(v, *args)
+
+    def _keys(self):
+        v = self._current_view()
+        return self._canvas_keys.get(id(v)) if v is not None else None
+
+    def canvas_move(self) -> None:
+        k = self._keys()
+        if k is not None:
+            k.view.setFocus()
+            k.move()
+
+    def canvas_rotate(self) -> None:
+        w = self._mode_widget()
+        if w is not None and hasattr(w, "rotate_selected"):
+            w.rotate_selected()
+        elif self._current_view() is self.view:
+            self.scene.rotate_selected()
+
+    def canvas_select_all(self) -> None:
+        v = self._current_view()
+        if v is not None and v.scene() is not None:
+            n = canvaskeys.select_all(v.scene())
+            self.statusBar().showMessage(
+                self.tr("{0} item(s) selected").format(n), 4000)
+
+    def duplicate_selection(self) -> None:
+        """Ctrl+D como en KiCad: una copia de lo elegido que sigue al mouse
+        hasta el clic."""
+        if self._current_view() is None or not self.copy_selection():
+            return
+        self.paste_clipboard()
+        k = self._keys()
+        if k is not None:
+            k.move()
+
+    def palette_commands(self) -> list:
+        from ..view.commandpalette import action_commands, menu_commands
+        cmds = menu_commands(self.menuBar())
+        w = self._mode_widget()
+        if w is not None and hasattr(w, "tool_actions"):
+            cmds += action_commands(w.tool_actions(), self._mode().name.title())
+        return cmds
+
+    def open_command_palette(self) -> None:
+        from ..view.commandpalette import CommandPalette
+        CommandPalette(self.palette_commands(), self).exec()
+
+    def open_shortcuts(self) -> None:
+        from ..view.commandpalette import ShortcutsDialog
+        ShortcutsDialog(self.palette_commands(), canvaskeys.CANVAS_KEYS,
+                        self).exec()
 
     def open_log_folder(self) -> None:
         """Carpeta con el registro y los informes de cierres inesperados."""
