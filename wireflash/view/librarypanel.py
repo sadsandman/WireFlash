@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import math
 import os
+import re
 
 from PySide6.QtCore import (QByteArray, QCoreApplication, QMimeData, QPointF,
                             QRectF, QSize, Qt, Signal)
@@ -16,12 +17,14 @@ from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QHBoxLayout,
                                QListWidgetItem, QMenu, QPushButton, QSlider,
                                QVBoxLayout, QWidget)
 
+from ..model import fields
 from ..model.harness import color_hex
 from ..model.compat import (MOUNT_CABLE, MOUNT_PANEL, MOUNT_SURFACE,
                             mount_class)
 from ..model.library import BUILTIN_PANEL_DEVICES, connectors_for_backshell
 from .connface import draw_face, face_of, face_rect
 from .connside import side_pixmap
+from .conntype import type_label
 
 MIME = "application/x-rh-part"
 _COMP_ROLE = Qt.UserRole + 1
@@ -323,8 +326,14 @@ def caption(comp, kind: str, uses=None) -> str:
         fits = f" · {first[0]}" if first else ""
         pn = comp.part_number.replace("1011-", "…").replace("1028-", "…")
         return f"{pn}\n{comp.angle}°{fits}"
-    n = len(getattr(comp, "pins", []) or [])
-    return f"{comp.part_number}\n{n}p" if n else comp.part_number
+    # conectores: qué son (serie, vías, género, codificación); el número
+    # de parte va en el texto emergente y en la búsqueda
+    # en dos líneas: la serie arriba y «5P Male A» abajo
+    label = type_label(comp)
+    if not label:
+        return comp.part_number
+    m = re.search(r" (?=\d+P\b)", label)
+    return f"{label[:m.start()]}\n{label[m.end():]}" if m else label
 
 
 def details(comp, kind: str, uses=None) -> str:
@@ -442,6 +451,9 @@ class LibraryPanel(QWidget):
         self.cat = QComboBox()
         self.search = QLineEdit()
         self.search.setPlaceholderText(self.tr("Search…"))
+        self.search.setToolTip(QCoreApplication.translate("FieldsTable",
+            "Words, or conditions on fields: Price<10, Supplier=ACME, "
+            "Price? (has a value), !Price (empty)."))
         self.search.setClearButtonEnabled(True)
         row2.addWidget(self.cat, 1)
         row2.addWidget(self.search, 1)
@@ -562,12 +574,18 @@ class LibraryPanel(QWidget):
             it.setToolTip(details(comp, kind, uses))
             it.setData(_USES_ROLE, uses)
             it.setTextAlignment(Qt.AlignHCenter | Qt.AlignTop)
+            # tamaño fijo: con tamaños uniformes manda el primero, y si ese
+            # tiene una sola línea las demás se recortarían
+            it.setSizeHint(QSize(s + 34, s + 50))
             it.setData(Qt.UserRole + 4, " ".join(
                 str(x) for x in (comp.part_number,
                                  getattr(comp, "manufacturer", ""),
                                  getattr(comp, "description", ""),
                                  comp.category,
-                                 caption(comp, kind, uses))).lower())
+                                 caption(comp, kind, uses),
+                                 " ".join(f"{k} {v}" for k, v in
+                                          (getattr(comp, "params", None)
+                                           or {}).items()))).lower())
             self.grid.addItem(it)
         self._apply_search(self.search.text())
         self._show_info(self.grid.currentItem())
@@ -577,7 +595,9 @@ class LibraryPanel(QWidget):
         for i in range(self.grid.count()):
             it = self.grid.item(i)
             hay = it.data(Qt.UserRole + 4) or ""
-            it.setHidden(not all(w in hay for w in words))
+            # palabras sueltas o condiciones sobre campos (Precio<10…)
+            it.setHidden(not fields.matches(it.data(_COMP_ROLE),
+                                            " ".join(words), hay))
 
     def _set_icon_size(self, v: int) -> None:
         self._icon_size = v

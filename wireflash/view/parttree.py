@@ -6,7 +6,9 @@ from __future__ import annotations
 from PySide6.QtCore import QByteArray, QCoreApplication, QMimeData, Qt
 from PySide6.QtGui import QDrag
 from PySide6.QtWidgets import QMenu, QTreeWidget, QTreeWidgetItem
+from ..model import fields
 from ..model.library import ComponentLibrary
+from .conntype import type_label
 
 
 _LIB_ROLE = Qt.UserRole + 1
@@ -91,7 +93,9 @@ class PartTree(QTreeWidget):
         """Devuelve True si el nodo (o algún descendiente) es visible."""
         search = item.data(0, _SEARCH_ROLE)
         if search is not None:                       # es una hoja (componente)
-            visible = (not needle) or (needle in search)
+            # palabras sueltas o condiciones sobre campos (Precio<10…)
+            visible = (not needle) or fields.matches(
+                item.data(0, _COMP_ROLE), needle, search)
             item.setHidden(not visible)
             return visible
         any_visible = False
@@ -147,15 +151,19 @@ class PartTree(QTreeWidget):
             tip = f"{comp.manufacturer}\n{comp.description}"
             search = f"{comp.part_number} terminal"
         else:
-            label = f"{comp.part_number}  ({comp.pin_count}p)"
+            kind_txt = type_label(comp)
+            label = f"{kind_txt} · {comp.part_number}"
             tip = f"{comp.manufacturer}\n{comp.description}"
-            search = f"{comp.part_number}"
+            search = f"{comp.part_number} {kind_txt}"
         leaf = QTreeWidgetItem([label])
         leaf.setToolTip(0, tip)
         leaf.setData(0, Qt.UserRole, f"{kind}|{comp.part_number}")
         leaf.setData(0, _LIB_ROLE, lib)
         leaf.setData(0, _COMP_ROLE, comp)
-        leaf.setData(0, _SEARCH_ROLE, f"{search} {comp.manufacturer}".lower())
+        own = " ".join(f"{k} {v}" for k, v in
+                       (getattr(comp, "params", None) or {}).items())
+        leaf.setData(0, _SEARCH_ROLE,
+                     f"{search} {comp.manufacturer} {own}".lower())
         parent.addChild(leaf)
 
     def _selected_component(self):

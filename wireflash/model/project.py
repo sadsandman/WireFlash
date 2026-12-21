@@ -49,6 +49,8 @@ class Project:
         # campo que existen en TODOS los componentes del proyecto, vacíos por
         # defecto; el valor por instancia vive en ``comp.params[nombre]``
         self.field_templates: list[str] = []
+        # variables de texto del usuario (${NOMBRE} en notas y cajetines)
+        self.text_vars: dict[str, str] = {}
         self.assemblies: list[Harness] = []
         # planchas / cajas del modo Instalación (ver model/install.py)
         self.panels: list = []
@@ -82,6 +84,7 @@ class Project:
             "version": self.version,
             "logo": self.logo,
             "field_templates": list(self.field_templates),
+            "text_vars": dict(self.text_vars),
             "assemblies": [h.to_dict(slim=slim) for h in self.assemblies],
             "panels": [pn.to_dict() for pn in self.panels],
             "drc": self.drc_settings,
@@ -98,6 +101,8 @@ class Project:
             p.logo = d.get("logo", "")
             p.field_templates = [str(x) for x in d.get("field_templates", [])
                                  if str(x).strip()]
+            p.text_vars = {str(k): str(v) for k, v in
+                           (d.get("text_vars") or {}).items() if str(k).strip()}
             p.assemblies = [Harness.from_dict(a) for a in d.get("assemblies", [])]
             p.panels = _load_panels(d)
             p.drc_settings = _load_drc(d)
@@ -161,6 +166,7 @@ class Project:
             "version": self.version,
             "logo": self.logo,
             "field_templates": list(self.field_templates),
+            "text_vars": dict(self.text_vars),
             "assembly_files": refs,
             "panels": [pn.to_dict() for pn in self.panels],
             "drc": self.drc_settings,
@@ -184,6 +190,8 @@ class Project:
             p.logo = d.get("logo", "")
             p.field_templates = [str(x) for x in d.get("field_templates", [])
                                  if str(x).strip()]
+            p.text_vars = {str(k): str(v) for k, v in
+                           (d.get("text_vars") or {}).items() if str(k).strip()}
             p.panels = _load_panels(d)
             p.drc_settings = _load_drc(d)
             p.system = _load_system(d)

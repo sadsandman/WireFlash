@@ -13,6 +13,7 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 
 from . import fields as _fields
+from . import textvars
 from .harness import ASSEMBLY_FIELDS, Endpoint, Harness
 from .library import strip_length
 
@@ -45,8 +46,10 @@ class BomRow:
     fields: dict = field(default_factory=dict)   # campos de usuario
 
 
-def _params(comp) -> dict:
-    return {str(k): str(v) for k, v in
+def _params(comp, h=None) -> dict:
+    """Campos de usuario del componente, con sus variables (${REF},
+    ${X1:Precio}…) ya resueltas."""
+    return {str(k): textvars.expand(str(v), harness=h, comp=comp) for k, v in
             (getattr(comp, "params", None) or {}).items()}
 
 
@@ -71,7 +74,7 @@ def bill_of_materials(h: Harness) -> list[BomRow]:
         desc = " · ".join(x for x in (c.manufacturer, c.description,
                                       c.location) if x)
         rows.append(BomRow(_tr("Connector"), c.sku, item_label, desc, 1,
-                           _tr("pc"), level=0, fields=_params(c)))
+                           _tr("pc"), level=0, fields=_params(c, h)))
         if c.backshell:
             rows.append(BomRow("  ↳ " + _tr("Backshell"), "", c.backshell, "",
                                1, _tr("pc"), level=1,
@@ -107,7 +110,7 @@ def _cable_wire_rows(h: Harness) -> list[BomRow]:
     cab_fields: dict[tuple, dict] = {}
     for c in h.cables:
         key = (c.sku, c.part_number or _tr("(cable without PN)"))
-        cab_fields.setdefault(key, _params(c))
+        cab_fields.setdefault(key, _params(c, h))
         cab_qty[key] += 1
         cab_len[key] += c.length_mm
         cab_desc[key] = _tr("{0} wires AWG{1} · {2}").format(
@@ -178,7 +181,7 @@ def purchase_bom(h: Harness) -> list[BomRow]:
     conn_fields: dict[tuple, dict] = {}
     for c in h.connectors:
         key = (c.sku, c.part_number or _tr("(no PN)"))
-        conn_fields.setdefault(key, _params(c))
+        conn_fields.setdefault(key, _params(c, h))
         conn_qty[key] += 1
         conn_desc[key] = " · ".join(x for x in (c.manufacturer, c.description) if x)
     for (sku, pn), qty in sorted(conn_qty.items()):
@@ -228,7 +231,7 @@ def assembly_block_rows(h: Harness) -> list[dict]:
     for c in sorted(h.connectors, key=lambda x: x.ref):
         row = {"item": c.ref, "sku": c.sku, "pn": c.part_number or "",
                "desc": c.description or "", "cant": "", "level": 0}
-        row.update(getattr(c, "params", {}) or {})
+        row.update(_params(c, h))
         out.append(row)
         if c.backshell:
             out.append({"item": f"↳ {c.backshell}", "sku": "", "pn": "",
@@ -253,7 +256,7 @@ def assembly_block_rows(h: Harness) -> list[dict]:
         length = f"{cab.length_mm / 1000:.2f} m" if cab.length_mm else ""
         row = {"item": cab.ref, "sku": cab.sku, "pn": cab.part_number or "",
                "desc": cab.type_label(), "cant": length, "level": 0}
-        row.update(getattr(cab, "params", {}) or {})
+        row.update(_params(cab, h))
         out.append(row)
     return out
 

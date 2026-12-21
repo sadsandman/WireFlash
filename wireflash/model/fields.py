@@ -121,3 +121,62 @@ def library_parts(lib) -> list[tuple[str, object]]:
         for p in getattr(lib, attr, []) or []:
             out.append((kind, p))
     return out
+
+
+# ----- búsqueda por campo (Precio<10, Proveedor=ACME…) -------------------
+
+_OPS = ("<=", ">=", "!=", "=", "<", ">")
+
+
+def _num(text: str):
+    t = str(text).strip().replace(",", ".")
+    num = ""
+    for ch in t:
+        if ch.isdigit() or ch in ".-":
+            num += ch
+        elif num:
+            break
+    try:
+        return float(num)
+    except ValueError:
+        return None
+
+
+def _field_test(comp, word: str):
+    """Devuelve True/False si ``word`` es una condición sobre un campo
+    (``Precio<10``, ``Proveedor=acme``, ``Precio?``, ``!Precio``), o None
+    si es una palabra común."""
+    params = {str(k).lower(): str(v) for k, v in
+              (getattr(comp, "params", None) or {}).items()}
+    if word.endswith("?") and len(word) > 1:
+        return bool(params.get(word[:-1].lower(), "").strip())
+    if word.startswith("!") and len(word) > 1 and \
+            not any(op in word for op in _OPS):
+        return not params.get(word[1:].lower(), "").strip()
+    for op in _OPS:
+        name, sep, want = word.partition(op)
+        if not sep or not name:
+            continue
+        have = params.get(name.lower())
+        if op in ("=", "!="):
+            hit = have is not None and want.lower() in have.lower()
+            return hit if op == "=" else not hit
+        a, b = _num(have) if have is not None else None, _num(want)
+        if a is None or b is None:
+            return False
+        return {"<": a < b, ">": a > b, "<=": a <= b, ">=": a >= b}[op]
+    return None
+
+
+def matches(comp, text: str, haystack: str) -> bool:
+    """Búsqueda de las listas de piezas: cada palabra debe estar en
+    ``haystack`` o, si es una condición sobre un campo, cumplirse."""
+    hay = (haystack or "").lower()
+    for word in (text or "").split():
+        test = _field_test(comp, word)
+        if test is None:
+            if word.lower() not in hay:
+                return False
+        elif not test:
+            return False
+    return True

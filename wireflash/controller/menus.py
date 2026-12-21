@@ -192,12 +192,8 @@ class MenusMixin:
         self._act(m, QCoreApplication.translate("MainWindow", "Save project as…"), QKeySequence.SaveAs,
                   self.save_file_as)
         m.addSeparator()
-        self._act(m, QCoreApplication.translate("MainWindow", "Project information (author, version, logo)…"),
+        self._act(m, QCoreApplication.translate("MainWindow", "Project information and text variables…"),
                   None, self.edit_project_info)
-        self._act(m, QCoreApplication.translate("MainWindow", "Component fields…"), None,
-                  self.edit_field_templates)
-        self._act(m, QCoreApplication.translate("MainWindow", "Fields table…"), None,
-                  self.open_fields_table)
         # configuración de hoja (documento/impresión)
         hoja = m.addMenu(QCoreApplication.translate("MainWindow", "Sheet setup"))
         self._frame_act = QAction(QCoreApplication.translate("MainWindow", "Show frame and title block"), self,
@@ -278,8 +274,8 @@ class MenusMixin:
         # atajos acotados al lienzo para no pisar el copiar/pegar de los
         # campos de texto del panel de propiedades
         for text, seq, slot in (
-                (QCoreApplication.translate("MainWindow", "Copy"), QKeySequence.Copy, self.copy_selection),
                 (QCoreApplication.translate("MainWindow", "Cut"), QKeySequence.Cut, self.cut_selection),
+                (QCoreApplication.translate("MainWindow", "Copy"), QKeySequence.Copy, self.copy_selection),
                 (QCoreApplication.translate("MainWindow", "Paste"), QKeySequence.Paste, self.paste_clipboard)):
             a = QAction(text, self)
             a.setShortcut(seq)
@@ -290,30 +286,27 @@ class MenusMixin:
             for v in (self.view, self.system_widget.view,
                       self.install_widget.view):
                 v.addAction(a)
-        e.addSeparator()
+        self._act(e, QCoreApplication.translate("MainWindow", "Duplicate selection (Ctrl+D)"), None,
+                  self.duplicate_selection)
         self._act(e, QCoreApplication.translate("MainWindow", "Delete selection"), QKeySequence.Delete,
                   self.delete_selection)
+        self._act(e, QCoreApplication.translate("MainWindow", "Select all (Ctrl+A)"), None,
+                  self.canvas_select_all)
+        # comandos de los lienzos (las teclas las atiende cada lienzo)
         e.addSeparator()
+        self._act(e, QCoreApplication.translate("MainWindow", "Move (M)"), None, self.canvas_move)
+        self._act(e, QCoreApplication.translate("MainWindow", "Rotate (R)"), None, self.canvas_rotate)
         self._diagram_edit_actions = [
             self._act(e, QCoreApplication.translate("MainWindow", "Flip horizontal (X)"), None,
                       self.flip_selected_h),
             self._act(e, QCoreApplication.translate("MainWindow", "Flip vertical (Y)"), None,
                       self.flip_selected_v)]
         e.addSeparator()
-        self._act(e, QCoreApplication.translate("MainWindow", "Cancel connection (Esc)"), None,
-                  lambda: self.scene.cancel_pending())
-        # comandos de los lienzos (las teclas las atiende cada lienzo)
-        e.addSeparator()
-        self._act(e, QCoreApplication.translate("MainWindow", "Move (M)"), None, self.canvas_move)
-        self._act(e, QCoreApplication.translate("MainWindow", "Rotate (R)"), None, self.canvas_rotate)
-        self._act(e, QCoreApplication.translate("MainWindow", "Duplicate selection (Ctrl+D)"), None,
-                  self.duplicate_selection)
-        self._act(e, QCoreApplication.translate("MainWindow", "Select all (Ctrl+A)"), None,
-                  self.canvas_select_all)
-
-        e.addSeparator()
         alinear = e.addMenu(QCoreApplication.translate("MainWindow", "Align"))
         self._fill_align_menu(alinear, register_shortcut=True)
+        e.addSeparator()
+        self._act(e, QCoreApplication.translate("MainWindow", "Cancel connection (Esc)"), None,
+                  lambda: self.scene.cancel_pending())
 
         # menú Colocar (estilo KiCad): lo que se agrega a la hoja
         col = self.menuBar().addMenu(QCoreApplication.translate("MainWindow", "&Place"))
@@ -336,7 +329,7 @@ class MenusMixin:
                   self.add_assembly)
         self._act(en, QCoreApplication.translate("MainWindow", "Rename assembly…"), None,
                   lambda: self.rename_assembly(self._active))
-        self._act(en, QCoreApplication.translate("MainWindow", "Duplicate assembly"), QKeySequence("Ctrl+D"),
+        self._act(en, QCoreApplication.translate("MainWindow", "Duplicate assembly"), None,
                   lambda: self.duplicate_assembly(self._active))
         self._act(en, QCoreApplication.translate("MainWindow", "Revisions…"), None, self.edit_revisions)
         en.addSeparator()
@@ -353,6 +346,17 @@ class MenusMixin:
         insp = self.menuBar().addMenu(QCoreApplication.translate("MainWindow", "&Inspect"))
         self._act(insp, QCoreApplication.translate("MainWindow", "Design Rules Checker (DRC)…"),
                   QKeySequence("Ctrl+Shift+D"), self.open_drc)
+        # Herramientas (como en KiCad): campos y sincronización con librerías
+        tools = self.menuBar().addMenu(QCoreApplication.translate("MainWindow", "&Tools"))
+        self._act(tools, QCoreApplication.translate("MainWindow", "Fields table…"), None,
+                  self.open_fields_table)
+        self._act(tools, QCoreApplication.translate("MainWindow", "Component fields…"), None,
+                  self.edit_field_templates)
+        tools.addSeparator()
+        self._act(tools, QCoreApplication.translate("MainWindow", "Update components from libraries…"),
+                  QKeySequence("Ctrl+F5"), self.update_from_libraries)
+        self._act(tools, QCoreApplication.translate("MainWindow", "Package images into the project (portable)…"),
+                  None, self.package_project_images)
         lib = self.menuBar().addMenu(QCoreApplication.translate("MainWindow", "&Library"))
         self._act(lib, QCoreApplication.translate("MainWindow", "Library manager…"), None,
                   lambda: self.open_settings(page="libraries"))
@@ -364,6 +368,7 @@ class MenusMixin:
                   self.add_library_with_nickname)
         self._act(lib, QCoreApplication.translate("MainWindow", "Save library table to the project…"), None,
                   self.save_library_table_to_project)
+        lib.addSeparator()
         self._act(lib, QCoreApplication.translate("MainWindow", "New component…"), None,
                   self.open_component_editor)
         self._act(lib, QCoreApplication.translate("MainWindow", "New enclosure (SVG from Inkscape)…"), None,
@@ -371,10 +376,6 @@ class MenusMixin:
         self._act(lib, QCoreApplication.translate("MainWindow", "New field device (from an image)…"), None,
                   lambda: self.open_device_editor())
         lib.addSeparator()
-        self._act(lib, QCoreApplication.translate("MainWindow", "Update components from libraries…"),
-                  QKeySequence("Ctrl+F5"), self.update_from_libraries)
-        self._act(lib, QCoreApplication.translate("MainWindow", "Package images into the project (portable)…"),
-                  None, self.package_project_images)
         self._act(lib, QCoreApplication.translate("MainWindow", "Open libraries folder…"), None,
                   self.reveal_libraries_root)
 

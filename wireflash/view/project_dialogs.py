@@ -40,6 +40,35 @@ class ProjectInfoDialog(QDialog):
         w = QWidget(); w.setLayout(logo_row)
         form.addRow(self.tr("Logo"), w)
         lay.addLayout(form)
+
+        # variables de texto (como en KiCad): ${NOMBRE} en notas y campos
+        lay.addWidget(QLabel(self.tr(
+            "<b>Text variables</b> — write ${NAME} in notes, title blocks "
+            "and field values. Always available: ${PROJECT}, ${ASSEMBLY}, "
+            "${AUTHOR}, ${VERSION}, ${DATE}, and ${X1:Field} for a field of "
+            "component X1.")))
+        lay.itemAt(lay.count() - 1).widget().setWordWrap(True)
+        from PySide6.QtWidgets import QHeaderView, QTableWidget, \
+            QTableWidgetItem
+        self.vars = QTableWidget(0, 2)
+        self.vars.setHorizontalHeaderLabels([self.tr("Name"),
+                                             self.tr("Value")])
+        self.vars.horizontalHeader().setSectionResizeMode(
+            1, QHeaderView.Stretch)
+        self.vars.verticalHeader().setVisible(False)
+        self._item = QTableWidgetItem
+        for k, v in (getattr(project, "text_vars", None) or {}).items():
+            self._add_var(k, v)
+        lay.addWidget(self.vars, 1)
+        vrow = QHBoxLayout()
+        addv = QPushButton(self.tr("Add variable"))
+        addv.clicked.connect(lambda: self._add_var("", "", edit=True))
+        remv = QPushButton(self.tr("Remove"))
+        remv.clicked.connect(self._remove_var)
+        vrow.addWidget(addv); vrow.addWidget(remv); vrow.addStretch(1)
+        lay.addLayout(vrow)
+        self.resize(480, 420)
+
         bb = QDialogButtonBox(QDialogButtonBox.Save | QDialogButtonBox.Cancel)
         bb.accepted.connect(self._save); bb.rejected.connect(self.reject)
         lay.addWidget(bb)
@@ -51,7 +80,32 @@ class ProjectInfoDialog(QDialog):
         if path:
             self.logo.setText(path)
 
+    def _add_var(self, name: str, value: str, edit: bool = False) -> None:
+        r = self.vars.rowCount()
+        self.vars.insertRow(r)
+        self.vars.setItem(r, 0, self._item(name))
+        self.vars.setItem(r, 1, self._item(value))
+        if edit:
+            self.vars.setCurrentCell(r, 0)
+            self.vars.editItem(self.vars.item(r, 0))
+
+    def _remove_var(self) -> None:
+        for r in sorted({i.row() for i in self.vars.selectedItems()},
+                        reverse=True):
+            self.vars.removeRow(r)
+
+    def text_vars(self) -> dict:
+        out = {}
+        for r in range(self.vars.rowCount()):
+            k = (self.vars.item(r, 0).text() if self.vars.item(r, 0)
+                 else "").strip().strip("${}").strip()
+            v = self.vars.item(r, 1).text() if self.vars.item(r, 1) else ""
+            if k:
+                out[k] = v
+        return out
+
     def _save(self):
+        self.project.text_vars = self.text_vars()
         if self.name.text().strip():
             self.project.name = self.name.text().strip()
         self.project.author = self.author.text().strip()
@@ -237,6 +291,11 @@ class TextNoteDialog(QDialog):
         self.text.setPlaceholderText(
             self.tr("Annotation text (multiple lines allowed)"))
         lay.addWidget(self.text, 1)
+        hint = QLabel(self.tr(
+            "Variables: ${PROJECT}, ${ASSEMBLY}, ${DATE}, your own ones "
+            "(Project information) and ${X1:Price} for a field of X1."))
+        hint.setWordWrap(True); hint.setStyleSheet("color:#90a4ae;")
+        lay.addWidget(hint)
 
         form = QFormLayout()
         self.pt = QSpinBox()

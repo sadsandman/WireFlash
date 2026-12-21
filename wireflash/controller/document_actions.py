@@ -272,6 +272,11 @@ class DocumentActionsMixin:
     def edit_project_info(self):
         dlg = ProjectInfoDialog(self.project, self)
         if dlg.exec():
+            self._mark_dirty()
+            # las notas con ${VARIABLE} cambian de texto (y de tamaño)
+            for it in self.scene.items():
+                if hasattr(it, "textnote"):
+                    it.refresh()
             self._apply_page_to_scene()
             self.refresh_reports()
 

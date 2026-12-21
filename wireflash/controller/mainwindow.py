@@ -15,7 +15,7 @@ from PySide6.QtWidgets import (QApplication, QDockWidget, QHBoxLayout, QLabel,
 
 from .. import i18n
 from ..crashlog import log, log_dir
-from ..model import fields, reports
+from ..model import fields, reports, textvars
 from ..view import fields_table, items
 from ..view import theme
 from ..view.buildsheet import BuildModeWidget
@@ -105,6 +105,8 @@ class MainWindow(MenusMixin, CanvasCommandsMixin, ClipboardActionsMixin,
             lambda pn: self.find_component(f"connector|{pn}"))
         fields_table.load_global_templates()
         fields.set_part_lookup(self._library_part)
+        textvars.set_context(lambda: (textvars.project_vars(
+            self.project, self.harness, self._frame_fields()), self.harness))
         items.set_shell_lookup(lambda pn: next(
             (b for lib in self.libraries for b in [lib.find_backshell(pn)]
              if b), None) if pn else None)
@@ -370,6 +372,9 @@ class MainWindow(MenusMixin, CanvasCommandsMixin, ClipboardActionsMixin,
         search.setClearButtonEnabled(True)
         search.setPlaceholderText(self.tr("🔎 Search by type or part number…"))
         search.textChanged.connect(self.part_tree.apply_filter)
+        search.setToolTip(QCoreApplication.translate("FieldsTable",
+            "Words, or conditions on fields: Price<10, Supplier=ACME, "
+            "Price? (has a value), !Price (empty)."))
 
         wrap = QWidget(); v = QVBoxLayout(wrap)
         v.setContentsMargins(4, 4, 4, 4); v.setSpacing(4)

@@ -23,7 +23,7 @@ from ..model import (
     ASSEMBLY_FIELDS, Cable, Connector, Endpoint, Note, Splice, TextNote,
     Wire)
 from .wirecolor import base_color, fill_rect, stripe_pen
-from ..model import reports
+from ..model import reports, textvars
 from ..model.library import resolve_instance_image
 from .theme import default_palettes
 from .discard import discard
@@ -1006,7 +1006,11 @@ class TextItem(_NodeMixin, QGraphicsObject):
         return f
 
     def _lines(self) -> list[str]:
-        return self.textnote.text.splitlines() or [""]
+        # ${PROJECT}, ${X1:Precio}… resueltas al dibujar
+        sc = self.scene()
+        text = textvars.expand(self.textnote.text,
+                               harness=getattr(sc, "harness", None))
+        return text.splitlines() or [""]
 
     def _size(self) -> tuple[float, float]:
         """Tamaño del bloque de texto SIN rotar."""
