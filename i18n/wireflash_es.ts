@@ -3054,6 +3054,11 @@ Los bornes se pueden arrastrar. Selecciona varios pines para crear un puente.</t
         <translation>Extremo {0}</translation>
     </message>
     <message>
+        <location filename="../wireflash/view/install_props.py" line="851"/>
+        <source>{0}: terminal {1} on its conductors ({2} landed)</source>
+        <translation>{0}: terminal {1} en sus conductores ({2} aterrizados)</translation>
+    </message>
+    <message>
         <location filename="../wireflash/view/installmode.py" line="607"/>
         <source>Enclosure {0}</source>
         <translation>Gabinete {0}</translation>
@@ -3495,7 +3500,7 @@ Los bornes se pueden arrastrar. Selecciona varios pines para crear un puente.</t
         <translation>{0} enrutados automáticamente</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/install_props.py" line="854"/>
+        <location filename="../wireflash/view/install_props.py" line="861"/>
         <source>{0} poles: {1}</source>
         <translation>{0} polos: {1}</translation>
     </message>

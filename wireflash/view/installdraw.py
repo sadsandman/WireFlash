@@ -1018,12 +1018,36 @@ def terminal_spec(pn: str):
         return None
 
 
-def paint_terminal(p: QPainter, at, toward, pn: str, width: float) -> None:
+def _screw_head(p: QPainter, at) -> None:
+    """La cabeza del tornillo del borne encima del terminal que aprieta
+    (como el borne usado: verde con la ranura en cruz)."""
+    c = QPointF(*at)
+    p.save()
+    p.setPen(QPen(QColor("#616161"), 0.5))
+    p.setBrush(QColor("#9ccc65"))
+    p.drawEllipse(c, PAD_R, PAD_R)
+    p.setPen(QPen(QColor("#eeeeee"), 0.7))
+    p.drawLine(QPointF(c.x() - 1.4, c.y()), QPointF(c.x() + 1.4, c.y()))
+    p.drawLine(QPointF(c.x(), c.y() - 1.4), QPointF(c.x(), c.y() + 1.4))
+    p.restore()
+
+
+def paint_terminal(p: QPainter, at, toward, pn: str, width: float,
+                   screw: bool = True) -> None:
     """Dibuja el terminal ``pn`` en la punta del hilo según su tipo
-    (puntera, ojo, horquilla, pin, faston); nada si no hay terminal."""
+    (puntera, ojo, horquilla, pin, faston); nada si no hay terminal. Con
+    ``screw`` el tornillo del borne queda encima: el terminal entra bajo
+    él."""
     pn = (pn or "").strip()
     if not pn:
         return
+    _paint_terminal_body(p, at, toward, pn, width)
+    if screw:
+        _screw_head(p, at)
+
+
+def _paint_terminal_body(p: QPainter, at, toward, pn: str,
+                         width: float) -> None:
     t = terminal_spec(pn)
     kind = t.type if t is not None else "ferrule"
     if t is not None and t.color:
@@ -1126,7 +1150,7 @@ def _ferrule(p: QPainter, at, toward, color: QColor, width: float) -> None:
     p.rotate(ang)
     tube = max(0.9, width * 0.62)          # el cobre, más fino que el hilo
     col_w = width + 1.6                    # el collar abraza el aislante
-    t0, t1 = -0.6, 4.2                     # tubo: de la punta al collar
+    t0, t1 = -1.6, 5.4                     # tubo: de la punta al collar
     c1 = t1 + 4.6                          # fin del collar
     # tubo metálico, sombreado como cilindro
     g = QLinearGradient(0, -tube / 2, 0, tube / 2)

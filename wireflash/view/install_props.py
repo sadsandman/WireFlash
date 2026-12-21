@@ -844,7 +844,14 @@ class InstallPropsMixin:
             return
         c.step = self.c_step.currentData() or ""
         c.length_mm = self.c_len.value() * 10.0
+        old = c.terminal
         c.terminal = term_value(self.c_term)
+        if c.terminal != old:
+            n = len({k.split(":")[0] for k in c.ends})
+            self.status.emit(QCoreApplication.translate(
+                "InstallModeWidget",
+                "{0}: terminal {1} on its conductors ({2} landed)").format(
+                    c.ref, c.terminal or "—", n))
         self.scene.refresh_object(c)
         self._on_scene_changed()
 

@@ -1293,10 +1293,26 @@ class InstallScene(QGraphicsScene):
         self.addItem(item)
 
     def _add_conductors(self, c: PanelCable) -> None:
-        """Un item por cada extremo de conductor aterrizado (quiebres)."""
+        """Un item por cada extremo de conductor aterrizado (quiebres).
+        Los que estaban elegidos lo siguen estando: si no, al editar el
+        cable la selección pasaba a la plancha."""
+        chosen = set()
+        self._rebuilding_conductors = True
+        try:
+            self._swap_conductors(c, chosen)
+        finally:
+            self._rebuilding_conductors = False
+        # si alguno elegido ya no existe, la selección sí cambió
+        if chosen and not all(k in self._items and self._items[k].isSelected()
+                              for k in chosen):
+            self._on_selection()
+
+    def _swap_conductors(self, c: PanelCable, chosen: set) -> None:
         for k in [k for k, it in self._items.items()
                   if isinstance(it, ConductorItem) and it.obj.cable is c]:
             it = self._items.pop(k)
+            if it.isSelected():
+                chosen.add(k)
             for h in it._handles:
                 if h.scene() is self:
                     discard(h)
@@ -1307,6 +1323,8 @@ class InstallScene(QGraphicsScene):
                 if c.end(i, side) is not None:
                     ci = ConductorItem(self.panel, c, i, side)
                     self._add(ci.obj.id, ci)
+                    if ci.obj.id in chosen:
+                        ci.setSelected(True)
 
     def item_for(self, obj_id: str):
         return self._items.get(obj_id)
@@ -1491,6 +1509,8 @@ class InstallScene(QGraphicsScene):
 
     # ----- selección -----------------------------------------------------
     def _on_selection(self) -> None:
+        if getattr(self, "_rebuilding_conductors", False):
+            return
         sel = self.selected_objects()
         self.selection_info.emit(sel[0] if len(sel) == 1 else None)
 
