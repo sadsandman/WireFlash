@@ -236,7 +236,8 @@ def port_anchor(b: SystemBlock, p) -> tuple[float, float]:
 def port_stub(b: SystemBlock, p) -> float:
     """Tramo recto que sale del puerto: lo que ocupan los conectores."""
     if b.kind == BLOCK_INLINE:
-        return 14.0
+        # el cable sale de atrás del conector: pasa por debajo del backshell
+        return 14.0 + shell_reach(p)
     if p.kind == PORT_GLAND:
         return gland_dims(p.part_number)[1] + 12.0
     if b.kind == BLOCK_FREE:
@@ -283,6 +284,37 @@ def elbow_turn(design: SystemDesign, b: SystemBlock, p) -> int:
     return 1
 
 
+def _crosses(pts: list, rects: list) -> bool:
+    """¿Algún tramo (horizontal o vertical) atraviesa uno de los bloques?"""
+    for (x1, y1), (x2, y2) in zip(pts, pts[1:]):
+        lo_x, hi_x = sorted((x1, x2))
+        lo_y, hi_y = sorted((y1, y2))
+        for (rx, ry, rw, rh) in rects:
+            if lo_x < rx + rw - 1 and hi_x > rx + 1 \
+                    and lo_y < ry + rh - 1 and hi_y > ry + 1:
+                return True
+    return False
+
+
+def _around(sa, sb, va, rects: list) -> list:
+    """Esquinas para rodear los bloques cuando los dos puertos miran al
+    mismo lado: por arriba o por abajo (por izquierda o derecha si salen
+    verticales), lo que quede más cerca."""
+    if va[1] == 0:
+        top = min(r[1] for r in rects) - 2 * GRID
+        bot = max(r[1] + r[3] for r in rects) + 2 * GRID
+        y = top if abs(sa[1] - top) + abs(sb[1] - top) <= \
+            abs(sa[1] - bot) + abs(sb[1] - bot) else bot
+        y = snap_grid(y)
+        return [(sa[0], y), (sb[0], y)]
+    left = min(r[0] for r in rects) - 2 * GRID
+    right = max(r[0] + r[2] for r in rects) + 2 * GRID
+    x = left if abs(sa[0] - left) + abs(sb[0] - left) <= \
+        abs(sa[0] - right) + abs(sb[0] - right) else right
+    x = snap_grid(x)
+    return [(x, sa[1]), (x, sb[1])]
+
+
 def link_path(design: SystemDesign, ln: SystemLink) -> list:
     """Recorrido en ángulo recto entre los dos puertos: sale perpendicular
     de cada bloque (pasando por sus conectores) y se une por el medio."""
@@ -297,10 +329,11 @@ def link_path(design: SystemDesign, ln: SystemLink) -> list:
         st = port_stub(b, p)
         bend = []
         aside = shell_side(p)
-        if aside and b.kind != BLOCK_INLINE:
+        if aside:
             # codo a 90°: el cable sale de costado, hacia el otro extremo
             t = elbow_turn(design, b, p)
-            reach = st - 12.0
+            reach = (shell_reach(p) if b.kind == BLOCK_INLINE
+                     else st - 12.0)
             bend = [(pos[0] + v[0] * reach, pos[1] + v[1] * reach)]
             v = (-v[1] * t, v[0] * t)
             pos2, st = bend[0], aside + 12.0
@@ -318,6 +351,9 @@ def link_path(design: SystemDesign, ln: SystemLink) -> list:
         ends.append((pos, (sx, sy), v, bend))
     (pa, sa, va, ka), (pb, sb, vb, kb) = ends
     pts = [pa, *ka, sa]
+    rects = [(b.x, b.y, b.w, b.h) for b in
+             (design.endpoint(ln, "a")[0], design.endpoint(ln, "b")[0])
+             if b.kind != BLOCK_INLINE]
     if va[0] == 0 and vb[0] == 0:            # ambos verticales
         ym = snap_grid((sa[1] + sb[1]) / 2) if va != vb else (
             min(sa[1], sb[1]) if va[1] < 0 else max(sa[1], sb[1]))
@@ -326,6 +362,9 @@ def link_path(design: SystemDesign, ln: SystemLink) -> list:
             # puertos enfrentados pero cruzados: en S por el costado
             xm = snap_grid((sa[0] + sb[0]) / 2)
             pts += [(xm, sa[1]), (xm, sb[1])]
+        elif va == vb and rects and _crosses(
+                [sa, (sa[0], ym), (sb[0], ym), sb], rects):
+            pts += _around(sa, sb, va, rects)
         else:
             pts += [(sa[0], ym), (sb[0], ym)]
     elif va[1] == 0 and vb[1] == 0:          # ambos horizontales
@@ -335,6 +374,9 @@ def link_path(design: SystemDesign, ln: SystemLink) -> list:
                          or (xm - sb[0]) * vb[0] < 0):
             ym = snap_grid((sa[1] + sb[1]) / 2)
             pts += [(sa[0], ym), (sb[0], ym)]
+        elif va == vb and rects and _crosses(
+                [sa, (xm, sa[1]), (xm, sb[1]), sb], rects):
+            pts += _around(sa, sb, va, rects)
         else:
             pts += [(xm, sa[1]), (xm, sb[1])]
     else:
@@ -759,6 +801,8 @@ class BlockItem(QGraphicsItem):
                 draw_side(p, front, (vx, vy), self._spec(cpn), cpn,
                           is_placeholder(cpn) or not cpn,
                           length=conn_len(cpn), flip=vx < 0)
+        for port in b.ports:
+            self._paint_inline_shell(p, port, cx, cy)
         if not b.ports:
             p.setPen(QPen(QColor("#616161"), 1.0, Qt.DashLine))
             p.setBrush(Qt.NoBrush)
@@ -779,6 +823,24 @@ class BlockItem(QGraphicsItem):
             _halo_text(p, QRectF(0, cy - 34, b.w, 14), Qt.AlignHCenter,
                        b.name or b.ref, f, QColor(LABEL_COLOR),
                        QColor(_bg()))
+
+    def _paint_inline_shell(self, p, port, cx: float, cy: float) -> None:
+        """Backshell detrás del conector del cable de una unión en línea
+        (empieza donde termina el conector, como en los equipos)."""
+        sh = shell_of(port)
+        if sh is None:
+            return
+        b = self.obj
+        vx, vy = side_vec(port.side)
+        x, y = b.port_pos(port)
+        back = inline_back(b, port)
+        at = (QPointF(cx + vx * back, y - b.y) if vx
+              else QPointF(x - b.x, cy + vy * back))
+        angle, boot, body = sh
+        h, grip = _shell_dims(port)
+        turn = elbow_turn(self.design, b, port) if angle == 90 else 1
+        draw_backshell(p, at, (vx, vy), h, angle, boot, turn=turn,
+                       overlap=grip, body=body, grip=grip)
 
     def _paint_inline_mated(self, p, cx: float, cy: float) -> bool:
         """Par macho/hembra enchufado como de verdad: en los roscados la
