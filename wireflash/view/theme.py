@@ -104,6 +104,8 @@ QToolButton:checked {{ background:{p['accent_soft']};
 QToolButton#primary_action {{ border:1px solid {p['accent']};
     color:{p['accent']}; font-weight:bold; }}
 QToolButton#primary_action:hover {{ background:{p['accent_soft']}; }}
+QToolButton#mode_button {{ padding:4px 12px; }}
+QToolButton#mode_button:checked {{ color:{p['accent']}; font-weight:bold; }}
 QPushButton {{ padding:5px 12px; border-radius:5px; }}
 QPushButton:hover {{ border:1px solid {p['accent']}; }}
 QPushButton:checked {{ background:{p['accent_soft']};
@@ -494,6 +496,25 @@ def saved_library_paths() -> list[str]:
     if isinstance(raw, (list, tuple)):
         return [str(x) for x in raw if str(x).strip()]
     return [p for p in str(raw).split("\n") if p.strip()]
+
+
+def style_mode_toolbar(tb) -> None:
+    """Las barras de herramientas de los modos, todas iguales: icono con el
+    texto debajo, fijas en su fila (bajo la de modos y archivo)."""
+    from PySide6.QtCore import QSize, Qt
+    tb.setToolButtonStyle(Qt.ToolButtonTextUnderIcon)
+    tb.setIconSize(QSize(20, 20))
+    tb.setMovable(False)
+    tb.setFloatable(False)
+    tb.setObjectName(tb.objectName() or "mode_toolbar")
+
+
+def toolbar_spacer():
+    """Relleno elástico: lo que va después queda al extremo derecho."""
+    from PySide6.QtWidgets import QSizePolicy, QWidget
+    w = QWidget()
+    w.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
+    return w
 
 
 def save_library_paths(paths: list[str]) -> None:

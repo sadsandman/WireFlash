@@ -41,6 +41,7 @@ from PySide6.QtWidgets import (
     QStackedWidget,
     QTabWidget,
     QToolBar,
+    QToolButton,
     QTreeWidget,
     QTreeWidgetItem,
     QVBoxLayout,
@@ -752,7 +753,9 @@ class MainWindow(DocumentActionsMixin, AssemblyActionsMixin,
     def _build_toolbar(self) -> None:
         tb = QToolBar(self.tr("Actions"))
         tb.setObjectName("main_toolbar")
-        tb.setIconSize(QSize(22, 22))
+        tb.setIconSize(QSize(20, 20))
+        tb.setMovable(False)
+        tb.setFloatable(False)
         # con su nombre al lado: así se sabe en qué modo se está
         tb.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
         # modos Diagrama / Armado (excluyentes, como esquema/PCB en KiCad)
@@ -805,7 +808,12 @@ class MainWindow(DocumentActionsMixin, AssemblyActionsMixin,
                   self.act_mode_crimp):
             self._mode_group.addAction(a)
             tb.addAction(a)
-        tb.addSeparator()
+            # el modo activo resaltado como una pestaña
+            w = tb.widgetForAction(a)
+            if w is not None:
+                w.setObjectName("mode_button")
+        # archivo al extremo derecho, lejos de los modos
+        tb.addWidget(theme.toolbar_spacer())
         # acciones principales con icono (estilo KiCad). Se irán agregando más
         # iconos conforme avance el proyecto.
         self._tb_action(tb, icons.new_icon(), self.tr("New"), self.new_file,
@@ -814,18 +822,35 @@ class MainWindow(DocumentActionsMixin, AssemblyActionsMixin,
                         self.tr("Open project / harness"))
         self._tb_action(tb, icons.save_icon(), self.tr("Save"), self.save_file,
                         self.tr("Save project (Ctrl+S)"))
-        self._tb_action(tb, icons.pdf_icon(), self.tr("PDF"),
-                        lambda: self.export_view("pdf"),
-                        self.tr("Export what this mode shows to PDF"))
-        self._tb_action(tb, icons.svg_icon(), self.tr("SVG"),
-                        lambda: self.export_view("svg"),
-                        self.tr("Export what this mode shows to SVG (vector)"))
+        # PDF y SVG en un solo botón con menú
+        exp = QMenu(self)
+        a = exp.addAction(icons.pdf_icon(), self.tr("PDF…"),
+                          lambda: self.export_view("pdf"))
+        a.setToolTip(self.tr("Export what this mode shows to PDF"))
+        a = exp.addAction(icons.svg_icon(), self.tr("SVG (vector)…"),
+                          lambda: self.export_view("svg"))
+        a.setToolTip(self.tr("Export what this mode shows to SVG (vector)"))
+        self._export_menu = exp
+        btn = QToolButton()
+        btn.setText(self.tr("Export") + " ▾")
+        btn.setStyleSheet("QToolButton::menu-indicator { image: none; "
+                          "width: 0px; }")
+        btn.setIcon(icons.pdf_icon())
+        btn.setToolTip(self.tr("Export what this mode shows (PDF or SVG)"))
+        btn.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
+        btn.setPopupMode(QToolButton.InstantPopup)
+        btn.setMenu(exp)
+        self._export_btn = btn
+        tb.addWidget(btn)
         # modos y archivo se ven siempre; lo que sigue es del diagrama y se
         # oculta en Sistema e Instalación (traen su propia barra)
         self.addToolBar(tb)
         self._main_tb = tb
+        # segunda fila: la barra del modo activo, a todo el ancho
+        self.addToolBarBreak()
         tb = QToolBar(self.tr("Diagram"))
-        tb.setIconSize(QSize(22, 22))
+        tb.setObjectName("diagram_toolbar")
+        theme.style_mode_toolbar(tb)
         self._tb_action(tb, icons.preview_icon(), self.tr("Preview"),
                         self.toggle_preview,
                         self.tr("PDF preview in side panel (Ctrl+P)"))
@@ -863,6 +888,20 @@ class MainWindow(DocumentActionsMixin, AssemblyActionsMixin,
         tb.addWidget(self.color_combo)
         self.addToolBar(tb)
         self._diagram_tb = tb
+        # Sistema e Instalación traen la suya: se sube a la misma fila
+        self._mode_toolbars = {Mode.DIAGRAM: tb}
+        for mode, w in ((Mode.SYSTEM, self.system_widget),
+                        (Mode.INSTALL, self.install_widget)):
+            self.addToolBar(w.toolbar)
+            self._mode_toolbars[mode] = w.toolbar
+        for t in [self._main_tb, *self._mode_toolbars.values()]:
+            # no se ofrecen para ocultar con el clic derecho
+            t.toggleViewAction().setVisible(False)
+        self._show_mode_toolbar(self._mode())
+
+    def _show_mode_toolbar(self, mode) -> None:
+        for m, t in getattr(self, "_mode_toolbars", {}).items():
+            t.setVisible(m == mode)
 
     def _tb_action(self, tb, icon, text, slot, tip):
         a = QAction(icon, text, self)
@@ -1748,10 +1787,8 @@ class MainWindow(DocumentActionsMixin, AssemblyActionsMixin,
                              getattr(self, "_project_dock", None)) if d]
         own = Mode(index).has_own_panels
         was_own = Mode(prev).has_own_panels
-        tb = getattr(self, "_diagram_tb", None)
-        if tb is not None:
-            # la barra de dibujo solo en el Diagrama
-            tb.setVisible(index == Mode.DIAGRAM)
+        # cada modo con su barra (Armado y Crimpado no tienen)
+        self._show_mode_toolbar(Mode(index))
         if own and not was_own:
             # isHidden y no isVisible: al arrancar la ventana aún no se
             # muestra y todos contarían como ocultos

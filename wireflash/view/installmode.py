@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import copy
 
-from PySide6.QtCore import QPointF, QSize, Qt, QTimer, Signal
+from PySide6.QtCore import QPointF, Qt, QTimer, Signal
 from PySide6.QtGui import QAction, QCursor, QKeySequence
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -65,6 +65,7 @@ from ..model.install import (
     sync_cable_ends,
 )
 from . import icons
+from . import theme
 from .installscene import InstallScene, InstallView
 from .install_props import InstallPropsMixin
 from .install_steps import InstallStepsMixin
@@ -185,7 +186,9 @@ class InstallModeWidget(InstallPropsMixin, InstallStepsMixin, QWidget):
         root = QVBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
         root.setSpacing(0)
-        root.addWidget(self._build_toolbar())
+        # la ventana la sube a su fila de barras (ancho completo)
+        self.toolbar = self._build_toolbar()
+        root.addWidget(self.toolbar)
         root.addWidget(self._build_wire_bar())
 
         split = QSplitter(Qt.Horizontal)
@@ -203,9 +206,9 @@ class InstallModeWidget(InstallPropsMixin, InstallStepsMixin, QWidget):
     # ===============================================================
     def _build_toolbar(self) -> QToolBar:
         from . import icons
-        tb = QToolBar()
-        tb.setToolButtonStyle(Qt.ToolButtonTextUnderIcon)
-        tb.setIconSize(QSize(22, 22))
+        tb = QToolBar(self.tr("Installation"))
+        tb.setObjectName("install_toolbar")
+        theme.style_mode_toolbar(tb)
         tb.addWidget(QLabel(" " + self.tr("Panel:") + " "))
         self.panel_combo = QComboBox()
         self.panel_combo.setMinimumWidth(160)
@@ -264,6 +267,7 @@ class InstallModeWidget(InstallPropsMixin, InstallStepsMixin, QWidget):
         self.act_fit = self._act(tb, self.tr("Fit"), lambda: self.view.fit(),
                                  self.tr("Fit the panel in the view"),
                                  icon=icons.fit_icon())
+        tb.addWidget(theme.toolbar_spacer())
         self.act_drc = self._act(
             tb, self.tr("DRC"), lambda: self.drc_requested.emit(),
             self.tr("Design Rules Checker: terminals vs wire gauge, "

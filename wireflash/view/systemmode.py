@@ -56,6 +56,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from . import theme
 from ..model.history import SnapshotHistory
 from ..model.harness import new_id
 from ..model.library import (BUILTIN_PANEL_DEVICES, adapters_for,
@@ -1535,7 +1536,9 @@ class SystemModeWidget(QWidget):
         root = QVBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
         root.setSpacing(0)
-        root.addWidget(self._build_toolbar())
+        # la ventana la sube a su fila de barras (ancho completo)
+        self.toolbar = self._build_toolbar()
+        root.addWidget(self.toolbar)
         split = QSplitter(Qt.Horizontal)
         split.addWidget(self.view)
         split.addWidget(self._build_props())
@@ -1576,13 +1579,15 @@ class SystemModeWidget(QWidget):
             a.setShortcutContext(Qt.WidgetWithChildrenShortcut)
         a.triggered.connect(slot)
         tb.addAction(a)
+        # el atajo vale con el modo visible aunque la barra esté fuera
+        self.addAction(a)
         return a
 
     def _build_toolbar(self) -> QToolBar:
         from . import icons
-        tb = QToolBar()
-        tb.setToolButtonStyle(Qt.ToolButtonTextUnderIcon)
-        tb.setIconSize(QSize(22, 22))
+        tb = QToolBar(self.tr("System"))
+        tb.setObjectName("system_toolbar")
+        theme.style_mode_toolbar(tb)
         self.act_select = self._act(tb, self.tr("Select"),
                                     lambda: self.set_tool("select"),
                                     self.tr("Select and move (S)"), "S",
@@ -1626,7 +1631,8 @@ class SystemModeWidget(QWidget):
         self.act_fit = self._act(tb, self.tr("Fit"), lambda: self.view.fit(),
                                  self.tr("Fit the system in the view"),
                                  icon=icons.fit_icon())
-        tb.addSeparator()
+        # el flujo (bajar, generar, revisar) al extremo derecho
+        tb.addWidget(theme.toolbar_spacer())
         self.act_open = self._act(
             tb, self.tr("Open ▸"), self.open_selected,
             self.tr("Go down: enclosure → its panel (Installation); "
