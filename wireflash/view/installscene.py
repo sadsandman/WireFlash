@@ -429,6 +429,12 @@ class HandleItem(QGraphicsItem):
         self.owner.remove_point(self.index)
         e.accept()
 
+    def mousePressEvent(self, e):
+        start = getattr(self.owner, "begin_handle", None)
+        if start is not None and e.button() == Qt.LeftButton:
+            start(self)
+        super().mousePressEvent(e)
+
     def mouseReleaseEvent(self, e):
         super().mouseReleaseEvent(e)
         done = getattr(self.owner, "handle_released", None)
@@ -519,6 +525,7 @@ class _RouteItem(QGraphicsObject):
                 sc.route_edited(self)
 
     def remove_point(self, index: int):
+        self._hdrag = None
         lo, hi = self.editable_range()
         if lo <= index < hi and len(self.obj.points) > self.min_points():
             del self.obj.points[index]
@@ -678,6 +685,98 @@ class WireItem(_RouteItem):
         # la ruta incluye el borne inicial: el segmento i va antes del
         # punto intermedio i
         return seg_index
+
+    # --- quiebres en ángulo recto ---------------------------------------
+    def _both_ends(self) -> bool:
+        return len(self.route()) == len(self.obj.points) + 2
+
+    def mouseDoubleClickEvent(self, e):
+        """El quiebre nuevo cae sobre el hilo (sin diagonal): al moverlo
+        el hilo sigue en ángulo recto."""
+        if not self._both_ends():
+            return super().mouseDoubleClickEvent(e)
+        pos = (e.scenePos().x(), e.scenePos().y())
+        R = self.route()
+        i = min(range(len(R) - 1), key=lambda k: _seg_dist(pos, R[k], R[k + 1]))
+        (ax, ay), (bx, by) = R[i], R[i + 1]
+        if ay == by:
+            q = [_snap(pos[0]), ay]
+        elif ax == bx:
+            q = [ax, _snap(pos[1])]
+        else:
+            q = [_snap(pos[0]), _snap(pos[1])]
+        self.obj.points.insert(i, q)
+        self._rebuild_handles()
+        self.refresh()
+        sc = self.scene()
+        if isinstance(sc, InstallScene):
+            sc.route_edited(self)
+        e.accept()
+
+    def begin_handle(self, handle) -> None:
+        if self._both_ends():
+            self._hdrag = {"handle": handle, "k": handle.index + 1,
+                           "route": list(self.route()), "moved": False}
+            for h in self._handles:
+                h.setVisible(h is handle)
+
+    def handle_moved(self, index: int, pos: QPointF):
+        d = getattr(self, "_hdrag", None)
+        if d is None:
+            return super().handle_moved(index, pos)
+        handle, k, R0 = d["handle"], d["k"], d["route"]
+        if tuple(R0[k]) == (pos.x(), pos.y()) and not d["moved"]:
+            return
+        d["moved"] = True
+        new, nk = orthogonal_move(R0, k, (pos.x(), pos.y()))
+        self.prepareGeometryChange()
+        self.obj.points[:] = [[round(x, 2), round(y, 2)] for x, y in new[1:-1]]
+        handle.index = nk - 1
+        self.update()
+        sc = self.scene()
+        if isinstance(sc, InstallScene):
+            sc.route_edited(self)
+
+    def handle_released(self, index: int):
+        d = getattr(self, "_hdrag", None)
+        self._hdrag = None
+        if d is None:
+            return
+        if not d["moved"]:
+            self._rebuild_handles()      # vuelven a verse las demás asas
+            return
+        R = self.route()
+        # las esquinas que quedaron alineadas con sus vecinas se borran
+        self.obj.points[:] = clean_bends(R[0], R[1:-1], R[-1])
+        self._rebuild_handles()
+        self.refresh()
+        sc = self.scene()
+        if isinstance(sc, InstallScene):
+            sc.route_edited(self)
+
+
+def orthogonal_move(route: list, k: int, p: tuple) -> tuple[list, int]:
+    """Mueve el punto ``k`` de la ruta a ``p`` y mantiene los dos tramos que
+    lo tocan en ángulo recto: si quedarían en diagonal, se agrega un codo
+    que conserva la dirección (horizontal o vertical) que tenía ese tramo.
+    Devuelve la ruta nueva y el índice del punto movido."""
+    R = [tuple(q) for q in route]
+    old = R[k]
+    out = R[:k]
+    if k > 0:
+        a = R[k - 1]
+        if a[0] != p[0] and a[1] != p[1]:
+            horizontal = abs(old[0] - a[0]) >= abs(old[1] - a[1])
+            out.append((a[0], p[1]) if horizontal else (p[0], a[1]))
+    nk = len(out)
+    out.append(tuple(p))
+    if k + 1 < len(R):
+        c = R[k + 1]
+        if c[0] != p[0] and c[1] != p[1]:
+            horizontal = abs(c[0] - old[0]) >= abs(c[1] - old[1])
+            out.append((c[0], p[1]) if horizontal else (p[0], c[1]))
+    out += R[k + 1:]
+    return out, nk
 
     def paint(self, p, opt, widget=None):
         p.setRenderHint(QPainter.Antialiasing, True)
