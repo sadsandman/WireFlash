@@ -226,6 +226,9 @@ class SystemLink:
     od_mm: float = 0.0           # diámetro exterior (para el prensaestopas)
     core_od_mm: float = 0.0      # cada conductor aislado (0 = por calibre)
     assembly: str = ""           # nombre del ensamblaje generado
+    # punto de paso fijado a mano al arrastrar el cable ([x, y]); vacío =
+    # recorrido automático
+    bend: list = field(default_factory=list)
     id: str = field(default_factory=new_id)
 
     def label(self) -> str:
@@ -665,6 +668,15 @@ def sync_assembly(design: SystemDesign, ln: SystemLink, h: Harness,
             cx = con.x + step
             pos = {side: con.x, ("b" if side == "a" else "a"):
                    con.x + 2 * step}
+            # llega por la derecha del conector: lo nuevo va a su izquierda
+            # y puede quedar fuera de la hoja; se corre todo lo que hay
+            short = 100.0 - min(pos.values())
+            if short > 0:
+                for o in (h.connectors + h.cables + h.splices + h.notes
+                          + h.texts):
+                    o.x += short
+                cx += short
+                pos = {k: v + short for k, v in pos.items()}
         cab = _new_cable(ln, find_cable)
         cab.x, cab.y = cx, row_y + 40.0
         cab.origin, cab.origin_sig = ln.id, sig
@@ -1251,6 +1263,44 @@ def join_free_ends(design: SystemDesign, a: SystemBlock, b: SystemBlock,
     a.y = round((cy - a.h / 2) / GRID) * GRID
     a.ports = [pa, pb]
     return a, ok
+
+
+def split_joint(design: SystemDesign, b: SystemBlock,
+                name: str = "") -> list:
+    """Lo inverso de ``join_free_ends``: la unión en línea se desenchufa y
+    cada lado vuelve a ser un extremo de cable al aire, con el conector de
+    su cable y sus cables. Devuelve los extremos nuevos (vacío si ``b`` no
+    es una unión)."""
+    if b.kind != BLOCK_INLINE or not b.ports:
+        return []
+    cx, cy = b.x + b.w / 2, b.y + b.h / 2
+    gap = 90.0                      # cada extremo se aparta hacia su cable
+    away = {"left": (-gap, 0.0), "right": (gap, 0.0),
+            "top": (0.0, -gap), "bottom": (0.0, gap)}
+    snap = lambda v: round(v / GRID) * GRID          # noqa: E731
+    ends = []
+    for p in list(b.ports):
+        w, h = 120.0, 60.0
+        dx, dy = away.get(p.side, (0.0, 0.0))
+        end = SystemBlock(design.next_ref(BLOCK_FREE), BLOCK_FREE, name=name,
+                          x=snap(cx + dx - w / 2), y=snap(cy + dy - h / 2),
+                          w=w, h=h)
+        # en la unión, ``mate`` es el conector del cable de ese lado y
+        # ``part_number`` el que tenía enfrente; en un extremo al aire el
+        # conector del cable va en ``part_number``
+        p.part_number = p.mate or p.part_number
+        p.mate = ""
+        p.name = "P1"
+        end.ports = [p]             # el mismo puerto: sus cables lo siguen
+        design.add_block(end)
+        for ln in design.links:
+            if (ln.a_block, ln.a_port) == (b.id, p.id):
+                ln.a_block = end.id
+            if (ln.b_block, ln.b_port) == (b.id, p.id):
+                ln.b_block = end.id
+        ends.append(end)
+    design.blocks = [o for o in design.blocks if o is not b]
+    return ends
 
 
 # giro horario de 90°: lado nuevo y si la posición a lo largo del lado se

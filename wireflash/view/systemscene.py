@@ -354,7 +354,18 @@ def link_path(design: SystemDesign, ln: SystemLink) -> list:
     rects = [(b.x, b.y, b.w, b.h) for b in
              (design.endpoint(ln, "a")[0], design.endpoint(ln, "b")[0])
              if b.kind != BLOCK_INLINE]
-    if va[0] == 0 and vb[0] == 0:            # ambos verticales
+    if len(ln.bend) == 2:
+        # doblado a mano: pasa por el punto fijado, en ángulo recto
+        bx, by = ln.bend
+        if va[1] == 0 and vb[1] == 0:
+            pts += [(bx, sa[1]), (bx, sb[1])]
+        elif va[0] == 0 and vb[0] == 0:
+            pts += [(sa[0], by), (sb[0], by)]
+        elif va[1] == 0:                     # sale horizontal, llega vertical
+            pts += [(bx, sa[1]), (bx, by), (sb[0], by)]
+        else:
+            pts += [(sa[0], by), (bx, by), (bx, sb[1])]
+    elif va[0] == 0 and vb[0] == 0:          # ambos verticales
         ym = snap_grid((sa[1] + sb[1]) / 2) if va != vb else (
             min(sa[1], sb[1]) if va[1] < 0 else max(sa[1], sb[1]))
         if va != vb and ((ym - sa[1]) * va[1] < 0
@@ -904,6 +915,59 @@ class LinkItem(QGraphicsItem):
 
     def _pts(self):
         return link_path(self.design, self.obj)
+
+    # ----- arrastrar el cable: dobla su recorrido; con Mayús lo lleva
+    # junto con sus extremos al aire -----------------------------------
+    def mousePressEvent(self, e):
+        super().mousePressEvent(e)
+        self._drag = None
+        if e.button() != Qt.LeftButton:
+            return
+        ln = self.obj
+        loose = []
+        sc = self.scene()
+        for side in ("a", "b"):
+            b, _ = self.design.endpoint(ln, side)
+            it = sc.item_for(b.id) if (b is not None and isinstance(
+                sc, SystemScene)) else None
+            if b is not None and b.kind == BLOCK_FREE and it is not None:
+                loose.append((it, it.pos()))
+        self._drag = {"at": e.scenePos(), "bend": list(ln.bend),
+                      "loose": loose, "moved": False,
+                      "shift": bool(e.modifiers() & Qt.ShiftModifier)}
+
+    def mouseMoveEvent(self, e):
+        d = getattr(self, "_drag", None)
+        if d is None:
+            return super().mouseMoveEvent(e)
+        delta = e.scenePos() - d["at"]
+        if not d["moved"] and delta.manhattanLength() < 6:
+            return
+        sc = self.scene()
+        if not d["moved"] and not d["shift"] and isinstance(sc, SystemScene):
+            sc.status.emit(QApplication_tr(
+                "Bending the cable · Shift + drag moves it with its loose "
+                "ends · right click → Automatic route undoes the bend"))
+        d["moved"] = True
+        ln = self.obj
+        if d["shift"]:
+            for it, pos in d["loose"]:
+                it.setPos(pos + delta)
+            if len(d["bend"]) == 2:
+                ln.bend = [snap_grid(d["bend"][0] + delta.x()),
+                           snap_grid(d["bend"][1] + delta.y())]
+        else:
+            ln.bend = [snap_grid(e.scenePos().x()),
+                       snap_grid(e.scenePos().y())]
+        self.refresh()
+
+    def mouseReleaseEvent(self, e):
+        d = getattr(self, "_drag", None)
+        self._drag = None
+        super().mouseReleaseEvent(e)
+        sc = self.scene()
+        if d and d["moved"] and isinstance(sc, SystemScene):
+            sc.block_moved()
 
     def refresh(self):
         # avisar antes de cambiar el rectángulo guardado (ver BlockItem)

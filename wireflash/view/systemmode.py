@@ -21,6 +21,7 @@ from ..model.compat import PLACE_PANEL, fits_place, is_wall
 from ..model.system import (BLOCK_DEVICE, BLOCK_ENCLOSURE, BLOCK_INLINE,
                             BLOCK_FREE, adopt_panels, apply_device,
                             apply_enclosure, free_to_joint, join_free_ends,
+                            split_joint,
                             attach_free_end, rotate_block, normalize_free_ends,
                             connector_place, free_end_block, nearest_side,
                             GRID, is_placeholder, PLACEHOLDER_PN,
@@ -56,7 +57,7 @@ class SystemModeWidget(SystemPropsMixin, QWidget):
         self._sel = None
         self.design = SystemDesign()
         # deshacer / rehacer y portapapeles propios del esquema
-        self._history = SnapshotHistory(self.design.to_dict())
+        self._history = SnapshotHistory(self._state())
         self._clip = None
         self._snap_timer = QTimer(self)
         self._snap_timer.setSingleShot(True)
@@ -238,12 +239,23 @@ class SystemModeWidget(SystemPropsMixin, QWidget):
         self.changed.emit()
 
     # ----- deshacer / rehacer ------------------------------------------
+    def _state(self) -> dict:
+        """El esquema para el historial, sin la plancha ni el ensamblaje
+        generados: no se deshacen (ver _restore) y, si contaran, cada
+        Deshacer tras pasar por el Diagrama volvería al mismo estado."""
+        state = self.design.to_dict()
+        for b in state.get("blocks", []):
+            b["panel_id"] = ""
+        for ln in state.get("links", []):
+            ln["assembly"] = ""
+        return state
+
     def _reset_history(self) -> None:
         self._snap_timer.stop()
-        self._history.reset(self.design.to_dict())
+        self._history.reset(self._state())
 
     def _commit_snapshot(self) -> None:
-        self._history.commit(self.design.to_dict())
+        self._history.commit(self._state())
 
     def _restore(self, state: dict) -> None:
         fresh = SystemDesign.from_dict(copy.deepcopy(state))
@@ -269,14 +281,14 @@ class SystemModeWidget(SystemPropsMixin, QWidget):
 
     def undo(self) -> bool:
         self._snap_timer.stop()
-        state = self._history.undo(self.design.to_dict())
+        state = self._history.undo(self._state())
         if state is not None:
             self._restore(state)
         return state is not None
 
     def redo(self) -> bool:
         self._snap_timer.stop()
-        state = self._history.redo(self.design.to_dict())
+        state = self._history.redo(self._state())
         if state is not None:
             self._restore(state)
         return state is not None
@@ -587,6 +599,32 @@ class SystemModeWidget(SystemPropsMixin, QWidget):
                                    "pair").format(ca, cb)
         self.status.emit(msg)
         return joint
+
+    def clear_bends(self, links: list) -> None:
+        """Quita el doblez hecho a mano: vuelve el recorrido automático."""
+        for ln in links:
+            ln.bend = []
+        self.scene.refresh_all()
+        self._on_changed()
+
+    def split_joint(self, joint: SystemBlock) -> list:
+        """Desenchufa una unión en línea: vuelven los dos extremos de cable,
+        cada uno con su conector y su cable, sin tocar nada más."""
+        ref = joint.ref
+        ends = split_joint(self.design, joint, self.tr("Cable end"))
+        if not ends:
+            return []
+        self.scene.rebuild()
+        self.scene.select_object(ends[0].id)
+        for e in ends[1:]:
+            it = self.scene.item_for(e.id)
+            if it is not None:
+                it.setSelected(True)
+        self._on_changed()
+        self.status.emit(self.tr(
+            "{0} unplugged: {1} are cable ends again").format(
+                ref, " · ".join(e.ref for e in ends)))
+        return ends
 
     def _link_to_block(self, ba, pa, blk, pos) -> None:
         """Cable soltado sobre un bloque: puerto nuevo en su lado más
@@ -971,12 +1009,20 @@ class SystemModeWidget(SystemPropsMixin, QWidget):
         if len(objs) == 2 and len(ends) == 2:
             m.addAction(self.tr("Plug the two cable ends together"),
                         lambda: self.join_ends(*ends))
+        if len(objs) == 1 and isinstance(objs[0], SystemBlock) \
+                and objs[0].kind == BLOCK_INLINE:
+            m.addAction(self.tr("Unplug the joint (two cable ends)"),
+                        lambda j=objs[0]: self.split_joint(j))
         links = [o for o in objs if isinstance(o, SystemLink)]
         if links:
             m.addAction(self.tr("Assign cable…"),
                         lambda: self.assign_cable(links))
         if len(objs) == 1 and isinstance(objs[0], SystemLink):
             m.addAction(self.tr("Open cable assembly ▸"), self.open_selected)
+        bent = [ln for ln in links if ln.bend]
+        if bent:
+            m.addAction(self.tr("Automatic route"),
+                        lambda: self.clear_bends(bent))
         if objs:
             m.addSeparator()
             m.addAction(self.tr("Delete"), self.delete_selected)
