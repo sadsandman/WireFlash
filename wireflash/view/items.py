@@ -689,22 +689,43 @@ class CableItem(_NodeMixin, QGraphicsObject):
             self._w = max(BOX_WIDTH, w)
         return self._w
 
+    def _row(self, i: int) -> int:
+        """Fila donde se dibuja el conductor i (Y: el 1 abajo)."""
+        n = self.cable.conductor_count
+        return n - 1 - i if getattr(self.cable, "flip_v", False) else i
+
     def _build_ports(self):
         for p in self.ports:
             discard(p)
         self.ports = []
         n = self.cable.conductor_count
-        top = self.content_top()
-        w = self.body_width()
         for i in range(n):
-            y = top + i * PIN_H + PIN_H / 2
             lp = PortItem(self, Endpoint("cable", self.cable.id, f"{i}:L"),
                           QPointF(-1, 0))
-            lp.setPos(0, y)
             rp = PortItem(self, Endpoint("cable", self.cable.id, f"{i}:R"),
                           QPointF(1, 0))
-            rp.setPos(w, y)
             self.ports += [lp, rp]
+        self._place_ports()
+
+    def _place_ports(self):
+        """Lado L a la izquierda y R a la derecha (X los cambia), en la fila
+        de cada conductor."""
+        top = self.content_top()
+        w = self.body_width()
+        flip = getattr(self.cable, "flip_h", False)
+        for port in self.ports:
+            idx, end = port.endpoint.port.split(":")
+            y = top + self._row(int(idx)) * PIN_H + PIN_H / 2
+            left = (end == "L") != flip
+            port._dir = QPointF(-1, 0) if left else QPointF(1, 0)
+            port.setPos(0 if left else w, y)
+
+    def relayout(self):
+        self.prepareGeometryChange()
+        self._place_ports()
+        self.update()
+        if self.scene() and hasattr(self.scene(), "update_wires_for"):
+            self.scene().update_wires_for(self.node_id)
 
     def body_height(self):
         return self.content_top() + max(1, self.cable.conductor_count) * PIN_H
@@ -738,8 +759,14 @@ class CableItem(_NodeMixin, QGraphicsObject):
         top = self.content_top()
         f = QFont(); f.setPointSize(8); f.setBold(PRINT_MODE); p.setFont(f)
         bg = _c("body")
+        flip = getattr(cab, "flip_h", False)
+
+        def mx(r: QRectF) -> QRectF:
+            # X: número a la derecha y código a la izquierda (espejo)
+            return QRectF(w - r.right(), r.top(), r.width(), r.height()) \
+                if flip else r
         for i, code in enumerate(cab.conductor_colors):
-            y = top + i * PIN_H
+            y = top + self._row(i) * PIN_H
             cy = y + PIN_H / 2
             col = base_color(code)
             # chip del codigo a la derecha, con fondo propio: la franja termina
@@ -748,7 +775,8 @@ class CableItem(_NodeMixin, QGraphicsObject):
             chip = QRectF(w - 6 - code_w, y + 3, code_w, PIN_H - 6)
             # franja de color del conductor, del numero hasta el chip
             strip_x0, strip_x1 = 20.0, chip.left() - 6
-            strip = QRectF(strip_x0, cy - 2, strip_x1 - strip_x0, 4)
+            strip = mx(QRectF(strip_x0, cy - 2, strip_x1 - strip_x0, 4))
+            chip = mx(chip)
             fill_rect(p, strip, code)
             # los hilos claros (blanco) llevan contorno: sin él no se ven
             light = col.lightnessF() > 0.8
@@ -756,14 +784,14 @@ class CableItem(_NodeMixin, QGraphicsObject):
                 p.setBrush(Qt.NoBrush); p.setPen(QPen(_c("outline"), 0.8))
                 p.drawRect(strip)
             # swatch centrado en la franja
-            cx = (strip_x0 + strip_x1) / 2
+            cx = strip.center().x()
             sw = QRectF(cx - 9, y + 4, 18, PIN_H - 8)
             fill_rect(p, sw, code)
             p.setBrush(Qt.NoBrush); p.setPen(QPen(_c("outline"), 1))
             p.drawRect(sw)
             # numero del conductor (izquierda)
             p.setPen(_c("text"))
-            p.drawText(QRectF(2, y, 16, PIN_H),
+            p.drawText(mx(QRectF(2, y, 16, PIN_H)),
                        Qt.AlignVCenter | Qt.AlignHCenter, str(i + 1))
             # chip del codigo: fondo de la caja + borde en el color del hilo
             p.setBrush(QBrush(bg))

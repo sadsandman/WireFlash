@@ -1503,8 +1503,13 @@ class SystemScene(QGraphicsScene):
         super().keyPressEvent(e)
 
     def contextMenuEvent(self, e):
-        it = self.itemAt(e.scenePos(), self.views()[0].transform()
-                         if self.views() else e.widget().transform())
+        # sobre el conector de un bloque manda el bloque (su conector y los
+        # compatibles), aunque el cable que sale de ahí quede encima
+        b, p = self.port_at(e.scenePos())
+        it = self.item_for(b.id) if p is not None else None
+        if it is None:
+            it = self.itemAt(e.scenePos(), self.views()[0].transform()
+                             if self.views() else e.widget().transform())
         if it is not None and hasattr(it, "obj") and not it.isSelected():
             self.clearSelection()
             it.setSelected(True)

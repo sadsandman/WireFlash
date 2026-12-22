@@ -196,6 +196,10 @@ class Cable:
     params: dict = field(default_factory=dict)   # parámetros personalizados
     origin: str = ""                      # id del cable del modo Sistema
     origin_sig: str = ""                  # firma de la última sincronización
+    # dibujo en el Diagrama (X / Y): lados izquierdo y derecho cambiados, y
+    # conductor 1 abajo. No cambia ninguna conexión.
+    flip_h: bool = False
+    flip_v: bool = False
     id: str = field(default_factory=new_id)
 
     @property

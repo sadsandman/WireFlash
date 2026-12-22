@@ -79,6 +79,13 @@ class HarnessScene(QGraphicsScene):
         for it in self.selectedItems():
             model = getattr(it, "model", None)
             side = getattr(model, "side", None)
+            if hasattr(model, "flip_h") and side is None:
+                # cable: X cambia los lados L/R, Y invierte el orden
+                attr = "flip_h" if axis == "h" else "flip_v"
+                setattr(model, attr, not getattr(model, attr))
+                it.relayout()
+                changed = True
+                continue
             if side in nxt:
                 model.side = nxt[side]
                 if hasattr(it, "relayout"):
