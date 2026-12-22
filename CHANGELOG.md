@@ -2,7 +2,7 @@
 
 Lo más nuevo primero.
 
-## 3.1.0 (en preparación)
+## 3.1.0-alpha.1 (2026-12-22, experimental)
 
 **Sistema**
 - Separar una unión en línea desde el menú contextual: vuelven a quedar dos
