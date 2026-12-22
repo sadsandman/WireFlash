@@ -17,10 +17,10 @@ from . import theme
 from ..model.history import SnapshotHistory
 from ..model.harness import new_id
 from ..model.library import BUILTIN_PANEL_DEVICES
-from ..model.compat import PLACE_PANEL, fits_place, is_wall
+from ..model.compat import PLACE_PANEL, fits_place, is_wall, norm
 from ..model.system import (BLOCK_DEVICE, BLOCK_ENCLOSURE, BLOCK_INLINE,
                             BLOCK_FREE, adopt_panels, apply_device,
-                            apply_enclosure, free_to_joint, join_free_ends,
+                            apply_enclosure, join_free_ends,
                             split_joint,
                             attach_free_end, rotate_block, normalize_free_ends,
                             connector_place, free_end_block, nearest_side,
@@ -511,28 +511,16 @@ class SystemModeWidget(SystemPropsMixin, QWidget):
             # de un extremo de cable a otro: se enchufan sus conectores
             self.join_ends(ba, bb)
             return None
-        # se tira desde el extremo al aire hasta un prensaestopas: el cable
-        # entra por ahí (desde el prensaestopas hasta el extremo, en cambio,
-        # es un cable nuevo que se une en línea)
-        if (join and ba.kind == BLOCK_FREE and pb.kind == PORT_GLAND
-                and bb.kind != BLOCK_FREE and self.design.links_at(ba.id)):
-            return self.attach_end(ba, bb, pb)
         # sale con el cable sin definir (como el conector auxiliar): el real
         # se asigna después con clic derecho → Asignar cable
         pa, new_a = self._free_gland(ba, pa)
         pb, new_b = self._free_gland(bb, pb)
-        # a un extremo de cable le llega otro cable: es una unión en línea
-        joined = []
-        for which in ("a", "b"):
-            blk = ba if which == "a" else bb
-            if blk.kind == BLOCK_FREE and self.design.links_at(blk.id):
-                port = free_to_joint(self.design, blk, self.find_mates)
-                if port is not None:
-                    joined.append(blk.ref)
-                    if which == "a":
-                        pa = port
-                    else:
-                        pb = port
+        # a un extremo de cable que ya tiene cable le llega otro: los dos
+        # salen del mismo conector (un Deutsch o un circular con dos cables
+        # por detrás) y forman un solo arnés. Para enchufar dos extremos
+        # entre sí (unión en línea) se suelta uno sobre el otro.
+        shared = [blk.ref for blk in (ba, bb)
+                  if blk.kind == BLOCK_FREE and self.design.links_at(blk.id)]
         if new_a or new_b:
             self.status.emit(self.tr("That gland already has a cable: a new "
                                      "one was added to the enclosure"))
@@ -544,10 +532,12 @@ class SystemModeWidget(SystemPropsMixin, QWidget):
         self._on_changed()
         self.status.emit(self.tr("Cable {0}: {1}").format(
             ln.ref, self.design.describe(ln)))
-        if joined:
+        if shared:
             self.status.emit(self.tr(
-                "Two cables meet there: the cable end is now the inline "
-                "joint {0}").format(", ".join(joined)))
+                "{0}: several cables leave the same connector (one harness) · "
+                "right click → Compatible connectors to pick the model for "
+                "them · to plug two cable ends together, drop one on the "
+                "other").format(", ".join(shared)))
         return ln
 
     def attach_end(self, free: SystemBlock, block: SystemBlock, port):
@@ -1000,6 +990,7 @@ class SystemModeWidget(SystemPropsMixin, QWidget):
                 else:
                     text = title + f": {shown}…"
                 m.addAction(text, lambda q=q: self.change_connector(b, q))
+                self._compatible_menu(m, b, q)
             if ports:
                 m.addSeparator()
         if any(isinstance(o, SystemBlock) for o in objs):
@@ -1031,4 +1022,88 @@ class SystemModeWidget(SystemPropsMixin, QWidget):
             m.addAction(self.tr("Field device"), self.add_device)
         m.exec(screen_pos if screen_pos is not None else QCursor.pos())
 
+    def compatible_connectors(self, b: SystemBlock, port) -> list:
+        """Otros modelos que van en ese lugar en lugar del actual: misma
+        interfaz y género, del montaje que corresponde (en un cable, los
+        aéreos). Sirven para elegir, por ejemplo, la versión para un cable
+        más grueso o para dos cables."""
+        field, cur, _, _, _ = self._connector_target(b, port)
+        part = self.find_part(cur) if cur and not is_placeholder(cur) \
+            else None
+        iface = norm(getattr(part, "interface", "") or "")
+        if part is None or not iface:
+            return []
+        gender = getattr(part, "gender", "") or ""
+        place = connector_place(b, port, field)
+        out, seen = [], set()
+        for c in self.list_connectors():
+            if c.part_number in seen:
+                continue
+            if norm(getattr(c, "interface", "") or "") != iface:
+                continue
+            if (getattr(c, "gender", "") or "") != gender:
+                continue
+            if not fits_place(c, place):
+                continue
+            seen.add(c.part_number)
+            out.append(c)
+        out.sort(key=lambda c: (c.part_number != cur,
+                                getattr(c, "manufacturer", "") or "",
+                                c.part_number))
+        return out
+
+    def _compatible_menu(self, m: QMenu, b: SystemBlock, port) -> None:
+        field, cur, _, _, _ = self._connector_target(b, port)
+        parts = self.compatible_connectors(b, port)
+        if not parts:
+            return
+        sub = m.addMenu(self.tr("Compatible connectors ({0}) ▸").format(
+            len(parts)))
+        f = sub.menuAction().font()
+        f.setBold(True)
+        sub.menuAction().setFont(f)
+        for c in parts:
+            fit = getattr(c, "cable_fit", None) or {}
+            lo, hi = fit.get("cable_od_min"), fit.get("cable_od_max")
+            bits = [c.part_number]
+            if getattr(c, "manufacturer", ""):
+                bits.append(c.manufacturer)
+            if lo or hi:
+                bits.append(self.tr("cable {0}–{1} mm").format(
+                    _num(lo), _num(hi)))
+            act = sub.addAction(" · ".join(bits))
+            desc = getattr(c, "description", "") or ""
+            if desc:
+                act.setToolTip(desc)
+            act.setCheckable(True)
+            act.setChecked(c.part_number == cur)
+            act.triggered.connect(
+                lambda _=False, pn=c.part_number, q=port:
+                self.set_connector(b, q, pn))
+        sub.setToolTipsVisible(True)
+
+    def set_connector(self, b: SystemBlock, port, pn: str) -> bool:
+        """Pone ese modelo en el puerto (desde Conectores compatibles)."""
+        field, cur, _, _, _ = self._connector_target(b, port)
+        if pn == cur:
+            return False
+        self._set_port(port, **{field: pn})
+        if self._sel is b:
+            self._loading = True
+            try:
+                self._load_ports(b)
+            finally:
+                self._loading = False
+        self.scene.rebuild()
+        self.scene.select_object(b.id)
+        self.status.emit(self.tr("{0}: {1}").format(b.ref, pn))
+        return True
+
     # ----- propiedades --------------------------------------------------
+
+
+def _num(v) -> str:
+    """Medida corta, sin ceros de más (6.0 → 6)."""
+    if v is None:
+        return "?"
+    return f"{float(v):g}"
