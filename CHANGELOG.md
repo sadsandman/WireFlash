@@ -17,6 +17,9 @@ Lo más nuevo primero.
   para elegir el que corresponde (por ejemplo, el de cable más grueso).
 - El extremo de un cable muestra debajo de su nombre el modelo de su
   conector.
+- En el selector de conectores, cada miniatura muestra su número de parte
+  y su rango de cable (los de una misma familia se ven iguales), y el
+  conector actual va marcado con ✓.
 - El clic derecho sobre el conector de un bloque abre el menú de ese
   bloque (su conector y los compatibles), aunque el cable quede encima.
 - Arrastrar un cable dobla su recorrido; con Mayús se mueve junto con sus

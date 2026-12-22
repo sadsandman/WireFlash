@@ -1659,92 +1659,97 @@ Crea componentes de tipo «Terminal» y vuelve a intentarlo.</translation>
 <context>
     <name>ConnectorPickerDialog</name>
     <message>
-        <location filename="../wireflash/view/connpicker.py" line="42"/>
+        <location filename="../wireflash/view/connpicker.py" line="46"/>
         <source>Choose connector</source>
         <translation>Elegir conector</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/connpicker.py" line="59"/>
+        <location filename="../wireflash/view/connpicker.py" line="63"/>
         <source>Search by part number, description, maker, category…</source>
         <translation>Buscar por número de parte, descripción, fabricante, categoría…</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/connpicker.py" line="68"/>
+        <location filename="../wireflash/view/connpicker.py" line="72"/>
         <source>Plug into {0}</source>
         <translation>Se enchufan en {0}</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/connpicker.py" line="77"/>
+        <location filename="../wireflash/view/connpicker.py" line="81"/>
         <source>Panel connectors</source>
         <translation>Conectores de panel</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/connpicker.py" line="80"/>
+        <location filename="../wireflash/view/connpicker.py" line="84"/>
         <source>Surface-mounted connectors (fixed)</source>
         <translation>Conectores de superficie (fijos)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/connpicker.py" line="82"/>
+        <location filename="../wireflash/view/connpicker.py" line="86"/>
         <source>Cable connectors</source>
         <translation>Conectores de cable</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/connpicker.py" line="84"/>
+        <location filename="../wireflash/view/connpicker.py" line="88"/>
         <source>All connectors</source>
         <translation>Todos los conectores</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/connpicker.py" line="107"/>
+        <location filename="../wireflash/view/connpicker.py" line="111"/>
         <source>Only panel connectors: they go on the wall of the enclosure. To use another one, create it in a library with mounting “Enclosure wall” (Physical tab).</source>
         <translation>Solo conectores de panel: van en la pared de la caja. Para usar otro, créalo en una librería con montaje “Pared del gabinete” (pestaña Física).</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/connpicker.py" line="111"/>
+        <location filename="../wireflash/view/connpicker.py" line="115"/>
         <source>Only cable connectors: the panel ones go on the wall of an enclosure.</source>
         <translation>Solo conectores de cable: los de panel van en la pared de una caja.</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/connpicker.py" line="114"/>
+        <location filename="../wireflash/view/connpicker.py" line="118"/>
         <source>A device takes a panel connector (receptacle on its body) or a cable one (on a pigtail).</source>
         <translation>Un equipo lleva un conector de panel (receptáculo en su cuerpo) o uno de cable (en un rabillo).</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/connpicker.py" line="148"/>
+        <location filename="../wireflash/view/connpicker.py" line="152"/>
         <source>Auxiliary (not defined)</source>
         <translation>Auxiliar (sin definir)</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/connpicker.py" line="151"/>
+        <location filename="../wireflash/view/connpicker.py" line="164"/>
         <source>panel</source>
         <translation>panel</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/connpicker.py" line="152"/>
+        <location filename="../wireflash/view/connpicker.py" line="165"/>
         <source>surface</source>
         <translation>superficie</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/connpicker.py" line="153"/>
+        <location filename="../wireflash/view/connpicker.py" line="166"/>
         <source>cable</source>
         <translation>cable</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/connpicker.py" line="191"/>
+        <location filename="../wireflash/view/connpicker.py" line="178"/>
+        <source>✓ {0}</source>
+        <translation>✓ {0}</translation>
+    </message>
+    <message>
+        <location filename="../wireflash/view/connpicker.py" line="208"/>
         <source>Assign</source>
         <translation>Asignar</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/connpicker.py" line="274"/>
+        <location filename="../wireflash/view/connpicker.py" line="291"/>
         <source>Cable {0}–{1} mm</source>
         <translation>Cable de {0} a {1} mm</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/connpicker.py" line="288"/>
+        <location filename="../wireflash/view/connpicker.py" line="304"/>
         <source>Plugs into {0}.</source>
         <translation>Se enchufa en {0}.</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/connpicker.py" line="292"/>
+        <location filename="../wireflash/view/connpicker.py" line="308"/>
         <source>Does not plug into {0}.</source>
         <translation>No se enchufa en {0}.</translation>
     </message>
@@ -2555,7 +2560,7 @@ Crea componentes de tipo «Terminal» y vuelve a intentarlo.</translation>
         <translation>Equipo de campo</translation>
     </message>
     <message>
-        <location filename="../wireflash/view/connpicker.py" line="60"/>
+        <location filename="../wireflash/view/connpicker.py" line="64"/>
         <location filename="../wireflash/view/librarypanel.py" line="487"/>
         <location filename="../wireflash/controller/mainwindow.py" line="378"/>
         <source>Words, or conditions on fields: Price&lt;10, Supplier=ACME, Price? (has a value), !Price (empty).</source>

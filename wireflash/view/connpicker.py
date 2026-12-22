@@ -31,6 +31,10 @@ _BY_KEY = {v: k for k, v in _GROUP.items()}
 _EMPTY = "__empty__"
 
 
+def _mm(v) -> str:
+    return f"{float(v):g}" if v else "?"
+
+
 class ConnectorPickerDialog(QDialog):
     """:meth:`choice` devuelve el número de parte elegido ("" si se eligió
     la opción vacía, p. ej. conductores sueltos)."""
@@ -121,7 +125,7 @@ class ConnectorPickerDialog(QDialog):
         self.grid.setResizeMode(QListView.Adjust)
         self.grid.setMovement(QListView.Static)
         self.grid.setIconSize(QSize(ICON_W, ICON_H))
-        self.grid.setGridSize(QSize(ICON_W + 34, ICON_H + 50))
+        self.grid.setGridSize(QSize(ICON_W + 44, ICON_H + 62))
         self.grid.setWordWrap(True)
         self.grid.setSpacing(6)
         ratio = self.devicePixelRatioF() or 1.0
@@ -147,6 +151,15 @@ class ConnectorPickerDialog(QDialog):
                                      placeholder=ph, ratio=ratio))
             label = self.tr("Auxiliary (not defined)") if ph \
                 else type_label(c)
+            if not ph:
+                # el PN y el rango de cable: los de una misma familia se ven
+                # iguales y sólo así se distinguen
+                fit = getattr(c, "cable_fit", None) or {}
+                lo, hi = fit.get("cable_od_min"), fit.get("cable_od_max")
+                line = pn
+                if lo or hi:
+                    line += f" · {_mm(lo)}–{_mm(hi)} mm"
+                label += "\n" + line
             if not ph and place == PLACE_ANY:
                 label += "\n" + {MOUNT_PANEL: self.tr("panel"),
                                   MOUNT_SURFACE: self.tr("surface"),
@@ -159,6 +172,10 @@ class ConnectorPickerDialog(QDialog):
             self.grid.addItem(it)
             if current and pn == current:
                 select = it
+                f = it.font()
+                f.setBold(True)
+                it.setFont(f)
+                it.setText(self.tr("✓ {0}").format(it.text()))
         favorites.install(self.grid)
         favorites.prepare(self.grid, lambda it: getattr(
             self._part(it), "part_number", None))
@@ -272,8 +289,7 @@ class ConnectorPickerDialog(QDialog):
         lo, hi = fit.get("cable_od_min"), fit.get("cable_od_max")
         if lo or hi:
             text += "<br>" + self.tr("Cable {0}–{1} mm").format(
-                f"{float(lo):g}" if lo else "?", f"{float(hi):g}" if hi
-                else "?")
+                _mm(lo), _mm(hi))
         other = self._find_part(self._mate_with) if self._mate_with else None
         if self._mate_with and not is_placeholder(pn):
             theirs = face_of(other, self._mate_with)
