@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (QDialog, QDialogButtonBox, QHBoxLayout,
                                QListWidgetItem, QSplitter,
                                QVBoxLayout, QWidget)
 
+from . import favorites
 from ..model import fields
 from ..model.compat import (MOUNT_CABLE, MOUNT_PANEL, MOUNT_SURFACE,
                             PLACE_ANY, PLACE_CABLE, PLACE_PANEL, mount_class)
@@ -158,6 +159,9 @@ class ConnectorPickerDialog(QDialog):
             self.grid.addItem(it)
             if current and pn == current:
                 select = it
+        favorites.install(self.grid)
+        favorites.prepare(self.grid, lambda it: getattr(
+            self._part(it), "part_number", None))
         if select is None and self.grid.count():
             select = self.grid.item(0)
         self.grid.setCurrentItem(select)
@@ -264,6 +268,12 @@ class ConnectorPickerDialog(QDialog):
         mine = face_of(c, pn)
         text = f"<b>{type_label(c)}</b><br>{pn} · " \
                f"{c.manufacturer or '—'}<br>{c.description or ''}"
+        fit = getattr(c, "cable_fit", None) or {}
+        lo, hi = fit.get("cable_od_min"), fit.get("cable_od_max")
+        if lo or hi:
+            text += "<br>" + self.tr("Cable {0}–{1} mm").format(
+                f"{float(lo):g}" if lo else "?", f"{float(hi):g}" if hi
+                else "?")
         other = self._find_part(self._mate_with) if self._mate_with else None
         if self._mate_with and not is_placeholder(pn):
             theirs = face_of(other, self._mate_with)

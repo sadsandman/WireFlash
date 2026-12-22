@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (QCheckBox, QDialog, QDialogButtonBox, QLabel,
                                QListWidgetItem, QSplitter, QVBoxLayout,
                                QWidget)
 
+from . import favorites
 from .librarypanel import details, thumbnail
 
 ICON = 76
@@ -97,6 +98,9 @@ class BackshellPickerDialog(QDialog):
             self.grid.addItem(it)
             if b.part_number == current:
                 select = it
+        favorites.install(self.grid)
+        favorites.prepare(self.grid, lambda it: getattr(
+            self._part(it), "part_number", None))
         self.grid.setCurrentItem(select)
         if select is not none and select.data(Qt.UserRole + 1) is False:
             self.show_all.setChecked(True)

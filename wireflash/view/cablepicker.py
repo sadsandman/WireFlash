@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (QDialog, QDialogButtonBox, QHBoxLayout,
                                QListWidgetItem, QPushButton, QSplitter,
                                QVBoxLayout, QWidget)
 
+from . import favorites
 from ..model.system import PLACEHOLDER_COLOR
 from .wirecolor import fill_shape
 
@@ -141,6 +142,9 @@ class CablePickerDialog(QDialog):
             self.grid.addItem(it)
             if current and cab.part_number == current:
                 select = it
+        favorites.install(self.grid)
+        favorites.prepare(self.grid, lambda it: getattr(
+            self._part(it), "part_number", None))
         self.grid.setCurrentItem(select)
 
         self.info = QLabel()

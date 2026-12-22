@@ -12,9 +12,11 @@ Lo más nuevo primero.
   dos forman un solo arnés. Arrastrar de un conector de extremo a otro
   tiende un cable entre ambos; la unión en línea se hace soltando el
   bloque de un extremo sobre otro.
-- *Conectores compatibles* en el clic derecho: los modelos de la misma
-  interfaz y género, con su rango de cable, para elegir el que corresponde
-  (por ejemplo, el de cable más grueso).
+- *Conectores compatibles* en el clic derecho: abre el selector visual con
+  sólo los modelos de la misma interfaz y género (con su rango de cable),
+  para elegir el que corresponde (por ejemplo, el de cable más grueso).
+- El extremo de un cable muestra debajo de su nombre el modelo de su
+  conector.
 - El clic derecho sobre el conector de un bloque abre el menú de ese
   bloque (su conector y los compatibles), aunque el cable quede encima.
 - Arrastrar un cable dobla su recorrido; con Mayús se mueve junto con sus
@@ -29,6 +31,10 @@ Lo más nuevo primero.
   necesarios y al soltarlos se borran las esquinas alineadas.
 
 **Diagrama y librerías**
+- Favoritos: la estrella arriba a la izquierda de cada miniatura marca o
+  desmarca con un clic. Los favoritos salen primero en la librería y en
+  los selectores visuales (conectores, cables, backshells), en todas las
+  vistas y proyectos.
 - X e Y también voltean los cables: X cambia sus lados izquierdo y
   derecho, Y pone el conductor 1 abajo. Las conexiones no cambian.
 - Cara de contacto con el número de cada pin para M12 B, D y X, M8 y 7/8",

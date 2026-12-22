@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QHBoxLayout,
                                QListWidgetItem, QMenu, QPushButton, QSlider,
                                QVBoxLayout, QWidget)
 
+from . import favorites
 from ..model import fields
 from ..model.harness import color_hex
 from ..model.compat import (MOUNT_CABLE, MOUNT_PANEL, MOUNT_SURFACE,
@@ -433,6 +434,7 @@ class _Grid(QListWidget):
         self.setDragEnabled(True)
         self.setDragDropMode(QAbstractItemView.DragOnly)
         self.setContextMenuPolicy(Qt.CustomContextMenu)
+        favorites.install(self)
 
     def startDrag(self, actions):
         item = self.currentItem()
@@ -626,6 +628,8 @@ class LibraryPanel(QWidget):
                                           (getattr(comp, "params", None)
                                            or {}).items()))).lower())
             self.grid.addItem(it)
+        favorites.prepare(self.grid, lambda it: getattr(
+            it.data(_COMP_ROLE), "part_number", None))
         self._apply_search(self.search.text())
         self._show_info(self.grid.currentItem())
         if self._thumb_queue:

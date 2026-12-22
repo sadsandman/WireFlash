@@ -818,13 +818,14 @@ class SystemModeWidget(SystemPropsMixin, QWidget):
 
     def ask_connector(self, current: str = "", title: str = "",
                       mate_with: str = "", empty_label: str = "",
-                      place: str = "any"):
+                      place: str = "any", parts=None):
         """Selector visual del conector (sólo los que van en ``place``:
         panel, cable o cualquiera). Devuelve el PN ("" = la opción vacía)
         o None si se cancela."""
         from .connpicker import ConnectorPickerDialog
         dlg = ConnectorPickerDialog(
-            self.list_connectors(), current, self, title,
+            self.list_connectors() if parts is None else parts,
+            current, self, title,
             mate_with=mate_with, find_mates=self.find_mates,
             find_part=self.find_part, empty_label=empty_label, place=place)
         if dlg.exec() != QDialog.Accepted:
@@ -1057,34 +1058,28 @@ class SystemModeWidget(SystemPropsMixin, QWidget):
         return out
 
     def _compatible_menu(self, m: QMenu, b: SystemBlock, port) -> None:
-        field, cur, _, _, _ = self._connector_target(b, port)
+        n = len(self.compatible_connectors(b, port))
+        if not n:
+            return
+        act = m.addAction(self.tr("Compatible connectors ({0})…").format(n),
+                          lambda q=port: self.choose_compatible(b, q))
+        f = act.font()
+        f.setBold(True)
+        act.setFont(f)
+
+    def choose_compatible(self, b: SystemBlock, port) -> bool:
+        """El selector visual con sólo los modelos compatibles del lugar
+        (con sus favoritos primero) y pone el elegido."""
         parts = self.compatible_connectors(b, port)
         if not parts:
-            return
-        sub = m.addMenu(self.tr("Compatible connectors ({0}) ▸").format(
-            len(parts)))
-        f = sub.menuAction().font()
-        f.setBold(True)
-        sub.menuAction().setFont(f)
-        for c in parts:
-            fit = getattr(c, "cable_fit", None) or {}
-            lo, hi = fit.get("cable_od_min"), fit.get("cable_od_max")
-            bits = [c.part_number]
-            if getattr(c, "manufacturer", ""):
-                bits.append(c.manufacturer)
-            if lo or hi:
-                bits.append(self.tr("cable {0}–{1} mm").format(
-                    _num(lo), _num(hi)))
-            act = sub.addAction(" · ".join(bits))
-            desc = getattr(c, "description", "") or ""
-            if desc:
-                act.setToolTip(desc)
-            act.setCheckable(True)
-            act.setChecked(c.part_number == cur)
-            act.triggered.connect(
-                lambda _=False, pn=c.part_number, q=port:
-                self.set_connector(b, q, pn))
-        sub.setToolTipsVisible(True)
+            return False
+        field, cur, mate_with, title, _ = self._connector_target(b, port)
+        pn = self.ask_connector(
+            cur, self.tr("Compatible connectors · {0}").format(title),
+            mate_with, "", connector_place(b, port, field), parts=parts)
+        if not pn:
+            return False
+        return self.set_connector(b, port, pn)
 
     def set_connector(self, b: SystemBlock, port, pn: str) -> bool:
         """Pone ese modelo en el puerto (desde Conectores compatibles)."""
@@ -1105,9 +1100,3 @@ class SystemModeWidget(SystemPropsMixin, QWidget):
 
     # ----- propiedades --------------------------------------------------
 
-
-def _num(v) -> str:
-    """Medida corta, sin ceros de más (6.0 → 6)."""
-    if v is None:
-        return "?"
-    return f"{float(v):g}"

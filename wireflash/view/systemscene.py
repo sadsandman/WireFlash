@@ -668,8 +668,14 @@ class BlockItem(QGraphicsItem):
                 p.restore()
             else:
                 p.drawText(r, Qt.AlignCenter, b.name or b.ref)
-            if b.name:
-                self._outer_label(p, b.ref, "", sides)
+            # el modelo de su conector debajo, para ver cuál quedó puesto
+            pns = []
+            for port in b.ports:
+                pn = port.part_number
+                if pn and not is_placeholder(pn) and pn not in pns:
+                    pns.append(pn)
+            if b.name or pns:
+                self._outer_label(p, b.ref, " · ".join(pns), sides)
             return
         sub = ""
         if b.kind == BLOCK_ENCLOSURE and b.part_number:
