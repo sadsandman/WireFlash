@@ -13,7 +13,8 @@
   "params": {
     "Estado": "Por verificar",
     "Confianza PN": "alta",
-    "Fuente": "binder-connector.com, ficha del producto"
+    "Fuente": "binder-connector.com, ficha del producto",
+    "Numeración": "1, 3, 4 (catálogo Binder serie 718)"
   },
   "cable_fit": {
     "cable_od_min": 3.5,
@@ -23,8 +24,8 @@
   "url": "https://www.binder-connector.com/en/products/automation-technology/m8/99-3379-00-03-m8-male-cable-connector-contacts-3-35-50-mm-unshielded-solder-ip67-ul",
   "pins": [
     "1",
-    "2",
-    "3"
+    "3",
+    "4"
   ],
   "mating": [
     "M8-A-3S"

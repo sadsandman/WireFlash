@@ -12,11 +12,12 @@
   "interface": "M8-A-3",
   "params": {
     "Estado": "Por verificar",
-    "Confianza PN": "genérico"
+    "Confianza PN": "genérico",
+    "Numeración": "1, 3, 4 (catálogo Binder serie 718)"
   },
   "pins": [
     "1",
-    "2",
-    "3"
+    "3",
+    "4"
   ]
 }

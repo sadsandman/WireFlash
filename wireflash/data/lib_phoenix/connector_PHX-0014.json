@@ -13,7 +13,8 @@
   "params": {
     "Estado": "Por verificar",
     "Confianza PN": "alta",
-    "Fuente": "Catálogo Phoenix Contact Cordsets and Connectors (confirmar vigencia)"
+    "Fuente": "Catálogo Phoenix Contact Cordsets and Connectors (confirmar vigencia)",
+    "Numeración": "1, 3, 4 (catálogo Binder serie 718)"
   },
   "cable_fit": {
     "cable_od_min": 2.5,
@@ -23,8 +24,8 @@
   "url": "https://www.phoenixcontact.com/us/products/1441066",
   "pins": [
     "1",
-    "2",
-    "3"
+    "3",
+    "4"
   ],
   "mating": []
 }
