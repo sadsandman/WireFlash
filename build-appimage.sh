@@ -2,7 +2,7 @@
 # Empaqueta WireFlash como AppImage para Linux.
 # Resultado: WireFlash-x86_64.AppImage  (un solo archivo portable)
 #
-# Pasos: 1) PyInstaller -> dist/WireFlash   2) arma el AppDir
+# Pasos: 1) PyInstaller -> dist/WireFlash/ (carpeta)   2) arma el AppDir
 #        3) appimagetool -> WireFlash-x86_64.AppImage
 set -e
 cd "$(dirname "$0")"
@@ -24,13 +24,14 @@ echo "→ Construyendo binario con PyInstaller…"
 rm -rf build/WireFlash.AppDir dist/WireFlash
 "$PY" -m PyInstaller --noconfirm WireFlash.spec
 
-[ -f dist/WireFlash ] || { echo "ERROR: no se generó dist/WireFlash"; exit 1; }
+[ -x dist/WireFlash/WireFlash ] || { echo "ERROR: no se generó dist/WireFlash/WireFlash"; exit 1; }
 
 # --- 2) AppDir ------------------------------------------------------------
 echo "→ Armando AppDir…"
-mkdir -p "$APPDIR/usr/bin"
-cp dist/WireFlash "$APPDIR/usr/bin/WireFlash"
-chmod +x "$APPDIR/usr/bin/WireFlash"
+# la carpeta de PyInstaller va tal cual: la AppImage ya la comprime, y así
+# no se descomprime nada en cada arranque
+mkdir -p "$APPDIR/usr/lib"
+cp -a dist/WireFlash "$APPDIR/usr/lib/wireflash"
 cp packaging/WireFlash.desktop "$APPDIR/WireFlash.desktop"
 cp packaging/wireflash.svg "$APPDIR/wireflash.svg"
 
@@ -49,7 +50,7 @@ fi
 cat > "$APPDIR/AppRun" <<'EOF'
 #!/bin/bash
 HERE="$(dirname "$(readlink -f "$0")")"
-exec "$HERE/usr/bin/WireFlash" "$@"
+exec "$HERE/usr/lib/wireflash/WireFlash" "$@"
 EOF
 chmod +x "$APPDIR/AppRun"
 
