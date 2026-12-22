@@ -21,3 +21,4 @@ __pycache__/
 # notas de trabajo: fuera del repositorio (solo el README general)
 *.md
 !/README.md
+!/CHANGELOG.md

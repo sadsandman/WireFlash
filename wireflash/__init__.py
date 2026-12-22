@@ -7,4 +7,4 @@ Clon funcional de las capacidades centrales de RapidHarness:
 - Reportes: BOM y tabla de corte (wire cut list)
 """
 
-__version__ = "3.0.0"
+__version__ = "3.1.0"
