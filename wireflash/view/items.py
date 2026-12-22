@@ -11,7 +11,7 @@ import os
 
 from PySide6.QtCore import QCoreApplication, QPointF, QRectF, Qt
 from PySide6.QtGui import (
-    QBrush, QColor, QFont, QFontMetrics, QPainterPath, QPen, QPixmap)
+    QBrush, QColor, QFont, QFontMetrics, QImage, QPainterPath, QPen, QPixmap)
 from PySide6.QtWidgets import (
     QGraphicsEllipseItem,
     QGraphicsItem,
@@ -45,23 +45,22 @@ def set_shell_lookup(find) -> None:
 
 
 # pieza de librería de un conector (para dibujar su cara con los pines)
-_PARTS = {"find": lambda pn: None, "cache": {}}
+_PARTS = {"find": lambda pn: None, "cache": {}, "side": {}}
 
 
 def set_part_lookup(find) -> None:
     _PARTS["find"] = find or (lambda pn: None)
     _PARTS["cache"] = {}
+    _PARTS["side"] = {}
 
 
 def forget_parts() -> None:
     """Al recargar las librerías: se vuelven a buscar las piezas."""
     _PARTS["cache"] = {}
+    _PARTS["side"] = {}
 
 
-def connector_pinout(c):
-    """(cara, género) comprobada del conector para la banda de imagen, o
-    None: entonces se muestra la foto."""
-    from . import pinout
+def _library_part(c):
     cache = _PARTS["cache"]
     pn = c.part_number or ""
     if pn not in cache:
@@ -69,7 +68,54 @@ def connector_pinout(c):
             cache[pn] = _PARTS["find"](pn) if pn else None
         except Exception:
             cache[pn] = None
-    part = cache[pn]
+    return cache[pn]
+
+
+def connector_side(c) -> QPixmap | None:
+    """El conector dibujado de lado (como en la librería) para la banda de
+    imagen cuando no hay cara comprobada ni foto: muestra el tipo sin
+    afirmar nada de la numeración de los pines."""
+    part = _library_part(c)
+    if part is None:
+        return None
+    pn = c.part_number or ""
+    side = _PARTS["side"]
+    if pn not in side:
+        from .connface import face_of
+        from .connside import side_pixmap
+        try:
+            side[pn] = _crop(side_pixmap(face_of(part), pn, w=300, h=72,
+                                         ratio=1.0))
+        except Exception:
+            side[pn] = None
+    return side[pn]
+
+
+def _crop(pm: QPixmap) -> QPixmap:
+    """Recorta el borde transparente (el dibujo queda centrado al escalar)."""
+    img = pm.toImage().convertToFormat(QImage.Format_ARGB32)
+    w, h = img.width(), img.height()
+    bits = bytes(img.constBits())[: w * h * 4]
+    xs, ys = [], []
+    for y in range(h):
+        row = bits[y * w * 4:(y + 1) * w * 4]
+        alpha = row[3::4]
+        if any(alpha):
+            ys.append(y)
+            xs.append(next(i for i, v in enumerate(alpha) if v))
+            xs.append(w - 1 - next(i for i, v in enumerate(reversed(alpha))
+                                   if v))
+    if not ys:
+        return pm
+    return pm.copy(min(xs), min(ys), max(xs) - min(xs) + 1,
+                   max(ys) - min(ys) + 1)
+
+
+def connector_pinout(c):
+    """(cara, género) comprobada del conector para la banda de imagen, o
+    None: entonces se muestra la foto."""
+    from . import pinout
+    part = _library_part(c)
     if part is None:
         return None
     gender = getattr(part, "gender", "") or ""
@@ -377,7 +423,8 @@ class ConnectorItem(_NodeMixin, QGraphicsObject):
 
     def content_top(self):
         c = self.connector
-        has = connector_pinout(c) is not None or _inst_pixmap(c) is not None
+        has = (connector_pinout(c) is not None or _inst_pixmap(c) is not None
+               or connector_side(c) is not None)
         return HEADER_H + (IMAGE_BAND if has else 0.0)
 
     def _horizontal(self) -> bool:
@@ -533,7 +580,8 @@ class ConnectorItem(_NodeMixin, QGraphicsObject):
             from . import pinout
             pinout.draw(p, QRectF(1, HEADER_H, w - 2, IMAGE_BAND), *face)
         else:
-            pm = _inst_pixmap(c)
+            # sin cara comprobada: la foto o, si no hay, el dibujo de lado
+            pm = _inst_pixmap(c) or connector_side(c)
             if pm:
                 _draw_image_band(p, pm,
                                  QRectF(1, HEADER_H, w - 2, IMAGE_BAND))
