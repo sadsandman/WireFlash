@@ -1,5 +1,8 @@
 # Publica los binarios al crear un tag de versión (v*): compila el .exe de
 # Windows y la AppImage de Linux y los adjunta al release de ese tag.
+# Mientras el programa esté en desarrollo, cada release se marca como
+# versión preliminar (pre-release) y su texto es la sección de esa versión
+# en CHANGELOG.md, con un aviso al principio.
 name: Release
 
 on:
@@ -22,10 +25,27 @@ jobs:
         run: python -m pip install -r requirements.txt pyinstaller
       - name: Construir el .exe
         run: pyinstaller --noconfirm --clean WireFlash.spec
+      - name: Notas del release (desde CHANGELOG.md)
+        shell: bash
+        run: |
+          python - <<'PY'
+          import os, re
+          ver = os.environ["GITHUB_REF_NAME"].lstrip("v").split("-")[0]
+          text = open("CHANGELOG.md", encoding="utf-8").read()
+          m = re.search(r"^## " + re.escape(ver) + r"\b.*?$(.*?)(?=^## |\Z)",
+                        text, re.S | re.M)
+          body = m.group(1).strip() if m else "Ver CHANGELOG.md."
+          aviso = ("> **Versión experimental.** WireFlash sigue en desarrollo: "
+                   "puede tener fallos y cambiar entre versiones. Guarda copia "
+                   "de tus proyectos.\n\n")
+          open("notas.md", "w", encoding="utf-8").write(aviso + body + "\n")
+          PY
       - name: Adjuntar al release del tag
         uses: softprops/action-gh-release@v2
         with:
           files: dist/WireFlash.exe
+          prerelease: true
+          body_path: notas.md
 
   linux-appimage:
     # Ubuntu 22.04 a propósito: una AppImage compilada contra glibc vieja
@@ -38,7 +58,24 @@ jobs:
           python-version: "3.12"
       - name: Construir la AppImage
         run: bash build-appimage.sh
+      - name: Notas del release (desde CHANGELOG.md)
+        shell: bash
+        run: |
+          python - <<'PY'
+          import os, re
+          ver = os.environ["GITHUB_REF_NAME"].lstrip("v").split("-")[0]
+          text = open("CHANGELOG.md", encoding="utf-8").read()
+          m = re.search(r"^## " + re.escape(ver) + r"\b.*?$(.*?)(?=^## |\Z)",
+                        text, re.S | re.M)
+          body = m.group(1).strip() if m else "Ver CHANGELOG.md."
+          aviso = ("> **Versión experimental.** WireFlash sigue en desarrollo: "
+                   "puede tener fallos y cambiar entre versiones. Guarda copia "
+                   "de tus proyectos.\n\n")
+          open("notas.md", "w", encoding="utf-8").write(aviso + body + "\n")
+          PY
       - name: Adjuntar al release del tag
         uses: softprops/action-gh-release@v2
         with:
           files: WireFlash-x86_64.AppImage
+          prerelease: true
+          body_path: notas.md
