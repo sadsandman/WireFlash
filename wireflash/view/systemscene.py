@@ -462,10 +462,22 @@ class BlockItem(QGraphicsItem):
         self.setPos(block.x, block.y)
         # las cajas por debajo: los equipos de adentro se ven encima
         self.setZValue(4 if block.kind == BLOCK_ENCLOSURE else 10)
+        self._rect = self._calc_rect()
 
-    def boundingRect(self) -> QRectF:
+    # El rectángulo se guarda: Qt saca el item de su índice con el que el
+    # item devuelve en ese momento. Si se calculara en vivo, un cambio del
+    # modelo (deshacer, unión en línea…) lo movería antes de avisar y el
+    # índice se quedaría con un item ya destruido.
+    def _calc_rect(self) -> QRectF:
         b = self.obj
         return QRectF(-190, -110, b.w + 380, b.h + 220)
+
+    def sync_geometry(self) -> None:
+        self.prepareGeometryChange()
+        self._rect = self._calc_rect()
+
+    def boundingRect(self) -> QRectF:
+        return self._rect
 
     def shape(self) -> QPainterPath:
         path = QPainterPath()
@@ -888,15 +900,18 @@ class LinkItem(QGraphicsItem):
         self.obj = link
         self.setFlags(QGraphicsItem.ItemIsSelectable)
         self.setZValue(5)
+        self._rect = self._calc_rect()
 
     def _pts(self):
         return link_path(self.design, self.obj)
 
     def refresh(self):
+        # avisar antes de cambiar el rectángulo guardado (ver BlockItem)
         self.prepareGeometryChange()
+        self._rect = self._calc_rect()
         self.update()
 
-    def boundingRect(self) -> QRectF:
+    def _calc_rect(self) -> QRectF:
         pts = self._pts()
         if not pts:
             return QRectF()
@@ -904,6 +919,9 @@ class LinkItem(QGraphicsItem):
         ys = [y for _, y in pts]
         return QRectF(min(xs) - 200, min(ys) - 40, max(xs) - min(xs) + 400,
                       max(ys) - min(ys) + 80)
+
+    def boundingRect(self) -> QRectF:
+        return self._rect
 
     def shape(self) -> QPainterPath:
         pts = self._pts()
@@ -1063,15 +1081,21 @@ class InnerItem(QGraphicsItem):
         self.setToolTip(QApplication_tr(
             "Connector inside the enclosure plugged into a device inside "
             "the enclosure · Delete unplugs it"))
+        self._rect = self._calc_rect()
 
     def _pts(self):
         return inner_path(self.design, self.obj.enclosure, self.obj.gland)
 
     def refresh(self):
+        # avisar antes de cambiar el rectángulo guardado (ver BlockItem)
         self.prepareGeometryChange()
+        self._rect = self._calc_rect()
         self.update()
 
     def boundingRect(self) -> QRectF:
+        return self._rect
+
+    def _calc_rect(self) -> QRectF:
         pts = self._pts()
         if not pts:
             return QRectF()
@@ -1137,6 +1161,11 @@ class SystemScene(QGraphicsScene):
 
     def __init__(self, design: SystemDesign):
         super().__init__()
+        # sin índice espacial: muchas piezas calculan su tamaño en vivo desde
+        # el modelo y, si cambia antes de avisar, el índice de Qt se queda
+        # con piezas ya destruidas (caída al hacer clic o redibujar). Con
+        # los pocos cientos de piezas de una escena no hace falta.
+        self.setItemIndexMethod(QGraphicsScene.NoIndex)
         self.design = design
         self.find_part = lambda pn: None      # conector por PN (caras)
         self.tool = self.TOOL_SELECT
@@ -1244,7 +1273,7 @@ class SystemScene(QGraphicsScene):
     def refresh_all(self) -> None:
         for it in self._items.values():
             if isinstance(it, BlockItem):
-                it.prepareGeometryChange()
+                it.sync_geometry()
                 it.setPos(it.obj.x, it.obj.y)
             it.update()
             if isinstance(it, (LinkItem, InnerItem)):

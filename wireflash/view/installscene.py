@@ -1225,6 +1225,8 @@ class InstallScene(QGraphicsScene):
 
     def __init__(self, panel: Panel):
         super().__init__()
+        # sin índice espacial: ver HarnessScene (scene.py)
+        self.setItemIndexMethod(QGraphicsScene.NoIndex)
         self.panel = panel
         self.current_step: int | None = None
         self.tool = self.TOOL_SELECT

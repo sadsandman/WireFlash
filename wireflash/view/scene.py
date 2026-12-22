@@ -26,6 +26,11 @@ class HarnessScene(QGraphicsScene):
 
     def __init__(self, harness: Harness) -> None:
         super().__init__()
+        # sin índice espacial: muchas piezas calculan su tamaño en vivo desde
+        # el modelo y, si cambia antes de avisar, el índice de Qt se queda
+        # con piezas ya destruidas (caída al hacer clic o redibujar). Con
+        # los pocos cientos de piezas de una escena no hace falta.
+        self.setItemIndexMethod(QGraphicsScene.NoIndex)
         self.harness = harness
         self.bg_color = QColor("#0f1419")
         self.grid_color = QColor("#1b2630")
