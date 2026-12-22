@@ -10,9 +10,24 @@ demás ``layout`` devuelve None y se sigue mostrando la foto:
 - Amphenol AT, y Deutsch DT por ser intercambiables (4, 6, 8 y 12 vías):
   vistas traseras numeradas de los planos AT04-4P, AT04-6P, AT04-08PA y
   AT04-12PA; la cara de contacto es su espejo.
+- M12 codificación B (4 y 5 polos): catálogo Binder serie 715, «contact
+  arrangements male insert (mating side)», llave a 45° de la vertical.
+- M12 codificación D (4 polos): hoja de datos Binder 99 3725 810 04
+  (coordenadas X/Y, llave a 61,5° de la vertical).
+- M12 codificación X (8 polos): hoja de datos Binder 99 3787 810 08 y
+  catálogo serie 825 (coordenadas X/Y de macho y hembra).
+- M8 (3 y 4 polos): catálogo Binder serie 718, macho y hembra del lado de
+  enchufe. El de 3 polos se numera 1, 3 y 4.
+- 7/8" (3, 4 y 5 polos): plano FineCables MINI-C03/C04/C05MST, macho de
+  frente con la llave abajo.
 
-Todas las vistas miran la cara de contacto del propio conector, con la
-traba o la llave arriba. La hembra es el espejo del macho.
+Las posiciones sin tabla de coordenadas en el plano (M12-B, M8, 7/8") son
+proporcionales al dibujo: sirven para el número y el orden, no para medir.
+
+Todas las vistas miran la cara de contacto del propio conector, en la
+orientación del plano (``key``: ángulo de la llave, en grados, 0 = derecha
+y en sentido horario; None si el plano no la marca). La hembra es el
+espejo del macho.
 """
 
 from __future__ import annotations
@@ -29,10 +44,12 @@ FEMALE = "female"
 
 @dataclass(frozen=True)
 class Pinout:
-    shape: str              # "m12" | "dt"
+    shape: str              # "m12" (redondo) | "dt"
     ways: int
     pins: dict              # nombre -> (x, y) en mm, y hacia abajo
     half: tuple = (0.0, 0.0)   # semiancho y semialto del contorno (mm)
+    key: float | None = -90.0  # ángulo de la llave (redondos)
+    cross: bool = False        # blindaje en cruz (M12-X)
 
 
 def _m12_male(ways: int) -> dict | None:
@@ -73,6 +90,45 @@ def _dt_male(ways: int) -> dict | None:
     return out
 
 
+def _round_male(fam: str, code: str, ways: int):
+    """(pines, semieje, llave, cruz) de los redondos comprobados, macho del
+    lado de enchufe; None si no hay plano."""
+    if fam == "M12" and code == "B" and ways in (4, 5):
+        pins = {"1": (2.5, 0.0), "2": (0.0, -2.5), "3": (-2.5, 0.0),
+                "4": (0.0, 2.5)}
+        if ways == 5:
+            pins["5"] = (0.0, 0.0)
+        return pins, 4.6, -45.0, False
+    if fam == "M12" and code == "D" and ways == 4:
+        return ({"1": (2.5, 0.0), "2": (0.0, -2.5), "3": (-2.5, 0.0),
+                 "4": (0.0, 2.5)}, 4.6, -151.5, False)
+    if fam == "M12" and code == "X" and ways == 8:
+        # tabla del plano con Y hacia arriba: aquí y hacia abajo
+        xy = {"1": (1.4, -2.8), "2": (2.8, -1.4), "3": (2.8, 1.4),
+              "4": (1.4, 2.8), "5": (-1.4, 2.8), "6": (-2.8, 1.4),
+              "7": (-2.8, -1.4), "8": (-1.4, -2.8)}
+        return ({n: (x, -y) for n, (x, y) in xy.items()}, 4.6, None, True)
+    if fam == "M8" and code == "A" and ways == 3:
+        return ({"4": (0.0, -2.5), "1": (-2.5, 0.0), "3": (2.5, 0.0)},
+                4.0, None, False)
+    if fam == "M8" and code == "A" and ways == 4:
+        return ({"2": (-1.55, -2.05), "4": (1.55, -2.05),
+                 "1": (-2.4, 1.5), "3": (2.4, 1.5)}, 4.0, None, False)
+    if fam == "7/8":
+        if ways == 3:
+            pins = {"3": (-4.1, -3.0), "2": (4.1, -3.0), "1": (0.0, 1.5)}
+        elif ways == 4:
+            pins = {"3": (-3.6, -3.9), "2": (3.6, -3.9),
+                    "4": (-3.6, 0.8), "1": (3.6, 0.8)}
+        elif ways == 5:
+            pins = {"3": (0.0, -5.9), "4": (-3.6, -3.2), "2": (3.6, -3.2),
+                    "5": (-3.6, 1.1), "1": (3.6, 1.1)}
+        else:
+            return None
+        return pins, 9.0, 90.0, False
+    return None
+
+
 # semiancho y semialto de la cara (mm), de los planos AT
 _DT_HALF = {4: (10.4, 8.3), 6: (10.4, 10.6), 8: (13.6, 11.8),
             12: (17.1, 11.1)}
@@ -87,17 +143,26 @@ def layout(interface: str, gender: str, ways: int,
     parts = iface.split("-")
     pins = half = None
     shape = ""
+    key, cross = -90.0, False
     if parts[0] == "M12" and len(parts) >= 3 and parts[1] == "A":
         pins, shape, half = _m12_male(ways), "m12", (4.6, 4.6)
     elif parts[0] in ("DT", "AT") and len(parts) >= 2:
         pins, shape, half = _dt_male(ways), "dt", _DT_HALF.get(ways)
+    elif parts[0] in ("M12", "M8", "7/8"):
+        code = parts[1] if parts[0] != "7/8" and len(parts) >= 3 else ""
+        got = _round_male(parts[0], code, ways)
+        if got is not None:
+            pins, r, key, cross = got
+            shape, half = "m12", (r, r)
     if pins is None or gender not in (MALE, FEMALE):
         return None
     if sorted(names, key=str) != sorted(pins, key=str):
         return None
     if gender == FEMALE:                     # espejo del macho
         pins = {n: (-x, y) for n, (x, y) in pins.items()}
-    return Pinout(shape, ways, pins, half)
+        if key is not None:
+            key = 180.0 - key
+    return Pinout(shape, ways, pins, half, key, cross)
 
 
 def draw(p: QPainter, area: QRectF, po: Pinout, gender: str,
@@ -107,7 +172,9 @@ def draw(p: QPainter, area: QRectF, po: Pinout, gender: str,
     cada pin). Macho: puntos llenos; hembra: alojamientos huecos."""
     hw, hh = po.half
     # lugar para los números alrededor (mm)
-    margin = 2.2 if po.shape == "m12" else 4.2
+    rnd = po.shape == "m12"
+    u = hw / 4.6 if rnd else 1.0        # escala de los redondos (M12 = 1)
+    margin = 2.2 * u if rnd else 4.2
     k = min(area.width() / (2 * (hw + margin)),
             area.height() / (2 * (hh + margin)))
     c = area.center()
@@ -120,9 +187,18 @@ def draw(p: QPainter, area: QRectF, po: Pinout, gender: str,
     p.setBrush(Qt.NoBrush)
     if po.shape == "m12":
         p.drawEllipse(QPointF(0, 0), hw * k, hh * k)
-        # llave arriba
-        p.drawArc(QRectF(-0.8 * k, -hh * k - 0.2 * k, 1.6 * k, 1.8 * k),
-                  0, -180 * 16)
+        if po.key is not None:
+            # llave: una muesca en el borde, en el ángulo del plano
+            p.save()
+            p.rotate(po.key + 90)
+            p.drawArc(QRectF(-0.8 * u * k, -hh * k - 0.2 * u * k,
+                             1.6 * u * k, 1.8 * u * k), 0, -180 * 16)
+            p.restore()
+        if po.cross:
+            # blindaje en cruz entre los pares
+            for a, b in (((-hw, 0), (hw, 0)), ((0, -hh), (0, hh))):
+                p.drawLine(QPointF(a[0] * 0.8 * k, a[1] * 0.8 * k),
+                           QPointF(b[0] * 0.8 * k, b[1] * 0.8 * k))
     else:
         rad = min(hw, hh) * 0.35 * k
         p.drawRoundedRect(QRectF(-hw * k, -hh * k, 2 * hw * k, 2 * hh * k),
@@ -135,10 +211,9 @@ def draw(p: QPainter, area: QRectF, po: Pinout, gender: str,
                 p.drawRect(QRectF(min(x0, x0 + s * 2.2 * k), -3 * k,
                                   2.2 * k, 6 * k))
             p.drawRect(QRectF(-3 * k, hh * k, 6 * k, 1.6 * k))
-    dot = (0.55 if po.shape == "m12" else 1.25) * k
+    dot = (0.55 * u if rnd else 1.25) * k
     f = QFont()
-    f.setPixelSize(max(8, int(round((1.25 if po.shape == "m12" else 2.4)
-                                    * k))))
+    f.setPixelSize(max(8, int(round((1.25 * u if rnd else 2.4) * k))))
     p.setFont(f)
     fm = QFontMetricsF(f)
     for name, (x, y) in po.pins.items():
