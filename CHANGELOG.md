@@ -17,6 +17,10 @@ Lo más nuevo primero.
   para elegir el que corresponde (por ejemplo, el de cable más grueso).
 - El extremo de un cable muestra debajo de su nombre el modelo de su
   conector.
+- *Conectores que se enchufan* en el clic derecho: el selector visual con
+  las contrapartes del conector. En un extremo de cable, la elegida queda
+  enchufada como unión en línea, lista para tender el cable siguiente; en
+  un equipo, pasa a ser el conector del cable que le llega.
 - En el selector de conectores, cada miniatura muestra su número de parte
   y su rango de cable (los de una misma familia se ven iguales), y el
   conector actual va marcado con ✓.

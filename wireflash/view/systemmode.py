@@ -17,7 +17,8 @@ from . import theme
 from ..model.history import SnapshotHistory
 from ..model.harness import new_id
 from ..model.library import BUILTIN_PANEL_DEVICES
-from ..model.compat import PLACE_PANEL, fits_place, is_wall, norm
+from ..model.compat import (MOUNT_CABLE, PLACE_PANEL, fits_place, is_wall,
+                            mount_class, norm)
 from ..model.system import (BLOCK_DEVICE, BLOCK_ENCLOSURE, BLOCK_INLINE,
                             BLOCK_FREE, adopt_panels, apply_device,
                             apply_enclosure, join_free_ends,
@@ -996,6 +997,7 @@ class SystemModeWidget(SystemPropsMixin, QWidget):
                     text = title + f": {shown}…"
                 m.addAction(text, lambda q=q: self.change_connector(b, q))
                 self._compatible_menu(m, b, q)
+                self._matching_menu(m, b, q)
             if ports:
                 m.addSeparator()
         if any(isinstance(o, SystemBlock) for o in objs):
@@ -1066,6 +1068,62 @@ class SystemModeWidget(SystemPropsMixin, QWidget):
         f = act.font()
         f.setBold(True)
         act.setFont(f)
+
+    def matching_connectors(self, b: SystemBlock, port) -> list:
+        """Las contrapartes que se enchufan al conector de ese puerto (las
+        de cable), de las librerías."""
+        if b.kind == BLOCK_INLINE or port.kind == PORT_GLAND:
+            return []
+        cur = port.part_number
+        if not cur or is_placeholder(cur):
+            return []
+        out = []
+        for pn in self.find_mates(cur):
+            part = self.find_part(pn)
+            if part is not None and mount_class(part) == MOUNT_CABLE \
+                    and pn not in (c.part_number for c in out):
+                out.append(part)
+        return out
+
+    def _matching_menu(self, m: QMenu, b: SystemBlock, port) -> None:
+        n = len(self.matching_connectors(b, port))
+        if n:
+            m.addAction(self.tr("Matching connectors ({0})…").format(n),
+                        lambda q=port: self.choose_matching(b, q))
+
+    def choose_matching(self, b: SystemBlock, port) -> bool:
+        """El selector visual con las contrapartes del conector del puerto;
+        la elegida se enchufa sola: en un extremo de cable queda una unión
+        en línea con un extremo nuevo de ese conector, y en un equipo pasa
+        a ser el conector del cable que le llega."""
+        parts = self.matching_connectors(b, port)
+        if not parts:
+            return False
+        cur = port.part_number
+        pn = self.ask_connector(
+            "" if b.kind == BLOCK_FREE else port.mate,
+            self.tr("Matching connectors · {0}").format(b.ref), cur, "",
+            "cable", parts=parts)
+        if not pn:
+            return False
+        if b.kind != BLOCK_FREE:
+            if pn == port.mate:
+                return False
+            self._set_port(port, mate=pn)
+            self.scene.rebuild()
+            self.scene.select_object(b.id)
+            self.status.emit(self.tr("{0}: the cable gets {1}").format(
+                b.ref, pn))
+            return True
+        # el extremo nuevo, del lado contrario a su cable
+        x, y = b.port_pos(port)
+        vx, vy = {"left": (-1, 0), "right": (1, 0), "top": (0, -1),
+                  "bottom": (0, 1)}.get(port.side, (1, 0))
+        cx, cy = b.x + b.w / 2, b.y + b.h / 2
+        new = free_end_block(self.design, x + vx * 40, y + vy * 40,
+                             (cx, cy), self.tr("Cable end"))
+        new.ports[0].part_number = pn
+        return self.join_ends(b, new) is not None
 
     def choose_compatible(self, b: SystemBlock, port) -> bool:
         """El selector visual con sólo los modelos compatibles del lugar
