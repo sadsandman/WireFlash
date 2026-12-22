@@ -428,6 +428,10 @@ def rounded_path(pts: list, radius: float = CORNER) -> QPainterPath:
     return path
 
 
+# contornos de texto ya armados (addText es lo más caro de cada cuadro)
+_HALO_PATHS: dict = {}
+
+
 def _halo_text(p, rect: QRectF, flags, text: str, font: QFont,
                color: QColor, halo: QColor) -> None:
     """Texto con un borde del color del fondo, legible sobre los cables."""
@@ -439,16 +443,23 @@ def _halo_text(p, rect: QRectF, flags, text: str, font: QFont,
         y0 = rect.top()
     elif flags & Qt.AlignBottom:
         y0 = rect.bottom() - lh * len(lines)
-    path = QPainterPath()
-    for k, line in enumerate(lines):
-        w = fm.horizontalAdvance(line)
-        if flags & Qt.AlignRight:
-            x = rect.right() - w
-        elif flags & Qt.AlignLeft:
-            x = rect.left()
-        else:
-            x = rect.center().x() - w / 2
-        path.addText(QPointF(x, y0 + k * lh + fm.ascent()), font, line)
+    key = (text, font.key(), int(flags), rect.x(), rect.y(), rect.width(),
+           rect.height())
+    path = _HALO_PATHS.get(key)
+    if path is None:
+        path = QPainterPath()
+        for k, line in enumerate(lines):
+            w = fm.horizontalAdvance(line)
+            if flags & Qt.AlignRight:
+                x = rect.right() - w
+            elif flags & Qt.AlignLeft:
+                x = rect.left()
+            else:
+                x = rect.center().x() - w / 2
+            path.addText(QPointF(x, y0 + k * lh + fm.ascent()), font, line)
+        if len(_HALO_PATHS) > 4000:
+            _HALO_PATHS.clear()
+        _HALO_PATHS[key] = path
     p.save()
     p.setPen(QPen(halo, 3.0, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
     p.setBrush(Qt.NoBrush)
@@ -473,6 +484,10 @@ class BlockItem(QGraphicsItem):
         self.setPos(block.x, block.y)
         # las cajas por debajo: los equipos de adentro se ven encima
         self.setZValue(4 if block.kind == BLOCK_ENCLOSURE else 10)
+        # el dibujo del bloque (textos, conectores de lado) es caro: Qt lo
+        # guarda como imagen y lo reusa al desplazar o mover; update() lo
+        # rehace cuando algo cambia
+        self.setCacheMode(QGraphicsItem.DeviceCoordinateCache)
         self._rect = self._calc_rect()
 
     # El rectángulo se guarda: Qt saca el item de su índice con el que el

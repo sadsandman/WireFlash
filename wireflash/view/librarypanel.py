@@ -8,9 +8,10 @@ from __future__ import annotations
 import math
 import os
 import re
+import time
 
 from PySide6.QtCore import (QByteArray, QCoreApplication, QMimeData, QPointF,
-                            QRectF, QSize, Qt, Signal)
+                            QRectF, QSize, Qt, QTimer, Signal)
 from PySide6.QtGui import QColor, QDrag, QIcon, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QHBoxLayout,
                                QLabel, QLineEdit, QListWidget,
@@ -273,7 +274,34 @@ def _backshell_thumb(p: QPainter, comp, s: float) -> None:
         p.drawRoundedRect(r, 2, 2)
 
 
+# miniaturas ya dibujadas: la clave lleva los datos de la pieza, así que si
+# se edita (o se recarga la librería con otros datos) se vuelve a dibujar
+_THUMBS: dict = {}
+_THUMBS_MAX = 6000
+
+
+def _thumb_key(comp, kind: str, size: int, ratio: float):
+    return (kind, size, round(ratio, 3), type(comp).__name__, repr(comp))
+
+
+def cached_thumbnail(comp, kind: str, size: int = 72,
+                     ratio: float = 1.0) -> QPixmap | None:
+    """La miniatura si ya se dibujó; None si todavía no."""
+    return _THUMBS.get(_thumb_key(comp, kind, size, ratio))
+
+
 def thumbnail(comp, kind: str, size: int = 72, ratio: float = 1.0) -> QPixmap:
+    key = _thumb_key(comp, kind, size, ratio)
+    pm = _THUMBS.get(key)
+    if pm is None:
+        pm = _draw_thumbnail(comp, kind, size, ratio)
+        if len(_THUMBS) >= _THUMBS_MAX:          # se va la más vieja
+            _THUMBS.pop(next(iter(_THUMBS)))
+        _THUMBS[key] = pm
+    return pm
+
+
+def _draw_thumbnail(comp, kind: str, size: int, ratio: float) -> QPixmap:
     pm = QPixmap(round(size * ratio), round(size * ratio))
     pm.setDevicePixelRatio(ratio)
     pm.fill(Qt.transparent)
@@ -435,6 +463,9 @@ class LibraryPanel(QWidget):
         self.libraries = libraries
         self._icon_size = 72
         self._loading = False
+        self._thumb_gen = 0
+        self._thumb_queue: list = []
+        self._blanks: dict = {}
         v = QVBoxLayout(self)
         v.setContentsMargins(4, 4, 4, 4)
         v.setSpacing(4)
@@ -562,11 +593,19 @@ class LibraryPanel(QWidget):
         self.grid.setIconSize(QSize(s, s))
         self.grid.setGridSize(QSize(s + 38, s + 54))
         ratio = self.devicePixelRatioF() or 1.0
+        # las miniaturas que faltan se dibujan después, en tandas: la lista
+        # aparece al instante y el programa no se traba
+        self._thumb_gen += 1
+        self._thumb_queue = []
         for lib, comp in items:
             uses = (connectors_for_backshell(comp.part_number, self.libraries)
                     if kind == "backshell" else None)
-            it = QListWidgetItem(QIcon(thumbnail(comp, kind, s, ratio)),
+            pm = cached_thumbnail(comp, kind, s, ratio)
+            it = QListWidgetItem(QIcon(pm) if pm is not None
+                                 else self._blank_icon(s, ratio),
                                  caption(comp, kind, uses))
+            if pm is None:
+                self._thumb_queue.append((it, comp, kind, s, ratio))
             it.setData(_COMP_ROLE, comp)
             it.setData(_LIB_ROLE, lib)
             it.setData(_KIND_ROLE, kind)
@@ -589,6 +628,31 @@ class LibraryPanel(QWidget):
             self.grid.addItem(it)
         self._apply_search(self.search.text())
         self._show_info(self.grid.currentItem())
+        if self._thumb_queue:
+            gen = self._thumb_gen
+            QTimer.singleShot(0, lambda: self._draw_pending(gen))
+
+    def _blank_icon(self, s: int, ratio: float) -> QIcon:
+        key = (s, ratio)
+        if key not in self._blanks:
+            pm = QPixmap(round(s * ratio), round(s * ratio))
+            pm.setDevicePixelRatio(ratio)
+            pm.fill(Qt.transparent)
+            self._blanks[key] = QIcon(pm)
+        return self._blanks[key]
+
+    def _draw_pending(self, gen: int) -> None:
+        """Dibuja miniaturas pendientes durante unos 25 ms y sigue en la
+        próxima vuelta del bucle de eventos."""
+        if gen != self._thumb_gen:        # la lista se rehízo: otra tanda
+            return
+        t = time.perf_counter()
+        q = self._thumb_queue
+        while q and time.perf_counter() - t < 0.025:
+            it, comp, kind, s, ratio = q.pop(0)
+            it.setIcon(QIcon(thumbnail(comp, kind, s, ratio)))
+        if q:
+            QTimer.singleShot(0, lambda: self._draw_pending(gen))
 
     def _apply_search(self, text: str) -> None:
         words = (text or "").lower().split()
