@@ -502,15 +502,17 @@ class SystemModeWidget(SystemPropsMixin, QWidget):
                               port.name))
 
     def _create_link(self, ba, pa, bb, pb, join: bool = True):
+        # ``join`` queda por compatibilidad con quien lo llama: ya no cambia
+        # nada (los extremos se enchufan con join_ends)
+        if ba is bb and pa is pb:
+            return None                     # de un conector a sí mismo
         pair = self._inside_pair(ba, pa, bb, pb)
         if pair is not None:
             self._plug_inside(*pair)
             return None
-        if (join and ba is not bb and ba.kind == BLOCK_FREE
-                and bb.kind == BLOCK_FREE):
-            # de un extremo de cable a otro: se enchufan sus conectores
-            self.join_ends(ba, bb)
-            return None
+        # de un conector de extremo a otro se tiende un cable entre los dos
+        # (cada conector puede llevar varios); enchufarlos entre sí es
+        # soltar el bloque de un extremo sobre el otro, o el menú
         # sale con el cable sin definir (como el conector auxiliar): el real
         # se asigna después con clic derecho → Asignar cable
         pa, new_a = self._free_gland(ba, pa)
@@ -620,7 +622,8 @@ class SystemModeWidget(SystemPropsMixin, QWidget):
         """Cable soltado sobre un bloque: puerto nuevo en su lado más
         cercano (prensaestopas en una caja, conector en un equipo)."""
         if blk.kind in (BLOCK_FREE, BLOCK_INLINE):
-            # extremo: se vuelve unión; unión: al puerto libre más cercano
+            # extremo: otro cable en su conector; unión: al puerto libre
+            # más cercano
             free = [q for q in blk.ports
                     if not self.design.links_at(blk.id, q.id)]
             if blk.kind == BLOCK_FREE or not free:
@@ -653,8 +656,9 @@ class SystemModeWidget(SystemPropsMixin, QWidget):
             return
         self.status.emit(self.tr(
             "Cable end {0}: choose its connector in the ports table, or "
-            "drop one from the library on it; drag from its connector to "
-            "another cable end to plug them together").format(blk.ref))
+            "drop one from the library on it · drag from its connector to "
+            "another one for a cable between them · drop the end on another "
+            "cable end to plug them together").format(blk.ref))
 
     # ----- soltar piezas de la librería ------------------------------
     def on_drop(self, spec: str, pos) -> None:

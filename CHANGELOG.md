@@ -9,8 +9,9 @@ Lo más nuevo primero.
   extremos de cable, sin deshacer todo lo que vino después.
 - Un conector de extremo puede llevar varios cables (un Deutsch o un M12
   con dos cables por detrás): el cable nuevo sale del mismo conector y los
-  dos forman un solo arnés. La unión en línea se hace soltando un extremo
-  sobre otro.
+  dos forman un solo arnés. Arrastrar de un conector de extremo a otro
+  tiende un cable entre ambos; la unión en línea se hace soltando el
+  bloque de un extremo sobre otro.
 - *Conectores compatibles* en el clic derecho: los modelos de la misma
   interfaz y género, con su rango de cable, para elegir el que corresponde
   (por ejemplo, el de cable más grueso).
